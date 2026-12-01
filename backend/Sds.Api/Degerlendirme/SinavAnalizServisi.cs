@@ -62,7 +62,7 @@ public static class SinavAnalizServisi
                    cevaplar.Count(c => c.DogruMu != true && c.VerilenCevap is null))
                 : (cevaplar.Count(c => c.DogruMu == true), cevaplar.Count(c => c.DogruMu == false), cevaplar.Count(c => c.DogruMu is null));
             return new SoruAnalizi(q.SoruNo, q.Puan, anahtarA.GetValueOrDefault(q.SoruNo), oran, Math.Round(ort, 2),
-                dogru, yanlis, bos, siklar);
+                dogru, yanlis, bos, siklar, q.Iptal);
         }).ToList();
 
         // Öğrenme çıktısı başarısı = ilişkili sorulardan alınan toplam puan / alınabilecek toplam puan

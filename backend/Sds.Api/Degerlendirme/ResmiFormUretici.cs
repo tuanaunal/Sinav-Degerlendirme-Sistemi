@@ -183,7 +183,7 @@ public static class ResmiFormUretici
         {
             var q = analiz.Sorular[i];
             wl.Cell(8, 5 + i).Value = Math.Round(q.OrtalamaPuan, 2);
-            wl.Cell(9, 5 + i).Value = $"(%{q.BasariOrani.ToString("0", Tr)})";
+            wl.Cell(9, 5 + i).Value = q.Iptal ? "(İptal)" : $"(%{q.BasariOrani.ToString("0", Tr)})";
         }
         wl.Range(8, 5, 9, sonSutun).Style.Font.SetFontSize(8).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center).Fill.SetBackgroundColor(AltinZemin);
         Basliklar(wl, 10, 1, ["S.N", "ÖĞR. NO", "ÖĞRENCİ ADI SOYADI", "PUAN", .. sorular.Select(q => $"S{q.SoruNo}")]);
@@ -278,13 +278,18 @@ public static class ResmiFormUretici
         sb.Append($"Sınav ortalaması {Sayi(o.Ortalama)}, medyan {Sayi(o.Medyan)}, standart sapma {Sayi(o.StandartSapma)} olarak hesaplanmıştır; ");
         sb.Append($"{a.GecmeSiniri} ve üzeri puan alan öğrenci oranı %{Sayi(a.BasariOrani)} olarak gerçekleşmiştir.\n\n");
 
-        var zor = a.Sorular.OrderBy(q => q.BasariOrani).Take(3).ToList();
-        var kolay = a.Sorular.OrderByDescending(q => q.BasariOrani).Take(3).ToList();
+        // İptal edilen sorular herkese tam puan verdiği için zorluk sıralamasına alınmaz
+        var gecerli = a.Sorular.Where(q => !q.Iptal).ToList();
+        var zor = gecerli.OrderBy(q => q.BasariOrani).Take(3).ToList();
+        var kolay = gecerli.OrderByDescending(q => q.BasariOrani).Take(3).ToList();
         sb.Append($"Sınav sorularında en düşük oranda {(acikUclu ? "puan alınan" : "cevaplanan")} sorular: {string.Join(", ", zor.Select(q => $"S{q.SoruNo} (%{Sayi(q.BasariOrani)})"))}. ");
         sb.Append($"En yüksek oranda {(acikUclu ? "puan alınan" : "cevaplanan")} sorular: {string.Join(", ", kolay.Select(q => $"S{q.SoruNo} (%{Sayi(q.BasariOrani)})"))}.");
+        var iptaller = a.Sorular.Where(q => q.Iptal).Select(q => $"S{q.SoruNo}").ToList();
+        if (iptaller.Count > 0)
+            sb.Append($" {string.Join(", ", iptaller)} {(iptaller.Count == 1 ? "sorusu" : "soruları")} iptal edilmiş, tüm öğrencilere tam puan verilmiştir.");
 
         // Doğru oranı çok düşükken tek bir yanlış şıkta toplanma: anahtar / soru ifadesi kontrol edilmeli
-        foreach (var q in a.Sorular.Where(q => q.BasariOrani < 20 && q.SikOranlari.Count > 0))
+        foreach (var q in gecerli.Where(q => q.BasariOrani < 20 && q.SikOranlari.Count > 0))
         {
             var celdirici = q.SikOranlari.Where(s => s.Key.Length == 1 && q.DogruCevap?.Contains(s.Key) != true).OrderByDescending(s => s.Value).First();
             if (celdirici.Value >= 50)

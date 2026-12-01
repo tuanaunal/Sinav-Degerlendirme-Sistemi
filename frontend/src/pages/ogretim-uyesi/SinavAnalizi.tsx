@@ -18,6 +18,8 @@ interface Ozet {
 interface SoruAnalizi {
   soruNo: number; puan: number; dogruCevap: string | null; basariOrani: number; ortalamaPuan: number
   dogru: number; yanlis: number; bos: number; sikOranlari: Record<string, number>
+  /** İptal edilen soru: herkese tam puan verildi */
+  iptal: boolean
 }
 interface Analiz {
   genel: {
@@ -180,7 +182,11 @@ export default function SinavAnalizi() {
           {a.sorular.map((s) => (
             <div key={s.soruNo} className="flex flex-col items-center rounded-xl border border-slate-200 bg-selcuk-zemin/50 px-2 py-3"
               title={acikUclu ? `Ortalama ${puanYaz(s.ortalamaPuan)} / ${puanYaz(s.puan)} puan` : `${s.dogru} doğru, ${s.yanlis} yanlış, ${s.bos} boş`}>
-              <YuzdeHalkasi yuzde={s.basariOrani} />
+              {s.iptal ? (
+                <span className="flex h-16 items-center text-xs font-bold text-red-700" title="İptal edildi, herkese tam puan verildi">İPTAL</span>
+              ) : (
+                <YuzdeHalkasi yuzde={s.basariOrani} />
+              )}
               <span className="mt-1 text-sm font-semibold">Soru {s.soruNo}</span>
               {acikUclu && <span className="text-[11px] text-selcuk-metin-soluk">ort. {puanYaz(s.ortalamaPuan)}/{puanYaz(s.puan)}</span>}
             </div>
@@ -321,8 +327,11 @@ function SikKarti({ soru }: { soru: SoruAnalizi }) {
   return (
     <div className="rounded-xl border border-slate-200 p-3">
       <div className="flex items-center justify-between">
-        <span className="font-semibold">Soru {soru.soruNo}</span>
-        <span className="text-xs text-selcuk-metin-soluk">Doğru: <b>{soru.dogruCevap}</b></span>
+        <span className="font-semibold">
+          Soru {soru.soruNo}
+          {soru.iptal && <span className="ml-1.5 rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">İPTAL</span>}
+        </span>
+        <span className="text-xs text-selcuk-metin-soluk">Doğru: <b>{soru.dogruCevap || '—'}</b></span>
       </div>
       <ul className="mt-2 space-y-1">
         {siralı.map(([sik, oran]) => {

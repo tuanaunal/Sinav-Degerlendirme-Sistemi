@@ -14,7 +14,8 @@ public record SinavBilgisi(
     int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, bool PuanlariDinamikDagit, bool BirdenFazlaDogruKabul,
     string? OptikDosyaAdi, string? SinifListesiDosyaAdi, int SinifMevcudu, int OptikKagitSayisi, List<string> Uyarilar);
 
-public record SoruPuani(int SoruNo, decimal Puan);
+/// <summary>Iptal: soru iptal edildi, herkese tam puan verilir (SoruNo A kitapçığına göredir).</summary>
+public record SoruPuani(int SoruNo, decimal Puan, bool Iptal = false);
 public record KitapcikCevaplari(char Kitapcik, List<string> Cevaplar);
 public record OptikSecenegi(int Id, string Etiket, char? Kitapcik, string Cevaplar, bool CevapAnahtariMi);
 
@@ -170,7 +171,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         var n = sinav.SoruSayisi;
 
         var puanlar = sorular.Count == n
-            ? sorular.Select(s => new SoruPuani(s.SoruNo, s.Puan)).ToList()
+            ? sorular.Select(s => new SoruPuani(s.SoruNo, s.Puan, s.Iptal)).ToList()
             : PuanDagitimi.EsitDagit(sinav.MaksimumPuan, n).Select((p, i) => new SoruPuani(i + 1, p)).ToList();
 
         var kitapciklar = Enumerable.Range(0, sinav.KitapcikSayisi).Select(i =>
@@ -208,6 +209,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         var puanlar = istek.PuanlariDinamikDagit
             ? PuanDagitimi.EsitDagit(istek.MaksimumPuan, n)
             : istek.Sorular.OrderBy(s => s.SoruNo).Select(s => s.Puan).ToArray();
+        var iptaller = IptalSorular(istek);
 
         var eskiEslestirme = await db.KitapcikSorulari.Where(k => k.SinavId == id && k.Kitapcik != 'A')
             .ToDictionaryAsync(k => (k.Kitapcik, k.SoruNo), k => k.AnaSoruNo);
@@ -217,7 +219,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         db.KitapcikSorulari.RemoveRange(await db.KitapcikSorulari.Where(k => k.SinavId == id).ToListAsync());
 
         for (var i = 0; i < n; i++)
-            db.SinavSorulari.Add(new SinavSorusu { SinavId = id, SoruNo = i + 1, Puan = puanlar[i] });
+            db.SinavSorulari.Add(new SinavSorusu { SinavId = id, SoruNo = i + 1, Puan = puanlar[i], Iptal = iptaller.Contains(i + 1) });
 
         foreach (var k in istek.Kitapciklar)
         {
@@ -293,6 +295,8 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         if (k.Kitapciklar is null || !k.Kitapciklar.Select(x => x.Kitapcik).Order().SequenceEqual(beklenen))
             return $"{string.Join(", ", beklenen)} kitapçıklarının her biri için cevap anahtarı girilmelidir.";
 
+        var iptaller = IptalSorular(k);
+        if (iptaller.Count == k.SoruSayisi) return "Tüm sorular iptal edilemez.";
         foreach (var kit in k.Kitapciklar.OrderBy(x => x.Kitapcik))
         {
             if (kit.Cevaplar is null || kit.Cevaplar.Count != k.SoruSayisi)
@@ -300,15 +304,21 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             for (var i = 0; i < kit.Cevaplar.Count; i++)
             {
                 var c = (kit.Cevaplar[i] ?? "").Trim().ToUpperInvariant();
-                if (c.Length == 0) return $"{kit.Kitapcik} kitapçığının {i + 1}. sorusunun cevabı girilmemiş.";
+                // İptal A kitapçığına göre işaretlenir; A'da iptal sorunun cevabı boş bırakılabilir
+                if (c.Length == 0 && !(kit.Kitapcik == 'A' && iptaller.Contains(i + 1)))
+                    return $"{kit.Kitapcik} kitapçığının {i + 1}. sorusunun cevabı girilmemiş.";
                 if (c.Any(h => !Siklar.Contains(h))) return $"{kit.Kitapcik} kitapçığının {i + 1}. sorusunda geçersiz şık var (yalnızca A-E).";
                 if (c.Distinct().Count() > 1 && !k.BirdenFazlaDogruKabul)
                     return $"{kit.Kitapcik} kitapçığının {i + 1}. sorusunda birden fazla doğru şık seçilmiş. " +
-                           "İptal edilen sorular için \"Birden fazla şıkkı doğru kabul et\" seçeneğini işaretleyin.";
+                           "İki şık da doğru sayılacaksa \"Birden fazla şıkkı doğru kabul et\" seçeneğini işaretleyin; soru tamamen iptal edildiyse İptal düğmesini kullanın.";
             }
         }
         return null;
     }
+
+    /// <summary>İptal işaretlenen soru numaraları (A kitapçığına göre, geçerli aralıkta olanlar).</summary>
+    private static HashSet<int> IptalSorular(CevapAnahtariKaydi k) =>
+        (k.Sorular ?? []).Where(s => s.Iptal && s.SoruNo >= 1 && s.SoruNo <= k.SoruSayisi).Select(s => s.SoruNo).ToHashSet();
 
     private async Task<bool> DersErisimiVar(int dersId)
     {

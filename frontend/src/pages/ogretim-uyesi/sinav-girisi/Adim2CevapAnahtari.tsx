@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { Ban, CheckCircle2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { Uyari } from '../../../components/form'
 import { api, hataMesaji } from '../../../lib/api'
 import { esitDagit, puanYaz, sinavAnahtari, type CevapAnahtari, type SinavBilgisi } from '../../../lib/sinav'
@@ -11,7 +11,10 @@ const harf = (i: number) => String.fromCharCode(65 + i)
 const kutu =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20 disabled:bg-slate-50 disabled:text-slate-400'
 
-/** 2. adım: maksimum puan, kitapçık sayısı, soru puanları ve her kitapçığın cevap anahtarı. */
+/**
+ * 2. adım: maksimum puan, kitapçık sayısı, soru puanları ve her kitapçığın cevap anahtarı.
+ * İptal edilen soru herkese tam puan verir; iptal A kitapçığındaki soru numarasına göre işaretlenir.
+ */
 export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: SinavBilgisi; geri: () => void; ileri: () => void }) {
   const queryClient = useQueryClient()
   const veri = useQuery({
@@ -26,6 +29,7 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
   const [coklu, setCoklu] = useState(false)
   const [elPuanlari, setElPuanlari] = useState<number[]>([])
   const [cevaplar, setCevaplar] = useState<string[][]>([])
+  const [iptalListesi, setIptalListesi] = useState<boolean[]>([])
 
   useEffect(() => {
     if (!veri.data) return
@@ -37,6 +41,7 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
     setCoklu(d.birdenFazlaDogruKabul)
     setElPuanlari(d.sorular.map((s) => s.puan))
     setCevaplar(d.kitapciklar.map((k) => k.cevaplar))
+    setIptalListesi(d.sorular.map((s) => s.iptal))
   }, [veri.data])
 
   // Soru veya kitapçık sayısı değişince dizileri boyutlandır (girilenler korunur)
@@ -46,6 +51,8 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
     [cevaplar, kitapcikSayisi, soruSayisi],
   )
   const puanlar = dinamik ? esitDagit(maks, soruSayisi) : Array.from({ length: soruSayisi }, (_, i) => elPuanlari[i] ?? 0)
+  const iptaller = Array.from({ length: soruSayisi }, (_, i) => iptalListesi[i] ?? false)
+  const iptalDegistir = (soru: number) => setIptalListesi(iptaller.map((x, i) => (i === soru ? !x : x)))
   const puanToplami = Math.round(puanlar.reduce((a, b) => a + b, 0) * 100) / 100
 
   const sikSec = (k: number, soru: number, sik: string) =>
@@ -74,7 +81,7 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
         kitapcikSayisi,
         puanlariDinamikDagit: dinamik,
         birdenFazlaDogruKabul: coklu,
-        sorular: puanlar.map((p, i) => ({ soruNo: i + 1, puan: p })),
+        sorular: puanlar.map((p, i) => ({ soruNo: i + 1, puan: p, iptal: iptaller[i] })),
         kitapciklar: tumCevaplar.map((c, i) => ({ kitapcik: harf(i), cevaplar: c })),
       })).data,
     onSuccess: (s) => {
@@ -87,7 +94,9 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
   if (veri.isLoading) return <div className="kart flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
   if (veri.isError) return <Uyari tur="hata">{hataMesaji(veri.error)}</Uyari>
 
-  const eksik = tumCevaplar.reduce((t, c) => t + c.filter((x) => !x).length, 0)
+  // A kitapçığında iptal edilen sorunun cevabı girilmeyebilir
+  const eksik = tumCevaplar.reduce((t, c, k) => t + c.filter((x, i) => !x && !(k === 0 && iptaller[i])).length, 0)
+  const iptalSayisi = iptaller.filter(Boolean).length
 
   return (
     <div className="kart p-5 sm:p-6">
@@ -141,9 +150,20 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
             sikSec={(soru, sik) => sikSec(k, soru, sik)}
             puanDegistir={(soru, p) => setElPuanlari(puanlar.map((x, i) => (i === soru ? p : x)))}
             optiktenYukle={(m) => kitapcigaYukle(k, m)}
+            iptaller={k === 0 ? iptaller : undefined}
+            iptalDegistir={k === 0 ? iptalDegistir : undefined}
           />
         ))}
       </div>
+
+      {iptalSayisi > 0 && (
+        <div className="mt-4">
+          <Uyari tur="uyari">
+            {iptaller.map((x, i) => (x ? `${i + 1}` : null)).filter(Boolean).join(', ')}. {iptalSayisi === 1 ? 'soru' : 'sorular'} iptal edildi; tüm öğrencilere bu {iptalSayisi === 1 ? 'sorunun' : 'soruların'} tam puanı verilecek.
+            {kitapcikSayisi > 1 && ' Diğer kitapçıklardaki karşılıkları 5. adımdaki soru eşleştirmesiyle bulunur.'}
+          </Uyari>
+        </div>
+      )}
 
       {kaydet.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari></div>}
 
@@ -165,7 +185,7 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
 }
 
 function KitapcikKarti({
-  harf, cevaplar, puanlar, dinamik, secenekler, sikSec, puanDegistir, optiktenYukle,
+  harf, cevaplar, puanlar, dinamik, secenekler, sikSec, puanDegistir, optiktenYukle, iptaller, iptalDegistir,
 }: {
   harf: string
   cevaplar: string[]
@@ -175,6 +195,9 @@ function KitapcikKarti({
   sikSec: (soru: number, sik: string) => void
   puanDegistir: (soru: number, puan: number) => void
   optiktenYukle: (cevaplar: string) => void
+  /** Yalnızca A kitapçığında verilir: iptal soru numaraları A'ya göredir */
+  iptaller?: boolean[]
+  iptalDegistir?: (soru: number) => void
 }) {
   const [manuel, setManuel] = useState(false)
   const [secili, setSecili] = useState('')
@@ -182,7 +205,7 @@ function KitapcikKarti({
   const sirali = [...secenekler].sort(
     (a, b) => Number(b.cevapAnahtariMi && b.kitapcik === harf) - Number(a.cevapAnahtariMi && a.kitapcik === harf),
   )
-  const girilen = cevaplar.filter(Boolean).length
+  const girilen = cevaplar.filter((c, i) => c || iptaller?.[i]).length
 
   return (
     <div className="rounded-xl border border-slate-200 p-4">
@@ -219,10 +242,24 @@ function KitapcikKarti({
 
       <div className="mt-4 text-sm font-semibold">Sorular ({cevaplar.length})</div>
       <div className="mt-2 max-h-[560px] space-y-2 overflow-y-auto pr-1">
-        {cevaplar.map((c, i) => (
-          <div key={i} className={`rounded-lg border px-3 py-2.5 ${c ? 'border-slate-200' : 'border-amber-300 bg-amber-50/40'}`}>
+        {cevaplar.map((c, i) => {
+          const iptal = iptaller?.[i] ?? false
+          return (
+          <div key={i} className={`rounded-lg border px-3 py-2.5 ${iptal ? 'border-red-200 bg-red-50/50' : c ? 'border-slate-200' : 'border-amber-300 bg-amber-50/40'}`}>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold">Soru {i + 1}</span>
+              <span className="text-sm font-semibold">
+                Soru {i + 1}
+                {iptal && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">İptal · herkese tam puan</span>}
+              </span>
+              <div className="flex items-center gap-3">
+              {iptalDegistir && (
+                <button type="button" onClick={() => iptalDegistir(i)} aria-pressed={iptal}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${
+                    iptal ? 'border-red-300 bg-red-100 text-red-700' : 'border-slate-200 text-selcuk-metin-soluk hover:bg-slate-50'
+                  }`}>
+                  <Ban className="h-3.5 w-3.5" /> {iptal ? 'İptali kaldır' : 'İptal'}
+                </button>
+              )}
               <label className="flex items-center gap-2 text-xs font-semibold text-selcuk-metin-soluk">
                 Puan
                 {dinamik ? (
@@ -232,8 +269,9 @@ function KitapcikKarti({
                     aria-label={`Soru ${i + 1} puanı`} onChange={(e) => puanDegistir(i, Number(e.target.value))} />
                 )}
               </label>
+              </div>
             </div>
-            <div className="mt-2 flex gap-2">
+            <div className={`mt-2 flex gap-2 ${iptal ? 'opacity-50' : ''}`}>
               {SIKLAR.map((s) => {
                 const secik = c.includes(s)
                 return (
@@ -253,7 +291,8 @@ function KitapcikKarti({
               })}
             </div>
           </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

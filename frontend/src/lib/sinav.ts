@@ -52,7 +52,8 @@ export interface CevapAnahtari {
   kitapcikSayisi: number
   puanlariDinamikDagit: boolean
   birdenFazlaDogruKabul: boolean
-  sorular: { soruNo: number; puan: number }[]
+  /** iptal: soru iptal edildi, herkese tam puan (A kitapçığı numarası) */
+  sorular: { soruNo: number; puan: number; iptal: boolean }[]
   kitapciklar: { kitapcik: string; cevaplar: string[] }[]
   optikSecenekleri: OptikSecenegi[]
 }

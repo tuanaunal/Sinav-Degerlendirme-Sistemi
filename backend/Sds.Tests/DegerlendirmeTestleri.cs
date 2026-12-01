@@ -315,6 +315,38 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         Assert.Equal("Sınav genel olarak başarılı geçmiştir.", (await elif.GetFromJsonAsync<DegerlendirmeMetni>($"/api/sinavlar/{sinavId}/degerlendirme"))!.Kayitli);
         using (var wb = new XLWorkbook(await (await elif.GetAsync($"/api/sinavlar/{sinavId}/resmi-form")).Content.ReadAsStreamAsync()))
             Assert.Single(wb.Worksheet("Analiz").CellsUsed(c => c.GetString() == "Sınav genel olarak başarılı geçmiştir."));
+
+        // İptal soru (A kitapçığına göre S10): yanlış yapan herkes o sorunun puanını alır, B'deki karşılığı eşleştirmeden bulunur
+        var oncekiPuan = (await elif.GetFromJsonAsync<NotListesi>($"/api/sinavlar/{sinavId}/notlar"))!.Satirlar
+            .Where(s => s.SinavaGirdi).ToDictionary(s => s.SonucId, s => s.HamPuan);
+        var s10Dogru = analiz.Sorular.Single(q => q.SoruNo == 10).Dogru;
+        var mevcutAnahtar = (await elif.GetFromJsonAsync<CevapAnahtari>($"/api/sinavlar/{sinavId}/cevap-anahtari"))!;
+        Assert.DoesNotContain(mevcutAnahtar.Sorular, q => q.Iptal);
+        CevapAnahtariKaydi IptalKaydi(Func<int, bool> iptal, string aS10, string bS10) => new(25, 100, 2, true, false,
+            [.. Enumerable.Range(1, 25).Select(i => new SoruPuani(i, 4, iptal(i)))],
+            [.. mevcutAnahtar.Kitapciklar.Select(k => new KitapcikCevaplari(k.Kitapcik,
+                [.. k.Cevaplar.Select((c, i) => i != 9 ? c : k.Kitapcik == 'A' ? aS10 : bS10)]))]);
+        var bS10 = mevcutAnahtar.Kitapciklar.Single(k => k.Kitapcik == 'B').Cevaplar[9];
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/cevap-anahtari", IptalKaydi(_ => true, "", bS10))).StatusCode);
+        var bBos = await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/cevap-anahtari", IptalKaydi(i => i == 10, "", ""));
+        Assert.Contains("B kitapçığının 10. sorusunun cevabı girilmemiş", await bBos.Content.ReadAsStringAsync()); // iptal A'ya göredir
+        var iptalKaydi = await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/cevap-anahtari", IptalKaydi(i => i == 10, "", bS10));
+        Assert.True(iptalKaydi.IsSuccessStatusCode, await iptalKaydi.Content.ReadAsStringAsync());
+        Assert.Equal([10], (await elif.GetFromJsonAsync<CevapAnahtari>($"/api/sinavlar/{sinavId}/cevap-anahtari"))!.Sorular.Where(q => q.Iptal).Select(q => q.SoruNo));
+
+        var sonrakiPuan = (await elif.GetFromJsonAsync<NotListesi>($"/api/sinavlar/{sinavId}/notlar"))!.Satirlar
+            .Where(s => s.SinavaGirdi).ToDictionary(s => s.SonucId, s => s.HamPuan);
+        var farklar = oncekiPuan.Select(p => sonrakiPuan[p.Key] - p.Value).ToList();
+        Assert.All(farklar, f => Assert.Contains(f, new[] { 0m, 4m }));
+        Assert.Equal(115 - s10Dogru, farklar.Count(f => f == 4m));
+
+        var iptalAnalizi = (await elif.GetFromJsonAsync<SinavAnaliziYaniti>($"/api/sinavlar/{sinavId}/analiz"))!;
+        var s10 = iptalAnalizi.Sorular.Single(q => q.SoruNo == 10);
+        Assert.Equal((true, 115), (s10.Iptal, s10.Dogru));
+        var otomatik = (await elif.GetFromJsonAsync<DegerlendirmeMetni>($"/api/sinavlar/{sinavId}/degerlendirme"))!.Otomatik;
+        Assert.Contains("S10 sorusu iptal edilmiş", otomatik);
+        Assert.DoesNotContain("S10 (%", otomatik); // zorluk sıralamasına alınmaz
     }
 
     [Fact]

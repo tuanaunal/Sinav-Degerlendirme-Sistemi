@@ -16,7 +16,7 @@ public record DagilimAraligi(string Etiket, int Alt, int Ust, int Sayi);
 
 public record SoruAnalizi(
     int SoruNo, decimal Puan, string? DogruCevap, decimal BasariOrani, decimal OrtalamaPuan,
-    int Dogru, int Yanlis, int Bos, Dictionary<string, decimal> SikOranlari);
+    int Dogru, int Yanlis, int Bos, Dictionary<string, decimal> SikOranlari, bool Iptal = false);
 
 public record CiktiAnalizi(int SiraNo, string Aciklama, List<int> Sorular, decimal? BasariOrani);
 public record HarfSayisi(string Harf, string Durum, int Sayi);
