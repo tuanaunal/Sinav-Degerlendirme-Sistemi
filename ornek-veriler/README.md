@@ -41,14 +41,36 @@ kitapçık A ve B). Cevap anahtarı adımında "Optikten seç" ile bu satırlar 
 | Durum | Öğrenci | Sistemde nerede görülür |
 |---|---|---|
 | 5 öğrenci sınava girmemiş | — | Veri eşleştirme: "sınava girmedi" |
-| Numaranın ilk hanesi yanlış kodlanmış (`133301032`) | Ayşe Naz Yalçın | Veri eşleştirme: otomatik tanınır |
-| Numaranın bir hanesi yanlış kodlanmış (`233307110`) | Emre Bayram | Veri eşleştirme: otomatik tanınır |
+| Numaranın ilk hanesi yanlış kodlanmış (`133301032`) | Ayşe Naz Yalçın | Veri eşleştirme: öneri olarak sunulur, öğretim üyesi onaylar |
+| Numaranın bir hanesi yanlış kodlanmış (`233307110`) | Emre Bayram | Veri eşleştirme: öneri olarak sunulur, öğretim üyesi onaylar |
 | Numara hiç kodlanmamış | Meryem Yaman | Veri eşleştirme: isimden elle eşleştirilir |
 | Kitapçık türü boş bırakılmış | Ece Şen (B kitapçığı) | Puanlama: kitapçık sorulur |
 | Sınıf listesinde olmayan öğrenci (`233302014`, başka şube) | Burak Şahin | Veri eşleştirme: göz ardı edilir |
 | 3. soru çok kolay | — | Analiz: ~%97 doğru |
 | 10. soru çok zor | — | Analiz: ~%3 doğru |
 | 17. soruda öğrencilerin büyük çoğunluğu B'yi seçmiş, anahtar D | — | Analiz: cevap anahtarı hatası şüphesi |
+
+## Hoca örneği (`hoca-ornegi/`)
+
+Ders yönergesiyle birlikte verilen örnek dosyalar (kurgusal öğrenciler). Optik düzeni sistemin varsayılanından farklıdır;
+yanlış şablonun fark edilmesini ve farklı bir düzenin ayarlardan okunmasını denemek için kullanılır.
+
+| Dosya | Biçim |
+|---|---|
+| `ornek_optik_cikti.txt` | 25 soru, A/B kitapçık, UTF-8, satır başına 142 karakter |
+| `Sinif_Listesi.xlsx` | `OGRENCINO, ADSOYAD, SINAVNOTU` (17 öğrenci) |
+
+| Alan | Sütunlar (0 tabanlı) |
+|---|---|
+| Öğrenci numarası | 0–8 |
+| Sınav türü | 18 |
+| Kitapçık türü | 20 |
+| Ad soyad | 21–41 |
+| Cevaplar | 42–66 |
+
+Bilerek eklenmiş durumlar: numarada okunamayan hane (`2133110 2` → 213311042 Ahmet Mehmet), tek hanesi yanlış kodlanan
+numara (`223301027` → 203301027 İsmail Hayta), listede olup sınava girmeyen 2 öğrenci (Ali Veli, Ayşe Fatma).
+Sistemin varsayılan düzeniyle yüklenirse "optik form düzenine uymuyor" hatası verir.
 
 ## Doğrulama dosyaları (`_dogrulama/`)
 

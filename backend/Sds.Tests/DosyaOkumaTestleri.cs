@@ -108,6 +108,52 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         Assert.Equal(("243301007", "İLKNUR ÇAĞLAR", 'B', '2', "ABCDE ABCD*"), (o.OgrenciNo, o.AdSoyad, o.Kitapcik, o.SinavTuru, o.Cevaplar));
     }
 
+    // Ders yönergesiyle verilen örnek: düzeni varsayılandan farklı (tür 18, kitapçık 20, ad 21-41, cevaplar 42-66)
+    private static readonly List<OptikFormAlani> HocaOrnegiDuzeni =
+    [
+        new() { Alan = OptikAlan.OgrenciNo, Baslangic = 0, Bitis = 8 },
+        new() { Alan = OptikAlan.SinavTuru, Baslangic = 18, Bitis = 18 },
+        new() { Alan = OptikAlan.KitapcikTuru, Baslangic = 20, Bitis = 20 },
+        new() { Alan = OptikAlan.AdSoyad, Baslangic = 21, Bitis = 41 },
+        new() { Alan = OptikAlan.Cevaplar, Baslangic = 42, Bitis = 66 },
+    ];
+
+    [Fact]
+    public void Optik_YanlisDuzenleOkunanDosyaSessizceKabulEdilmez()
+    {
+        // Varsayılan düzende isimdeki harfler kitapçık ve cevap alanına düşer
+        var hata = Assert.Throws<DosyaOkumaHatasi>(() => OptikOkuyucu.Oku(Dosya("hoca-ornegi/ornek_optik_cikti.txt"), VarsayilanDuzen));
+        Assert.Contains("optik form düzenine uymuyor", hata.Message);
+        Assert.Contains("15 kağıdın 15 tanesinde", hata.Message);
+        Assert.Contains("kitapçık türü A–E dışında", hata.Message);
+        Assert.Contains("Optik Form Ayarları", hata.Message);
+    }
+
+    [Fact]
+    public void Optik_HocaOrnegiKendiDuzeniyleDogruOkunur()
+    {
+        var s = OptikOkuyucu.Oku(Dosya("hoca-ornegi/ornek_optik_cikti.txt"), HocaOrnegiDuzeni);
+
+        Assert.Equal((15, 2, 25), (s.Ogrenciler.Count(), s.CevapAnahtarlari.Count(), s.TahminiSoruSayisi));
+        Assert.Equal(['A', 'B'], s.CevapAnahtarlari.Select(k => k.Kitapcik!.Value));
+        Assert.Equal((7, 8), (s.Ogrenciler.Count(o => o.Kitapcik == 'A'), s.Ogrenciler.Count(o => o.Kitapcik == 'B')));
+        var yurek = s.Ogrenciler.Single(o => o.OgrenciNo == "233311060");
+        Assert.Equal(("MEHMET ALİ YÜREK", 'B', "DABADCAABCCDABAECAEECBADC"), (yurek.AdSoyad, yurek.Kitapcik, yurek.Cevaplar));
+        Assert.Equal(["11. satırdaki öğrenci numarası rakam dışı karakter içeriyor: \"2133110 2\"."], s.Uyarilar);
+    }
+
+    [Fact]
+    public void Optik_TekTukGecersizKitapcikBosSayilirVeUyarilir()
+    {
+        var satirlar = new[] { "A", "B", "X", "A", "B" }
+            .Select((k, i) => $"23330100{i}1{"ÖĞRENCİ " + i,-21}{k}ABCDE");
+        var s = OptikOkuyucu.Oku(Encoding.UTF8.GetBytes(string.Join("\r\n", satirlar)), VarsayilanDuzen);
+
+        Assert.Null(s.Ogrenciler.Single(o => o.OgrenciNo == "233301002").Kitapcik);
+        Assert.Contains(s.Uyarilar, u => u.StartsWith("1 kağıtta kitapçık türü geçersiz (X)"));
+        Assert.DoesNotContain(s.Uyarilar, u => u.Contains("boş bırakılmış"));
+    }
+
     [Fact]
     public void Optik_GecersizDosyalarAnlasilirHataVerir()
     {
@@ -119,6 +165,19 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     }
 
     // ------------------------------------------------------------------ Excel
+
+    [Fact]
+    public void SinifListesi_HocaOrnegiSadeSablonuOkunur()
+    {
+        // OBİS başlıkları olmayan sade liste; numaralar Excel'de sayı olarak tutuluyor
+        using var f = File.OpenRead(Path.Combine(OrnekKlasor, "hoca-ornegi", "Sinif_Listesi.xlsx"));
+        var s = ExcelOkuyucu.SinifListesiOku(f);
+
+        Assert.Equal(17, s.Ogrenciler.Count);
+        Assert.Empty(s.Uyarilar);
+        Assert.Null(s.DersKodu);
+        Assert.Contains(s.Ogrenciler, o => (o.OgrenciNo, o.AdSoyad) == ("213311042", "AHMET MEHMET"));
+    }
 
     [Fact]
     public void SinifListesi_ObisSablonuOkunur()
