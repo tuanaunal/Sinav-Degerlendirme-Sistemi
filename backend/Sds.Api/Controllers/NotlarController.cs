@@ -38,6 +38,7 @@ public class NotlarController(SdsDbContext db) : ControllerBase
 
     /// <summary>İtiraz, iptal vb. durumlarda puanın elle düzeltilmesi; null gönderilirse ham puana dönülür.</summary>
     [HttpPut("{sonucId:int}/manuel")]
+    [Islem(IslemKategorisi.Not, "Puan elle düzeltildi", IslemHedefi.Sinav)]
     public async Task<ActionResult<NotListesi>> Manuel(int id, int sonucId, ManuelPuanIstegi istek)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -48,12 +49,17 @@ public class NotlarController(SdsDbContext db) : ControllerBase
         if (istek.Puan is { } p && (p < 0 || p > sinav.MaksimumPuan))
             return BadRequest(new { mesaj = $"Puan 0 ile {sinav.MaksimumPuan:0.##} arasında olmalıdır." });
 
+        var ogrenci = await db.Ogrenciler.AsNoTracking().FirstAsync(o => o.Id == sonuc.OgrenciId);
+        string P(decimal? x) => x is { } v ? v.ToString("0.##") : "ham puan";
+        HttpContext.IslemAyrintisi($"{ogrenci.OgrenciNo} {ogrenci.AdSoyad}: {P(sonuc.ManuelPuan ?? sonuc.HamPuan)} → {P(istek.Puan ?? sonuc.HamPuan)}" +
+                                   (istek.Puan is null ? " (ham puana dönüldü)" : ""));
         sonuc.ManuelPuan = istek.Puan;
         await db.SaveChangesAsync();
         return await Liste(sinav);
     }
 
     [HttpPost("bonus")]
+    [Islem(IslemKategorisi.Not, "Puan eklemesi yapıldı", IslemHedefi.Sinav)]
     public async Task<ActionResult<NotListesi>> Bonus(int id, BonusIstegi istek)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -70,10 +76,13 @@ public class NotlarController(SdsDbContext db) : ControllerBase
         foreach (var s in girenler)
             db.PuanEklemeleri.Add(new PuanEklemesi { SinavSonucuId = s.Id, Tur = PuanEklemeTuru.Bonus, Puan = istek.Puan, Aciklama = istek.Aciklama?.Trim() });
         await db.SaveChangesAsync();
+        HttpContext.IslemAyrintisi($"{girenler.Count} öğrenciye {istek.Puan:+0.##;-0.##} puan" +
+                                   (string.IsNullOrWhiteSpace(istek.Aciklama) ? "" : $" ({istek.Aciklama.Trim()})"));
         return await Liste(sinav);
     }
 
     [HttpDelete("eklemeler/{eklemeId:int}")]
+    [Islem(IslemKategorisi.Not, "Puan eklemesi silindi", IslemHedefi.Sinav)]
     public async Task<ActionResult<NotListesi>> EklemeSil(int id, int eklemeId)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -81,6 +90,9 @@ public class NotlarController(SdsDbContext db) : ControllerBase
         var ekleme = await db.PuanEklemeleri.FirstOrDefaultAsync(e => e.Id == eklemeId && e.SinavSonucu.SinavId == id);
         if (ekleme is null) return NotFound(new { mesaj = "Ekleme bulunamadı." });
 
+        var sahibi = await db.SinavSonuclari.AsNoTracking().Include(s => s.Ogrenci).FirstAsync(s => s.Id == ekleme.SinavSonucuId);
+        HttpContext.IslemAyrintisi($"{sahibi.Ogrenci.OgrenciNo} {sahibi.Ogrenci.AdSoyad}: {ekleme.Tur} {ekleme.Puan:+0.##;-0.##} puan" +
+                                   (string.IsNullOrWhiteSpace(ekleme.Aciklama) ? "" : $" ({ekleme.Aciklama})"));
         db.PuanEklemeleri.Remove(ekleme);
         await db.SaveChangesAsync();
         return await Liste(sinav);
@@ -92,6 +104,7 @@ public class NotlarController(SdsDbContext db) : ControllerBase
     /// </summary>
     [HttpPost("proje")]
     [RequestSizeLimit(DosyalarController.EnBuyukBoyut)]
+    [Islem(IslemKategorisi.Not, "Proje / ek not dosyası yüklendi", IslemHedefi.Sinav)]
     public async Task<ActionResult<ProjeYuklemeSonucu>> Proje(int id, IFormFile dosya)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -134,6 +147,7 @@ public class NotlarController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPost("tamamla")]
+    [Islem(IslemKategorisi.Not, "Not düzenleme tamamlandı", IslemHedefi.Sinav)]
     public async Task<IActionResult> Tamamla(int id)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());

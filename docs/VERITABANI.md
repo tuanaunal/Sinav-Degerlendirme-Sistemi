@@ -31,6 +31,7 @@ erDiagram
 
 | Tablo | Açıklama |
 |---|---|
+| `IslemKayitlari` | Değiştirilemez işlem kayıtları (audit log): tarih, işlemi yapan (ad anlık görüntüsüyle), kategori, işlem, hedef (ders/sınav adı metin olarak; silinse de kalır), ders/sınav no, "önce → sonra" ayrıntısı, başarı durumu, IP. Yalnızca eklenir: uygulama ve PostgreSQL tetikleyicisi (`islem_kaydi_koruma`) güncellemeyi ve silmeyi reddeder. Şifreler hiçbir kayda yazılmaz. |
 | `Fakulteler` | Fakülteler (ör. Teknoloji Fakültesi). |
 | `Bolumler` | Fakülteye bağlı bölümler. Her ders ve her öğretim elemanı bir bölüme aittir; dersi veya kullanıcısı olan bölüm silinemez. |
 | `AkademikDonemler` | Yöneticinin tanımladığı dönemler (yıl + Güz/Bahar, benzersiz). Biri `Guncel` işaretlidir. Dersler `(AkademikYil, Donem)` yabancı anahtarıyla tanımlı bir döneme bağlıdır; dersi olan dönem silinemez. |

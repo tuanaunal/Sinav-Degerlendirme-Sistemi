@@ -62,6 +62,7 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
     /// kullanıcı ilk girişte kendi şifresini belirlemek zorundadır.
     /// </summary>
     [HttpPost("kullanicilar")]
+    [Islem(IslemKategorisi.Kullanici, "Kullanıcı eklendi")]
     public async Task<ActionResult<KullaniciEklendi>> Ekle(KullaniciKaydi istek)
     {
         var eposta = (istek.Eposta ?? "").Trim().ToLowerInvariant();
@@ -93,11 +94,15 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         db.Kullanicilar.Add(k);
         await db.SaveChangesAsync();
         await BirimleriYukle(k);
+        HttpContext.IslemHedefAdi(k.TamAd);
+        HttpContext.IslemAyrintisi($"{k.Eposta}; Rol: {RolAdi(k.Rol)}; Birim: {k.Fakulte?.Ad ?? k.Bolum?.Ad ?? "-"}" +
+                                   (k.YoneticiYetkisi ? "; Yönetici yetkisi" : ""));
 
         return new KullaniciEklendi(Satir(k), geciciSifre);
     }
 
     [HttpPut("kullanicilar/{id:int}")]
+    [Islem(IslemKategorisi.Kullanici, "Kullanıcı güncellendi")]
     public async Task<ActionResult<KullaniciSatiri>> Guncelle(int id, KullaniciGuncelleme istek)
     {
         var k = await db.Kullanicilar.Include(x => x.Dersleri).ThenInclude(de => de.Ders).FirstOrDefaultAsync(x => x.Id == id);
@@ -112,6 +117,10 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         var (rol, bolumId, fakulteId, rolHatasi) = await RolVeBirim(istek.Rol, istek.BolumId, istek.FakulteId, k);
         if (rolHatasi is not null) return rolHatasi;
 
+        // Kayıt için önceki hâl: yalnızca değişen alanlar "önce → sonra" olarak yazılır
+        await BirimleriYukle(k);
+        var once = (k.TamAd, k.PersonelNo, Rol: RolAdi(k.Rol), Birim: k.Fakulte?.Ad ?? k.Bolum?.Ad ?? "-", k.YoneticiYetkisi, k.Aktif);
+
         k.Unvan = (istek.Unvan ?? "").Trim();
         k.Ad = istek.Ad.Trim();
         k.Soyad = istek.Soyad.Trim();
@@ -123,6 +132,18 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         k.FakulteId = fakulteId;
         await db.SaveChangesAsync();
         await BirimleriYukle(k);
+
+        string EH(bool b) => b ? "Evet" : "Hayır";
+        var farklar = new List<string>();
+        void Fark(string ad, string a, string b) { if (a != b) farklar.Add($"{ad}: {a} → {b}"); }
+        Fark("Ad", once.TamAd, k.TamAd);
+        Fark("Personel no", once.PersonelNo, k.PersonelNo);
+        Fark("Rol", once.Rol, RolAdi(k.Rol));
+        Fark("Birim", once.Birim, k.Fakulte?.Ad ?? k.Bolum?.Ad ?? "-");
+        Fark("Yönetici yetkisi", EH(once.YoneticiYetkisi), EH(k.YoneticiYetkisi));
+        Fark("Aktif", EH(once.Aktif), EH(k.Aktif));
+        HttpContext.IslemHedefAdi(k.TamAd);
+        HttpContext.IslemAyrintisi(farklar.Count == 0 ? "Değişiklik yok" : string.Join("; ", farklar));
 
         return Satir(k);
     }
@@ -146,6 +167,7 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
 
     /// <summary>Dersin eğitmen listesini verilen öğretim üyeleriyle değiştirir.</summary>
     [HttpPut("dersler/{id:int}/egitmenler")]
+    [Islem(IslemKategorisi.Ders, "Eğitmen ataması değiştirildi", IslemHedefi.Ders)]
     public async Task<IActionResult> EgitmenAta(int id, EgitmenAtama istek)
     {
         var ders = await db.Dersler.Include(d => d.Egitmenler).FirstOrDefaultAsync(d => d.Id == id);
@@ -176,6 +198,10 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         ders.Egitmenler.Single(e => e.KullaniciId == sorumlu).Gorev = EgitmenGorevi.Sorumlu;
         await db.SaveChangesAsync();
         if (islem is not null) await islem.CommitAsync();
+
+        var adlar = await db.Kullanicilar.Where(k => idler.Contains(k.Id)).ToDictionaryAsync(k => k.Id, k => k.TamAd);
+        HttpContext.IslemAyrintisi($"Sorumlu: {adlar[sorumlu]}" +
+            (idler.Count > 1 ? $"; Yardımcı: {string.Join(", ", idler.Where(x => x != sorumlu).Select(x => adlar[x]))}" : ""));
 
         return Ok(new { mesaj = "Eğitmen ataması kaydedildi." });
     }
@@ -224,6 +250,14 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         await db.Entry(k).Reference(x => x.Bolum).Query().Include(b => b.Fakulte).LoadAsync();
         await db.Entry(k).Reference(x => x.Fakulte).LoadAsync();
     }
+
+    private static string RolAdi(KullaniciRolu r) => r switch
+    {
+        KullaniciRolu.Admin => "Sistem Yöneticisi",
+        KullaniciRolu.BolumBaskani => "Bölüm Başkanı",
+        KullaniciRolu.Dekanlik => "Dekanlık",
+        _ => "Öğretim Elemanı",
+    };
 
     private static string? Dogrula(string ad, string soyad, string personelNo)
     {

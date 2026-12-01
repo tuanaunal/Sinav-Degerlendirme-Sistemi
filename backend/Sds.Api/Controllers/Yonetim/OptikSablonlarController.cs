@@ -43,6 +43,7 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
 
     [HttpPost]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Ayar, "Optik şablon eklendi")]
     public async Task<ActionResult<OptikSablonBilgisi>> Ekle(OptikSablonKaydi istek)
     {
         if (await Dogrula(istek, null) is { } hata) return BadRequest(new { mesaj = hata });
@@ -51,25 +52,33 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
         Uygula(sablon, istek);
         db.OptikSablonlari.Add(sablon);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(sablon.Ad);
+        HttpContext.IslemAyrintisi(AlanOzeti(istek.Alanlar));
         return Bilgi(sablon, 0);
     }
 
     [HttpPut("{id:int}")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Ayar, "Optik şablon güncellendi")]
     public async Task<ActionResult<OptikSablonBilgisi>> Guncelle(int id, OptikSablonKaydi istek)
     {
         var sablon = await db.OptikSablonlari.Include(s => s.Alanlar).FirstOrDefaultAsync(s => s.Id == id);
         if (sablon is null) return NotFound(new { mesaj = "Optik şablon bulunamadı." });
         if (await Dogrula(istek, id) is { } hata) return BadRequest(new { mesaj = hata });
 
+        var onceki = AlanOzeti(Bilgi(sablon, 0).Alanlar);
         Uygula(sablon, istek);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(sablon.Ad);
+        var sonraki = AlanOzeti(istek.Alanlar);
+        HttpContext.IslemAyrintisi(onceki == sonraki ? "Alan konumları değişmedi" : $"{onceki} → {sonraki}");
         return Bilgi(sablon, await db.Sinavlar.CountAsync(s => s.OptikSablonId == id));
     }
 
     /// <summary>Optik dosya yüklenirken öğretim üyesine önce bu şablon seçili gelir.</summary>
     [HttpPost("{id:int}/varsayilan")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Ayar, "Varsayılan optik şablon değiştirildi")]
     public async Task<IActionResult> VarsayilanYap(int id)
     {
         var sablonlar = await db.OptikSablonlari.ToListAsync();
@@ -77,6 +86,7 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
         if (secilen is null) return NotFound(new { mesaj = "Optik şablon bulunamadı." });
         foreach (var s in sablonlar) s.Varsayilan = s.Id == id;
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(secilen.Ad);
         return Ok(new { mesaj = $"\"{secilen.Ad}\" varsayılan optik şablon yapıldı." });
     }
 
@@ -86,6 +96,7 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
     /// </summary>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Ayar, "Optik şablon silindi")]
     public async Task<IActionResult> Sil(int id)
     {
         var sablon = await db.OptikSablonlari.FindAsync(id);
@@ -95,6 +106,7 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
 
         db.OptikSablonlari.Remove(sablon);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(sablon.Ad);
         return Ok(new { mesaj = $"\"{sablon.Ad}\" şablonu silindi." });
     }
 
@@ -152,6 +164,10 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
             return "Cevaplar alanı diğer tüm alanlardan sonra başlamalıdır.";
         return null;
     }
+
+    /// <summary>İşlem kaydı için kısa özet: "No 1-9, Ad 11-31, …, Cevaplar 33-son".</summary>
+    private static string AlanOzeti(IEnumerable<OptikAlanBilgisi> alanlar) => string.Join(", ",
+        alanlar.OrderBy(a => a.Baslangic).Select(a => $"{AlanAdi(a.Alan)} {a.Baslangic}-{(a.Bitis?.ToString() ?? "son")}"));
 
     private static string AlanAdi(string alan) => alan switch
     {

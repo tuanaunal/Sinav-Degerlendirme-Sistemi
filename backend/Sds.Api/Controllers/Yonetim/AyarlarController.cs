@@ -37,6 +37,7 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
     /// </summary>
     [HttpPut("notlandirma")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Ayar, "Notlandırma yönetmeliği güncellendi")]
     public async Task<IActionResult> NotlandirmaGuncelle(NotlandirmaGuncelleme istek)
     {
         if (istek.VizeAgirligi is < 0 or > 100 || istek.FinalAgirligi is < 0 or > 100)
@@ -58,6 +59,10 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
         }
 
         var ayar = await db.NotlandirmaAyarlari.FirstAsync();
+        HttpContext.IslemAyrintisi(
+            $"Vize %{ayar.VizeAgirligi} → %{istek.VizeAgirligi}; Final %{ayar.FinalAgirligi} → %{istek.FinalAgirligi}; " +
+            $"Final alt sınırı {ayar.FinalAltSiniri} → {istek.FinalAltSiniri}; Harf aralıkları: " +
+            string.Join(", ", istek.Harfler.Select(h => $"{h.Harf} {h.AltSinir}-{h.UstSinir}")));
         ayar.VizeAgirligi = istek.VizeAgirligi;
         ayar.FinalAgirligi = istek.FinalAgirligi;
         ayar.FinalAltSiniri = istek.FinalAltSiniri;

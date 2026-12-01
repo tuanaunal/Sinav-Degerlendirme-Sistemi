@@ -44,6 +44,7 @@ public class SifreTalepleriController(SdsDbContext db) : ControllerBase
     /// Kullanıcı ilk girişte yeni şifre belirlemek zorunda kalır.
     /// </summary>
     [HttpPost("{id:int}/onayla")]
+    [Islem(IslemKategorisi.Kullanici, "Şifre sıfırlama talebi onaylandı")]
     public async Task<IActionResult> Onayla(int id)
     {
         var talep = await db.SifreSifirlamaTalepleri.Include(t => t.Kullanici).FirstOrDefaultAsync(t => t.Id == id);
@@ -56,17 +57,21 @@ public class SifreTalepleriController(SdsDbContext db) : ControllerBase
         k.SifreDegistirmeli = true;
         Isle(talep, TalepDurumu.Onaylandi);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(k.TamAd);
+        HttpContext.IslemAyrintisi("Geçici şifre üretildi (şifre kayda yazılmaz).");
 
         return Ok(new SifreSifirlandi($"{k.TamAd} kullanıcısının şifresi sıfırlandı.", k.TamAd, k.Eposta, geciciSifre));
     }
 
     [HttpPost("{id:int}/reddet")]
+    [Islem(IslemKategorisi.Kullanici, "Şifre sıfırlama talebi reddedildi")]
     public async Task<IActionResult> Reddet(int id)
     {
-        var talep = await db.SifreSifirlamaTalepleri.FindAsync(id);
+        var talep = await db.SifreSifirlamaTalepleri.Include(t => t.Kullanici).FirstOrDefaultAsync(t => t.Id == id);
         if (talep is null) return NotFound(new { mesaj = "Talep bulunamadı." });
         if (talep.Durum != TalepDurumu.Bekliyor) return BadRequest(new { mesaj = "Bu talep daha önce işlenmiş." });
 
+        HttpContext.IslemHedefAdi(talep.Kullanici.TamAd);
         Isle(talep, TalepDurumu.Reddedildi);
         await db.SaveChangesAsync();
         return Ok(new { mesaj = "Talep reddedildi." });

@@ -52,6 +52,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPost("eslestir")]
+    [Islem(IslemKategorisi.Sinav, "Kağıt elle eşleştirildi", IslemHedefi.Sinav)]
     public async Task<ActionResult<EslestirmeDurumu>> Eslestir(int id, ElleEslestir istek)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -70,6 +71,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
 
     /// <summary>Öğretim üyesinin onayladığı öneriler (tek tek veya "Tümünü Onayla"). Hepsi geçerliyse birlikte kaydedilir.</summary>
     [HttpPost("onayla")]
+    [Islem(IslemKategorisi.Sinav, "Önerilen eşleşmeler onaylandı", IslemHedefi.Sinav)]
     public async Task<ActionResult<EslestirmeDurumu>> Onayla(int id, OnerileriOnayla istek)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -97,6 +99,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPost("gozardi/{kagitId:int}")]
+    [Islem(IslemKategorisi.Sinav, "Kağıt göz ardı edildi", IslemHedefi.Sinav)]
     public async Task<ActionResult<EslestirmeDurumu>> GozArdi(int id, int kagitId, [FromQuery] bool geriAl = false)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -111,6 +114,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPost("kaldir/{sonucId:int}")]
+    [Islem(IslemKategorisi.Sinav, "Eşleşme kaldırıldı", IslemHedefi.Sinav)]
     public async Task<ActionResult<EslestirmeDurumu>> EslesmeyiKaldir(int id, int sonucId)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -133,6 +137,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
 
     /// <summary>Kitapçık türünü boş bırakan öğrenci için öğretim üyesinin seçtiği kitapçık.</summary>
     [HttpPost("kitapcik")]
+    [Islem(IslemKategorisi.Sinav, "Kitapçık türü düzeltildi", IslemHedefi.Sinav)]
     public async Task<ActionResult<EslestirmeDurumu>> Kitapcik(int id, KitapcikSec istek)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -149,6 +154,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
 
     /// <summary>Tüm eşleştirmeleri silip otomatik eşleştirmeyi yeniden çalıştırır ("Sıfırla").</summary>
     [HttpPost("sifirla")]
+    [Islem(IslemKategorisi.Sinav, "Eşleştirme sıfırlandı", IslemHedefi.Sinav)]
     public async Task<ActionResult<EslestirmeDurumu>> Sifirla(int id)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -171,6 +177,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
     /// Eşleşmeyen öğrenciler sınava girmedi sayılır, puanlar hesaplanır.
     /// </summary>
     [HttpPost("tamamla")]
+    [Islem(IslemKategorisi.Sinav, "Veri eşleştirme tamamlandı", IslemHedefi.Sinav)]
     public async Task<IActionResult> Tamamla(int id)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());

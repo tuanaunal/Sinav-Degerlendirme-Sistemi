@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Building2, FileText, KeyRound, ScanLine, Users } from 'lucide-react'
+import { ArrowLeft, Building2, FileText, History, KeyRound, ScanLine, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import { useAuth } from '../../auth/AuthContext'
 import { api } from '../../lib/api'
@@ -11,6 +11,7 @@ const menu = [
   { yol: 'kurum', ad: 'Kurum ve Dönemler', Ikon: Building2 },
   { yol: 'notlandirma', ad: 'Notlandırma Yönetmeliği', Ikon: FileText },
   { yol: 'optik-form', ad: 'Optik Form Ayarları', Ikon: ScanLine },
+  { yol: 'islem-kayitlari', ad: 'İşlem Kayıtları', Ikon: History },
 ]
 
 /** Sistem Yönetimi: solda modül menüsü, sağda seçili modülün içeriği. */

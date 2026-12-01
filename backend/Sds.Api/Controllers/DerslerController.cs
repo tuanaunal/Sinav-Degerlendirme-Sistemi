@@ -99,6 +99,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
     /// <summary>"Yeni Ders Ekle": dersi oluşturan öğretim üyesi otomatik olarak eğitmeni olur.</summary>
     [HttpPost]
     [Authorize(Policy = Yetki.OgretimUyesi)]
+    [Islem(IslemKategorisi.Ders, "Ders oluşturuldu")]
     public async Task<ActionResult<DersKarti>> Ekle(YeniDers istek)
     {
         var kod = (istek.Kod ?? "").Trim().ToUpperInvariant();
@@ -140,6 +141,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
         ders.Egitmenler.Add(new DersEgitmen { KullaniciId = User.KullaniciId() });
         db.Dersler.Add(ders);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi($"{ders.Kod} {ders.Ad} ({ders.AkademikYil} {(ders.Donem == Donem.Guz ? "Güz" : "Bahar")})");
 
         await db.Entry(ders).Collection(d => d.Egitmenler).Query().Include(e => e.Kullanici).LoadAsync();
         await db.Entry(ders).Reference(d => d.Bolum).Query().Include(b => b.Fakulte).LoadAsync();
@@ -150,6 +152,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
     /// <summary>Dersi tüm sınavları, sonuçları ve öğrenme çıktılarıyla birlikte siler (yalnızca dersin eğitmeni).</summary>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = Yetki.OgretimUyesi)]
+    [Islem(IslemKategorisi.Ders, "Ders silindi", IslemHedefi.Ders)]
     public async Task<IActionResult> Sil(int id)
     {
         var ders = await DerslerimSorgusu().FirstOrDefaultAsync(d => d.Id == id);
@@ -208,6 +211,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
     /// <summary>Sorumlu öğretim elemanı dersin yardımcılarını belirler (liste tamamen değiştirilir; sorumlu değişmez).</summary>
     [HttpPut("{id:int}/yardimcilar")]
     [Authorize(Policy = Yetki.OgretimUyesi)]
+    [Islem(IslemKategorisi.Ders, "Ders yardımcıları değiştirildi", IslemHedefi.Ders)]
     public async Task<IActionResult> YardimcilariKaydet(int id, YardimciAtama istek)
     {
         if (!await db.SorumluMuAsync(id, User.KullaniciId())) return StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi });
@@ -224,6 +228,8 @@ public class DerslerController(SdsDbContext db) : ControllerBase
         foreach (var kid in idler.Where(kid => ders.Egitmenler.All(e => e.KullaniciId != kid)))
             ders.Egitmenler.Add(new DersEgitmen { DersId = id, KullaniciId = kid, Gorev = EgitmenGorevi.Yardimci });
         await db.SaveChangesAsync();
+        var adlar = await db.Kullanicilar.Where(k => idler.Contains(k.Id)).Select(k => (k.Unvan + " " + k.Ad + " " + k.Soyad).Trim()).ToListAsync();
+        HttpContext.IslemAyrintisi(adlar.Count == 0 ? "Yardımcı yok" : $"Yardımcılar: {string.Join(", ", adlar)}");
         return Ok(new { mesaj = idler.Count == 0 ? "Dersin yardımcısı kalmadı." : $"{idler.Count} yardımcı kaydedildi." });
     }
 

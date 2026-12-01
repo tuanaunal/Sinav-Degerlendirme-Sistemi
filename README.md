@@ -97,6 +97,10 @@ yalnızca eğitmeni olduğu derslerde sınav girer. Bölüm başkanı da ders ve
 **Bölüm Panosu**'ndan salt okunur görür. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
 okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman dersin eğitmenine aittir.
 
+**İşlem kayıtları:** Girişler ve başarısız giriş denemeleri, kullanıcı/rol/şifre işlemleri, kurum ve ayar değişiklikleri,
+sınav girişi, eşleştirme ve not düzeltmeleri kimin yaptığı, ne zaman yapıldığı ve "önce → sonra" ayrıntısıyla kaydedilir.
+Kayıtlar Yönetim → İşlem Kayıtları ekranında filtrelenip Excel'e aktarılabilir; değiştirilemez ve silinemez.
+
 **Ders ekibi:** Her dersin bir **sorumlu öğretim elemanı** vardır; sorumlu, derse **yardımcı** (ör. araştırma görevlisi) ekleyebilir. Yardımcı sınav girişinin tüm adımlarını yapar; dersi/sınavı silmek, sınavın değerlendirme metnini yazmak ve yardımcıları belirlemek sorumluya aittir.
 
 ## Geliştirme aşamaları

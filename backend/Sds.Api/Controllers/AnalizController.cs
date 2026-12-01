@@ -99,6 +99,7 @@ public class AnalizController(SdsDbContext db) : ControllerBase
     /// <summary>Değerlendirme metnini dersin sorumlu öğretim elemanı yazar; yardımcı, bölüm başkanı ve dekanlık okur.</summary>
     [HttpPut("~/api/sinavlar/{id:int}/degerlendirme")]
     [Authorize(Policy = Yetki.OgretimUyesi)]
+    [Islem(IslemKategorisi.Sinav, "Sınav değerlendirme metni kaydedildi", IslemHedefi.Sinav)]
     public async Task<IActionResult> DegerlendirmeKaydet(int id, DegerlendirmeKaydi kayit)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());

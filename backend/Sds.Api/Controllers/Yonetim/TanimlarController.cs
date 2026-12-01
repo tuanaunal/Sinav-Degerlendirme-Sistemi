@@ -44,29 +44,35 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
 
     [HttpPost("fakulteler")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Kurum, "Fakülte eklendi")]
     public async Task<IActionResult> FakulteEkle(FakulteKaydi istek)
     {
         if (await FakulteAdiHatasi(istek.Ad, null) is { } hata) return BadRequest(new { mesaj = hata });
         var f = new Fakulte { Ad = Metin.Duzelt(istek.Ad) };
         db.Fakulteler.Add(f);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(f.Ad);
         return Ok(new { id = f.Id, mesaj = $"{f.Ad} eklendi." });
     }
 
     [HttpPut("fakulteler/{id:int}")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Kurum, "Fakülte adı değiştirildi")]
     public async Task<IActionResult> FakulteGuncelle(int id, FakulteKaydi istek)
     {
         var f = await db.Fakulteler.FindAsync(id);
         if (f is null) return NotFound(new { mesaj = "Fakülte bulunamadı." });
         if (await FakulteAdiHatasi(istek.Ad, id) is { } hata) return BadRequest(new { mesaj = hata });
+        HttpContext.IslemAyrintisi($"{f.Ad} → {Metin.Duzelt(istek.Ad)}");
         f.Ad = Metin.Duzelt(istek.Ad);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(f.Ad);
         return Ok(new { mesaj = "Fakülte adı güncellendi." });
     }
 
     [HttpDelete("fakulteler/{id:int}")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Kurum, "Fakülte silindi")]
     public async Task<IActionResult> FakulteSil(int id)
     {
         var f = await db.Fakulteler.FindAsync(id);
@@ -77,36 +83,45 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
             return BadRequest(new { mesaj = "Bu fakülteye bağlı dekanlık hesabı var; fakülte silinemez." });
         db.Fakulteler.Remove(f);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(f.Ad);
         return Ok(new { mesaj = $"{f.Ad} silindi." });
     }
 
     [HttpPost("bolumler")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Kurum, "Bölüm eklendi")]
     public async Task<IActionResult> BolumEkle(BolumKaydi istek)
     {
         if (await BolumHatasi(istek, null) is { } hata) return BadRequest(new { mesaj = hata });
         var b = new Bolum { FakulteId = istek.FakulteId, Ad = Metin.Duzelt(istek.Ad) };
         db.Bolumler.Add(b);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(b.Ad);
         return Ok(new { id = b.Id, mesaj = $"{b.Ad} bölümü eklendi." });
     }
 
     /// <summary>Bölümün adı değiştirilebilir veya başka bir fakülteye taşınabilir; dersleri ve kullanıcıları bölümle gider.</summary>
     [HttpPut("bolumler/{id:int}")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Kurum, "Bölüm güncellendi")]
     public async Task<IActionResult> BolumGuncelle(int id, BolumKaydi istek)
     {
         var b = await db.Bolumler.FindAsync(id);
         if (b is null) return NotFound(new { mesaj = "Bölüm bulunamadı." });
         if (await BolumHatasi(istek, id) is { } hata) return BadRequest(new { mesaj = hata });
+        var onceFakulte = await db.Fakulteler.Where(x => x.Id == b.FakulteId).Select(x => x.Ad).FirstAsync();
+        var sonraFakulte = await db.Fakulteler.Where(x => x.Id == istek.FakulteId).Select(x => x.Ad).FirstAsync();
+        HttpContext.IslemAyrintisi($"{b.Ad} ({onceFakulte}) → {Metin.Duzelt(istek.Ad)} ({sonraFakulte})");
         b.FakulteId = istek.FakulteId;
         b.Ad = Metin.Duzelt(istek.Ad);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(b.Ad);
         return Ok(new { mesaj = "Bölüm güncellendi." });
     }
 
     [HttpDelete("bolumler/{id:int}")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Kurum, "Bölüm silindi")]
     public async Task<IActionResult> BolumSil(int id)
     {
         var b = await db.Bolumler.FindAsync(id);
@@ -117,6 +132,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
             return BadRequest(new { mesaj = $"Bu bölüme bağlı {ders} ders ve {kullanici} kullanıcı var; bölüm silinemez." });
         db.Bolumler.Remove(b);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(b.Ad);
         return Ok(new { mesaj = $"{b.Ad} bölümü silindi." });
     }
 
@@ -153,6 +169,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
 
     [HttpPost("donemler")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Kurum, "Akademik dönem eklendi")]
     public async Task<IActionResult> DonemEkle(DonemKaydi istek)
     {
         if (!AkademikTakvim.GecerliMi(istek.AkademikYil))
@@ -168,24 +185,30 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
         };
         db.AkademikDonemler.Add(d);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(DonemAdi(d));
         return Ok(new { id = d.Id, mesaj = $"{DonemAdi(d)} dönemi eklendi." });
     }
 
     /// <summary>Güncel dönem panoda ve yeni ders formunda önceden seçili gelir; aynı anda yalnızca bir dönem günceldir.</summary>
     [HttpPost("donemler/{id:int}/guncel")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Kurum, "Güncel dönem değiştirildi")]
     public async Task<IActionResult> GuncelYap(int id)
     {
         var donemler = await db.AkademikDonemler.ToListAsync();
         var secilen = donemler.FirstOrDefault(d => d.Id == id);
         if (secilen is null) return NotFound(new { mesaj = "Dönem bulunamadı." });
+        var eski = donemler.FirstOrDefault(d => d.Guncel);
         foreach (var d in donemler) d.Guncel = d.Id == id;
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(DonemAdi(secilen));
+        if (eski is not null) HttpContext.IslemAyrintisi($"{DonemAdi(eski)} → {DonemAdi(secilen)}");
         return Ok(new { mesaj = $"Güncel dönem: {DonemAdi(secilen)}." });
     }
 
     [HttpDelete("donemler/{id:int}")]
     [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Kurum, "Akademik dönem silindi")]
     public async Task<IActionResult> DonemSil(int id)
     {
         var d = await db.AkademikDonemler.FindAsync(id);
@@ -195,6 +218,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
         if (ders > 0) return BadRequest(new { mesaj = $"Bu dönemde {ders} ders var; dönem silinemez." });
         db.AkademikDonemler.Remove(d);
         await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(DonemAdi(d));
         return Ok(new { mesaj = $"{DonemAdi(d)} dönemi silindi." });
     }
 

@@ -17,6 +17,7 @@ import KullaniciIslemleri from './pages/yonetim/KullaniciIslemleri'
 import NotlandirmaYonetmeligi from './pages/yonetim/NotlandirmaYonetmeligi'
 import OptikFormAyarlari from './pages/yonetim/OptikFormAyarlari'
 import KurumVeDonemler from './pages/yonetim/KurumVeDonemler'
+import IslemKayitlari from './pages/yonetim/IslemKayitlari'
 import Karsilama from './pages/Karsilama'
 
 /** Kök adres: giriş yapılmışsa rolüne göre ana sayfaya, yapılmamışsa giriş ekranına. */
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="notlandirma" element={<NotlandirmaYonetmeligi />} />
           <Route path="optik-form" element={<OptikFormAyarlari />} />
           <Route path="kurum" element={<KurumVeDonemler />} />
+          <Route path="islem-kayitlari" element={<IslemKayitlari />} />
         </Route>
       </Route>
 

@@ -23,6 +23,9 @@ if (Encoding.UTF8.GetByteCount(jwt.Anahtar) < 32)
 
 builder.Services.Configure<JwtAyarlari>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddSingleton<TokenServisi>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IslemGunlugu>();
+builder.Services.AddScoped<IslemKaydiFiltresi>();
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters
@@ -62,7 +65,8 @@ builder.Services.AddAuthorization(o =>
 });
 
 // Enum'lar JSON'da isimleriyle ("Guz", "Vize") gönderilip alınır
-builder.Services.AddControllers()
+// [Islem] ile işaretli uç noktalar başarıyla bitince işlem kaydı (audit log) yazılır
+builder.Services.AddControllers(o => o.Filters.AddService<IslemKaydiFiltresi>())
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>

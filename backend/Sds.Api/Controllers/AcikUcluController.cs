@@ -38,6 +38,7 @@ public class AcikUcluController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPut("soru-ayarlari")]
+    [Islem(IslemKategorisi.Sinav, "Açık uçlu soru ayarları kaydedildi", IslemHedefi.Sinav)]
     public async Task<ActionResult<SinavBilgisi>> AyarKaydet(int id, SoruAyarlari istek)
     {
         var sinav = await AcikUcluSinav(id);
@@ -114,6 +115,7 @@ public class AcikUcluController(SdsDbContext db) : ControllerBase
     /// </summary>
     [HttpPost("notlar")]
     [RequestSizeLimit(DosyalarController.EnBuyukBoyut)]
+    [Islem(IslemKategorisi.Not, "Açık uçlu sınav notları yüklendi", IslemHedefi.Sinav)]
     public async Task<ActionResult<NotYuklemeSonucu>> NotYukle(int id, IFormFile dosya)
     {
         var sinav = await AcikUcluSinav(id);

@@ -50,6 +50,7 @@ public class OgrenmeCiktilariController(SdsDbContext db) : ControllerBase
     /// iki kitapçıktaki doğru cevaplar aynı olmalıdır (farklıysa eşleştirme yanlış girilmiştir).
     /// </summary>
     [HttpPut("kitapcik-eslestirme")]
+    [Islem(IslemKategorisi.Sinav, "Kitapçık soru eşleştirmesi kaydedildi", IslemHedefi.Sinav)]
     public async Task<ActionResult<KitapcikEslestirmeBilgisi>> KitapcikKaydet(int id, KitapcikEslestirmeKaydi istek)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -118,6 +119,7 @@ public class OgrenmeCiktilariController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPost("ogrenme-ciktilari")]
+    [Islem(IslemKategorisi.Ders, "Öğrenme çıktısı eklendi", IslemHedefi.Sinav)]
     public async Task<ActionResult<CiktiDurumu>> CiktiEkle(int id, YeniCikti istek)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -136,6 +138,7 @@ public class OgrenmeCiktilariController(SdsDbContext db) : ControllerBase
 
     /// <summary>Çıktı dersin tüm sınavlarında ortaktır; başka bir sınavda sorulara bağlıysa silinemez.</summary>
     [HttpDelete("ogrenme-ciktilari/{ciktiId:int}")]
+    [Islem(IslemKategorisi.Ders, "Öğrenme çıktısı silindi", IslemHedefi.Sinav)]
     public async Task<ActionResult<CiktiDurumu>> CiktiSil(int id, int ciktiId)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -153,6 +156,7 @@ public class OgrenmeCiktilariController(SdsDbContext db) : ControllerBase
 
     /// <summary>"Öğrenme Çıktılarını Getir": aynı ders kodunun en son tanımlı döneminden çıktıları kopyalar.</summary>
     [HttpPost("ogrenme-ciktilari/getir")]
+    [Islem(IslemKategorisi.Ders, "Öğrenme çıktıları önceki dönemden kopyalandı", IslemHedefi.Sinav)]
     public async Task<ActionResult<CiktiDurumu>> CiktiGetirKopyala(int id)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -174,6 +178,7 @@ public class OgrenmeCiktilariController(SdsDbContext db) : ControllerBase
     /// en az bir çıktı en az bir soruyla ilişkilendirilmiş ve kitapçık eşleştirmesi kaydedilmiş olmalıdır.
     /// </summary>
     [HttpPut("ogrenme-ciktilari/eslestirme")]
+    [Islem(IslemKategorisi.Sinav, "Soru–öğrenme çıktısı eşleştirmesi kaydedildi", IslemHedefi.Sinav)]
     public async Task<ActionResult<CiktiDurumu>> CiktiEslestir(int id, CiktiEslestirmeKaydi istek)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());

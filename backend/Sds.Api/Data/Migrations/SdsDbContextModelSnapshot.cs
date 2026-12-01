@@ -206,6 +206,65 @@ namespace Sds.Api.Data.Migrations
                     b.ToTable("HarfNotuAraliklari");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.IslemKaydi", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Ayrinti")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<bool>("Basarili")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("DersId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Hedef")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("IpAdresi")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)");
+
+                    b.Property<string>("Islem")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Kategori")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("KullaniciAdi")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int?>("KullaniciId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SinavId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DersId");
+
+                    b.HasIndex("Tarih");
+
+                    b.HasIndex("KullaniciId", "Tarih");
+
+                    b.ToTable("IslemKayitlari");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.KitapcikSorusu", b =>
                 {
                     b.Property<int>("Id")

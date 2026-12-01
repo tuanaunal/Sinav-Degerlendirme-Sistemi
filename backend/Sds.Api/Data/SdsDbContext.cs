@@ -23,9 +23,29 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<HarfNotuAraligi> HarfNotuAraliklari => Set<HarfNotuAraligi>();
     public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
     public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
+    public DbSet<IslemKaydi> IslemKayitlari => Set<IslemKaydi>();
     public DbSet<Bolum> Bolumler => Set<Bolum>();
     public DbSet<AkademikDonem> AkademikDonemler => Set<AkademikDonem>();
     public DbSet<OptikFormAlani> OptikFormAlanlari => Set<OptikFormAlani>();
+
+    /// <summary>İşlem kayıtları yalnızca eklenir; güncelleme veya silme girişimi reddedilir (veritabanında da tetikleyici var).</summary>
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        IslemKayitlariniKoru();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        IslemKayitlariniKoru();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    private void IslemKayitlariniKoru()
+    {
+        if (ChangeTracker.Entries<IslemKaydi>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("İşlem kayıtları değiştirilemez veya silinemez.");
+    }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
     {
@@ -66,6 +86,18 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
                 .HasForeignKey(x => new { x.AkademikYil, x.Donem })
                 .HasPrincipalKey(d => new { d.AkademikYil, d.Donem })
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<IslemKaydi>(e =>
+        {
+            e.HasIndex(x => x.Tarih);
+            e.HasIndex(x => new { x.KullaniciId, x.Tarih });
+            e.HasIndex(x => x.DersId);
+            e.Property(x => x.KullaniciAdi).HasMaxLength(150);
+            e.Property(x => x.Islem).HasMaxLength(200);
+            e.Property(x => x.Hedef).HasMaxLength(300);
+            e.Property(x => x.Ayrinti).HasMaxLength(2000);
+            e.Property(x => x.IpAdresi).HasMaxLength(45);
         });
 
         b.Entity<Fakulte>(e =>

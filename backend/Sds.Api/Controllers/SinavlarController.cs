@@ -57,6 +57,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
     [HttpPost("api/dersler/{dersId:int}/sinavlar/{tur}/dosyalar")]
     [Authorize(Policy = Yetki.OgretimUyesi)]
     [RequestSizeLimit(3 * DosyalarController.EnBuyukBoyut)]
+    [Islem(IslemKategorisi.Sinav, "Sınav dosyaları yüklendi", IslemHedefi.DersSinavi)]
     public async Task<ActionResult<SinavBilgisi>> DosyalariYukle(
         int dersId, string tur, [FromForm] SinavFormati format, IFormFile? optik, [FromForm] List<IFormFile>? sinifListeleri,
         [FromForm] int? optikSablonId)
@@ -214,6 +215,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
 
     [HttpPut("api/sinavlar/{id:int}/cevap-anahtari")]
     [Authorize(Policy = Yetki.OgretimUyesi)]
+    [Islem(IslemKategorisi.Sinav, "Cevap anahtarı kaydedildi", IslemHedefi.Sinav)]
     public async Task<ActionResult<SinavBilgisi>> CevapAnahtariKaydet(int id, CevapAnahtariKaydi istek)
     {
         var sinav = await ErisilebilirSinav(id);
@@ -275,6 +277,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
     /// <summary>"Sınavı Sil": sınavın tüm verilerini (dosyalar, anahtar, sonuçlar, eklemeler, çıktı eşleştirmesi) siler.</summary>
     [HttpDelete("api/sinavlar/{id:int}")]
     [Authorize(Policy = Yetki.OgretimUyesi)]
+    [Islem(IslemKategorisi.Sinav, "Sınav silindi", IslemHedefi.Sinav)]
     public async Task<IActionResult> Sil(int id)
     {
         var sinav = await ErisilebilirSinav(id);

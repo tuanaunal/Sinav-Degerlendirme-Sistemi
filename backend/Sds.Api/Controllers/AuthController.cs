@@ -19,7 +19,7 @@ public record OturumYaniti(string Token, DateTime GecerlilikSonu, KullaniciBilgi
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(SdsDbContext db, TokenServisi tokenServisi) : ControllerBase
+public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGunlugu gunluk) : ControllerBase
 {
     /// <summary>E-posta ve şifre ile giriş. Rolüne göre arayüz farklı sayfaya yönlendirir.</summary>
     [HttpPost("giris")]
@@ -29,11 +29,20 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi) : Contro
         var eposta = (istek.Eposta ?? "").Trim().ToLowerInvariant();
         var k = await db.Kullanicilar.FirstOrDefaultAsync(x => x.Eposta == eposta);
 
+        // Başarısız denemeler de kaydedilir (yalnızca yönetici görür); girilen şifre asla kayda yazılmaz
         if (k is null || !BCrypt.Net.BCrypt.Verify(istek.Sifre ?? "", k.SifreHash))
+        {
+            await gunluk.YazAsync(IslemKategorisi.Oturum, "Başarısız giriş denemesi", Kisalt(eposta),
+                k is null ? "Bu e-postayla kayıtlı hesap yok" : "Hatalı şifre", basarili: false, kullanici: k);
             return Unauthorized(new { mesaj = "E-posta adresi veya şifre hatalı." });
+        }
         if (!k.Aktif)
+        {
+            await gunluk.YazAsync(IslemKategorisi.Oturum, "Pasif hesapla giriş denemesi", k.Eposta, basarili: false, kullanici: k);
             return StatusCode(403, new { mesaj = "Hesabınız pasif durumdadır. Lütfen sistem yöneticisiyle görüşün." });
+        }
 
+        await gunluk.YazAsync(IslemKategorisi.Oturum, "Giriş yapıldı", kullanici: k);
         return await Oturum(k);
     }
 
@@ -52,6 +61,7 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi) : Contro
     /// </summary>
     [HttpPost("sifre-degistir")]
     [Authorize(Policy = Yetki.GirisYapmis)]
+    [Islem(IslemKategorisi.Oturum, "Şifre değiştirildi")]
     public async Task<ActionResult<OturumYaniti>> SifreDegistir(SifreDegistirIstegi istek)
     {
         var k = await db.Kullanicilar.FindAsync(User.KullaniciId());
@@ -89,6 +99,7 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi) : Contro
         {
             db.SifreSifirlamaTalepleri.Add(new SifreSifirlamaTalebi { KullaniciId = k.Id });
             await db.SaveChangesAsync();
+            await gunluk.YazAsync(IslemKategorisi.Oturum, "Şifre sıfırlama talebi oluşturuldu", k.Eposta, kullanici: k);
         }
 
         return Ok(new
@@ -97,6 +108,8 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi) : Contro
                     "bu şifreyle girişte yeni şifre belirlemeniz istenecektir."
         });
     }
+
+    private static string Kisalt(string s) => s.Length <= 150 ? s : s[..150];
 
     private async Task<OturumYaniti> Oturum(Kullanici k)
     {
