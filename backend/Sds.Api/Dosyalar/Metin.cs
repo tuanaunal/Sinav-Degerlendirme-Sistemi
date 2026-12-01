@@ -36,4 +36,8 @@ public static class Metin
     /// <summary>Ad soyadı tek boşluklu, Türkçe büyük harfli hâle getirir: " ayşe  naz yalçın" → "AYŞE NAZ YALÇIN".</summary>
     public static string AdSoyad(string? s) =>
         string.Join(' ', (s ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).ToUpper(Tr);
+
+    /// <summary>Baştaki/sondaki ve aradaki fazla boşlukları temizler: "  Teknoloji   Fakültesi " → "Teknoloji Fakültesi".</summary>
+    public static string Duzelt(string? s) =>
+        string.Join(' ', (s ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 }

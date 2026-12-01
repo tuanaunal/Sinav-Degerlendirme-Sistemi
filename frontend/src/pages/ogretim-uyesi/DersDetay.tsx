@@ -58,6 +58,7 @@ export default function DersDetay() {
         {ogretimTuruKisa(d.ogretimTuru)}
         {d.egitmenler.length > 0 && <> · {d.egitmenler.join(', ')}</>}
       </p>
+      {d.bolum && <p className="mt-0.5 text-xs text-selcuk-metin-soluk">{d.fakulte} · {d.bolum}</p>}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {(['Vize', 'Final', 'Butunleme'] as SinavTuru[]).map((t) => (

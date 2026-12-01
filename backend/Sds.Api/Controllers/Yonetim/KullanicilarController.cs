@@ -12,17 +12,20 @@ public record DersOzeti(int Id, string Kod, string Ad, string AkademikYil, strin
 
 public record KullaniciSatiri(
     int Id, string Unvan, string Ad, string Soyad, string TamAd, string Eposta, string PersonelNo,
-    string Rol, bool YoneticiYetkisi, bool Aktif, bool SifreDegistirmeli, List<DersOzeti> Dersler);
+    string Rol, bool YoneticiYetkisi, bool Aktif, bool SifreDegistirmeli, List<DersOzeti> Dersler,
+    int? BolumId = null, string? Bolum = null);
 
 /// <summary>Yeni hesap ve yöneticiye bir kez gösterilecek geçici şifresi.</summary>
 public record KullaniciEklendi(KullaniciSatiri Kullanici, string GeciciSifre);
 
-public record KullaniciKaydi(string Unvan, string Ad, string Soyad, string Eposta, string PersonelNo, bool YoneticiYetkisi);
-public record KullaniciGuncelleme(string Unvan, string Ad, string Soyad, string PersonelNo, bool YoneticiYetkisi, bool Aktif);
+/// <summary>BolumId verilmezse sistemde tek bölüm varsa o bölüm atanır; birden çok bölüm varsa seçilmesi zorunludur.</summary>
+public record KullaniciKaydi(string Unvan, string Ad, string Soyad, string Eposta, string PersonelNo, bool YoneticiYetkisi, int? BolumId = null);
+/// <summary>BolumId verilmezse kullanıcının bölümü değişmez.</summary>
+public record KullaniciGuncelleme(string Unvan, string Ad, string Soyad, string PersonelNo, bool YoneticiYetkisi, bool Aktif, int? BolumId = null);
 
 public record DersSatiri(
     int Id, string Kod, string Ad, string AkademikYil, string Donem, string OgretimTuru, int Sinif,
-    List<EgitmenOzeti> Egitmenler);
+    List<EgitmenOzeti> Egitmenler, string Bolum = "");
 public record EgitmenOzeti(int Id, string TamAd);
 public record EgitmenAtama(List<int> KullaniciIdleri);
 
@@ -39,6 +42,7 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
     public async Task<List<KullaniciSatiri>> Listele()
     {
         var kullanicilar = await db.Kullanicilar
+            .Include(k => k.Bolum)
             .Include(k => k.Dersleri).ThenInclude(de => de.Ders)
             .OrderBy(k => k.Rol).ThenBy(k => k.Ad).ThenBy(k => k.Soyad)
             .ToListAsync();
@@ -60,6 +64,8 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
             return Conflict(new { mesaj = "Bu e-posta adresiyle kayıtlı bir kullanıcı zaten var." });
         if (istek.YoneticiYetkisi && !AdminMi)
             return StatusCode(403, new { mesaj = "Yönetici yetkisini yalnızca sistem yöneticisi (Admin) verebilir." });
+        var (bolumId, bolumHatasi) = await TanimlarController.BolumSec(db, istek.BolumId, null);
+        if (bolumHatasi is not null) return BadRequest(new { mesaj = bolumHatasi });
 
         var k = new Kullanici
         {
@@ -71,11 +77,13 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
             Rol = KullaniciRolu.OgretimUyesi,
             YoneticiYetkisi = istek.YoneticiYetkisi,
             SifreDegistirmeli = true,
+            BolumId = bolumId,
         };
         var geciciSifre = GeciciSifre.Uret();
         k.SifreHash = BCrypt.Net.BCrypt.HashPassword(geciciSifre);
         db.Kullanicilar.Add(k);
         await db.SaveChangesAsync();
+        await db.Entry(k).Reference(x => x.Bolum).LoadAsync();
 
         return new KullaniciEklendi(Satir(k), geciciSifre);
     }
@@ -83,7 +91,7 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
     [HttpPut("kullanicilar/{id:int}")]
     public async Task<ActionResult<KullaniciSatiri>> Guncelle(int id, KullaniciGuncelleme istek)
     {
-        var k = await db.Kullanicilar.Include(x => x.Dersleri).ThenInclude(de => de.Ders).FirstOrDefaultAsync(x => x.Id == id);
+        var k = await db.Kullanicilar.Include(x => x.Bolum).Include(x => x.Dersleri).ThenInclude(de => de.Ders).FirstOrDefaultAsync(x => x.Id == id);
         if (k is null) return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
         if (k.Rol == KullaniciRolu.Admin)
             return BadRequest(new { mesaj = "Sistem yöneticisi hesabı bu ekrandan düzenlenemez." });
@@ -92,6 +100,8 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
             return StatusCode(403, new { mesaj = "Yönetici yetkisini yalnızca sistem yöneticisi (Admin) verebilir veya alabilir." });
         if (k.Id == User.KullaniciId() && !istek.Aktif)
             return BadRequest(new { mesaj = "Kendi hesabınızı pasif yapamazsınız." });
+        if (istek.BolumId is { } yeniBolum && !await db.Bolumler.AnyAsync(b => b.Id == yeniBolum))
+            return BadRequest(new { mesaj = "Seçilen bölüm bulunamadı." });
 
         k.Unvan = (istek.Unvan ?? "").Trim();
         k.Ad = istek.Ad.Trim();
@@ -99,7 +109,9 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         k.PersonelNo = istek.PersonelNo.Trim();
         k.YoneticiYetkisi = istek.YoneticiYetkisi;
         k.Aktif = istek.Aktif;
+        if (istek.BolumId is { } b) k.BolumId = b;
         await db.SaveChangesAsync();
+        await db.Entry(k).Reference(x => x.Bolum).LoadAsync();
 
         return Satir(k);
     }
@@ -109,14 +121,15 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
     public async Task<List<DersSatiri>> Dersler()
     {
         var dersler = await db.Dersler
+            .Include(d => d.Bolum)
             .Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici)
             .OrderByDescending(d => d.AkademikYil).ThenBy(d => d.Donem).ThenBy(d => d.Sinif).ThenBy(d => d.Kod)
             .ToListAsync();
 
         return dersler.Select(d => new DersSatiri(
             d.Id, d.Kod, d.Ad, d.AkademikYil, d.Donem.ToString(), d.OgretimTuru.ToString(), d.Sinif,
-            d.Egitmenler.Select(e => new EgitmenOzeti(e.KullaniciId, e.Kullanici.TamAd)).OrderBy(e => e.TamAd).ToList()
-        )).ToList();
+            d.Egitmenler.Select(e => new EgitmenOzeti(e.KullaniciId, e.Kullanici.TamAd)).OrderBy(e => e.TamAd).ToList(),
+            d.Bolum.Ad)).ToList();
     }
 
     /// <summary>Dersin eğitmen listesini verilen öğretim üyeleriyle değiştirir.</summary>
@@ -155,5 +168,6 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         k.Id, k.Unvan, k.Ad, k.Soyad, k.TamAd, k.Eposta, k.PersonelNo, k.Rol.ToString(), k.YoneticiYetkisi, k.Aktif,
         k.SifreDegistirmeli,
         k.Dersleri.Select(de => new DersOzeti(de.Ders.Id, de.Ders.Kod, de.Ders.Ad, de.Ders.AkademikYil, de.Ders.Donem.ToString()))
-            .OrderBy(d => d.Kod).ToList());
+            .OrderBy(d => d.Kod).ToList(),
+        k.BolumId, k.Bolum?.Ad);
 }

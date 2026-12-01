@@ -12,6 +12,10 @@ public class Ders
     public OgretimTuru OgretimTuru { get; set; } = OgretimTuru.NormalOgretim;
     /// <summary>1-4</summary>
     public int Sinif { get; set; }
+    public int BolumId { get; set; }
+    public Bolum Bolum { get; set; } = null!;
+    /// <summary>AkademikYil + Donem, tanımlı bir akademik döneme bağlıdır (yabancı anahtar).</summary>
+    public AkademikDonem AkademikDonem { get; set; } = null!;
     public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;
 
     public List<DersEgitmen> Egitmenler { get; set; } = [];

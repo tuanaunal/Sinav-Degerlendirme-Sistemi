@@ -20,6 +20,8 @@ public static class BaslangicVerisi
     {
         await NotlandirmaAsync(db);
         await OptikFormAsync(db);
+        await KurumAsync(db);
+        await db.SaveChangesAsync();
         await KullanicilarVeDerslerAsync(db);
         await db.SaveChangesAsync();
         await GecmisDonemAsync(db);
@@ -36,8 +38,9 @@ public static class BaslangicVerisi
         if (await db.Dersler.AnyAsync(d => d.Kod == kod && d.AkademikYil == yil)) return;
         var elif = await db.Kullanicilar.FirstOrDefaultAsync(k => k.Eposta == "elif.yildirim@selcuk.edu.tr");
         if (elif is null) return;
+        var bolumId = elif.BolumId ?? await db.Bolumler.OrderBy(b => b.Id).Select(b => b.Id).FirstAsync();
 
-        var ders = new Ders { Kod = kod, Ad = "Bilgisayar Mühendisliği Uygulamaları", AkademikYil = yil, Donem = Donem.Guz, Sinif = 4 };
+        var ders = new Ders { Kod = kod, Ad = "Bilgisayar Mühendisliği Uygulamaları", AkademikYil = yil, Donem = Donem.Guz, Sinif = 4, BolumId = bolumId };
         ders.Egitmenler.Add(new DersEgitmen { Kullanici = elif });
         string[] ciktilar =
         [
@@ -110,6 +113,26 @@ public static class BaslangicVerisi
     public const string StandartSablonAdi = "Standart Optik Form";
     public const string OrnekSablonAdi = "Yönerge Örnek Formu (25 soru)";
 
+    public const string VarsayilanFakulte = "Teknoloji Fakültesi";
+    public const string VarsayilanBolum = "Bilgisayar Mühendisliği";
+
+    /// <summary>
+    /// Fakülte, bölüm ve akademik dönemler. PostgreSQL'de aynı kayıtları KurumVeDonemler migration'ı ekler (mevcut dersler
+    /// ve öğretim üyeleri bu bölüme bağlanır); burada yalnızca tablolar boşsa eklenir (testler, yeni kurulum).
+    /// </summary>
+    private static async Task KurumAsync(SdsDbContext db)
+    {
+        if (!await db.Fakulteler.AnyAsync())
+            db.Fakulteler.Add(new Fakulte { Ad = VarsayilanFakulte, Bolumler = [new Bolum { Ad = VarsayilanBolum }] });
+
+        if (!await db.AkademikDonemler.AnyAsync())
+            db.AkademikDonemler.AddRange(
+                new AkademikDonem { AkademikYil = "2025-2026", Donem = Donem.Guz },
+                new AkademikDonem { AkademikYil = "2025-2026", Donem = Donem.Bahar },
+                new AkademikDonem { AkademikYil = "2026-2027", Donem = Donem.Guz, Guncel = true },
+                new AkademikDonem { AkademikYil = "2026-2027", Donem = Donem.Bahar });
+    }
+
     private static async Task KullanicilarVeDerslerAsync(SdsDbContext db)
     {
         if (await db.Kullanicilar.AnyAsync()) return;
@@ -118,12 +141,15 @@ public static class BaslangicVerisi
         // Admin + Öğretim Üyesi: kendi dersleri + sistem ayarları
         var elif = Kullanici("Dr. Öğr. Üyesi", "Elif", "Yıldırım", "elif.yildirim@selcuk.edu.tr", "20417", KullaniciRolu.OgretimUyesi, yonetici: true);
         var mehmet = Kullanici("Dr. Öğr. Üyesi", "Mehmet", "Kaya", "mehmet.kaya@selcuk.edu.tr", "20533", KullaniciRolu.OgretimUyesi, yonetici: false);
+        // Öğretim üyeleri ve dersler Bilgisayar Mühendisliği bölümündedir; sistem yöneticisinin bölümü yoktur
+        var bolumId = await db.Bolumler.OrderBy(b => b.Id).Select(b => b.Id).FirstAsync();
+        elif.BolumId = mehmet.BolumId = bolumId;
         db.Kullanicilar.AddRange(admin, elif, mehmet);
 
         const string yil = "2026-2027";
-        var bmu = new Ders { Kod = "3304701", Ad = "Bilgisayar Mühendisliği Uygulamaları", AkademikYil = yil, Donem = Donem.Guz, Sinif = 4 };
-        var ayrik = new Ders { Kod = "3301104", Ad = "Ayrık Matematik", AkademikYil = yil, Donem = Donem.Guz, Sinif = 1 };
-        var veri = new Ders { Kod = "3302205", Ad = "Veri Yapıları ve Algoritmalar", AkademikYil = yil, Donem = Donem.Guz, Sinif = 2 };
+        var bmu = new Ders { Kod = "3304701", Ad = "Bilgisayar Mühendisliği Uygulamaları", AkademikYil = yil, Donem = Donem.Guz, Sinif = 4, BolumId = bolumId };
+        var ayrik = new Ders { Kod = "3301104", Ad = "Ayrık Matematik", AkademikYil = yil, Donem = Donem.Guz, Sinif = 1, BolumId = bolumId };
+        var veri = new Ders { Kod = "3302205", Ad = "Veri Yapıları ve Algoritmalar", AkademikYil = yil, Donem = Donem.Guz, Sinif = 2, BolumId = bolumId };
         db.Dersler.AddRange(bmu, ayrik, veri);
 
         db.DersEgitmenleri.AddRange(

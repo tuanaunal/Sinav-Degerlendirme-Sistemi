@@ -9,6 +9,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { api, hataMesaji } from '../../lib/api'
 import { donemAdi, ogretimTuruKisa } from '../../lib/bicim'
 import { dersSorgulari, sinavTuruAdi, type DersKarti, type SinavTuru } from '../../lib/dersler'
+import { tanimSorgulari } from '../../lib/tanimlar'
 
 const YIL_ANAHTARI = 'sds.akademikYil'
 
@@ -174,25 +175,38 @@ function DersSilmeOnayi({ ders, kapat }: { ders: DersKarti; kapat: () => void })
 
 function YeniDersFormu({ varsayilanYil, kapat, eklendi }: { varsayilanYil: string; kapat: () => void; eklendi: (yil: string) => void }) {
   const queryClient = useQueryClient()
+  const donemler = useQuery(tanimSorgulari.donemler)
+  const fakulteler = useQuery(tanimSorgulari.fakulteler)
   const [form, setForm] = useState({
     kod: '',
     ad: '',
-    akademikYil: varsayilanYil,
-    donem: new Date().getMonth() + 1 >= 2 && new Date().getMonth() + 1 <= 8 ? 'Bahar' : 'Guz',
+    /** Seçilen tanımlı dönem: "2026-2027|Guz" */
+    donem: '',
+    /** Boş: öğretim üyesinin kendi bölümü */
+    bolumId: '',
     ogretimTuru: 'NormalOgretim',
     sinif: 1,
   })
   const set = (alan: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [alan]: alan === 'sinif' ? Number(e.target.value) : e.target.value }))
 
-  const yilSecenekleri = (() => {
-    const bas = Number(varsayilanYil.slice(0, 4))
-    return [bas - 1, bas, bas + 1].map((y) => `${y}-${y + 1}`)
+  // Panoda seçili yılın güncel (yoksa ilk) dönemi önceden seçilir
+  const varsayilanDonem = (() => {
+    const l = donemler.data ?? []
+    const d = l.find((x) => x.guncel && x.akademikYil === varsayilanYil) ?? l.find((x) => x.akademikYil === varsayilanYil) ?? l.find((x) => x.guncel) ?? l[0]
+    return d ? `${d.akademikYil}|${d.donem}` : ''
   })()
+  const secilenDonem = form.donem || varsayilanDonem
+  const birdenCokBolum = (fakulteler.data?.flatMap((f) => f.bolumler).length ?? 0) > 1
 
   const kaydet = useMutation({
     meta: { bildirim: 'Ders eklendi' },
-    mutationFn: async () => (await api.post<DersKarti>('/dersler', form)).data,
+    mutationFn: async () => {
+      const [akademikYil, donem] = secilenDonem.split('|')
+      const { kod, ad, ogretimTuru, sinif } = form
+      const govde = { kod, ad, akademikYil, donem, ogretimTuru, sinif, bolumId: form.bolumId ? Number(form.bolumId) : null }
+      return (await api.post<DersKarti>('/dersler', govde)).data
+    },
     onSuccess: (d) => {
       queryClient.invalidateQueries({ queryKey: ['dersler'] })
       eklendi(d.akademikYil)
@@ -217,18 +231,27 @@ function YeniDersFormu({ varsayilanYil, kapat, eklendi }: { varsayilanYil: strin
           <Alan etiket="Ders Kodu" placeholder="3301104" value={form.kod} onChange={set('kod')} required autoFocus />
           <Alan etiket="Ders Adı" placeholder="Ayrık Matematik" value={form.ad} onChange={set('ad')} required />
         </div>
+        {donemler.data?.length === 0 && (
+          <Uyari tur="uyari">Sistemde tanımlı akademik dönem yok. Dönemleri sistem yöneticisi Kurum ve Dönemler ekranından tanımlar.</Uyari>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-semibold">
-            Akademik Yıl
-            <select className={`${secimSinifi} mt-1.5`} value={form.akademikYil} onChange={set('akademikYil')}>
-              {yilSecenekleri.map((y) => <option key={y}>{y}</option>)}
+            Akademik Dönem
+            <select className={`${secimSinifi} mt-1.5`} value={secilenDonem} onChange={set('donem')} disabled={!donemler.data?.length}>
+              {donemler.data?.map((d) => (
+                <option key={d.id} value={`${d.akademikYil}|${d.donem}`}>{d.ad}{d.guncel ? ' (güncel)' : ''}</option>
+              ))}
             </select>
           </label>
           <label className="text-sm font-semibold">
-            Dönem
-            <select className={`${secimSinifi} mt-1.5`} value={form.donem} onChange={set('donem')}>
-              <option value="Guz">Güz</option>
-              <option value="Bahar">Bahar</option>
+            Bölüm
+            <select className={`${secimSinifi} mt-1.5`} value={form.bolumId} onChange={set('bolumId')} disabled={!birdenCokBolum}>
+              <option value="">Kendi bölümüm</option>
+              {birdenCokBolum && fakulteler.data?.map((f) => (
+                <optgroup key={f.id} label={f.ad}>
+                  {f.bolumler.map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}
+                </optgroup>
+              ))}
             </select>
           </label>
           <label className="text-sm font-semibold">
@@ -247,7 +270,7 @@ function YeniDersFormu({ varsayilanYil, kapat, eklendi }: { varsayilanYil: strin
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="btn-ikincil" onClick={kapat}>Vazgeç</button>
-          <button type="submit" className="btn-birincil" disabled={kaydet.isPending}>
+          <button type="submit" className="btn-birincil" disabled={kaydet.isPending || !secilenDonem}>
             {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Dersi Ekle
           </button>
         </div>

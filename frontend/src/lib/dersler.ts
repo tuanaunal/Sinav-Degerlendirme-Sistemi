@@ -23,6 +23,8 @@ export interface DersKarti {
   sinif: number
   egitmenler: string[]
   sinavlar: SinavOzeti[]
+  bolum: string
+  fakulte: string
 }
 
 export interface DersDetayi extends DersKarti {

@@ -22,6 +22,9 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<NotlandirmaAyari> NotlandirmaAyarlari => Set<NotlandirmaAyari>();
     public DbSet<HarfNotuAraligi> HarfNotuAraliklari => Set<HarfNotuAraligi>();
     public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
+    public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
+    public DbSet<Bolum> Bolumler => Set<Bolum>();
+    public DbSet<AkademikDonem> AkademikDonemler => Set<AkademikDonem>();
     public DbSet<OptikFormAlani> OptikFormAlanlari => Set<OptikFormAlani>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
@@ -41,6 +44,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.Unvan).HasMaxLength(40);
             e.Property(x => x.PersonelNo).HasMaxLength(20);
             e.Ignore(x => x.TamAd);
+            e.HasOne(x => x.Bolum).WithMany().HasForeignKey(x => x.BolumId).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<SifreSifirlamaTalebi>(e =>
@@ -55,6 +59,31 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.Ad).HasMaxLength(150);
             e.Property(x => x.AkademikYil).HasMaxLength(9);
             e.HasIndex(x => new { x.Kod, x.AkademikYil, x.Donem, x.OgretimTuru }).IsUnique();
+            e.HasOne(x => x.Bolum).WithMany(b => b.Dersler).HasForeignKey(x => x.BolumId).OnDelete(DeleteBehavior.Restrict);
+            // Ders, tanımlı bir akademik döneme (yıl + dönem) bağlıdır; dersi olan dönem silinemez
+            e.HasOne(x => x.AkademikDonem).WithMany(d => d.Dersler)
+                .HasForeignKey(x => new { x.AkademikYil, x.Donem })
+                .HasPrincipalKey(d => new { d.AkademikYil, d.Donem })
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<Fakulte>(e =>
+        {
+            e.HasIndex(x => x.Ad).IsUnique();
+            e.Property(x => x.Ad).HasMaxLength(150);
+        });
+
+        b.Entity<Bolum>(e =>
+        {
+            e.HasIndex(x => new { x.FakulteId, x.Ad }).IsUnique();
+            e.Property(x => x.Ad).HasMaxLength(150);
+            e.HasOne(x => x.Fakulte).WithMany(f => f.Bolumler).HasForeignKey(x => x.FakulteId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<AkademikDonem>(e =>
+        {
+            e.HasAlternateKey(x => new { x.AkademikYil, x.Donem });
+            e.Property(x => x.AkademikYil).HasMaxLength(9);
         });
 
         b.Entity<DersEgitmen>(e =>

@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, FileText, KeyRound, ScanLine, Users } from 'lucide-react'
+import { ArrowLeft, Building2, FileText, KeyRound, ScanLine, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import { useAuth } from '../../auth/AuthContext'
 import { api } from '../../lib/api'
@@ -8,6 +8,7 @@ import { api } from '../../lib/api'
 const menu = [
   { yol: 'sifre-sifirlama', ad: 'Şifre Sıfırlama', Ikon: KeyRound },
   { yol: 'kullanicilar', ad: 'Kullanıcı İşlemleri', Ikon: Users },
+  { yol: 'kurum', ad: 'Kurum ve Dönemler', Ikon: Building2 },
   { yol: 'notlandirma', ad: 'Notlandırma Yönetmeliği', Ikon: FileText },
   { yol: 'optik-form', ad: 'Optik Form Ayarları', Ikon: ScanLine },
 ]

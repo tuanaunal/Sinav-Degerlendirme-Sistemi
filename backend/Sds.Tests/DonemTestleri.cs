@@ -25,7 +25,7 @@ public class DonemTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
     {
         var db = uygulama.Veritabani();
         var elifId = db.Kullanicilar.Single(k => k.Eposta == "elif.yildirim@selcuk.edu.tr").Id;
-        var ders = new Ders { Kod = kod, Ad = "Dönem Test Dersi", AkademikYil = "2026-2027", Donem = Donem.Guz, Sinif = 4 };
+        var ders = new Ders { Kod = kod, Ad = "Dönem Test Dersi", AkademikYil = "2026-2027", Donem = Donem.Guz, Sinif = 4, BolumId = db.Bolumler.First().Id };
         ders.Egitmenler.Add(new DersEgitmen { KullaniciId = elifId });
         ders.OgrenmeCiktilari.Add(new OgrenmeCiktisi { SiraNo = 1, Aciklama = "Test çıktısı" });
         db.Dersler.Add(ders);

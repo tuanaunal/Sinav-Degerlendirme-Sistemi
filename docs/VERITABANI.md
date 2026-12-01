@@ -7,6 +7,10 @@ migration'lar otomatik uygulanır ve başlangıç verisi eklenir (`backend/Sds.A
 
 ```mermaid
 erDiagram
+    Fakulteler ||--o{ Bolumler : ""
+    Bolumler ||--o{ Dersler : ""
+    Bolumler |o--o{ Kullanicilar : "öğretim elemanı"
+    AkademikDonemler ||--o{ Dersler : "yıl + dönem"
     Kullanicilar ||--o{ DersEgitmenleri : "eğitmenidir"
     Dersler ||--o{ DersEgitmenleri : ""
     Kullanicilar ||--o{ SifreSifirlamaTalepleri : "talep eder"
@@ -27,9 +31,12 @@ erDiagram
 
 | Tablo | Açıklama |
 |---|---|
-| `Kullanicilar` | Admin ve öğretim üyeleri. `YoneticiYetkisi` = Admin + Öğretim Üyesi rolü. `SifreDegistirmeli` ilk girişte şifre değişikliğini zorunlu kılar. |
+| `Fakulteler` | Fakülteler (ör. Teknoloji Fakültesi). |
+| `Bolumler` | Fakülteye bağlı bölümler. Her ders ve her öğretim elemanı bir bölüme aittir; dersi veya kullanıcısı olan bölüm silinemez. |
+| `AkademikDonemler` | Yöneticinin tanımladığı dönemler (yıl + Güz/Bahar, benzersiz). Biri `Guncel` işaretlidir. Dersler `(AkademikYil, Donem)` yabancı anahtarıyla tanımlı bir döneme bağlıdır; dersi olan dönem silinemez. |
+| `Kullanicilar` | Admin ve öğretim üyeleri. `YoneticiYetkisi` = Admin + Öğretim Üyesi rolü. `SifreDegistirmeli` ilk girişte şifre değişikliğini zorunlu kılar. `BolumId` öğretim elemanının bölümü (sistem yöneticisinde boş). |
 | `SifreSifirlamaTalepleri` | Bekleyen / onaylanan / reddedilen şifre sıfırlama talepleri. |
-| `Dersler` | Ders kodu, adı, akademik yıl, dönem, NÖ/İÖ, sınıf. |
+| `Dersler` | Ders kodu, adı, akademik yıl, dönem, NÖ/İÖ, sınıf ve bölümü. |
 | `DersEgitmenleri` | Ders – öğretim üyesi ataması. Öğretim üyesi yalnızca atandığı derslere erişir. |
 | `OgrenmeCiktilari` | Dersin öğrenme çıktıları. |
 | `Ogrenciler` | OBİS sınıf listesinden gelen öğrenciler; öğrenci numarası sınavlar arası ortak anahtardır. |

@@ -7,6 +7,7 @@ import { Alan, Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
 import { useAuth } from '../../auth/AuthContext'
 import { donemAdi, ogretimTuruKisa } from '../../lib/bicim'
+import { tanimSorgulari } from '../../lib/tanimlar'
 
 interface DersOzeti {
   id: number
@@ -29,6 +30,8 @@ interface KullaniciSatiri {
   aktif: boolean
   sifreDegistirmeli: boolean
   dersler: DersOzeti[]
+  bolumId: number | null
+  bolum: string | null
 }
 
 interface DersSatiri {
@@ -40,6 +43,7 @@ interface DersSatiri {
   ogretimTuru: 'NormalOgretim' | 'IkinciOgretim'
   sinif: number
   egitmenler: { id: number; tamAd: string }[]
+  bolum: string
 }
 
 const unvanlar = ['Prof. Dr.', 'Doç. Dr.', 'Dr. Öğr. Üyesi', 'Öğr. Gör. Dr.', 'Öğr. Gör.', 'Arş. Gör. Dr.', 'Arş. Gör.']
@@ -129,6 +133,7 @@ function KullaniciListesi() {
               <tr key={k.id} className="border-b border-slate-100 align-top last:border-0">
                 <td className="py-3 pr-4">
                   <div className="whitespace-nowrap font-semibold">{k.tamAd}</div>
+                  {k.bolum && <div className="whitespace-nowrap text-xs text-selcuk-metin-soluk">{k.bolum}</div>}
                   {k.id === ben?.id && <div className="text-xs text-selcuk-metin-soluk">(siz)</div>}
                 </td>
                 <td className="py-3 pr-4 whitespace-nowrap">{k.eposta}</td>
@@ -206,6 +211,8 @@ function KullaniciFormu({
   const { kullanici: ben } = useAuth()
   const queryClient = useQueryClient()
   const adminMi = ben?.rol === 'Admin'
+  const fakulteler = useQuery(tanimSorgulari.fakulteler)
+  const bolumler = fakulteler.data?.flatMap((f) => f.bolumler) ?? []
   const [form, setForm] = useState({
     unvan: kayit?.unvan ?? 'Dr. Öğr. Üyesi',
     ad: kayit?.ad ?? '',
@@ -214,6 +221,8 @@ function KullaniciFormu({
     personelNo: kayit?.personelNo ?? '',
     yoneticiYetkisi: kayit?.yoneticiYetkisi ?? false,
     aktif: kayit?.aktif ?? true,
+    /** Boş bırakılırsa ve tek bölüm varsa o bölüm atanır */
+    bolumId: kayit?.bolumId ? String(kayit.bolumId) : '',
   })
   const degistir = (alan: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [alan]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value }))
@@ -223,10 +232,12 @@ function KullaniciFormu({
 
   const kaydet = useMutation({
     meta: { bildirim: 'Kullanıcı kaydedildi' },
-    mutationFn: async () =>
-      kayit
-        ? { kullanici: (await api.put<KullaniciSatiri>(`/yonetim/kullanicilar/${kayit.id}`, form)).data, geciciSifre: null }
-        : (await api.post<{ kullanici: KullaniciSatiri; geciciSifre: string }>('/yonetim/kullanicilar', form)).data,
+    mutationFn: async () => {
+      const govde = { ...form, bolumId: form.bolumId ? Number(form.bolumId) : null }
+      return kayit
+        ? { kullanici: (await api.put<KullaniciSatiri>(`/yonetim/kullanicilar/${kayit.id}`, govde)).data, geciciSifre: null }
+        : (await api.post<{ kullanici: KullaniciSatiri; geciciSifre: string }>('/yonetim/kullanicilar', govde)).data
+    },
     onSuccess: (r) => {
       queryClient.invalidateQueries({ queryKey: ['yonetim'] })
       if (r.geciciSifre) setEklenen({ kullanici: r.kullanici, geciciSifre: r.geciciSifre })
@@ -276,6 +287,18 @@ function KullaniciFormu({
           <Alan etiket="E-posta" type="email" placeholder="ad.soyad@selcuk.edu.tr" value={form.eposta} onChange={degistir('eposta')} required />
         )}
         <Alan etiket="Personel No" inputMode="numeric" value={form.personelNo} onChange={degistir('personelNo')} required />
+        <div>
+          <label className="mb-1.5 block text-sm font-semibold" htmlFor="bolum">Bölüm</label>
+          <select id="bolum" value={form.bolumId} onChange={degistir('bolumId')} required={bolumler.length > 1}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20">
+            <option value="">{bolumler.length === 1 ? bolumler[0].ad : 'Bölüm seçin'}</option>
+            {bolumler.length > 1 && fakulteler.data?.map((f) => (
+              <optgroup key={f.id} label={f.ad}>
+                {f.bolumler.map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </div>
 
         <label className={`flex items-start gap-3 rounded-lg border border-slate-200 p-3 ${!adminMi ? 'opacity-60' : ''}`}>
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-selcuk-mavi" checked={form.yoneticiYetkisi}
@@ -351,7 +374,7 @@ function EgitmenAtama() {
                 <td className="py-3 pr-4">
                   <div className="font-semibold">{d.ad}</div>
                   <div className="text-xs text-selcuk-metin-soluk">
-                    {d.sinif}. sınıf · {ogretimTuruKisa(d.ogretimTuru)}
+                    {d.sinif}. sınıf · {ogretimTuruKisa(d.ogretimTuru)} · {d.bolum}
                   </div>
                 </td>
                 <td className="py-3 pr-4 whitespace-nowrap">{d.akademikYil} {donemAdi(d.donem)}</td>

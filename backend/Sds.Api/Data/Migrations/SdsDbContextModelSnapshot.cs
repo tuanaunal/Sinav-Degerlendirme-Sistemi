@@ -22,6 +22,57 @@ namespace Sds.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Sds.Api.Domain.AkademikDonem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AkademikYil")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)");
+
+                    b.Property<int>("Donem")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Guncel")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AkademikDonemler");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.Bolum", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("FakulteId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FakulteId", "Ad")
+                        .IsUnique();
+
+                    b.ToTable("Bolumler");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.Ders", b =>
                 {
                     b.Property<int>("Id")
@@ -39,6 +90,9 @@ namespace Sds.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(9)
                         .HasColumnType("character varying(9)");
+
+                    b.Property<int>("BolumId")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Donem")
                         .HasColumnType("integer");
@@ -59,6 +113,10 @@ namespace Sds.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BolumId");
+
+                    b.HasIndex("AkademikYil", "Donem");
+
                     b.HasIndex("Kod", "AkademikYil", "Donem", "OgretimTuru")
                         .IsUnique();
 
@@ -78,6 +136,27 @@ namespace Sds.Api.Data.Migrations
                     b.HasIndex("KullaniciId");
 
                     b.ToTable("DersEgitmenleri");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.Fakulte", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Ad")
+                        .IsUnique();
+
+                    b.ToTable("Fakulteler");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.HarfNotuAraligi", b =>
@@ -168,6 +247,9 @@ namespace Sds.Api.Data.Migrations
                     b.Property<bool>("Aktif")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("BolumId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Eposta")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -205,6 +287,8 @@ namespace Sds.Api.Data.Migrations
                         .HasColumnType("boolean");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BolumId");
 
                     b.HasIndex("Eposta")
                         .IsUnique();
@@ -689,6 +773,37 @@ namespace Sds.Api.Data.Migrations
                     b.ToTable("SoruOgrenmeCiktilari");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.Bolum", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.Fakulte", "Fakulte")
+                        .WithMany("Bolumler")
+                        .HasForeignKey("FakulteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Fakulte");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.Ders", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.Bolum", "Bolum")
+                        .WithMany("Dersler")
+                        .HasForeignKey("BolumId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sds.Api.Domain.AkademikDonem", "AkademikDonem")
+                        .WithMany("Dersler")
+                        .HasForeignKey("AkademikYil", "Donem")
+                        .HasPrincipalKey("AkademikYil", "Donem")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AkademikDonem");
+
+                    b.Navigation("Bolum");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.DersEgitmen", b =>
                 {
                     b.HasOne("Sds.Api.Domain.Ders", "Ders")
@@ -717,6 +832,16 @@ namespace Sds.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Sinav");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.Kullanici", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.Bolum", "Bolum")
+                        .WithMany()
+                        .HasForeignKey("BolumId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Bolum");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.OgrenmeCiktisi", b =>
@@ -859,6 +984,16 @@ namespace Sds.Api.Data.Migrations
                     b.Navigation("Sinav");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.AkademikDonem", b =>
+                {
+                    b.Navigation("Dersler");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.Bolum", b =>
+                {
+                    b.Navigation("Dersler");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.Ders", b =>
                 {
                     b.Navigation("Egitmenler");
@@ -866,6 +1001,11 @@ namespace Sds.Api.Data.Migrations
                     b.Navigation("OgrenmeCiktilari");
 
                     b.Navigation("Sinavlar");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.Fakulte", b =>
+                {
+                    b.Navigation("Bolumler");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.Kullanici", b =>

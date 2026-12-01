@@ -8,8 +8,10 @@ public class Kullanici
     public string Ad { get; set; } = "";
     public string Soyad { get; set; } = "";
     public string Eposta { get; set; } = "";
-    /// <summary>Şifre sıfırlamada kullanılır: e-postanın @ öncesi + PersonelNo + *</summary>
     public string PersonelNo { get; set; } = "";
+    /// <summary>Öğretim elemanının bölümü. Sistem yöneticisi hesabında boştur.</summary>
+    public int? BolumId { get; set; }
+    public Bolum? Bolum { get; set; }
     public string SifreHash { get; set; } = "";
     public KullaniciRolu Rol { get; set; }
     /// <summary>Öğretim üyesine verilen yönetici yetkisi (Admin + Öğretim Üyesi rolü)</summary>
