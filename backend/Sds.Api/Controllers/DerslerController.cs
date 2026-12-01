@@ -16,7 +16,8 @@ public record DersKarti(
 
 public record DersDetayi(
     int Id, string Kod, string Ad, string AkademikYil, string Donem, string OgretimTuru, int Sinif,
-    List<string> Egitmenler, List<SinavOzeti> Sinavlar, bool DonemDegerlendirmeAcik, string Bolum = "", string Fakulte = "");
+    List<string> Egitmenler, List<SinavOzeti> Sinavlar, bool DonemDegerlendirmeAcik, string Bolum = "", string Fakulte = "",
+    bool Duzenleyebilir = true);
 
 /// <summary>BolumId verilmezse dersi açan öğretim elemanının bölümü kullanılır.</summary>
 public record YeniDers(string Kod, string Ad, string AkademikYil, Donem Donem, OgretimTuru OgretimTuru, int Sinif, int? BolumId = null);
@@ -28,11 +29,12 @@ public record AkademikYillar(string Guncel, List<string> Yillar);
 /// </summary>
 [ApiController]
 [Route("api/dersler")]
-[Authorize(Policy = Yetki.OgretimUyesi)]
+[Authorize(Policy = Yetki.Okuyucu)]
 public class DerslerController(SdsDbContext db) : ControllerBase
 {
     /// <summary>Panodaki akademik yıl seçimi: yöneticinin tanımladığı dönemlerin yılları + öğretim üyesinin dersi olan yıllar.</summary>
     [HttpGet("akademik-yillar")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
     public async Task<AkademikYillar> Yillar()
     {
         var guncel = await GuncelYil();
@@ -52,6 +54,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
         ?? AkademikTakvim.AkademikYil(DateTime.Now);
 
     [HttpGet]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
     public async Task<List<DersKarti>> Listele([FromQuery] string? akademikYil)
     {
         var yil = akademikYil ?? await GuncelYil();
@@ -71,7 +74,9 @@ public class DerslerController(SdsDbContext db) : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<DersDetayi>> Detay(int id)
     {
-        var d = await DerslerimSorgusu()
+        // Ders detayını eğitmen, bölüm başkanı ve dekanlık görür; düzenleme yalnızca eğitmene açıktır
+        var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
+        var d = await gorulebilir
             .Include(x => x.Bolum).ThenInclude(b => b.Fakulte)
             .Include(x => x.Egitmenler).ThenInclude(e => e.Kullanici)
             .Include(x => x.Sinavlar)
@@ -80,11 +85,13 @@ public class DerslerController(SdsDbContext db) : ControllerBase
 
         return new DersDetayi(
             d.Id, d.Kod, d.Ad, d.AkademikYil, d.Donem.ToString(), d.OgretimTuru.ToString(), d.Sinif,
-            Egitmenler(d), Sinavlar(d), DonemDegerlendirmeAcikMi(d.Sinavlar), d.Bolum.Ad, d.Bolum.Fakulte.Ad);
+            Egitmenler(d), Sinavlar(d), DonemDegerlendirmeAcikMi(d.Sinavlar), d.Bolum.Ad, d.Bolum.Fakulte.Ad,
+            d.Egitmenler.Any(e => e.KullaniciId == User.KullaniciId()));
     }
 
     /// <summary>"Yeni Ders Ekle": dersi oluşturan öğretim üyesi otomatik olarak eğitmeni olur.</summary>
     [HttpPost]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
     public async Task<ActionResult<DersKarti>> Ekle(YeniDers istek)
     {
         var kod = (istek.Kod ?? "").Trim().ToUpperInvariant();
@@ -135,6 +142,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
 
     /// <summary>Dersi tüm sınavları, sonuçları ve öğrenme çıktılarıyla birlikte siler (yalnızca dersin eğitmeni).</summary>
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
     public async Task<IActionResult> Sil(int id)
     {
         var ders = await DerslerimSorgusu().FirstOrDefaultAsync(d => d.Id == id);

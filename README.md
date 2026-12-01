@@ -86,9 +86,16 @@ talebine rastgele, tek kullanımlık bir **geçici şifre** üretilir. Geçici �
 
 | Rol | E-posta | Şifre |
 |---|---|---|
-| Admin | `admin@selcuk.edu.tr` | `admin10001*` |
-| Admin + Öğretim Üyesi | `elif.yildirim@selcuk.edu.tr` | `elif.yildirim20417*` |
-| Öğretim Üyesi | `mehmet.kaya@selcuk.edu.tr` | `mehmet.kaya20533*` |
+| Sistem Yöneticisi | `admin@selcuk.edu.tr` | `admin10001*` |
+| Öğretim Elemanı + Yönetici | `elif.yildirim@selcuk.edu.tr` | `elif.yildirim20417*` |
+| Öğretim Elemanı | `mehmet.kaya@selcuk.edu.tr` | `mehmet.kaya20533*` |
+| Bölüm Başkanı (Bilgisayar Mühendisliği) | `ahmet.arslan@selcuk.edu.tr` | `ahmet.arslan20101*` |
+| Dekanlık (Teknoloji Fakültesi) | `dekanlik.teknoloji@selcuk.edu.tr` | `dekanlik.teknoloji10002*` |
+
+**Roller:** Sistem yöneticisi kullanıcıları, kurum tanımlarını ve sistem ayarlarını yönetir (ders vermez). Öğretim elemanı
+yalnızca eğitmeni olduğu derslerde sınav girer. Bölüm başkanı da ders verir; ayrıca bölümündeki tüm derslerin sonuçlarını
+**Bölüm Panosu**'ndan salt okunur görür. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
+okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman dersin eğitmenine aittir.
 
 ## Geliştirme aşamaları
 

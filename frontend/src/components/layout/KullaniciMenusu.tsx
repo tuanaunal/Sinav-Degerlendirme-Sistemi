@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, ChevronDown, KeyRound, LogOut, Settings } from 'lucide-react'
+import { BookOpen, Building2, ChevronDown, KeyRound, LogOut, Settings } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
+import { rolAdi } from '../../lib/roller'
 
 function basHarfler(ad: string, soyad: string) {
   return `${ad.charAt(0)}${soyad.charAt(0)}`.toLocaleUpperCase('tr-TR')
@@ -29,7 +30,9 @@ export default function KullaniciMenusu() {
   if (!kullanici) return null
 
   const adminMi = kullanici.rol === 'Admin'
-  const rolEtiketi = adminMi ? 'Sistem Yöneticisi' : yoneticiMi ? 'Öğretim Üyesi · Yönetici' : 'Öğretim Üyesi'
+  const dersVerir = kullanici.rol === 'OgretimUyesi' || kullanici.rol === 'BolumBaskani'
+  const birimGorur = kullanici.rol === 'BolumBaskani' || kullanici.rol === 'Dekanlik'
+  const rolEtiketi = [rolAdi[kullanici.rol], !adminMi && yoneticiMi ? 'Yönetici' : null].filter(Boolean).join(' · ')
   const menuOgesi = 'flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-selcuk-zemin'
 
   return (
@@ -59,8 +62,14 @@ export default function KullaniciMenusu() {
           <div className="border-b border-slate-100 px-4 py-3">
             <div className="truncate text-sm font-semibold">{kullanici.tamAd}</div>
             <div className="truncate text-xs text-selcuk-metin-soluk">{kullanici.eposta}</div>
+            {kullanici.birim && <div className="mt-0.5 truncate text-xs text-selcuk-metin-soluk">{kullanici.birim}</div>}
           </div>
-          {!adminMi && (
+          {birimGorur && (
+            <Link role="menuitem" to="/birim" className={menuOgesi} onClick={() => setAcik(false)}>
+              <Building2 className="h-4 w-4 text-selcuk-mavi" /> {kullanici.rol === 'Dekanlik' ? 'Fakülte Panosu' : 'Bölüm Panosu'}
+            </Link>
+          )}
+          {dersVerir && (
             <Link role="menuitem" to="/panom" className={menuOgesi} onClick={() => setAcik(false)}>
               <BookOpen className="h-4 w-4 text-selcuk-mavi" /> Derslerim
             </Link>

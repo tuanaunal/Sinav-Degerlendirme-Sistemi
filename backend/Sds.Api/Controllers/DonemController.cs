@@ -34,7 +34,7 @@ public record DonemAnaliziYaniti(
 /// <summary>Dönem Analiz Raporu: ağırlıklı ortalama, harf notları ve 4 sayfalık Excel çıktısı.</summary>
 [ApiController]
 [Route("api/dersler/{id:int}/donem")]
-[Authorize(Policy = Yetki.OgretimUyesi)]
+[Authorize(Policy = Yetki.Okuyucu)]
 public class DonemController(SdsDbContext db) : ControllerBase
 {
     [HttpGet]
@@ -62,9 +62,9 @@ public class DonemController(SdsDbContext db) : ControllerBase
 
     private async Task<(Domain.Ders?, ActionResult?)> DersAsync(int id)
     {
-        var kullaniciId = User.KullaniciId();
-        var ders = await db.Dersler.AsNoTracking().Include(d => d.Sinavlar)
-            .FirstOrDefaultAsync(d => d.Id == id && d.Egitmenler.Any(e => e.KullaniciId == kullaniciId));
+        // Eğitmen, bölüm başkanı (bölümünün dersi) ve dekanlık (fakültesinin dersi) görebilir
+        var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
+        var ders = await gorulebilir.AsNoTracking().Include(d => d.Sinavlar).FirstOrDefaultAsync(d => d.Id == id);
         if (ders is null) return (null, NotFound(new { mesaj = "Ders bulunamadı." }));
         if (!DerslerController.DonemDegerlendirmeAcikMi(ders.Sinavlar))
             return (null, BadRequest(new { mesaj = "Dönem değerlendirmesi için vize ile final veya bütünleme sınav girişlerinin tamamlanması gerekir." }));

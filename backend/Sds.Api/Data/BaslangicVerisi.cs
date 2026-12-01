@@ -24,6 +24,7 @@ public static class BaslangicVerisi
         await db.SaveChangesAsync();
         await KullanicilarVeDerslerAsync(db);
         await db.SaveChangesAsync();
+        await BirimHesaplariAsync(db);
         await GecmisDonemAsync(db);
         await db.SaveChangesAsync();
     }
@@ -156,6 +157,33 @@ public static class BaslangicVerisi
             new DersEgitmen { Ders = bmu, Kullanici = elif },
             new DersEgitmen { Ders = ayrik, Kullanici = elif },
             new DersEgitmen { Ders = veri, Kullanici = mehmet });
+    }
+
+    public const string DemoBolumBaskani = "ahmet.arslan@selcuk.edu.tr";
+    public const string DemoDekanlik = "dekanlik.teknoloji@selcuk.edu.tr";
+
+    /// <summary>
+    /// Demo bölüm başkanı (Bilgisayar Mühendisliği) ve dekanlık (Teknoloji Fakültesi) hesapları. Var olan veritabanlarına da
+    /// bir kez eklenir; e-postası kayıtlı hesap varsa dokunulmaz.
+    /// </summary>
+    private static async Task BirimHesaplariAsync(SdsDbContext db)
+    {
+        var bolum = await db.Bolumler.Include(b => b.Fakulte).OrderBy(b => b.Id).FirstOrDefaultAsync();
+        if (bolum is null) return;
+
+        if (!await db.Kullanicilar.AnyAsync(k => k.Eposta == DemoBolumBaskani)
+            && !await db.Kullanicilar.AnyAsync(k => k.Rol == KullaniciRolu.BolumBaskani && k.BolumId == bolum.Id))
+        {
+            var baskan = Kullanici("Prof. Dr.", "Ahmet", "Arslan", DemoBolumBaskani, "20101", KullaniciRolu.BolumBaskani, yonetici: false);
+            baskan.BolumId = bolum.Id;
+            db.Kullanicilar.Add(baskan);
+        }
+        if (!await db.Kullanicilar.AnyAsync(k => k.Eposta == DemoDekanlik))
+        {
+            var dekanlik = Kullanici("", "Teknoloji Fakültesi", "Dekanlığı", DemoDekanlik, "10002", KullaniciRolu.Dekanlik, yonetici: false);
+            dekanlik.FakulteId = bolum.FakulteId;
+            db.Kullanicilar.Add(dekanlik);
+        }
     }
 
     /// <summary>Demo hesaplar ilk girişte şifre değiştirmeye zorlanmaz; yeni eklenen kullanıcılar zorlanır.</summary>

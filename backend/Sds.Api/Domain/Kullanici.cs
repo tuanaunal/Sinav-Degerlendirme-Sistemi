@@ -12,6 +12,9 @@ public class Kullanici
     /// <summary>Öğretim elemanının bölümü. Sistem yöneticisi hesabında boştur.</summary>
     public int? BolumId { get; set; }
     public Bolum? Bolum { get; set; }
+    /// <summary>Yalnızca Dekanlık hesabında dolu: hesabın gördüğü fakülte.</summary>
+    public int? FakulteId { get; set; }
+    public Fakulte? Fakulte { get; set; }
     public string SifreHash { get; set; } = "";
     public KullaniciRolu Rol { get; set; }
     /// <summary>Öğretim üyesine verilen yönetici yetkisi (Admin + Öğretim Üyesi rolü)</summary>

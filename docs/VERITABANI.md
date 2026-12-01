@@ -34,7 +34,7 @@ erDiagram
 | `Fakulteler` | Fakülteler (ör. Teknoloji Fakültesi). |
 | `Bolumler` | Fakülteye bağlı bölümler. Her ders ve her öğretim elemanı bir bölüme aittir; dersi veya kullanıcısı olan bölüm silinemez. |
 | `AkademikDonemler` | Yöneticinin tanımladığı dönemler (yıl + Güz/Bahar, benzersiz). Biri `Guncel` işaretlidir. Dersler `(AkademikYil, Donem)` yabancı anahtarıyla tanımlı bir döneme bağlıdır; dersi olan dönem silinemez. |
-| `Kullanicilar` | Admin ve öğretim üyeleri. `YoneticiYetkisi` = Admin + Öğretim Üyesi rolü. `SifreDegistirmeli` ilk girişte şifre değişikliğini zorunlu kılar. `BolumId` öğretim elemanının bölümü (sistem yöneticisinde boş). |
+| `Kullanicilar` | Sistem yöneticisi, öğretim elemanları, bölüm başkanları ve dekanlık hesapları. `YoneticiYetkisi`: öğretim elemanına verilen sistem yönetimi yetkisi. `SifreDegistirmeli` ilk girişte şifre değişikliğini zorunlu kılar. `Rol`: Admin, OgretimUyesi (öğretim elemanı), BolumBaskani, Dekanlik. `BolumId` öğretim elemanı ve bölüm başkanının bölümü; `FakulteId` yalnızca dekanlık hesabının fakültesi (sistem yöneticisinde ikisi de boş). Bir bölümün tek aktif başkanı olur. |
 | `SifreSifirlamaTalepleri` | Bekleyen / onaylanan / reddedilen şifre sıfırlama talepleri. |
 | `Dersler` | Ders kodu, adı, akademik yıl, dönem, NÖ/İÖ, sınıf ve bölümü. |
 | `DersEgitmenleri` | Ders – öğretim üyesi ataması. Öğretim üyesi yalnızca atandığı derslere erişir. |
@@ -64,9 +64,11 @@ talebine rastgele, tek kullanımlık bir **geçici şifre** üretilir. Geçici �
 
 | Rol | E-posta | Personel no | Şifre |
 |---|---|---|---|
-| Admin | `admin@selcuk.edu.tr` | 10001 | `admin10001*` |
-| Admin + Öğretim Üyesi | `elif.yildirim@selcuk.edu.tr` | 20417 | `elif.yildirim20417*` |
-| Öğretim Üyesi | `mehmet.kaya@selcuk.edu.tr` | 20533 | `mehmet.kaya20533*` |
+| Sistem Yöneticisi | `admin@selcuk.edu.tr` | 10001 | `admin10001*` |
+| Öğretim Elemanı + Yönetici | `elif.yildirim@selcuk.edu.tr` | 20417 | `elif.yildirim20417*` |
+| Öğretim Elemanı | `mehmet.kaya@selcuk.edu.tr` | 20533 | `mehmet.kaya20533*` |
+| Bölüm Başkanı | `ahmet.arslan@selcuk.edu.tr` | 20101 | `ahmet.arslan20101*` |
+| Dekanlık | `dekanlik.teknoloji@selcuk.edu.tr` | 10002 | `dekanlik.teknoloji10002*` |
 
 ### Demo dersler (2026-2027 Güz)
 

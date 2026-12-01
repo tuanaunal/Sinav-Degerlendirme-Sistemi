@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, CalendarRange, ChevronRight, Loader2, Plus, Trash2, Users } from 'lucide-react'
+import { BookOpen, Building2, CalendarRange, ChevronRight, Loader2, Plus, Trash2, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import Modal from '../../components/Modal'
 import { Alan, Uyari } from '../../components/form'
@@ -50,6 +50,11 @@ export default function DersPanosu() {
         <div>
           <h1 className="text-2xl font-bold text-selcuk-lacivert">Derslerim</h1>
           <p className="mt-1 text-sm text-selcuk-metin-soluk">Hoş geldiniz, {kullanici?.tamAd}.</p>
+          {kullanici?.rol === 'BolumBaskani' && (
+            <Link to="/birim" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-selcuk-mavi hover:underline">
+              <Building2 className="h-4 w-4" /> Bölüm Panosu: {kullanici.birim} bölümünün tüm dersleri
+            </Link>
+          )}
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold">
           <CalendarRange className="h-4 w-4 text-selcuk-mavi" />

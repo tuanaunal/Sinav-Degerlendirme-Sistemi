@@ -9,8 +9,10 @@ import Sayfa from '../../components/layout/Sayfa'
 import Modal from '../../components/Modal'
 import { Uyari } from '../../components/form'
 import { hataMesaji } from '../../lib/api'
+import { anaSayfaYolu, useAuth } from '../../auth/AuthContext'
 import { donemAdi, ogretimTuruKisa } from '../../lib/bicim'
 import {
+  dersKokYolu,
   dersSorgulari, sinavFormatiAdi, sinavTuruAdi, sinavTuruYolu,
   type DersDetayi, type SinavFormati, type SinavOzeti, type SinavTuru,
 } from '../../lib/dersler'
@@ -27,9 +29,10 @@ export default function DersDetay() {
   const id = Number(dersId)
   const ders = useQuery({ ...dersSorgulari.detay(id), enabled: Number.isFinite(id) })
   const [formatSecimi, setFormatSecimi] = useState<SinavTuru | null>(null)
+  const { kullanici } = useAuth()
 
   const breadcrumb = [
-    { etiket: 'Sınav Değerlendirme Sistemi', yol: '/panom' },
+    { etiket: 'Sınav Değerlendirme Sistemi', yol: dersKokYolu(ders.data) },
     { etiket: ders.data?.ad ?? 'Ders' },
   ]
 
@@ -44,7 +47,7 @@ export default function DersDetay() {
     return (
       <Sayfa breadcrumb={breadcrumb}>
         <Uyari tur="hata">{hataMesaji(ders.error, 'Ders bulunamadı.')}</Uyari>
-        <Link to="/panom" className="btn-ikincil mt-4">Derslerime dön</Link>
+        <Link to={kullanici ? anaSayfaYolu(kullanici) : '/'} className="btn-ikincil mt-4">Ana sayfaya dön</Link>
       </Sayfa>
     )
   }
@@ -59,6 +62,14 @@ export default function DersDetay() {
         {d.egitmenler.length > 0 && <> · {d.egitmenler.join(', ')}</>}
       </p>
       {d.bolum && <p className="mt-0.5 text-xs text-selcuk-metin-soluk">{d.fakulte} · {d.bolum}</p>}
+      {!d.duzenleyebilir && (
+        <div className="mt-4">
+          <Uyari tur="bilgi">
+            Bu dersi salt okunur görüntülüyorsunuz: tamamlanmış sınavların analizini ve dönem raporunu inceleyebilirsiniz.
+            Sınav girişi ve not değişikliği dersin eğitmenine aittir.
+          </Uyari>
+        </div>
+      )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {(['Vize', 'Final', 'Butunleme'] as SinavTuru[]).map((t) => (
@@ -94,12 +105,14 @@ function SinavKarti({ ders, tur, sinav, yeniGiris }: { ders: DersDetayi; tur: Si
   const tamamlandi = sinav?.durum === 'Tamamlandi'
   const taslak = sinav?.durum === 'Taslak'
 
-  const menu = [
+  const analiz = { ad: 'Analiz', Ikon: ChartColumn, aktif: tamamlandi, git: () => navigate(`${taban}/analiz`) }
+  // Salt okunur görüntüleyen (bölüm başkanı, dekanlık) yalnızca analizi açabilir
+  const menu = !ders.duzenleyebilir ? [analiz] : [
     { ad: 'Yeni Sınav Girişi', Ikon: Plus, aktif: !sinav, git: () => yeniGiris() },
     ...(taslak
       ? [{ ad: `Girişe Devam Et (${sinav.tamamlananAdim}/5)`, Ikon: Play, aktif: true, git: () => navigate(taban) }]
       : [{ ad: 'Sınavı Düzenle', Ikon: PencilLine, aktif: tamamlandi, git: () => navigate(`${taban}/duzenle`) }]),
-    { ad: 'Analiz', Ikon: ChartColumn, aktif: tamamlandi, git: () => navigate(`${taban}/analiz`) },
+    analiz,
   ]
 
   return (

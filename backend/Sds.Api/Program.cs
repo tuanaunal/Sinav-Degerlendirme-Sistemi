@@ -49,7 +49,13 @@ builder.Services.AddAuthorization(o =>
         .RequireClaim(Yetki.ClaimYonetici, "true"));
     o.AddPolicy(Yetki.OgretimUyesi, p => p.RequireAuthenticatedUser()
         .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
-        .RequireRole(nameof(KullaniciRolu.OgretimUyesi)));
+        .RequireRole(nameof(KullaniciRolu.OgretimUyesi), nameof(KullaniciRolu.BolumBaskani)));
+    o.AddPolicy(Yetki.Okuyucu, p => p.RequireAuthenticatedUser()
+        .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
+        .RequireRole(nameof(KullaniciRolu.OgretimUyesi), nameof(KullaniciRolu.BolumBaskani), nameof(KullaniciRolu.Dekanlik)));
+    o.AddPolicy(Yetki.Birim, p => p.RequireAuthenticatedUser()
+        .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
+        .RequireRole(nameof(KullaniciRolu.BolumBaskani), nameof(KullaniciRolu.Dekanlik)));
 
     // [Authorize] yazılan her uç nokta varsayılan olarak "Aktif" politikasını kullanır
     o.DefaultPolicy = o.GetPolicy(Yetki.Aktif)!;

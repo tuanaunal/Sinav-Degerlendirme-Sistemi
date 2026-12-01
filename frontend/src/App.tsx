@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { anaSayfaYolu, useAuth } from './auth/AuthContext'
 import KorumaliRota, { YukleniyorEkrani } from './auth/KorumaliRota'
+import { birimRolleri, dersVerenRoller, okuyucuRoller } from './lib/roller'
+import BirimPanosu from './pages/birim/BirimPanosu'
 import Giris from './pages/auth/Giris'
 import SifremiUnuttum from './pages/auth/SifremiUnuttum'
 import SifreDegistir from './pages/auth/SifreDegistir'
@@ -33,14 +35,21 @@ export default function App() {
       <Route path="/sifre-degistir" element={<SifreDegistir />} />
       <Route path="/sistem-durumu" element={<Karsilama />} />
 
-      <Route element={<KorumaliRota roller={['OgretimUyesi']} />}>
+      {/* Ders verenler: ders panosu ve sınav girişi */}
+      <Route element={<KorumaliRota roller={dersVerenRoller} />}>
         <Route path="/panom" element={<DersPanosu />} />
-        <Route path="/dersler/:dersId" element={<DersDetay />} />
         <Route path="/dersler/:dersId/sinav/:tur/yeni" element={<SinavGirisi />} />
         <Route path="/dersler/:dersId/sinav/:tur" element={<SinavGirisi />} />
         <Route path="/dersler/:dersId/sinav/:tur/duzenle" element={<SinavGirisi />} />
+      </Route>
+      {/* Sonuçları görenler: eğitmen kendi dersini, bölüm başkanı bölümünü, dekanlık fakültesini salt okunur görür */}
+      <Route element={<KorumaliRota roller={okuyucuRoller} />}>
+        <Route path="/dersler/:dersId" element={<DersDetay />} />
         <Route path="/dersler/:dersId/sinav/:tur/analiz" element={<SinavAnalizi />} />
         <Route path="/dersler/:dersId/donem" element={<DonemDegerlendirme />} />
+      </Route>
+      <Route element={<KorumaliRota roller={birimRolleri} />}>
+        <Route path="/birim" element={<BirimPanosu />} />
       </Route>
       <Route element={<KorumaliRota yonetici />}>
         <Route path="/yonetim" element={<YonetimDuzeni />}>

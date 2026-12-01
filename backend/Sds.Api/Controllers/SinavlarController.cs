@@ -29,9 +29,12 @@ public record CevapAnahtariKaydi(
     int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, bool PuanlariDinamikDagit, bool BirdenFazlaDogruKabul,
     List<SoruPuani> Sorular, List<KitapcikCevaplari> Kitapciklar);
 
-/// <summary>Sınav girişi sihirbazı: 1. adım dosya yükleme, 2. adım cevap anahtarı.</summary>
+/// <summary>
+/// Sınav girişi sihirbazı: 1. adım dosya yükleme, 2. adım cevap anahtarı. Sınav bilgisini bölüm başkanı ve dekanlık da
+/// okur (analiz sayfası için); giriş işlemleri yalnızca dersin eğitmenine aittir.
+/// </summary>
 [ApiController]
-[Authorize(Policy = Yetki.OgretimUyesi)]
+[Authorize(Policy = Yetki.Okuyucu)]
 public class SinavlarController(SdsDbContext db) : ControllerBase
 {
     private const string Siklar = "ABCDE";
@@ -40,7 +43,8 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
     public async Task<ActionResult<SinavBilgisi>> Getir(int dersId, string tur)
     {
         if (!Enum.TryParse<SinavTuru>(tur, true, out var sinavTuru)) return NotFound(new { mesaj = "Geçersiz sınav türü." });
-        if (!await DersErisimiVar(dersId)) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
+        var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
+        if (!await gorulebilir.AnyAsync(d => d.Id == dersId)) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
 
         var sinav = await db.Sinavlar.FirstOrDefaultAsync(s => s.DersId == dersId && s.Tur == sinavTuru);
         return sinav is null ? NotFound(new { mesaj = "Bu sınav için henüz giriş yapılmamış." }) : await Bilgi(sinav, []);
@@ -51,6 +55,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
     /// taslak hâldeyse dosyalar değiştirilir (girilmiş cevap anahtarı korunur).
     /// </summary>
     [HttpPost("api/dersler/{dersId:int}/sinavlar/{tur}/dosyalar")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
     [RequestSizeLimit(3 * DosyalarController.EnBuyukBoyut)]
     public async Task<ActionResult<SinavBilgisi>> DosyalariYukle(
         int dersId, string tur, [FromForm] SinavFormati format, IFormFile? optik, [FromForm] List<IFormFile>? sinifListeleri,
@@ -170,6 +175,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
 
     /// <summary>2. adım verileri: mevcut cevap anahtarı ve "Optikten seç" seçenekleri.</summary>
     [HttpGet("api/sinavlar/{id:int}/cevap-anahtari")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
     public async Task<ActionResult<CevapAnahtari>> CevapAnahtariGetir(int id)
     {
         var sinav = await ErisilebilirSinav(id);
@@ -207,6 +213,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPut("api/sinavlar/{id:int}/cevap-anahtari")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
     public async Task<ActionResult<SinavBilgisi>> CevapAnahtariKaydet(int id, CevapAnahtariKaydi istek)
     {
         var sinav = await ErisilebilirSinav(id);
@@ -267,6 +274,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
 
     /// <summary>"Sınavı Sil": sınavın tüm verilerini (dosyalar, anahtar, sonuçlar, eklemeler, çıktı eşleştirmesi) siler.</summary>
     [HttpDelete("api/sinavlar/{id:int}")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
     public async Task<IActionResult> Sil(int id)
     {
         var sinav = await ErisilebilirSinav(id);

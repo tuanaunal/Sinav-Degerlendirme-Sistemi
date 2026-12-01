@@ -6,7 +6,7 @@ import Sayfa from '../../components/layout/Sayfa'
 import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
-import { dersSorgulari } from '../../lib/dersler'
+import { dersKokYolu, dersSorgulari } from '../../lib/dersler'
 import { puanYaz } from '../../lib/sinav'
 
 interface DonemOgrencisi {
@@ -54,7 +54,7 @@ export default function DonemDegerlendirme() {
   const [harf, setHarf] = useState<string | null>(null)
 
   const breadcrumb = [
-    { etiket: 'Sınav Değerlendirme Sistemi', yol: '/panom' },
+    { etiket: 'Sınav Değerlendirme Sistemi', yol: dersKokYolu(ders.data) },
     { etiket: ders.data?.ad ?? 'Ders', yol: `/dersler/${dersId}` },
     { etiket: 'Dönem Analiz Raporu' },
   ]

@@ -255,6 +255,9 @@ namespace Sds.Api.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<int?>("FakulteId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("OlusturmaTarihi")
                         .HasColumnType("timestamp with time zone");
 
@@ -292,6 +295,8 @@ namespace Sds.Api.Data.Migrations
 
                     b.HasIndex("Eposta")
                         .IsUnique();
+
+                    b.HasIndex("FakulteId");
 
                     b.ToTable("Kullanicilar");
                 });
@@ -841,7 +846,14 @@ namespace Sds.Api.Data.Migrations
                         .HasForeignKey("BolumId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Sds.Api.Domain.Fakulte", "Fakulte")
+                        .WithMany()
+                        .HasForeignKey("FakulteId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Bolum");
+
+                    b.Navigation("Fakulte");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.OgrenmeCiktisi", b =>

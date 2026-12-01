@@ -45,6 +45,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.PersonelNo).HasMaxLength(20);
             e.Ignore(x => x.TamAd);
             e.HasOne(x => x.Bolum).WithMany().HasForeignKey(x => x.BolumId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Fakulte).WithMany().HasForeignKey(x => x.FakulteId).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<SifreSifirlamaTalebi>(e =>

@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useQueryClient } from '@tanstack/react-query'
 import { api, oturumDusunceCagir, tokenDeposu } from '../lib/api'
 
-export type Rol = 'Admin' | 'OgretimUyesi'
+import type { Rol } from '../lib/roller'
+
+export type { Rol }
 
 export interface Kullanici {
   id: number
@@ -14,6 +16,8 @@ export interface Kullanici {
   rol: Rol
   yoneticiYetkisi: boolean
   sifreDegistirmeli: boolean
+  /** Bölüm (öğretim elemanı, bölüm başkanı) veya fakülte (dekanlık) adı */
+  birim: string | null
 }
 
 export interface OturumYaniti {
@@ -85,7 +89,7 @@ export function useAuth() {
   return deger
 }
 
-/** Rolüne göre girişten sonra gidilecek sayfa: admin yönetim paneline, öğretim üyesi ders panosuna. */
+/** Rolüne göre girişten sonra gidilecek sayfa: admin yönetim paneline, dekanlık birim panosuna, ders verenler ders panosuna. */
 export function anaSayfaYolu(k: Kullanici): string {
-  return k.rol === 'Admin' ? '/yonetim' : '/panom'
+  return k.rol === 'Admin' ? '/yonetim' : k.rol === 'Dekanlik' ? '/birim' : '/panom'
 }

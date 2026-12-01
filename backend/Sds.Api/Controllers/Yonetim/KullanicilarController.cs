@@ -13,15 +13,20 @@ public record DersOzeti(int Id, string Kod, string Ad, string AkademikYil, strin
 public record KullaniciSatiri(
     int Id, string Unvan, string Ad, string Soyad, string TamAd, string Eposta, string PersonelNo,
     string Rol, bool YoneticiYetkisi, bool Aktif, bool SifreDegistirmeli, List<DersOzeti> Dersler,
-    int? BolumId = null, string? Bolum = null);
+    int? BolumId = null, string? Bolum = null, int? FakulteId = null, string? Fakulte = null);
 
 /// <summary>Yeni hesap ve yöneticiye bir kez gösterilecek geçici şifresi.</summary>
 public record KullaniciEklendi(KullaniciSatiri Kullanici, string GeciciSifre);
 
-/// <summary>BolumId verilmezse sistemde tek bölüm varsa o bölüm atanır; birden çok bölüm varsa seçilmesi zorunludur.</summary>
-public record KullaniciKaydi(string Unvan, string Ad, string Soyad, string Eposta, string PersonelNo, bool YoneticiYetkisi, int? BolumId = null);
-/// <summary>BolumId verilmezse kullanıcının bölümü değişmez.</summary>
-public record KullaniciGuncelleme(string Unvan, string Ad, string Soyad, string PersonelNo, bool YoneticiYetkisi, bool Aktif, int? BolumId = null);
+/// <summary>
+/// Rol: OgretimUyesi (varsayılan, öğretim elemanı), BolumBaskani veya Dekanlik. Öğretim elemanı ve bölüm başkanının
+/// bölümü (verilmezse ve tek bölüm varsa o bölüm), dekanlığın fakültesi zorunludur.
+/// </summary>
+public record KullaniciKaydi(string Unvan, string Ad, string Soyad, string Eposta, string PersonelNo, bool YoneticiYetkisi,
+    int? BolumId = null, string? Rol = null, int? FakulteId = null);
+/// <summary>Rol, BolumId veya FakulteId verilmezse mevcut değer korunur.</summary>
+public record KullaniciGuncelleme(string Unvan, string Ad, string Soyad, string PersonelNo, bool YoneticiYetkisi, bool Aktif,
+    int? BolumId = null, string? Rol = null, int? FakulteId = null);
 
 public record DersSatiri(
     int Id, string Kod, string Ad, string AkademikYil, string Donem, string OgretimTuru, int Sinif,
@@ -29,7 +34,7 @@ public record DersSatiri(
 public record EgitmenOzeti(int Id, string TamAd);
 public record EgitmenAtama(List<int> KullaniciIdleri);
 
-/// <summary>Öğretim üyesi ekleme, yetki verme ve derslere eğitmen atama.</summary>
+/// <summary>Kullanıcı ekleme (öğretim elemanı, bölüm başkanı, dekanlık), yetki verme ve derslere eğitmen atama.</summary>
 [ApiController]
 [Route("api/yonetim")]
 [Authorize(Policy = Yetki.Yonetici)]
@@ -42,7 +47,8 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
     public async Task<List<KullaniciSatiri>> Listele()
     {
         var kullanicilar = await db.Kullanicilar
-            .Include(k => k.Bolum)
+            .Include(k => k.Bolum).ThenInclude(b => b!.Fakulte)
+            .Include(k => k.Fakulte)
             .Include(k => k.Dersleri).ThenInclude(de => de.Ders)
             .OrderBy(k => k.Rol).ThenBy(k => k.Ad).ThenBy(k => k.Soyad)
             .ToListAsync();
@@ -64,8 +70,8 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
             return Conflict(new { mesaj = "Bu e-posta adresiyle kayıtlı bir kullanıcı zaten var." });
         if (istek.YoneticiYetkisi && !AdminMi)
             return StatusCode(403, new { mesaj = "Yönetici yetkisini yalnızca sistem yöneticisi (Admin) verebilir." });
-        var (bolumId, bolumHatasi) = await TanimlarController.BolumSec(db, istek.BolumId, null);
-        if (bolumHatasi is not null) return BadRequest(new { mesaj = bolumHatasi });
+        var (rol, bolumId, fakulteId, rolHatasi) = await RolVeBirim(istek.Rol, istek.BolumId, istek.FakulteId, null);
+        if (rolHatasi is not null) return rolHatasi;
 
         var k = new Kullanici
         {
@@ -74,16 +80,17 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
             Soyad = istek.Soyad.Trim(),
             Eposta = eposta,
             PersonelNo = istek.PersonelNo.Trim(),
-            Rol = KullaniciRolu.OgretimUyesi,
+            Rol = rol,
             YoneticiYetkisi = istek.YoneticiYetkisi,
             SifreDegistirmeli = true,
             BolumId = bolumId,
+            FakulteId = fakulteId,
         };
         var geciciSifre = GeciciSifre.Uret();
         k.SifreHash = BCrypt.Net.BCrypt.HashPassword(geciciSifre);
         db.Kullanicilar.Add(k);
         await db.SaveChangesAsync();
-        await db.Entry(k).Reference(x => x.Bolum).LoadAsync();
+        await BirimleriYukle(k);
 
         return new KullaniciEklendi(Satir(k), geciciSifre);
     }
@@ -91,7 +98,7 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
     [HttpPut("kullanicilar/{id:int}")]
     public async Task<ActionResult<KullaniciSatiri>> Guncelle(int id, KullaniciGuncelleme istek)
     {
-        var k = await db.Kullanicilar.Include(x => x.Bolum).Include(x => x.Dersleri).ThenInclude(de => de.Ders).FirstOrDefaultAsync(x => x.Id == id);
+        var k = await db.Kullanicilar.Include(x => x.Dersleri).ThenInclude(de => de.Ders).FirstOrDefaultAsync(x => x.Id == id);
         if (k is null) return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
         if (k.Rol == KullaniciRolu.Admin)
             return BadRequest(new { mesaj = "Sistem yöneticisi hesabı bu ekrandan düzenlenemez." });
@@ -100,8 +107,8 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
             return StatusCode(403, new { mesaj = "Yönetici yetkisini yalnızca sistem yöneticisi (Admin) verebilir veya alabilir." });
         if (k.Id == User.KullaniciId() && !istek.Aktif)
             return BadRequest(new { mesaj = "Kendi hesabınızı pasif yapamazsınız." });
-        if (istek.BolumId is { } yeniBolum && !await db.Bolumler.AnyAsync(b => b.Id == yeniBolum))
-            return BadRequest(new { mesaj = "Seçilen bölüm bulunamadı." });
+        var (rol, bolumId, fakulteId, rolHatasi) = await RolVeBirim(istek.Rol, istek.BolumId, istek.FakulteId, k);
+        if (rolHatasi is not null) return rolHatasi;
 
         k.Unvan = (istek.Unvan ?? "").Trim();
         k.Ad = istek.Ad.Trim();
@@ -109,9 +116,11 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         k.PersonelNo = istek.PersonelNo.Trim();
         k.YoneticiYetkisi = istek.YoneticiYetkisi;
         k.Aktif = istek.Aktif;
-        if (istek.BolumId is { } b) k.BolumId = b;
+        k.Rol = rol;
+        k.BolumId = bolumId;
+        k.FakulteId = fakulteId;
         await db.SaveChangesAsync();
-        await db.Entry(k).Reference(x => x.Bolum).LoadAsync();
+        await BirimleriYukle(k);
 
         return Satir(k);
     }
@@ -143,10 +152,10 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         if (idler.Count == 0) return BadRequest(new { mesaj = "Derse en az bir eğitmen atanmalıdır." });
 
         var gecerli = await db.Kullanicilar
-            .Where(k => idler.Contains(k.Id) && k.Rol == KullaniciRolu.OgretimUyesi)
+            .Where(k => idler.Contains(k.Id) && (k.Rol == KullaniciRolu.OgretimUyesi || k.Rol == KullaniciRolu.BolumBaskani))
             .Select(k => k.Id).ToListAsync();
         if (gecerli.Count != idler.Count)
-            return BadRequest(new { mesaj = "Derslere yalnızca öğretim üyeleri eğitmen olarak atanabilir." });
+            return BadRequest(new { mesaj = "Derslere yalnızca öğretim elemanları ve bölüm başkanları eğitmen olarak atanabilir." });
 
         ders.Egitmenler.RemoveAll(e => !idler.Contains(e.KullaniciId));
         foreach (var kid in idler.Where(kid => ders.Egitmenler.All(e => e.KullaniciId != kid)))
@@ -154,6 +163,51 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         await db.SaveChangesAsync();
 
         return Ok(new { mesaj = "Eğitmen ataması kaydedildi." });
+    }
+
+    /// <summary>
+    /// İstenen rolü ve birimini doğrular. Bölüm başkanı ve dekanlık rollerini yalnızca sistem yöneticisi verir veya alır.
+    /// Bir bölümün tek bir aktif başkanı olur; dekanlık hesabı ders vermez, fakülteye bağlıdır.
+    /// </summary>
+    private async Task<(KullaniciRolu Rol, int? BolumId, int? FakulteId, ActionResult? Hata)> RolVeBirim(
+        string? rolMetni, int? bolumId, int? fakulteId, Kullanici? mevcut)
+    {
+        ActionResult Hata(string m) => BadRequest(new { mesaj = m });
+        var rol = mevcut?.Rol ?? KullaniciRolu.OgretimUyesi;
+        if (!string.IsNullOrWhiteSpace(rolMetni) && (!Enum.TryParse(rolMetni, true, out rol) || !Enum.IsDefined(rol)))
+            return (rol, null, null, Hata("Geçersiz rol."));
+        if (rol == KullaniciRolu.Admin) return (rol, null, null, Hata("Sistem yöneticisi hesabı bu ekrandan oluşturulamaz."));
+        var degisti = mevcut is null ? rol != KullaniciRolu.OgretimUyesi : rol != mevcut.Rol;
+        if (degisti && !AdminMi)
+            return (rol, null, null, StatusCode(403, new { mesaj = "Bölüm başkanı ve dekanlık rollerini yalnızca sistem yöneticisi (Admin) verebilir veya alabilir." }));
+
+        if (rol == KullaniciRolu.Dekanlik)
+        {
+            var fakulte = fakulteId ?? mevcut?.FakulteId;
+            if (fakulte is null || !await db.Fakulteler.AnyAsync(f => f.Id == fakulte))
+                return (rol, null, null, Hata("Dekanlık hesabı için fakülte seçilmelidir."));
+            if (mevcut is not null && mevcut.Dersleri.Count > 0)
+                return (rol, null, null, Hata("Eğitmeni olduğu dersler varken hesap dekanlık yapılamaz. Önce eğitmen atamalarını değiştirin."));
+            return (rol, null, fakulte, null);
+        }
+
+        var (bolum, bolumHatasi) = await TanimlarController.BolumSec(db, bolumId, mevcut?.BolumId);
+        if (bolumHatasi is not null) return (rol, null, null, Hata(bolumHatasi));
+        if (rol == KullaniciRolu.BolumBaskani)
+        {
+            var mevcutId = mevcut?.Id ?? 0;
+            var baskan = await db.Kullanicilar.Include(x => x.Bolum)
+                .FirstOrDefaultAsync(x => x.Rol == KullaniciRolu.BolumBaskani && x.Aktif && x.BolumId == bolum && x.Id != mevcutId);
+            if (baskan is not null)
+                return (rol, null, null, Hata($"{baskan.Bolum!.Ad} bölümünün başkanı zaten {baskan.TamAd}. Önce onun rolünü değiştirin."));
+        }
+        return (rol, bolum, null, null);
+    }
+
+    private async Task BirimleriYukle(Kullanici k)
+    {
+        await db.Entry(k).Reference(x => x.Bolum).Query().Include(b => b.Fakulte).LoadAsync();
+        await db.Entry(k).Reference(x => x.Fakulte).LoadAsync();
     }
 
     private static string? Dogrula(string ad, string soyad, string personelNo)
@@ -169,5 +223,5 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         k.SifreDegistirmeli,
         k.Dersleri.Select(de => new DersOzeti(de.Ders.Id, de.Ders.Kod, de.Ders.Ad, de.Ders.AkademikYil, de.Ders.Donem.ToString()))
             .OrderBy(d => d.Kod).ToList(),
-        k.BolumId, k.Bolum?.Ad);
+        k.BolumId, k.Bolum?.Ad, k.FakulteId ?? k.Bolum?.FakulteId, k.Fakulte?.Ad ?? k.Bolum?.Fakulte?.Ad);
 }

@@ -20,6 +20,10 @@ public static class Yetki
     public const string GirisYapmis = "GirisYapmis";
     /// <summary>Admin veya yönetici yetkisi verilmiş öğretim üyesi</summary>
     public const string Yonetici = "Yonetici";
-    /// <summary>Dersleri olan öğretim üyesi</summary>
+    /// <summary>Ders veren öğretim elemanı (bölüm başkanı da ders verir): ders açar, sınav girer</summary>
     public const string OgretimUyesi = "OgretimUyesi";
+    /// <summary>Sınav sonuçlarını görebilenler: öğretim elemanı, bölüm başkanı, dekanlık (erişim ayrıca derse göre denetlenir)</summary>
+    public const string Okuyucu = "Okuyucu";
+    /// <summary>Birim panosu: bölüm başkanı ve dekanlık</summary>
+    public const string Birim = "Birim";
 }

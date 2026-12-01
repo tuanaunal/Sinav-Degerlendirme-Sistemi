@@ -8,7 +8,7 @@ import Sayfa from '../../components/layout/Sayfa'
 import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
-import { dersSorgulari, sinavFormatiAdi, sinavTuruAdi, yoldanSinavTuru, type SinavFormati, type SinavTuru } from '../../lib/dersler'
+import { dersKokYolu, dersSorgulari, sinavFormatiAdi, sinavTuruAdi, yoldanSinavTuru, type SinavFormati, type SinavTuru } from '../../lib/dersler'
 import { puanYaz, sinavSorgusu } from '../../lib/sinav'
 
 interface Ozet {
@@ -57,7 +57,7 @@ export default function SinavAnalizi() {
   const [indirHata, setIndirHata] = useState<string | null>(null)
 
   const breadcrumb = [
-    { etiket: 'Sınav Değerlendirme Sistemi', yol: '/panom' },
+    { etiket: 'Sınav Değerlendirme Sistemi', yol: dersKokYolu(ders.data) },
     { etiket: ders.data?.ad ?? 'Ders', yol: `/dersler/${dersId}` },
     { etiket: `Analiz Raporu - ${sinavTuru ? sinavTuruAdi[sinavTuru] : ''}` },
   ]
@@ -252,7 +252,7 @@ export default function SinavAnalizi() {
         )}
       </section>
 
-      <DegerlendirmeBolumu sinavId={sinav.data.id} />
+      <DegerlendirmeBolumu sinavId={sinav.data.id} duzenleyebilir={ders.data?.duzenleyebilir ?? false} />
 
       <div className="yazdirma-gizle mt-6 flex justify-center">
         <Link to={`/dersler/${dersId}`} className="btn-ikincil"><ArrowLeft className="h-4 w-4" /> Derse Geri Dön</Link>
@@ -264,7 +264,7 @@ export default function SinavAnalizi() {
 interface Degerlendirme { kayitli: string | null; otomatik: string }
 
 /** "Sınavın Değerlendirmesi": resmi formun son bölümü. Boş bırakılırsa forma otomatik metin yazılır. */
-function DegerlendirmeBolumu({ sinavId }: { sinavId: number }) {
+function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duzenleyebilir: boolean }) {
   const istemci = useQueryClient()
   const anahtar = ['sinav', sinavId, 'degerlendirme']
   const veri = useQuery({ queryKey: anahtar, queryFn: async () => (await api.get<Degerlendirme>(`/sinavlar/${sinavId}/degerlendirme`)).data })
@@ -276,6 +276,20 @@ function DegerlendirmeBolumu({ sinavId }: { sinavId: number }) {
     onSuccess: () => { setTaslak(null); return istemci.invalidateQueries({ queryKey: anahtar }) },
   })
   const degisti = taslak !== null && taslak !== (veri.data?.kayitli ?? '')
+
+  // Bölüm başkanı ve dekanlık metni okur; yazmak dersin eğitmenine aittir
+  if (!duzenleyebilir) {
+    return (
+      <section className="kart mt-5 p-5">
+        <h2 className="font-bold">Sınavın Değerlendirmesi</h2>
+        <p className="mt-0.5 text-xs text-selcuk-metin-soluk">
+          {veri.data?.kayitli ? 'Dersin eğitmeninin yazdığı değerlendirme.' : 'Eğitmen henüz yazmadı; istatistiklerden üretilen metin gösteriliyor.'}
+        </p>
+        {veri.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(veri.error)}</Uyari></div>}
+        <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{veri.data ? veri.data.kayitli ?? veri.data.otomatik : 'Yükleniyor…'}</p>
+      </section>
+    )
+  }
 
   return (
     <section className="kart mt-5 p-5">

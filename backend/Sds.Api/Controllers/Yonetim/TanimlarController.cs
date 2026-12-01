@@ -73,6 +73,8 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
         if (f is null) return NotFound(new { mesaj = "Fakülte bulunamadı." });
         if (await db.Bolumler.AnyAsync(b => b.FakulteId == id))
             return BadRequest(new { mesaj = "Bölümü olan fakülte silinemez. Önce bölümlerini silin veya başka fakülteye taşıyın." });
+        if (await db.Kullanicilar.AnyAsync(k => k.FakulteId == id))
+            return BadRequest(new { mesaj = "Bu fakülteye bağlı dekanlık hesabı var; fakülte silinemez." });
         db.Fakulteler.Remove(f);
         await db.SaveChangesAsync();
         return Ok(new { mesaj = $"{f.Ad} silindi." });

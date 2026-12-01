@@ -35,13 +35,13 @@ public record OgrenciAnalizi(
 /// <summary>Sınav Başarı Analiz Raporu: özet istatistikler, puan dağılımı, soru ve şık analizi, öğrenme çıktısı başarısı.</summary>
 [ApiController]
 [Route("api/sinavlar/{id:int}/analiz")]
-[Authorize(Policy = Yetki.OgretimUyesi)]
+[Authorize(Policy = Yetki.Okuyucu)]
 public class AnalizController(SdsDbContext db) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<SinavAnaliziYaniti>> Getir(int id)
     {
-        var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
+        var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Analiz için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
         return await SinavAnalizServisi.HesaplaAsync(db, sinav);
@@ -51,7 +51,7 @@ public class AnalizController(SdsDbContext db) : ControllerBase
     [HttpGet("ogrenci/{sonucId:int}")]
     public async Task<ActionResult<OgrenciAnalizi>> Ogrenci(int id, int sonucId)
     {
-        var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
+        var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         var s = await db.SinavSonuclari.AsNoTracking().Include(x => x.Ogrenci).Include(x => x.Eklemeler).Include(x => x.SoruCevaplari)
             .FirstOrDefaultAsync(x => x.Id == sonucId && x.SinavId == id);
@@ -78,7 +78,7 @@ public class AnalizController(SdsDbContext db) : ControllerBase
     [HttpGet("~/api/sinavlar/{id:int}/resmi-form")]
     public async Task<IActionResult> ResmiForm(int id)
     {
-        var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
+        var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Form için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
         var (icerik, ad) = await ResmiFormUretici.UretAsync(db, sinav);
@@ -89,14 +89,16 @@ public class AnalizController(SdsDbContext db) : ControllerBase
     [HttpGet("~/api/sinavlar/{id:int}/degerlendirme")]
     public async Task<ActionResult<DegerlendirmeMetni>> Degerlendirme(int id)
     {
-        var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
+        var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Değerlendirme için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
         return new DegerlendirmeMetni(sinav.DegerlendirmeMetni, ResmiFormUretici.OtomatikDegerlendirme(analiz));
     }
 
+    /// <summary>Değerlendirme metnini yalnızca dersin eğitmeni yazar; bölüm başkanı ve dekanlık okur.</summary>
     [HttpPut("~/api/sinavlar/{id:int}/degerlendirme")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
     public async Task<IActionResult> DegerlendirmeKaydet(int id, DegerlendirmeKaydi kayit)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());

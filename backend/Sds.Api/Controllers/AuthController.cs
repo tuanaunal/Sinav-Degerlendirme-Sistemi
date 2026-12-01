@@ -13,7 +13,7 @@ public record SifremiUnuttumIstegi(string Eposta);
 
 public record KullaniciBilgisi(
     int Id, string TamAd, string Unvan, string Ad, string Soyad, string Eposta,
-    string Rol, bool YoneticiYetkisi, bool SifreDegistirmeli);
+    string Rol, bool YoneticiYetkisi, bool SifreDegistirmeli, string? Birim = null);
 
 public record OturumYaniti(string Token, DateTime GecerlilikSonu, KullaniciBilgisi Kullanici);
 
@@ -34,7 +34,7 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi) : Contro
         if (!k.Aktif)
             return StatusCode(403, new { mesaj = "Hesabınız pasif durumdadır. Lütfen sistem yöneticisiyle görüşün." });
 
-        return Oturum(k);
+        return await Oturum(k);
     }
 
     /// <summary>Oturumdaki kullanıcının güncel bilgileri.</summary>
@@ -43,7 +43,7 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi) : Contro
     public async Task<ActionResult<KullaniciBilgisi>> Ben()
     {
         var k = await db.Kullanicilar.FindAsync(User.KullaniciId());
-        return k is null ? Unauthorized() : Bilgi(k);
+        return k is null ? Unauthorized() : await Bilgi(k);
     }
 
     /// <summary>
@@ -70,11 +70,11 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi) : Contro
         k.SifreDegistirmeli = false;
         await db.SaveChangesAsync();
 
-        return Oturum(k);
+        return await Oturum(k);
     }
 
     /// <summary>
-    /// Şifre sıfırlama talebi oluşturur; yönetici onaylayınca şifre varsayılan kurala döner.
+    /// Şifre sıfırlama talebi oluşturur; yönetici onaylayınca kullanıcıya yeni bir geçici şifre üretilir.
     /// Hesabın var olup olmadığını belli etmemek için her durumda aynı mesaj döner.
     /// </summary>
     [HttpPost("sifremi-unuttum")]
@@ -98,12 +98,18 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi) : Contro
         });
     }
 
-    private OturumYaniti Oturum(Kullanici k)
+    private async Task<OturumYaniti> Oturum(Kullanici k)
     {
         var (token, bitis) = tokenServisi.Olustur(k);
-        return new OturumYaniti(token, bitis, Bilgi(k));
+        return new OturumYaniti(token, bitis, await Bilgi(k));
     }
 
-    private static KullaniciBilgisi Bilgi(Kullanici k) => new(
-        k.Id, k.TamAd, k.Unvan, k.Ad, k.Soyad, k.Eposta, k.Rol.ToString(), k.YoneticiYetkisi, k.SifreDegistirmeli);
+    /// <summary>Birim: bölüm başkanı için bölümü, dekanlık için fakültesi, öğretim elemanı için bölümü (üst bilgide gösterilir).</summary>
+    private async Task<KullaniciBilgisi> Bilgi(Kullanici k)
+    {
+        await db.Entry(k).Reference(x => x.Bolum).LoadAsync();
+        await db.Entry(k).Reference(x => x.Fakulte).LoadAsync();
+        return new(k.Id, k.TamAd, k.Unvan, k.Ad, k.Soyad, k.Eposta, k.Rol.ToString(), k.YoneticiYetkisi, k.SifreDegistirmeli,
+            k.Fakulte?.Ad ?? k.Bolum?.Ad);
+    }
 }

@@ -29,7 +29,12 @@ export interface DersKarti {
 
 export interface DersDetayi extends DersKarti {
   donemDegerlendirmeAcik: boolean
+  /** Kullanıcı dersin eğitmeni mi? Değilse (bölüm başkanı, dekanlık) ders salt okunur gösterilir. */
+  duzenleyebilir: boolean
 }
+
+/** Ders sayfalarının kök bağlantısı: eğitmen için ders panosu, salt okunur görüntüleyen için birim panosu. */
+export const dersKokYolu = (d?: { duzenleyebilir: boolean }) => (d && !d.duzenleyebilir ? '/birim' : '/panom')
 
 export const sinavTuruAdi: Record<SinavTuru, string> = { Vize: 'Vize', Final: 'Final', Butunleme: 'Bütünleme' }
 export const sinavFormatiAdi: Record<SinavFormati, string> = { CoktanSecmeli: 'Çoktan Seçmeli', AcikUclu: 'Açık Uçlu' }
