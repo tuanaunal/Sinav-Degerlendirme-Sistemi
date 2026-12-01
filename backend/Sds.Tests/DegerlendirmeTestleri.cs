@@ -24,16 +24,29 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
     // ------------------------------------------------------------------ Saf fonksiyonlar
 
     [Fact]
-    public void Eslestirici_BirebirVeTekHaneFarkliNumaralariEslestirir()
+    public void Eslestirici_YalnizcaBirebirNumarayiEslestirirTekHaneFarkiniOnerir()
     {
         List<EslestirmeOgrencisi> sinif = [new(1, "233301032", "AYŞE NAZ YALÇIN"), new(2, "233301110", "EMRE BAYRAM"), new(3, "233301103", "MERYEM YAMAN"), new(4, "233301200", "ALİ VELİ")];
         List<EslestirmeKagidi> kagitlar = [new(10, "133301032", "AYŞE NAZ YALÇIN"), new(11, "233307110", "EMRE BAYRAM"), new(12, "", "MERYEM YAMAN"), new(13, "233301200", "ALİ VELİ"), new(14, "233302014", "BURAK ŞAHİN")];
 
-        var e = Eslestirici.Eslestir(sinif, kagitlar);
+        // Şüpheli eşleşmeler kullanıcı onayı olmadan birleştirilmez: otomatik yalnızca birebir numara
+        Assert.Equal([(13, 4, false)], Eslestirici.Eslestir(sinif, kagitlar).Select(x => (x.KagitId, x.OgrenciId, x.NumaraFarkli)));
 
-        Assert.Equal([(10, 1, true), (11, 2, true), (13, 4, false)], e.Select(x => (x.KagitId, x.OgrenciId, x.NumaraFarkli)).OrderBy(x => x.Item1));
+        var oneriler = Eslestirici.NumaraOnerileri(sinif[..3], [kagitlar[0], kagitlar[1], kagitlar[2], kagitlar[4]]);
+        Assert.Equal([(10, 1, true), (11, 2, true)], oneriler.Select(x => (x.KagitId, x.OgrenciId, x.NumaraFarkli)).OrderBy(x => x.Item1));
         Assert.Equal(3, Eslestirici.Oner(kagitlar[2], [sinif[2]])!.Id); // numarasız kağıt isimden önerilir
         Assert.Null(Eslestirici.Oner(kagitlar[4], [sinif[2]]));
+    }
+
+    [Fact]
+    public void Eslestirici_OkunamayanVeYanlisKodlananHaneyiOnerir()
+    {
+        // Hoca örneğindeki iki durum: numarada boş kalan hane ve yanlış kodlanan hane
+        List<EslestirmeOgrencisi> sinif = [new(1, "213311042", "AHMET MEHMET"), new(2, "203301027", "İSMAİL HAYTA"), new(3, "223301016", "ALİ VELİ")];
+        List<EslestirmeKagidi> kagitlar = [new(10, "2133110 2", "AHMET MEHMET"), new(11, "223301027", "İSMAİL HAYTA")];
+
+        Assert.Empty(Eslestirici.Eslestir(sinif, kagitlar));
+        Assert.Equal([(10, 1), (11, 2)], Eslestirici.NumaraOnerileri(sinif, kagitlar).Select(x => (x.KagitId, x.OgrenciId)).OrderBy(x => x.Item1));
     }
 
     [Fact]
@@ -42,6 +55,7 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         // 233301005 iki öğrenciye de tek hane uzak: hangisi olduğu bilinemez
         List<EslestirmeOgrencisi> sinif = [new(1, "233301004", "A"), new(2, "233301006", "B")];
         Assert.Empty(Eslestirici.Eslestir(sinif, [new(10, "233301005", "C")]));
+        Assert.Empty(Eslestirici.NumaraOnerileri(sinif, [new(10, "233301005", "C")]));
         Assert.True(Eslestirici.TekHaneFarkli("23330110", "233301110")); // bir hane eksik kodlanmış
     }
 
@@ -103,17 +117,29 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
         var sinavId = await VizeyiHazirla(elif);
 
-        // Otomatik eşleştirme
+        // Otomatik eşleştirme: yalnızca numarası birebir aynı olanlar
         var durum = await elif.GetFromJsonAsync<EslestirmeDurumu>($"/api/sinavlar/{sinavId}/eslestirme");
-        Assert.Equal(114, durum!.Eslesenler.Count);
-        Assert.Equal(2, durum.Eslesenler.Count(e => e.NumaraFarkli));
-        Assert.Equal(["", "233302014"], durum.BekleyenKagitlar.Select(k => k.OgrenciNo).Order());
+        Assert.Equal(112, durum!.Eslesenler.Count);
+        Assert.DoesNotContain(durum.Eslesenler, e => e.NumaraFarkli);
+        var numaraOnerileri = durum.BekleyenKagitlar.Where(k => k.OneriNedeni == "Numara").ToList();
+        Assert.Equal(2, numaraOnerileri.Count);
+        Assert.All(numaraOnerileri, k => Assert.True(Eslestirici.TekHaneFarkli(k.OgrenciNo, k.OneriOgrenciNo!)));
         var meryem = durum.BekleyenKagitlar.Single(k => k.OgrenciNo == "");
-        Assert.Equal("MERYEM YAMAN", meryem.OneriAdSoyad);
-        Assert.Equal(6, durum.BekleyenOgrenciler.Count); // 5 girmeyen + numarasını kodlamayan
+        Assert.Equal(("MERYEM YAMAN", "Isim"), (meryem.OneriAdSoyad, meryem.OneriNedeni));
+        Assert.Null(durum.BekleyenKagitlar.Single(k => k.OgrenciNo == "233302014").OneriSonucId);
+        Assert.Equal(8, durum.BekleyenOgrenciler.Count); // 5 girmeyen + numarasını kodlamayan + 2 yanlış kodlayan
 
-        // Bekleyen kağıt varken tamamlanamaz
+        // Bekleyen kağıt (onaylanmamış öneri) varken tamamlanamaz
         Assert.Equal(HttpStatusCode.BadRequest, (await elif.PostAsync($"/api/sinavlar/{sinavId}/eslestirme/tamamla", null)).StatusCode);
+
+        // Aynı öğrenci iki eşleşmede kullanılamaz; numara önerileri toplu onaylanır
+        var cift = new OnerileriOnayla([new(numaraOnerileri[0].Id, numaraOnerileri[0].OneriSonucId!.Value), new(numaraOnerileri[1].Id, numaraOnerileri[0].OneriSonucId!.Value)]);
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PostAsJsonAsync($"/api/sinavlar/{sinavId}/eslestirme/onayla", cift)).StatusCode);
+        var onay = await elif.PostAsJsonAsync($"/api/sinavlar/{sinavId}/eslestirme/onayla",
+            new OnerileriOnayla(numaraOnerileri.Select(k => new ElleEslestir(k.Id, k.OneriSonucId!.Value)).ToList()));
+        durum = await onay.Content.ReadFromJsonAsync<EslestirmeDurumu>();
+        Assert.Equal(114, durum!.Eslesenler.Count);
+        Assert.Equal(2, durum.Eslesenler.Count(e => e.NumaraFarkli && e.Manuel));
 
         // Elle eşleştir, misafiri göz ardı et, boş kitapçığı seç
         await elif.PostAsJsonAsync($"/api/sinavlar/{sinavId}/eslestirme/eslestir", new ElleEslestir(meryem.Id, meryem.OneriSonucId!.Value));

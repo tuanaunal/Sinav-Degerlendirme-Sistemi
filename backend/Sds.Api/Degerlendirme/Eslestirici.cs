@@ -5,24 +5,21 @@ namespace Sds.Api.Degerlendirme;
 public record EslestirmeOgrencisi(int Id, string OgrenciNo, string AdSoyad);
 public record EslestirmeKagidi(int Id, string OgrenciNo, string AdSoyad);
 
-/// <summary>Otomatik eşleşme. NumaraFarkli: optikteki numara listedekinden bir hane farklı (yanlış kodlama).</summary>
+/// <summary>Kağıt–öğrenci eşleşmesi. NumaraFarkli: optikteki numara listedekinden bir hane farklı (yanlış kodlama).</summary>
 public record Eslesme(int KagitId, int OgrenciId, bool NumaraFarkli);
 
 /// <summary>
-/// Optik kağıtlarını sınıf listesiyle eşleştirir (3. adım).
-/// 1) Numarası birebir aynı olanlar. 2) Numarası tek hane farklı (bir hane yanlış kodlanmış) ve
-/// bu farkla eşleşebilecek tek bir öğrenci varsa. İsimden eşleştirme otomatik yapılmaz, öneri olarak sunulur.
+/// Optik kağıtlarını sınıf listesiyle eşleştirir (3. adım). Yalnızca numarası birebir aynı olanlar otomatik eşleşir.
+/// Şüpheli durumlar (tek hane farklı numara, isim benzerliği) öğretim üyesine öneri olarak sunulur ve onaylanmadan birleştirilmez.
 /// </summary>
 public static class Eslestirici
 {
+    /// <summary>Numarası birebir aynı olan kağıtlar (aynı numarayla birden fazla kağıt varsa hiçbiri eşleşmez).</summary>
     public static List<Eslesme> Eslestir(IReadOnlyList<EslestirmeOgrencisi> ogrenciler, IReadOnlyList<EslestirmeKagidi> kagitlar)
     {
         var sonuc = new List<Eslesme>();
         var bosOgrenciler = ogrenciler.ToDictionary(o => o.Id);
-        var bosKagitlar = kagitlar.Where(k => k.OgrenciNo.Length > 0).ToList();
-
-        // 1) Birebir numara (aynı numarayla birden fazla kağıt varsa hiçbiri otomatik eşleşmez)
-        foreach (var grup in bosKagitlar.GroupBy(k => k.OgrenciNo).Where(g => g.Count() == 1))
+        foreach (var grup in kagitlar.Where(k => k.OgrenciNo.Length > 0).GroupBy(k => k.OgrenciNo).Where(g => g.Count() == 1))
         {
             var k = grup.Single();
             var o = bosOgrenciler.Values.FirstOrDefault(x => x.OgrenciNo == k.OgrenciNo);
@@ -30,24 +27,23 @@ public static class Eslestirici
             sonuc.Add(new Eslesme(k.Id, o.Id, false));
             bosOgrenciler.Remove(o.Id);
         }
-        var eslesenKagitlar = sonuc.Select(e => e.KagitId).ToHashSet();
-        bosKagitlar.RemoveAll(k => eslesenKagitlar.Contains(k.Id));
+        return sonuc;
+    }
 
-        // 2) Tek hane farkı: hem kağıdın hem öğrencinin tek adayı birbiri olmalı
-        var adaylar = bosKagitlar
-            .Select(k => (Kagit: k, Ogrenciler: bosOgrenciler.Values.Where(o => TekHaneFarkli(k.OgrenciNo, o.OgrenciNo)).ToList()))
+    /// <summary>
+    /// Numarası tek hane farklı kağıtlar için öneriler. Hem kağıdın hem öğrencinin tek adayı birbiri olmalı;
+    /// belirsiz durumda (iki aday) öneri yapılmaz.
+    /// </summary>
+    public static List<Eslesme> NumaraOnerileri(IReadOnlyList<EslestirmeOgrencisi> ogrenciler, IReadOnlyList<EslestirmeKagidi> kagitlar)
+    {
+        var adaylar = kagitlar.Where(k => k.OgrenciNo.Length > 0)
+            .Select(k => (Kagit: k, Ogrenciler: ogrenciler.Where(o => TekHaneFarkli(k.OgrenciNo, o.OgrenciNo)).ToList()))
             .Where(x => x.Ogrenciler.Count == 1)
             .ToList();
-        foreach (var (kagit, liste) in adaylar)
-        {
-            var o = liste[0];
-            if (!bosOgrenciler.ContainsKey(o.Id)) continue;
-            if (adaylar.Count(x => x.Ogrenciler[0].Id == o.Id) > 1) continue; // iki kağıt aynı öğrenciye benziyor
-            sonuc.Add(new Eslesme(kagit.Id, o.Id, true));
-            bosOgrenciler.Remove(o.Id);
-        }
-
-        return sonuc;
+        return adaylar
+            .Where(x => adaylar.Count(y => y.Ogrenciler[0].Id == x.Ogrenciler[0].Id) == 1) // iki kağıt aynı öğrenciye benziyorsa öneri yok
+            .Select(x => new Eslesme(x.Kagit.Id, x.Ogrenciler[0].Id, true))
+            .ToList();
     }
 
     /// <summary>Eşleşmeyen kağıt için isim benzerliğine göre en olası öğrenci (yoksa null).</summary>

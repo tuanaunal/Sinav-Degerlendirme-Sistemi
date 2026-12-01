@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, EyeOff, Info, Link2, Loader2, PartyPopper, RotateCcw, Undo2, Unlink, Users,
+  CheckCheck, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, EyeOff, Info, Link2, Loader2, PartyPopper, RotateCcw, ShieldAlert, Undo2, Unlink, Users,
 } from 'lucide-react'
 import { Uyari } from '../../../components/form'
 import { api, hataMesaji } from '../../../lib/api'
@@ -25,6 +25,9 @@ interface BekleyenKagit {
   satirNo: number
   oneriSonucId: number | null
   oneriAdSoyad: string | null
+  oneriOgrenciNo: string | null
+  /** "Numara": numara tek hane farklı, "Isim": isim benzer */
+  oneriNedeni: 'Numara' | 'Isim' | null
 }
 interface BekleyenOgrenci {
   sonucId: number
@@ -44,8 +47,9 @@ interface EslestirmeDurumu {
 const harf = (i: number) => String.fromCharCode(65 + i)
 
 /**
- * 3. adım: optik kağıtları sınıf listesiyle eşleştirilir. Otomatik eşleşmeyenler iki panelde gösterilir;
- * soldan bir kağıt, sağdan bir öğrenci seçilip "Seçili Kayıtları Eşleştir" ile bağlanır veya kağıt göz ardı edilir.
+ * 3. adım: optik kağıtları sınıf listesiyle eşleştirilir. Yalnızca numarası birebir aynı olanlar otomatik eşleşir;
+ * şüpheli eşleşmeler (tek hane farklı numara, benzer isim) "Onay Bekleyen Eşleşmeler" panelinde onaylanır.
+ * Kalanlar için soldan bir kağıt, sağdan bir öğrenci seçilip "Seçili Kayıtları Eşleştir" ile bağlanır veya kağıt göz ardı edilir.
  */
 export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: SinavBilgisi; geri: () => void; ileri: () => void }) {
   const queryClient = useQueryClient()
@@ -87,6 +91,12 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
   const kitapcikBos = d.eslesenler.filter((e) => d.kitapcikGerekli && !e.kitapcik)
   const herkesTamam = d.bekleyenKagitlar.length === 0 && d.bekleyenOgrenciler.length === 0 && kitapcikBos.length === 0
   const hata = islem.error ?? tamamla.error
+  // Aynı öğrenciye birden fazla öneri varsa hangisinin doğru olduğuna öğretim üyesi tek tek karar verir
+  const oneriler = d.bekleyenKagitlar.filter((k) => k.oneriSonucId !== null)
+  const cakisiyor = (k: BekleyenKagit) => oneriler.filter((x) => x.oneriSonucId === k.oneriSonucId).length > 1
+  const topluOnaylanabilir = oneriler.filter((k) => !cakisiyor(k))
+  const onayla = (liste: BekleyenKagit[]) =>
+    yap('onayla', { eslesmeler: liste.map((k) => ({ optikKaydiId: k.id, sinavSonucuId: k.oneriSonucId })) })
 
   return (
     <div className="kart p-5 sm:p-6">
@@ -100,7 +110,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
       {renkKodlari && (
         <div className="mt-3 grid gap-2 rounded-lg border border-slate-200 p-3 text-xs sm:grid-cols-2">
           <span className="flex items-center gap-2"><Rozet renk="yesil">Otomatik</Rozet> Numarası birebir eşleşti</span>
-          <span className="flex items-center gap-2"><Rozet renk="sari">Numara farklı</Rozet> Bir hanesi yanlış kodlanmış, sistem tanıdı</span>
+          <span className="flex items-center gap-2"><Rozet renk="sari">Numara farklı</Rozet> Bir hanesi yanlış kodlanmış, öğretim üyesi onayladı</span>
           <span className="flex items-center gap-2"><Rozet renk="mavi">Elle</Rozet> Öğretim üyesi eşleştirdi</span>
           <span className="flex items-center gap-2"><Rozet renk="gri">Göz ardı</Rozet> Kağıt değerlendirmeye alınmayacak</span>
         </div>
@@ -138,6 +148,48 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
         </div>
       ) : (
         <>
+          {oneriler.length > 0 && (
+            <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50/60 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <ShieldAlert className="h-4 w-4 text-amber-600" /> Onay Bekleyen Eşleşmeler
+                    <span className="rounded-full bg-selcuk-altin px-2 text-xs text-selcuk-lacivert">{oneriler.length}</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-selcuk-metin-soluk">
+                    Bu kağıtların numarası listeyle birebir uyuşmuyor. Sistem en olası öğrenciyi öneriyor; onaylamadığınız öneri eşleştirilmez.
+                  </p>
+                </div>
+                {topluOnaylanabilir.length > 1 && (
+                  <button className="btn-birincil px-3 py-1.5 text-sm" disabled={islem.isPending} onClick={() => onayla(topluOnaylanabilir)}>
+                    <CheckCheck className="h-4 w-4" /> Tümünü Onayla ({topluOnaylanabilir.length})
+                  </button>
+                )}
+              </div>
+              <ul className="mt-3 space-y-2">
+                {oneriler.map((k) => (
+                  <li key={k.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm">
+                    <div>
+                      <div className="text-[11px] text-selcuk-metin-soluk">Optik · {k.satirNo}. satır</div>
+                      <NumaraKarsilastir no={k.ogrenciNo} karsi={k.oneriNedeni === 'Numara' ? k.oneriOgrenciNo : null} /> {k.adSoyad || '(isimsiz)'}
+                    </div>
+                    <span className="text-selcuk-metin-soluk">→</span>
+                    <div>
+                      <div className="text-[11px] text-selcuk-metin-soluk">Sınıf listesi</div>
+                      <NumaraKarsilastir no={k.oneriOgrenciNo ?? ''} karsi={k.oneriNedeni === 'Numara' ? k.ogrenciNo : null} /> {k.oneriAdSoyad}
+                    </div>
+                    <Rozet renk="sari">{k.oneriNedeni === 'Numara' ? 'Numarada 1 hane farklı' : 'İsim benzer'}</Rozet>
+                    {cakisiyor(k) && <span className="text-xs font-semibold text-red-600">Aynı öğrenci başka bir kağıda da öneriliyor</span>}
+                    <button className="ml-auto inline-flex items-center gap-1 rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-blue-100"
+                      disabled={islem.isPending} onClick={() => onayla([k])}>
+                      <Link2 className="h-3.5 w-3.5" /> Onayla
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="mt-5 grid gap-5 xl:grid-cols-2">
             {/* Optik verisi */}
             <div className="rounded-xl border border-slate-200">
@@ -161,10 +213,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
                         {' · '}{k.kitapcik ? `${k.kitapcik} kitapçığı` : 'kitapçık boş'} · {k.satirNo}. satır
                       </div>
                       {k.oneriSonucId && (
-                        <button className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-blue-100"
-                          disabled={islem.isPending} onClick={() => yap('eslestir', { optikKaydiId: k.id, sinavSonucuId: k.oneriSonucId })}>
-                          <Link2 className="h-3.5 w-3.5" /> Öneri: {k.oneriAdSoyad} ile eşleştir
-                        </button>
+                        <div className="mt-1 text-xs font-semibold text-amber-700">Öneri onay bekliyor: {k.oneriAdSoyad}</div>
                       )}
                     </div>
                     <button className="shrink-0 rounded-md border border-slate-200 px-2 py-1 text-xs font-semibold text-selcuk-metin-soluk hover:bg-slate-50"
@@ -287,7 +336,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
                     <td className={`px-3 py-2 font-mono text-xs ${e.numaraFarkli ? 'text-amber-700' : 'text-selcuk-metin-soluk'}`}>{e.optikNo || '—'}</td>
                     <td className="px-3 py-2">{e.kitapcik ?? <span className="text-red-600">Boş</span>}</td>
                     <td className="px-3 py-2">
-                      {e.manuel ? <Rozet renk="mavi">Elle</Rozet> : e.numaraFarkli ? <Rozet renk="sari">Numara farklı</Rozet> : <Rozet renk="yesil">Otomatik</Rozet>}
+                      {e.numaraFarkli ? <Rozet renk="sari">Numara farklı</Rozet> : e.manuel ? <Rozet renk="mavi">Elle</Rozet> : <Rozet renk="yesil">Otomatik</Rozet>}
                     </td>
                     <td className="px-3 py-2 text-right">
                       <button className="text-xs font-semibold text-red-600 hover:underline" onClick={() => yap(`kaldir/${e.sonucId}`)}>
@@ -312,6 +361,19 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
         </button>
       </div>
     </div>
+  )
+}
+
+/** Öğrenci numarası; karşılaştırılan numaradan farklı haneler (aynı uzunluktaysa) vurgulanır. Boşluk "␣" olarak gösterilir. */
+function NumaraKarsilastir({ no, karsi }: { no: string; karsi: string | null }) {
+  if (!no) return <span className="text-xs text-red-600">Numara kodlanmamış</span>
+  const vurgula = karsi !== null && karsi.length === no.length
+  return (
+    <span className="font-mono text-xs">
+      {[...no].map((c, i) => (
+        <span key={i} className={vurgula && c !== karsi[i] ? 'rounded bg-amber-200 px-px font-bold text-amber-900' : ''}>{c === ' ' ? '␣' : c}</span>
+      ))}
+    </span>
   )
 }
 

@@ -11,7 +11,10 @@ namespace Sds.Api.Controllers;
 public record EslesenKayit(
     int SonucId, string OgrenciNo, string AdSoyad, string? OptikNo, string? OptikAdSoyad, char? Kitapcik,
     bool NumaraFarkli, bool Manuel);
-public record BekleyenKagit(int Id, string OgrenciNo, string AdSoyad, char? Kitapcik, int SatirNo, int? OneriSonucId, string? OneriAdSoyad);
+/// <summary>OneriNedeni: "Numara" (numara tek hane farklı) veya "Isim" (isim benzer); öneri onaylanmadan eşleşme yapılmaz.</summary>
+public record BekleyenKagit(
+    int Id, string OgrenciNo, string AdSoyad, char? Kitapcik, int SatirNo,
+    int? OneriSonucId, string? OneriAdSoyad, string? OneriOgrenciNo, string? OneriNedeni);
 public record BekleyenOgrenci(int SonucId, string OgrenciNo, string AdSoyad);
 
 public record EslestirmeDurumu(
@@ -19,11 +22,13 @@ public record EslestirmeDurumu(
     List<BekleyenKagit> GozArdiEdilenler, List<BekleyenOgrenci> BekleyenOgrenciler, bool KitapcikGerekli);
 
 public record ElleEslestir(int OptikKaydiId, int SinavSonucuId);
+public record OnerileriOnayla(List<ElleEslestir> Eslesmeler);
 public record KitapcikSec(int SinavSonucuId, char Kitapcik);
 
 /// <summary>
-/// 3. adım: optik kağıtlarının sınıf listesiyle eşleştirilmesi. İlk açılışta otomatik eşleştirme yapılır;
-/// kalanlar elle eşleştirilir veya göz ardı edilir. Tamamlanınca eşleşmeyen öğrenciler "sınava girmedi" olur ve puanlar hesaplanır.
+/// 3. adım: optik kağıtlarının sınıf listesiyle eşleştirilmesi. İlk açılışta numarası birebir aynı olanlar eşleştirilir;
+/// şüpheli eşleşmeler (tek hane farklı numara, benzer isim) öneri olarak sunulur ve öğretim üyesi onaylar.
+/// Kalanlar elle eşleştirilir veya göz ardı edilir. Tamamlanınca eşleşmeyen öğrenciler "sınava girmedi" olur ve puanlar hesaplanır.
 /// </summary>
 [ApiController]
 [Route("api/sinavlar/{id:int}/eslestirme")]
@@ -59,6 +64,34 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
         if (sonuc.SinavaGirdi) return BadRequest(new { mesaj = $"{sonuc.Ogrenci.AdSoyad} zaten bir kağıtla eşleşmiş." });
 
         Bagla(kagit, sonuc, EslesmeDurumu.Manuel);
+        await db.SaveChangesAsync();
+        return await Durum(sinav);
+    }
+
+    /// <summary>Öğretim üyesinin onayladığı öneriler (tek tek veya "Tümünü Onayla"). Hepsi geçerliyse birlikte kaydedilir.</summary>
+    [HttpPost("onayla")]
+    public async Task<ActionResult<EslestirmeDurumu>> Onayla(int id, OnerileriOnayla istek)
+    {
+        var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
+        if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        if (istek.Eslesmeler is not { Count: > 0 }) return BadRequest(new { mesaj = "Onaylanacak eşleşme seçilmedi." });
+        if (istek.Eslesmeler.Select(e => e.OptikKaydiId).Distinct().Count() != istek.Eslesmeler.Count ||
+            istek.Eslesmeler.Select(e => e.SinavSonucuId).Distinct().Count() != istek.Eslesmeler.Count)
+            return BadRequest(new { mesaj = "Bir kağıt veya öğrenci birden fazla eşleşmede kullanılamaz." });
+
+        var kagitIdleri = istek.Eslesmeler.Select(e => e.OptikKaydiId).ToList();
+        var sonucIdleri = istek.Eslesmeler.Select(e => e.SinavSonucuId).ToList();
+        var kagitlar = await db.OptikKayitlari.Where(o => o.SinavId == id && !o.CevapAnahtariMi && kagitIdleri.Contains(o.Id)).ToDictionaryAsync(o => o.Id);
+        var sonuclar = await db.SinavSonuclari.Include(s => s.Ogrenci).Where(s => s.SinavId == id && sonucIdleri.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
+
+        foreach (var e in istek.Eslesmeler)
+        {
+            if (!kagitlar.TryGetValue(e.OptikKaydiId, out var kagit) || !sonuclar.TryGetValue(e.SinavSonucuId, out var sonuc))
+                return NotFound(new { mesaj = "Kağıt veya öğrenci bulunamadı." });
+            if (kagit.Durum != OptikKayitDurumu.Bekliyor) return BadRequest(new { mesaj = $"{kagit.SatirNo}. satırdaki kağıt artık eşleşme beklemiyor." });
+            if (sonuc.SinavaGirdi) return BadRequest(new { mesaj = $"{sonuc.Ogrenci.AdSoyad} zaten bir kağıtla eşleşmiş." });
+            Bagla(kagit, sonuc, EslesmeDurumu.Manuel);
+        }
         await db.SaveChangesAsync();
         return await Durum(sinav);
     }
@@ -197,11 +230,18 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
 
         var bosOgrenciler = sonuclar.Where(s => s.Eslesme is EslesmeDurumu.Bekliyor or EslesmeDurumu.SinavaGirmedi).ToList();
         var bosAdaylar = bosOgrenciler.Select(s => new EslestirmeOgrencisi(s.Id, s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad)).ToList();
+        var bekleyenler = kagitlar.Where(k => k.Durum == OptikKayitDurumu.Bekliyor).ToList();
+        // Numara önerisi isim benzerliğinden önce gelir
+        var numaraOnerileri = Eslestirici.NumaraOnerileri(bosAdaylar, bekleyenler.Select(k => new EslestirmeKagidi(k.Id, k.OgrenciNo, k.AdSoyad)).ToList())
+            .ToDictionary(e => e.KagitId, e => bosAdaylar.Single(o => o.Id == e.OgrenciId));
 
-        BekleyenKagit Kagit(OptikKaydi k)
+        BekleyenKagit Kagit(OptikKaydi k, bool oneriYap)
         {
-            var oneri = Eslestirici.Oner(new EslestirmeKagidi(k.Id, k.OgrenciNo, k.AdSoyad), bosAdaylar);
-            return new BekleyenKagit(k.Id, k.OgrenciNo, k.AdSoyad, k.Kitapcik, k.SatirNo, oneri?.Id, oneri?.AdSoyad);
+            var (oneri, neden) = !oneriYap ? (null, null)
+                : numaraOnerileri.TryGetValue(k.Id, out var n) ? (n, "Numara")
+                : Eslestirici.Oner(new EslestirmeKagidi(k.Id, k.OgrenciNo, k.AdSoyad), bosAdaylar) is { } i ? (i, "Isim")
+                : ((EslestirmeOgrencisi?)null, (string?)null);
+            return new BekleyenKagit(k.Id, k.OgrenciNo, k.AdSoyad, k.Kitapcik, k.SatirNo, oneri?.Id, oneri?.AdSoyad, oneri?.OgrenciNo, neden);
         }
 
         var eslesenler = sonuclar.Where(s => s.SinavaGirdi).Select(s => new EslesenKayit(
@@ -210,8 +250,8 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
 
         return new EslestirmeDurumu(
             sonuclar.Count, kagitlar.Count, eslesenler,
-            kagitlar.Where(k => k.Durum == OptikKayitDurumu.Bekliyor).Select(Kagit).ToList(),
-            kagitlar.Where(k => k.Durum == OptikKayitDurumu.GozArdiEdildi).Select(Kagit).ToList(),
+            bekleyenler.Select(k => Kagit(k, true)).ToList(),
+            kagitlar.Where(k => k.Durum == OptikKayitDurumu.GozArdiEdildi).Select(k => Kagit(k, false)).ToList(),
             bosOgrenciler.Select(s => new BekleyenOgrenci(s.Id, s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad)).ToList(),
             sinav.KitapcikSayisi > 1);
     }
