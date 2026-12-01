@@ -31,7 +31,19 @@ export interface OptikOnizleme {
   kitapcikDagilimi: Record<string, number>
   optikSablonId: number
   optikSablonAdi: string
+  satirlar: OptikSatir[]
   uyarilar: string[]
+}
+
+/** Optik dosyanın okunan bir satırı (satır no dosyadaki satır numarasıdır, 1'den başlar). */
+export interface OptikSatir {
+  satirNo: number
+  ogrenciNo: string
+  adSoyad: string
+  kitapcik: string | null
+  sinavTuru: string | null
+  cevaplar: string
+  cevapAnahtariMi: boolean
 }
 
 export interface SinifListesiOnizleme {

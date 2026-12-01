@@ -41,3 +41,16 @@ export const sablonOzeti = (s: OptikSablon) =>
     .sort((a, b) => a.baslangic - b.baslangic)
     .map((a) => `${kisaAd[a.alan]} ${a.baslangic}${a.bitis === null ? '→' : a.bitis === a.baslangic ? '' : `–${a.bitis}`}`)
     .join(' · ')
+
+/** Optik dosyası Türkçe Windows kodlamasıyla (1254) da gelebilir; UTF-8 değilse onunla çözülür. */
+export const metniCoz = (b: ArrayBuffer) => {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(b)
+  } catch {
+    return new TextDecoder('windows-1254').decode(b)
+  }
+}
+
+/** Dosyanın satırları; satır numaraları sunucudaki okuyucuyla aynıdır (1'den başlar, boş satırlar da sayılır). */
+export const dosyaSatirlari = async (f: File) =>
+  metniCoz(await f.arrayBuffer()).split('\n').map((s) => s.replace(/\r$/, ''))

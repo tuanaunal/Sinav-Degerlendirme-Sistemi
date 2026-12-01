@@ -5,13 +5,16 @@ import { Uyari } from '../../../components/form'
 import { api, hataMesaji } from '../../../lib/api'
 import { sinavAnahtari, type OptikOnizleme, type SinavBilgisi, type SinifListesiOnizleme } from '../../../lib/sinav'
 import { dersSorgulari, type SinavFormati, type SinavTuru } from '../../../lib/dersler'
-import { optikSablonSorgusu, sablonOzeti } from '../../../lib/optikSablon'
+import { dosyaSatirlari, optikSablonSorgusu, sablonOzeti } from '../../../lib/optikSablon'
+import OkunanKagitlar from './OkunanKagitlar'
 
 const EN_FAZLA_LISTE = 2
 
 interface SeciliOptik {
   dosya: File
   onizleme?: OptikOnizleme
+  /** Dosyanın ham satırları: okunan kağıtlar tablosunda satırın şablon renkleriyle gösterilmesi için */
+  hamSatirlar?: string[]
   hata?: string
 }
 interface SeciliListe {
@@ -71,7 +74,11 @@ export default function Adim1DosyaYukleme({
     setOptik({ dosya })
     try {
       const ekler: Record<string, string> = sablon ? { sablonId: String(sablon) } : {}
-      setOptik({ dosya, onizleme: await onizle<OptikOnizleme>('/dosyalar/optik/onizle', dosya, ekler) })
+      const [onizleme, hamSatirlar] = await Promise.all([
+        onizle<OptikOnizleme>('/dosyalar/optik/onizle', dosya, ekler),
+        dosyaSatirlari(dosya),
+      ])
+      setOptik({ dosya, onizleme, hamSatirlar })
     } catch (e) {
       setOptik({ dosya, hata: hataMesaji(e) })
     }
@@ -269,6 +276,16 @@ export default function Adim1DosyaYukleme({
           </div>
         </div>
       </div>
+
+      {!acikUclu && optik?.onizleme && secilenSablon && (
+        <OkunanKagitlar
+          satirlar={optik.onizleme.satirlar}
+          hamSatirlar={optik.hamSatirlar ?? []}
+          alanlar={secilenSablon.alanlar}
+          soruSayisi={optik.onizleme.tahminiSoruSayisi}
+          beklenenTur={tur === 'Vize' ? '1' : tur === 'Final' ? '2' : '3'}
+        />
+      )}
 
       {!oncekiKullan && sinav && sinav.tamamlananAdim > 1 && (optik || listeler.length > 0) && (
         <div className="mt-4">

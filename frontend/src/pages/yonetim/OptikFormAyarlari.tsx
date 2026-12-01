@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileUp, Loader2, Plus, Save, Star, Trash2 } from 'lucide-react'
 import Modal from '../../components/Modal'
+import OptikSatirGorunumu from '../../components/OptikSatirGorunumu'
 import { Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
 import {
   alanBilgisi,
   alanSirasi,
+  metniCoz,
   optikSablonSorgusu,
   sablonOzeti,
   type OptikAlanAdi,
@@ -30,15 +32,6 @@ const taslakOlustur = (s?: OptikSablon): Taslak => ({
   aciklama: s?.aciklama ?? '',
   alanlar: alanSirasi.map((a) => ({ ...(s?.alanlar.find((x) => x.alan === a) ?? { alan: a, baslangic: 1, bitis: 1 }) })),
 })
-
-/** Optik dosyası Türkçe Windows kodlamasıyla (1254) da gelebilir; UTF-8 değilse onunla çözülür. */
-const metniCoz = (b: ArrayBuffer) => {
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(b)
-  } catch {
-    return new TextDecoder('windows-1254').decode(b)
-  }
-}
 
 /**
  * Optik form şablonları: kurumda kullanılan her optik form için alan konumları adıyla kaydedilir.
@@ -109,15 +102,6 @@ export default function OptikFormAyarlari() {
   }
   const sayi = (d: string) => (d === '' ? 0 : Number(d))
 
-  /** Örnek satırın her karakterinin hangi alana düştüğü (konumlar 1 tabanlı). */
-  const karakterAlani = useMemo(
-    () =>
-      [...ornek].map((_, i) => {
-        const konum = i + 1
-        return taslak.alanlar.find((x) => konum >= x.baslangic && (x.bitis === null || konum <= x.bitis))?.alan
-      }),
-    [ornek, taslak.alanlar],
-  )
   const ayristir = (a: OptikAlanKonumu) => ornek.slice(a.baslangic - 1, a.bitis === null ? undefined : a.bitis)
 
   const dosyadanYukle = async (f: File) => {
@@ -291,33 +275,7 @@ export default function OptikFormAyarlari() {
             )}
             <input className={`${kutu} mt-3 font-mono`} value={ornek} spellCheck={false} aria-label="Örnek optik satırı"
               onChange={(e) => setOrnek(e.target.value)} />
-            <div className="mt-3 overflow-x-auto rounded-lg bg-slate-900 p-3">
-              <div className="w-max font-mono text-sm leading-6">
-                {/* Konum cetveli: her 10 karakterde bir numara, her 5'te bir çizgi. Hücreler karakterlerle aynı genişlikte. */}
-                <div className="flex h-4 leading-4 text-slate-400">
-                  {[...ornek].map((_, i) => (
-                    <span key={i} className="relative inline-block w-[1.1ch]">
-                      {((i + 1) % 10 === 0 || i === 0) && <span className="absolute bottom-0 left-0 text-[10px]">{i + 1}</span>}
-                    </span>
-                  ))}
-                </div>
-                <div className="flex h-2 text-slate-500">
-                  {[...ornek].map((_, i) => (
-                    <span key={i} className={`inline-block w-[1.1ch] ${(i + 1) % 5 === 0 || i === 0 ? 'border-l border-slate-500' : ''}`} />
-                  ))}
-                </div>
-                <div className="flex">
-                  {[...ornek].map((c, i) => {
-                    const alan = karakterAlani[i]
-                    return (
-                      <span key={i} title={`${i + 1}. karakter`} className={`inline-block w-[1.1ch] text-center ${alan ? alanBilgisi[alan].renk : 'text-slate-500'}`}>
-                        {c === ' ' ? ' ' : c}
-                      </span>
-                    )
-                  })}
-                </div>
-              </div>
-            </div>
+            <div className="mt-3"><OptikSatirGorunumu satir={ornek} alanlar={taslak.alanlar} /></div>
             <dl className="mt-4 grid gap-2 sm:grid-cols-2">
               {taslak.alanlar.map((a) => (
                 <div key={a.alan} className="rounded-lg border border-slate-200 px-3 py-2">
