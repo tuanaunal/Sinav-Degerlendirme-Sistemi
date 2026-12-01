@@ -21,6 +21,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<SoruOgrenmeCiktisi> SoruOgrenmeCiktilari => Set<SoruOgrenmeCiktisi>();
     public DbSet<NotlandirmaAyari> NotlandirmaAyarlari => Set<NotlandirmaAyari>();
     public DbSet<HarfNotuAraligi> HarfNotuAraliklari => Set<HarfNotuAraligi>();
+    public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
     public DbSet<OptikFormAlani> OptikFormAlanlari => Set<OptikFormAlani>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
@@ -83,6 +84,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.OptikDosyaAdi).HasMaxLength(255);
             e.Property(x => x.DegerlendirmeMetni).HasMaxLength(4000);
             e.Property(x => x.SinifListesiDosyaAdi).HasMaxLength(255);
+            e.Property(x => x.OptikSablonAdi).HasMaxLength(100);
+            e.HasOne(x => x.OptikSablon).WithMany().HasForeignKey(x => x.OptikSablonId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<SinavSorusu>(e =>
@@ -144,6 +147,17 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.Durum).HasMaxLength(20);
         });
 
-        b.Entity<OptikFormAlani>(e => e.HasIndex(x => x.Alan).IsUnique());
+        b.Entity<OptikSablon>(e =>
+        {
+            e.HasIndex(x => x.Ad).IsUnique();
+            e.Property(x => x.Ad).HasMaxLength(100);
+            e.Property(x => x.Aciklama).HasMaxLength(300);
+        });
+
+        b.Entity<OptikFormAlani>(e =>
+        {
+            e.HasIndex(x => new { x.OptikSablonId, x.Alan }).IsUnique();
+            e.HasOne(x => x.OptikSablon).WithMany(s => s.Alanlar).HasForeignKey(x => x.OptikSablonId).OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }

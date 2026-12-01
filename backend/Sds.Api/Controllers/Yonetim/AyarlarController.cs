@@ -14,9 +14,7 @@ public record NotlandirmaBilgisi(
 
 public record NotlandirmaGuncelleme(int VizeAgirligi, int FinalAgirligi, int FinalAltSiniri, List<HarfAraligi> Harfler);
 
-public record OptikAlanBilgisi(string Alan, int Baslangic, int? Bitis);
-
-/// <summary>Notlandırma yönetmeliği ve optik form ayarları. Okuma tüm aktif kullanıcılara açıktır (sınav girişinde gerekir).</summary>
+/// <summary>Notlandırma yönetmeliği ayarları. Okuma tüm aktif kullanıcılara açıktır (sınav girişinde gerekir).</summary>
 [ApiController]
 [Route("api/ayarlar")]
 [Authorize]
@@ -86,52 +84,5 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
             beklenenUst = a.AltSinir - 1;
         }
         return beklenenUst == -1 ? null : $"{sira[^1]} notunun alt sınırı 0 olmalıdır.";
-    }
-
-    [HttpGet("optik-form")]
-    public async Task<List<OptikAlanBilgisi>> OptikForm() =>
-        (await db.OptikFormAlanlari.OrderBy(a => a.Baslangic).ToListAsync())
-        .Select(a => new OptikAlanBilgisi(a.Alan.ToString(), a.Baslangic, a.Bitis)).ToList();
-
-    [HttpPut("optik-form")]
-    [Authorize(Policy = Yetki.Yonetici)]
-    public async Task<IActionResult> OptikFormGuncelle(List<OptikAlanBilgisi> istek)
-    {
-        if (OptikAlanlariniDogrula(istek) is { } hata) return BadRequest(new { mesaj = hata });
-
-        var alanlar = await db.OptikFormAlanlari.ToListAsync();
-        foreach (var a in alanlar)
-        {
-            var yeni = istek.Single(x => x.Alan == a.Alan.ToString());
-            a.Baslangic = yeni.Baslangic;
-            a.Bitis = a.Alan == OptikAlan.Cevaplar ? null : yeni.Bitis;
-        }
-        await db.SaveChangesAsync();
-        return Ok(new { mesaj = "Optik form ayarları kaydedildi." });
-    }
-
-    public static string? OptikAlanlariniDogrula(List<OptikAlanBilgisi>? alanlar)
-    {
-        var tumu = Enum.GetNames<OptikAlan>();
-        if (alanlar is null || alanlar.Count != tumu.Length || tumu.Any(t => alanlar.Count(a => a.Alan == t) != 1))
-            return "Tüm optik alanlar birer kez gönderilmelidir.";
-
-        foreach (var a in alanlar)
-        {
-            if (a.Baslangic < 0) return "Başlangıç indisleri 0 veya daha büyük olmalıdır.";
-            if (a.Alan != nameof(OptikAlan.Cevaplar) && (a.Bitis is null || a.Bitis < a.Baslangic))
-                return "Her alanın bitiş indisi başlangıç indisine eşit veya ondan büyük olmalıdır.";
-        }
-
-        // Cevaplar satırın sonuna kadar uzanır; diğer alanlar ondan önce ve birbirinden ayrı olmalı
-        var sabit = alanlar.Where(a => a.Alan != nameof(OptikAlan.Cevaplar)).OrderBy(a => a.Baslangic).ToList();
-        for (var i = 1; i < sabit.Count; i++)
-            if (sabit[i].Baslangic <= sabit[i - 1].Bitis)
-                return "Optik alanlar birbiriyle çakışamaz.";
-        var cevaplar = alanlar.Single(a => a.Alan == nameof(OptikAlan.Cevaplar));
-        if (sabit.Any(a => a.Bitis >= cevaplar.Baslangic))
-            return "Cevaplar alanı diğer tüm alanlardan sonra başlamalıdır.";
-
-        return null;
     }
 }

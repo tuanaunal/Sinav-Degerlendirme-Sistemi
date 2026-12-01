@@ -123,7 +123,7 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     {
         // Varsayılan düzende isimdeki harfler kitapçık ve cevap alanına düşer
         var hata = Assert.Throws<DosyaOkumaHatasi>(() => OptikOkuyucu.Oku(Dosya("hoca-ornegi/ornek_optik_cikti.txt"), VarsayilanDuzen));
-        Assert.Contains("optik form düzenine uymuyor", hata.Message);
+        Assert.Contains("optik şablonun düzenine uymuyor", hata.Message);
         Assert.Contains("15 kağıdın 15 tanesinde", hata.Message);
         Assert.Contains("kitapçık türü A–E dışında", hata.Message);
         Assert.Contains("Optik Form Ayarları", hata.Message);

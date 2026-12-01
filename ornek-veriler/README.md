@@ -23,15 +23,15 @@ dotnet run --project araclar/Sds.OrnekVeri
 
 ## Optik dosya düzeni
 
-Sistemin varsayılan optik form ayarlarıyla birebir uyumludur (0 tabanlı, bitiş dahil):
+Sistemin **Standart Optik Form** şablonuyla (varsayılan) birebir uyumludur. Konumlar ekrandaki gibi 1'den başlar, bitiş dahildir:
 
-| Alan | Sütunlar | Örnek |
+| Alan | Konum | Örnek |
 |---|---|---|
-| Öğrenci numarası | 0–8 | `233301014` |
-| Sınav türü | 9 | `1` vize, `3` bütünleme |
-| Ad soyad | 10–30 | `AYŞE NAZ YALÇIN` (21 karakteri aşan adlar kesilir) |
-| Kitapçık türü | 31 | `A` / `B` |
-| Cevaplar | 32–56 | `A`–`E`, boş bırakılan soru için boşluk, birden fazla işaretleme için `*` |
+| Öğrenci numarası | 1–9 | `233301014` |
+| Sınav türü | 10 | `1` vize, `3` bütünleme |
+| Ad soyad | 11–31 | `AYŞE NAZ YALÇIN` (21 karakteri aşan adlar kesilir) |
+| Kitapçık türü | 32 | `A` / `B` |
+| Cevaplar | 33 → satır sonu | `A`–`E`, boş bırakılan soru için boşluk, birden fazla işaretleme için `*` |
 
 İlk iki satır, öğretim üyesinin optiğe okuttuğu **cevap anahtarı** kağıtlarıdır (numara `000000000`, ad `CEVAP ANAHTARI`,
 kitapçık A ve B). Cevap anahtarı adımında "Optikten seç" ile bu satırlar seçilir.
@@ -53,24 +53,26 @@ kitapçık A ve B). Cevap anahtarı adımında "Optikten seç" ile bu satırlar 
 ## Hoca örneği (`hoca-ornegi/`)
 
 Ders yönergesiyle birlikte verilen örnek dosyalar (kurgusal öğrenciler). Optik düzeni sistemin varsayılanından farklıdır;
-yanlış şablonun fark edilmesini ve farklı bir düzenin ayarlardan okunmasını denemek için kullanılır.
+yanlış şablonun fark edilmesini ve dosyanın doğru şablon seçilerek okunmasını denemek için kullanılır.
 
 | Dosya | Biçim |
 |---|---|
 | `ornek_optik_cikti.txt` | 25 soru, A/B kitapçık, UTF-8, satır başına 142 karakter |
 | `Sinif_Listesi.xlsx` | `OGRENCINO, ADSOYAD, SINAVNOTU` (17 öğrenci) |
 
-| Alan | Sütunlar (0 tabanlı) |
+Bu düzen sistemde **Yönerge Örnek Formu (25 soru)** şablonu olarak hazır gelir:
+
+| Alan | Konum (1'den başlar) |
 |---|---|
-| Öğrenci numarası | 0–8 |
-| Sınav türü | 18 |
-| Kitapçık türü | 20 |
-| Ad soyad | 21–41 |
-| Cevaplar | 42–66 |
+| Öğrenci numarası | 1–9 |
+| Sınav türü | 19 |
+| Kitapçık türü | 21 |
+| Ad soyad | 22–42 |
+| Cevaplar | 43–67 |
 
 Bilerek eklenmiş durumlar: numarada okunamayan hane (`2133110 2` → 213311042 Ahmet Mehmet), tek hanesi yanlış kodlanan
 numara (`223301027` → 203301027 İsmail Hayta), listede olup sınava girmeyen 2 öğrenci (Ali Veli, Ayşe Fatma).
-Sistemin varsayılan düzeniyle yüklenirse "optik form düzenine uymuyor" hatası verir.
+Standart şablonla yüklenirse "seçilen optik şablonun düzenine uymuyor" hatası verir; Yönerge Örnek Formu seçilince sorunsuz okunur.
 
 ## Doğrulama dosyaları (`_dogrulama/`)
 

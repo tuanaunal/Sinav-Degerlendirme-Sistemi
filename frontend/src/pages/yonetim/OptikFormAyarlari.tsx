@@ -1,145 +1,357 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Save } from 'lucide-react'
+import { FileUp, Loader2, Plus, Save, Star, Trash2 } from 'lucide-react'
+import Modal from '../../components/Modal'
 import { Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
+import {
+  alanBilgisi,
+  alanSirasi,
+  optikSablonSorgusu,
+  sablonOzeti,
+  type OptikAlanAdi,
+  type OptikAlanKonumu,
+  type OptikSablon,
+} from '../../lib/optikSablon'
 
-type AlanAdi = 'OgrenciNo' | 'AdSoyad' | 'KitapcikTuru' | 'SinavTuru' | 'Cevaplar'
-
-interface OptikAlan {
-  alan: AlanAdi
-  baslangic: number
-  bitis: number | null
+interface Taslak {
+  ad: string
+  aciklama: string
+  alanlar: OptikAlanKonumu[]
 }
 
-const alanBilgisi: Record<AlanAdi, { ad: string; renk: string; nokta: string }> = {
-  OgrenciNo: { ad: 'Öğrenci Numarası', renk: 'bg-blue-100 text-blue-900', nokta: 'bg-blue-500' },
-  SinavTuru: { ad: 'Sınav Türü', renk: 'bg-purple-100 text-purple-900', nokta: 'bg-purple-500' },
-  AdSoyad: { ad: 'İsim Soyisim', renk: 'bg-emerald-100 text-emerald-900', nokta: 'bg-emerald-500' },
-  KitapcikTuru: { ad: 'Kitapçık Türü', renk: 'bg-amber-100 text-amber-900', nokta: 'bg-amber-500' },
-  Cevaplar: { ad: 'Cevaplar', renk: 'bg-rose-100 text-rose-900', nokta: 'bg-rose-500' },
-}
+const ORNEK_SATIR = '213301042' + '1' + 'AYŞE DEMİR'.padEnd(21, ' ') + 'A' + 'BACEDBBADCEABDCEBADCBAEDCAB'
 
-const siralama: AlanAdi[] = ['OgrenciNo', 'AdSoyad', 'KitapcikTuru', 'SinavTuru', 'Cevaplar']
-
-const ORNEK_SATIR = '2133010421' + 'AYŞE DEMİR'.padEnd(21, ' ') + 'BACEDBBADCEABDCEBADCBAEDCAB'
-
-const sayiKutusu =
+const kutu =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20'
 
+const taslakOlustur = (s?: OptikSablon): Taslak => ({
+  ad: s?.ad ?? '',
+  aciklama: s?.aciklama ?? '',
+  alanlar: alanSirasi.map((a) => ({ ...(s?.alanlar.find((x) => x.alan === a) ?? { alan: a, baslangic: 1, bitis: 1 }) })),
+})
+
+/** Optik dosyası Türkçe Windows kodlamasıyla (1254) da gelebilir; UTF-8 değilse onunla çözülür. */
+const metniCoz = (b: ArrayBuffer) => {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(b)
+  } catch {
+    return new TextDecoder('windows-1254').decode(b)
+  }
+}
+
+/**
+ * Optik form şablonları: kurumda kullanılan her optik form için alan konumları adıyla kaydedilir.
+ * Öğretim üyesi optik dosyasını yüklerken şablonu seçer; varsayılan şablon önceden seçili gelir.
+ */
 export default function OptikFormAyarlari() {
   const queryClient = useQueryClient()
-  const veri = useQuery({
-    queryKey: ['ayarlar', 'optik-form'],
-    queryFn: async () => (await api.get<OptikAlan[]>('/ayarlar/optik-form')).data,
-  })
-  const [alanlar, setAlanlar] = useState<OptikAlan[]>([])
+  const veri = useQuery(optikSablonSorgusu)
+  const [secili, setSecili] = useState<number | 'yeni' | null>(null)
+  const [taslak, setTaslak] = useState<Taslak>(taslakOlustur())
   const [ornek, setOrnek] = useState(ORNEK_SATIR)
+  const [dosyaSatirlari, setDosyaSatirlari] = useState<string[]>([])
+  const [silinecek, setSilinecek] = useState<OptikSablon | null>(null)
+  const dosyaInput = useRef<HTMLInputElement>(null)
 
+  const sablon = veri.data?.find((s) => s.id === secili)
+
+  // İlk açılışta varsayılan şablon seçilir
   useEffect(() => {
-    if (veri.data) setAlanlar(siralama.map((a) => veri.data.find((x) => x.alan === a)!).filter(Boolean))
-  }, [veri.data])
+    if (secili === null && veri.data?.length) sec(veri.data[0])
+  }, [veri.data, secili])
+
+  const sec = (s: OptikSablon) => {
+    setSecili(s.id)
+    setTaslak(taslakOlustur(s))
+  }
+
+  const yeni = () => {
+    setSecili('yeni')
+    // Yeni şablon seçili şablonun konumlarından başlar; çoğu form yalnızca birkaç alanda farklıdır
+    setTaslak({ ...taslakOlustur(sablon ?? veri.data?.[0]), ad: '', aciklama: '' })
+  }
+
+  const yenile = () => queryClient.invalidateQueries({ queryKey: optikSablonSorgusu.queryKey })
 
   const kaydet = useMutation({
-    meta: { bildirim: 'Optik form ayarları kaydedildi' },
-    mutationFn: async () => (await api.put<{ mesaj: string }>('/ayarlar/optik-form', alanlar)).data,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['ayarlar', 'optik-form'] }),
+    meta: { bildirim: 'Optik şablon kaydedildi' },
+    mutationFn: async () =>
+      secili === 'yeni'
+        ? (await api.post<OptikSablon>('/ayarlar/optik-sablonlar', taslak)).data
+        : (await api.put<OptikSablon>(`/ayarlar/optik-sablonlar/${secili}`, taslak)).data,
+    onSuccess: async (s) => {
+      await yenile()
+      setSecili(s.id)
+      setTaslak(taslakOlustur(s))
+    },
   })
 
-  const guncelle = (alan: AlanAdi, anahtar: 'baslangic' | 'bitis', deger: string) =>
-    setAlanlar((l) => l.map((x) => (x.alan === alan ? { ...x, [anahtar]: deger === '' ? 0 : Number(deger) } : x)))
+  const varsayilanYap = useMutation({
+    meta: { bildirim: 'Varsayılan şablon değişti' },
+    mutationFn: async (id: number) => (await api.post<{ mesaj: string }>(`/ayarlar/optik-sablonlar/${id}/varsayilan`)).data,
+    onSuccess: yenile,
+  })
 
-  /** Örnek satırın her karakterinin hangi alana düştüğü (önizleme için). */
-  const karakterAlani = useMemo(() => {
-    return [...ornek].map((_, i) => {
-      const a = alanlar.find((x) => i >= x.baslangic && (x.bitis === null ? true : i <= x.bitis))
-      return a?.alan
-    })
-  }, [ornek, alanlar])
+  const sil = useMutation({
+    meta: { bildirim: 'Optik şablon silindi' },
+    mutationFn: async (id: number) => (await api.delete<{ mesaj: string }>(`/ayarlar/optik-sablonlar/${id}`)).data,
+    onSuccess: async () => {
+      setSilinecek(null)
+      setSecili(null)
+      await yenile()
+    },
+  })
 
-  const ayristir = (a: OptikAlan) => ornek.slice(a.baslangic, a.bitis === null ? undefined : a.bitis + 1)
+  const guncelle = (alan: OptikAlanAdi, degisiklik: Partial<OptikAlanKonumu>) => {
+    kaydet.reset()
+    setTaslak((t) => ({ ...t, alanlar: t.alanlar.map((x) => (x.alan === alan ? { ...x, ...degisiklik } : x)) }))
+  }
+  const sayi = (d: string) => (d === '' ? 0 : Number(d))
+
+  /** Örnek satırın her karakterinin hangi alana düştüğü (konumlar 1 tabanlı). */
+  const karakterAlani = useMemo(
+    () =>
+      [...ornek].map((_, i) => {
+        const konum = i + 1
+        return taslak.alanlar.find((x) => konum >= x.baslangic && (x.bitis === null || konum <= x.bitis))?.alan
+      }),
+    [ornek, taslak.alanlar],
+  )
+  const ayristir = (a: OptikAlanKonumu) => ornek.slice(a.baslangic - 1, a.bitis === null ? undefined : a.bitis)
+
+  const dosyadanYukle = async (f: File) => {
+    const satirlar = metniCoz(await f.arrayBuffer())
+      .split('\n')
+      .map((s) => s.replace(/\r$/, ''))
+      .filter((s) => s.trim().length > 0)
+      .slice(0, 8)
+    setDosyaSatirlari(satirlar)
+    if (satirlar[0]) setOrnek(satirlar[0])
+  }
+
+  const degisti = secili === 'yeni' || (!!sablon && JSON.stringify(taslakOlustur(sablon)) !== JSON.stringify(taslak))
 
   if (veri.isLoading) return <div className="kart flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
 
   return (
     <div className="space-y-5">
       <div className="kart p-5 sm:p-6">
-        <h2 className="text-lg font-bold text-selcuk-lacivert">Optik Form Ayarları</h2>
+        <h2 className="text-lg font-bold text-selcuk-lacivert">Optik Form Şablonları</h2>
         <p className="mt-1 text-sm text-selcuk-metin-soluk">
-          Optik form dosyanızdaki alanların başlangıç ve bitiş indislerini (0 tabanlı) giriniz. Örneğin bir alan 0'da başlayıp
-          8'de bitiyorsa Başlangıç: 0, Bitiş: 8 giriniz. Kurum farklı bir optik form kullanmaya başlarsa yalnızca bu ayarlar güncellenir.
+          Kurumda kullanılan her optik form için alanların satırdaki konumunu bir şablon olarak kaydedin. Konumlar <b>1'den başlar</b>{' '}
+          ve bitiş dahildir: satırın ilk 9 karakteri öğrenci numarasıysa Başlangıç 1, Bitiş 9 girin. Öğretim üyesi optik dosyasını
+          yüklerken şablonu seçer; <b>varsayılan</b> şablon önceden seçili gelir.
         </p>
+      </div>
 
-        {kaydet.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari></div>}
-        {kaydet.isSuccess && <div className="mt-4"><Uyari tur="basari">{kaydet.data.mesaj}</Uyari></div>}
-
-        <div className="mt-5 space-y-3">
-          {alanlar.map((a) => (
-            <div key={a.alan} className="grid items-center gap-3 rounded-xl border border-slate-200 bg-selcuk-zemin/60 p-4 sm:grid-cols-[1fr_160px_160px]">
-              <div className="flex items-center gap-2">
-                <span className={`h-3 w-3 rounded-full ${alanBilgisi[a.alan].nokta}`} />
-                <span className="font-semibold">{alanBilgisi[a.alan].ad}</span>
-              </div>
-              <label className="text-xs font-semibold text-selcuk-metin-soluk">
-                Başlangıç İndisi
-                <input type="number" min={0} className={`${sayiKutusu} mt-1`} value={a.baslangic}
-                  onChange={(e) => guncelle(a.alan, 'baslangic', e.target.value)} />
-              </label>
-              <label className="text-xs font-semibold text-selcuk-metin-soluk">
-                Bitiş İndisi (Dahil)
-                {a.alan === 'Cevaplar' ? (
-                  <div className="mt-1 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm font-normal">
-                    Soru sayısı kadar
+      <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
+        {/* Şablon listesi */}
+        <div className="kart h-fit p-3">
+          <ul className="space-y-1.5">
+            {veri.data?.map((s) => (
+              <li key={s.id}>
+                <button
+                  onClick={() => sec(s)}
+                  className={`w-full rounded-xl border px-3 py-2.5 text-left transition ${
+                    secili === s.id ? 'border-selcuk-mavi bg-selcuk-mavi/5' : 'border-transparent hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-selcuk-lacivert">{s.ad}</span>
+                    {s.varsayilan && (
+                      <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-selcuk-altin/20 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                        <Star className="h-3 w-3" /> Varsayılan
+                      </span>
+                    )}
                   </div>
-                ) : (
-                  <input type="number" min={0} className={`${sayiKutusu} mt-1`} value={a.bitis ?? ''}
-                    onChange={(e) => guncelle(a.alan, 'bitis', e.target.value)} />
-                )}
-              </label>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-5 flex justify-end">
-          <button className="btn-birincil px-6" disabled={kaydet.isPending} onClick={() => kaydet.mutate()}>
-            {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Kaydet
+                  <div className="mt-1 font-mono text-[11px] leading-4 text-selcuk-metin-soluk">{sablonOzeti(s)}</div>
+                  <div className="mt-1 text-xs text-selcuk-metin-soluk">
+                    {s.kullananSinavSayisi > 0 ? `${s.kullananSinavSayisi} sınavda kullanıldı` : 'Henüz kullanılmadı'}
+                  </div>
+                </button>
+              </li>
+            ))}
+            {secili === 'yeni' && (
+              <li className="rounded-xl border border-dashed border-selcuk-mavi bg-selcuk-mavi/5 px-3 py-2.5 text-sm font-semibold text-selcuk-mavi">
+                {taslak.ad || 'Yeni şablon'}
+              </li>
+            )}
+          </ul>
+          <button className="btn-ikincil mt-3 w-full py-2 text-sm" onClick={yeni} disabled={secili === 'yeni'}>
+            <Plus className="h-4 w-4" /> Yeni Şablon
           </button>
         </div>
-      </div>
 
-      <div className="kart p-5 sm:p-6">
-        <h3 className="font-bold">Örnek Satırla Dene</h3>
-        <p className="mt-1 text-sm text-selcuk-metin-soluk">
-          Optik dosyanızdan bir satır yapıştırın; ayarların bu satırı nasıl okuyacağını kaydetmeden önce görün.
-        </p>
-        <input
-          className={`${sayiKutusu} mt-3 font-mono`}
-          value={ornek}
-          spellCheck={false}
-          aria-label="Örnek optik satırı"
-          onChange={(e) => setOrnek(e.target.value)}
-        />
-        <div className="mt-3 overflow-x-auto rounded-lg bg-slate-900 p-3">
-          <div className="flex w-max font-mono text-sm leading-6">
-            {[...ornek].map((c, i) => {
-              const alan = karakterAlani[i]
-              return (
-                <span key={i} title={`${i}`} className={`inline-block w-[1.1ch] text-center ${alan ? alanBilgisi[alan].renk : 'text-slate-500'}`}>
-                  {c === ' ' ? ' ' : c}
-                </span>
-              )
-            })}
+        {/* Düzenleyici */}
+        <div className="space-y-5">
+          <div className="kart p-5 sm:p-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-bold">{secili === 'yeni' ? 'Yeni Şablon' : sablon?.ad}</h3>
+              {sablon && !sablon.varsayilan && (
+                <div className="ml-auto flex gap-2">
+                  <button className="btn-ikincil px-3 py-1.5 text-sm" disabled={varsayilanYap.isPending} onClick={() => varsayilanYap.mutate(sablon.id)}>
+                    <Star className="h-4 w-4" /> Varsayılan Yap
+                  </button>
+                  <button className="btn-ikincil px-3 py-1.5 text-sm text-red-700" onClick={() => setSilinecek(sablon)}>
+                    <Trash2 className="h-4 w-4" /> Sil
+                  </button>
+                </div>
+              )}
+            </div>
+            {sablon && sablon.kullananSinavSayisi > 0 && (
+              <p className="mt-1 text-xs text-selcuk-metin-soluk">
+                Değişiklikler yalnızca bundan sonra yüklenecek optik dosyalarını etkiler; daha önce okunmuş sınavlar değişmez.
+              </p>
+            )}
+
+            {kaydet.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari></div>}
+            {varsayilanYap.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(varsayilanYap.error)}</Uyari></div>}
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="text-xs font-semibold text-selcuk-metin-soluk">
+                Şablon Adı
+                <input className={`${kutu} mt-1`} value={taslak.ad} maxLength={100} placeholder="ör. Fakülte Standart Formu"
+                  onChange={(e) => { kaydet.reset(); setTaslak((t) => ({ ...t, ad: e.target.value })) }} />
+              </label>
+              <label className="text-xs font-semibold text-selcuk-metin-soluk">
+                Açıklama (isteğe bağlı)
+                <input className={`${kutu} mt-1`} value={taslak.aciklama} maxLength={300} placeholder="Hangi formlarda kullanıldığı"
+                  onChange={(e) => { kaydet.reset(); setTaslak((t) => ({ ...t, aciklama: e.target.value })) }} />
+              </label>
+            </div>
+
+            <div className="mt-4 space-y-2.5">
+              {taslak.alanlar.map((a) => (
+                <div key={a.alan} className="grid items-end gap-3 rounded-xl border border-slate-200 bg-selcuk-zemin/60 p-3.5 sm:grid-cols-[1fr_130px_130px]">
+                  <div className="flex items-center gap-2 self-center">
+                    <span className={`h-3 w-3 rounded-full ${alanBilgisi[a.alan].nokta}`} />
+                    <span className="font-semibold">{alanBilgisi[a.alan].ad}</span>
+                    {a.bitis !== null && (
+                      <span className="text-xs text-selcuk-metin-soluk">
+                        ({Math.max(0, a.bitis - a.baslangic + 1)} karakter)
+                      </span>
+                    )}
+                  </div>
+                  <label className="text-xs font-semibold text-selcuk-metin-soluk">
+                    Başlangıç
+                    <input type="number" min={1} className={`${kutu} mt-1`} value={a.baslangic}
+                      onChange={(e) => guncelle(a.alan, { baslangic: sayi(e.target.value) })} />
+                  </label>
+                  <label className="text-xs font-semibold text-selcuk-metin-soluk">
+                    Bitiş (dahil)
+                    {a.bitis === null ? (
+                      <div className="mt-1 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-sm font-normal">Satır sonu</div>
+                    ) : (
+                      <input type="number" min={1} className={`${kutu} mt-1`} value={a.bitis}
+                        onChange={(e) => guncelle(a.alan, { bitis: sayi(e.target.value) })} />
+                    )}
+                  </label>
+                  {a.alan === 'Cevaplar' && (
+                    <label className="flex items-center gap-2 text-sm sm:col-span-3">
+                      <input type="checkbox" className="h-4 w-4 accent-selcuk-mavi" checked={a.bitis === null}
+                        onChange={(e) => guncelle(a.alan, { bitis: e.target.checked ? null : Math.max(a.baslangic, a.baslangic + 24) })} />
+                      Satırın sonuna kadar oku <span className="text-xs text-selcuk-metin-soluk">(soru sayısı dosyadan anlaşılır)</span>
+                    </label>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-3">
+              {secili === 'yeni' && (
+                <button className="btn-ikincil px-5" onClick={() => veri.data?.[0] && sec(veri.data[0])}>Vazgeç</button>
+              )}
+              <button className="btn-birincil px-6" disabled={kaydet.isPending || !degisti || !taslak.ad.trim()} onClick={() => kaydet.mutate()}>
+                {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                {secili === 'yeni' ? 'Şablonu Oluştur' : 'Kaydet'}
+              </button>
+            </div>
+          </div>
+
+          {/* Canlı önizleme */}
+          <div className="kart p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="font-bold">Örnek Satırla Dene</h3>
+                <p className="mt-1 text-sm text-selcuk-metin-soluk">
+                  Optik dosyanızı seçin veya bir satır yapıştırın; konumları değiştirdikçe satırın nasıl okunacağı anında görünür.
+                </p>
+              </div>
+              <input ref={dosyaInput} type="file" accept=".txt,.dat" hidden
+                onChange={(e) => { if (e.target.files?.[0]) dosyadanYukle(e.target.files[0]); e.target.value = '' }} />
+              <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => dosyaInput.current?.click()}>
+                <FileUp className="h-4 w-4" /> Optik Dosyasından Al
+              </button>
+            </div>
+            {dosyaSatirlari.length > 1 && (
+              <select className={`${kutu} mt-3 font-mono`} value={ornek} aria-label="Dosyadan satır seç" onChange={(e) => setOrnek(e.target.value)}>
+                {dosyaSatirlari.map((s, i) => <option key={i} value={s}>{i + 1}. satır: {s.slice(0, 60)}</option>)}
+              </select>
+            )}
+            <input className={`${kutu} mt-3 font-mono`} value={ornek} spellCheck={false} aria-label="Örnek optik satırı"
+              onChange={(e) => setOrnek(e.target.value)} />
+            <div className="mt-3 overflow-x-auto rounded-lg bg-slate-900 p-3">
+              <div className="w-max font-mono text-sm leading-6">
+                {/* Konum cetveli: her 10 karakterde bir numara, her 5'te bir çizgi. Hücreler karakterlerle aynı genişlikte. */}
+                <div className="flex h-4 leading-4 text-slate-400">
+                  {[...ornek].map((_, i) => (
+                    <span key={i} className="relative inline-block w-[1.1ch]">
+                      {((i + 1) % 10 === 0 || i === 0) && <span className="absolute bottom-0 left-0 text-[10px]">{i + 1}</span>}
+                    </span>
+                  ))}
+                </div>
+                <div className="flex h-2 text-slate-500">
+                  {[...ornek].map((_, i) => (
+                    <span key={i} className={`inline-block w-[1.1ch] ${(i + 1) % 5 === 0 || i === 0 ? 'border-l border-slate-500' : ''}`} />
+                  ))}
+                </div>
+                <div className="flex">
+                  {[...ornek].map((c, i) => {
+                    const alan = karakterAlani[i]
+                    return (
+                      <span key={i} title={`${i + 1}. karakter`} className={`inline-block w-[1.1ch] text-center ${alan ? alanBilgisi[alan].renk : 'text-slate-500'}`}>
+                        {c === ' ' ? ' ' : c}
+                      </span>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+            <dl className="mt-4 grid gap-2 sm:grid-cols-2">
+              {taslak.alanlar.map((a) => (
+                <div key={a.alan} className="rounded-lg border border-slate-200 px-3 py-2">
+                  <dt className="flex items-center gap-1.5 text-xs font-semibold text-selcuk-metin-soluk">
+                    <span className={`h-2 w-2 rounded-full ${alanBilgisi[a.alan].nokta}`} />
+                    {alanBilgisi[a.alan].ad}
+                    <span className="ml-auto font-mono font-normal">{a.baslangic}–{a.bitis ?? 'son'}</span>
+                  </dt>
+                  <dd className="mt-0.5 break-all font-mono text-sm">{ayristir(a).trim() || <span className="text-slate-400">(boş)</span>}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
-        <dl className="mt-4 grid gap-2 sm:grid-cols-2">
-          {alanlar.map((a) => (
-            <div key={a.alan} className="rounded-lg border border-slate-200 px-3 py-2">
-              <dt className="flex items-center gap-1.5 text-xs font-semibold text-selcuk-metin-soluk"><span className={`h-2 w-2 rounded-full ${alanBilgisi[a.alan].nokta}`} />{alanBilgisi[a.alan].ad}</dt>
-              <dd className="mt-0.5 break-all font-mono text-sm">{ayristir(a).trim() || <span className="text-slate-400">(boş)</span>}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
+
+      {silinecek && (
+        <Modal baslik="Şablon silinsin mi?" aciklama={silinecek.ad} kapat={() => setSilinecek(null)}>
+          <div className="space-y-4 p-5">
+            <p className="text-sm">
+              <b>{silinecek.ad}</b> şablonu silinecek.
+              {silinecek.kullananSinavSayisi > 0 &&
+                ` Bu şablonla okunmuş ${silinecek.kullananSinavSayisi} sınavın kayıtları etkilenmez; sınavlarda şablonun adı görünmeye devam eder.`}
+            </p>
+            {sil.isError && <Uyari tur="hata">{hataMesaji(sil.error)}</Uyari>}
+            <div className="flex justify-end gap-2">
+              <button className="btn-ikincil px-4" onClick={() => setSilinecek(null)}>Vazgeç</button>
+              <button className="btn bg-red-600 px-4 text-white hover:bg-red-700" disabled={sil.isPending} onClick={() => sil.mutate(silinecek.id)}>
+                {sil.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Sil
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

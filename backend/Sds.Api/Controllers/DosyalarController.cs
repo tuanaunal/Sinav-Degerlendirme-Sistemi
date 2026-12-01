@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
+using Sds.Api.Controllers.Yonetim;
 using Sds.Api.Data;
 using Sds.Api.Dosyalar;
 
@@ -9,7 +10,8 @@ namespace Sds.Api.Controllers;
 
 public record OptikOnizleme(
     string DosyaAdi, string Kodlama, int OgrenciSayisi, int CevapAnahtariSayisi, int TahminiSoruSayisi,
-    Dictionary<string, int> KitapcikDagilimi, List<OptikSatir> Satirlar, List<string> Uyarilar);
+    Dictionary<string, int> KitapcikDagilimi, List<OptikSatir> Satirlar, List<string> Uyarilar,
+    int OptikSablonId = 0, string OptikSablonAdi = "");
 
 public record SinifListesiOnizleme(string DosyaAdi, int OgrenciSayisi, List<SinifListesiOgrencisi> Ogrenciler, List<string> Uyarilar, string? DersKodu = null);
 
@@ -28,26 +30,27 @@ public class DosyalarController(SdsDbContext db) : ControllerBase
     public const int EnBuyukBoyut = 5 * 1024 * 1024;
 
     [HttpPost("optik/onizle")]
-    public async Task<ActionResult<OptikOnizleme>> Optik(IFormFile dosya)
+    public async Task<ActionResult<OptikOnizleme>> Optik(IFormFile dosya, [FromForm] int? sablonId)
     {
         if (Kontrol(dosya, ".txt", ".dat") is { } hata) return hata;
-        var alanlar = await db.OptikFormAlanlari.AsNoTracking().ToListAsync();
+        var sablon = await OptikSablonlarController.SablonGetir(db, sablonId);
+        if (sablon is null) return BadRequest(new { mesaj = "Seçilen optik şablon bulunamadı." });
 
         using var ms = new MemoryStream();
         await dosya.CopyToAsync(ms);
         try
         {
-            var s = OptikOkuyucu.Oku(ms.ToArray(), alanlar);
+            var s = OptikOkuyucu.Oku(ms.ToArray(), sablon.Alanlar);
             var dagilim = s.Ogrenciler
                 .GroupBy(o => o.Kitapcik?.ToString() ?? "Boş")
                 .OrderBy(g => g.Key)
                 .ToDictionary(g => g.Key, g => g.Count());
             return new OptikOnizleme(dosya.FileName, s.Kodlama, s.Ogrenciler.Count(), s.CevapAnahtarlari.Count(),
-                s.TahminiSoruSayisi, dagilim, s.Satirlar, s.Uyarilar);
+                s.TahminiSoruSayisi, dagilim, s.Satirlar, s.Uyarilar, sablon.Id, sablon.Ad);
         }
         catch (DosyaOkumaHatasi e)
         {
-            return BadRequest(new { mesaj = e.Message });
+            return BadRequest(new { mesaj = $"[{sablon.Ad}] {e.Message}" });
         }
     }
 

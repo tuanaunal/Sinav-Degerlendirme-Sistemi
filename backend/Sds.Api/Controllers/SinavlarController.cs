@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
+using Sds.Api.Controllers.Yonetim;
 using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
@@ -12,7 +13,8 @@ namespace Sds.Api.Controllers;
 public record SinavBilgisi(
     int Id, int DersId, string Tur, string Format, string Durum, int TamamlananAdim,
     int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, bool PuanlariDinamikDagit, bool BirdenFazlaDogruKabul,
-    string? OptikDosyaAdi, string? SinifListesiDosyaAdi, int SinifMevcudu, int OptikKagitSayisi, List<string> Uyarilar);
+    string? OptikDosyaAdi, string? SinifListesiDosyaAdi, int SinifMevcudu, int OptikKagitSayisi, List<string> Uyarilar,
+    int? OptikSablonId = null, string? OptikSablonAdi = null);
 
 /// <summary>Iptal: soru iptal edildi, herkese tam puan verilir (SoruNo A kitapçığına göredir).</summary>
 public record SoruPuani(int SoruNo, decimal Puan, bool Iptal = false);
@@ -51,7 +53,8 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
     [HttpPost("api/dersler/{dersId:int}/sinavlar/{tur}/dosyalar")]
     [RequestSizeLimit(3 * DosyalarController.EnBuyukBoyut)]
     public async Task<ActionResult<SinavBilgisi>> DosyalariYukle(
-        int dersId, string tur, [FromForm] SinavFormati format, IFormFile? optik, [FromForm] List<IFormFile>? sinifListeleri)
+        int dersId, string tur, [FromForm] SinavFormati format, IFormFile? optik, [FromForm] List<IFormFile>? sinifListeleri,
+        [FromForm] int? optikSablonId)
     {
         if (!Enum.TryParse<SinavTuru>(tur, true, out var sinavTuru)) return NotFound(new { mesaj = "Geçersiz sınav türü." });
         if (!await DersErisimiVar(dersId)) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
@@ -66,6 +69,10 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         if (sinav is not null && sinav.Format != format)
             return Conflict(new { mesaj = $"Bu sınav için {(sinav.Format == SinavFormati.AcikUclu ? "açık uçlu" : "çoktan seçmeli")} bir giriş başlatılmış." });
 
+        // Optik dosya, öğretim üyesinin seçtiği şablonla (seçmediyse varsayılanla) okunur
+        var sablon = coktanSecmeli ? await OptikSablonlarController.SablonGetir(db, optikSablonId) : null;
+        if (coktanSecmeli && sablon is null) return BadRequest(new { mesaj = "Seçilen optik şablon bulunamadı." });
+
         // Dosyaları oku
         OptikOkumaSonucu? optikSonuc = null;
         var ogrenciler = new Dictionary<string, SinifListesiOgrencisi>();
@@ -76,7 +83,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             {
                 using var ms = new MemoryStream();
                 await optik!.CopyToAsync(ms);
-                optikSonuc = OptikOkuyucu.Oku(ms.ToArray(), await db.OptikFormAlanlari.AsNoTracking().ToListAsync());
+                optikSonuc = OptikOkuyucu.Oku(ms.ToArray(), sablon!.Alanlar);
                 uyarilar.AddRange(optikSonuc.Uyarilar);
             }
 
@@ -119,6 +126,8 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         }
 
         sinav.OptikDosyaAdi = optik?.FileName;
+        sinav.OptikSablonId = sablon?.Id;
+        sinav.OptikSablonAdi = sablon?.Ad;
         sinav.SinifListesiDosyaAdi = string.Join("; ", sinifListeleri.Select(l => l.FileName));
         // Yeni dosyalar eşleştirmeyi ve notları sıfırlar; tamamlanmış sınav yeniden taslağa döner
         sinav.TamamlananAdim = 1;
@@ -339,6 +348,6 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         var kagit = await db.OptikKayitlari.CountAsync(x => x.SinavId == s.Id && !x.CevapAnahtariMi);
         return new SinavBilgisi(s.Id, s.DersId, s.Tur.ToString(), s.Format.ToString(), s.Durum.ToString(), s.TamamlananAdim,
             s.SoruSayisi, s.MaksimumPuan, s.KitapcikSayisi, s.PuanlariDinamikDagit, s.BirdenFazlaDogruKabul,
-            s.OptikDosyaAdi, s.SinifListesiDosyaAdi, mevcut, kagit, uyarilar);
+            s.OptikDosyaAdi, s.SinifListesiDosyaAdi, mevcut, kagit, uyarilar, s.OptikSablonId, s.OptikSablonAdi);
     }
 }

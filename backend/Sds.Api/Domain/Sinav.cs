@@ -25,6 +25,10 @@ public class Sinav
     /// <summary>Resmi formdaki "Sınavın Değerlendirmesi" metni (öğretim üyesi yazar / düzenler)</summary>
     public string? DegerlendirmeMetni { get; set; }
     public string? OptikDosyaAdi { get; set; }
+    /// <summary>Optik dosyanın okunduğu şablon. Şablon sonradan silinse de adı <see cref="OptikSablonAdi"/>'nda kalır.</summary>
+    public int? OptikSablonId { get; set; }
+    public OptikSablon? OptikSablon { get; set; }
+    public string? OptikSablonAdi { get; set; }
     public string? SinifListesiDosyaAdi { get; set; }
     public int OlusturanKullaniciId { get; set; }
     public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;

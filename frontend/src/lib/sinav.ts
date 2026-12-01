@@ -18,6 +18,8 @@ export interface SinavBilgisi {
   sinifMevcudu: number
   optikKagitSayisi: number
   uyarilar: string[]
+  optikSablonId: number | null
+  optikSablonAdi: string | null
 }
 
 export interface OptikOnizleme {
@@ -27,6 +29,8 @@ export interface OptikOnizleme {
   cevapAnahtariSayisi: number
   tahminiSoruSayisi: number
   kitapcikDagilimi: Record<string, number>
+  optikSablonId: number
+  optikSablonAdi: string
   uyarilar: string[]
 }
 

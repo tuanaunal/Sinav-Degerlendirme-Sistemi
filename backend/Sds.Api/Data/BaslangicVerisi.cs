@@ -71,18 +71,44 @@ public static class BaslangicVerisi
             new HarfNotuAraligi { Sira = 8, Harf = "FF", Katsayi = 0.00m, AltSinir = 0, UstSinir = 49, Durum = "Başarısız" });
     }
 
-    /// <summary>Optik okuyucunun varsayılan sütun düzeni (0 tabanlı, bitiş dahil).</summary>
+    /// <summary>
+    /// İki optik şablon: sistemin standart düzeni (varsayılan) ve ders yönergesiyle verilen örnek dosyanın düzeni.
+    /// PostgreSQL'de aynı kayıtları OptikSablonlari migration'ı ekler; burada yalnızca tablo boşsa eklenir (testler).
+    /// </summary>
     private static async Task OptikFormAsync(SdsDbContext db)
     {
-        if (await db.OptikFormAlanlari.AnyAsync()) return;
+        if (await db.OptikSablonlari.AnyAsync()) return;
 
-        db.OptikFormAlanlari.AddRange(
-            new OptikFormAlani { Alan = OptikAlan.OgrenciNo, Baslangic = 0, Bitis = 8 },
-            new OptikFormAlani { Alan = OptikAlan.SinavTuru, Baslangic = 9, Bitis = 9 },
-            new OptikFormAlani { Alan = OptikAlan.AdSoyad, Baslangic = 10, Bitis = 30 },
-            new OptikFormAlani { Alan = OptikAlan.KitapcikTuru, Baslangic = 31, Bitis = 31 },
-            new OptikFormAlani { Alan = OptikAlan.Cevaplar, Baslangic = 32, Bitis = null });
+        db.OptikSablonlari.Add(new OptikSablon
+        {
+            Ad = StandartSablonAdi, Varsayilan = true,
+            Aciklama = "Sistemin ilk kurulumdaki düzeni: numara, sınav türü, ad soyad, kitapçık ve satır sonuna kadar cevaplar.",
+            Alanlar =
+            [
+                new() { Alan = OptikAlan.OgrenciNo, Baslangic = 0, Bitis = 8 },
+                new() { Alan = OptikAlan.SinavTuru, Baslangic = 9, Bitis = 9 },
+                new() { Alan = OptikAlan.AdSoyad, Baslangic = 10, Bitis = 30 },
+                new() { Alan = OptikAlan.KitapcikTuru, Baslangic = 31, Bitis = 31 },
+                new() { Alan = OptikAlan.Cevaplar, Baslangic = 32, Bitis = null },
+            ],
+        });
+        db.OptikSablonlari.Add(new OptikSablon
+        {
+            Ad = OrnekSablonAdi,
+            Aciklama = "Yönergeyle verilen ornek_optik_cikti.txt düzeni: 25 soruluk form.",
+            Alanlar =
+            [
+                new() { Alan = OptikAlan.OgrenciNo, Baslangic = 0, Bitis = 8 },
+                new() { Alan = OptikAlan.SinavTuru, Baslangic = 18, Bitis = 18 },
+                new() { Alan = OptikAlan.KitapcikTuru, Baslangic = 20, Bitis = 20 },
+                new() { Alan = OptikAlan.AdSoyad, Baslangic = 21, Bitis = 41 },
+                new() { Alan = OptikAlan.Cevaplar, Baslangic = 42, Bitis = 66 },
+            ],
+        });
     }
+
+    public const string StandartSablonAdi = "Standart Optik Form";
+    public const string OrnekSablonAdi = "Yönerge Örnek Formu (25 soru)";
 
     private static async Task KullanicilarVeDerslerAsync(SdsDbContext db)
     {

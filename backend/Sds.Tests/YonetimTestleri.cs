@@ -19,7 +19,7 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
 
         Assert.Equal(HttpStatusCode.Forbidden, (await mehmet.GetAsync("/api/yonetim/kullanicilar")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden,
-            (await mehmet.PutAsJsonAsync("/api/ayarlar/optik-form", new List<OptikAlanBilgisi>())).StatusCode);
+            (await mehmet.PostAsJsonAsync("/api/ayarlar/optik-sablonlar", new OptikSablonKaydi("X", null, []))).StatusCode);
     }
 
     [Fact]
@@ -162,12 +162,13 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
         OptikAlanBilgisi A(OptikAlan a, int b, int? s) => new(a.ToString(), b, s);
         List<OptikAlanBilgisi> Duzen(int adBitis, int cevapBaslangic) =>
         [
-            A(OptikAlan.OgrenciNo, 0, 8), A(OptikAlan.SinavTuru, 9, 9), A(OptikAlan.AdSoyad, 10, adBitis),
-            A(OptikAlan.KitapcikTuru, 31, 31), A(OptikAlan.Cevaplar, cevapBaslangic, null),
+            // Konumlar ekrandaki gibi 1 tabanlı
+            A(OptikAlan.OgrenciNo, 1, 9), A(OptikAlan.SinavTuru, 10, 10), A(OptikAlan.AdSoyad, 11, adBitis),
+            A(OptikAlan.KitapcikTuru, 32, 32), A(OptikAlan.Cevaplar, cevapBaslangic, null),
         ];
 
-        Assert.Null(AyarlarController.OptikAlanlariniDogrula(Duzen(30, 32)));
-        Assert.NotNull(AyarlarController.OptikAlanlariniDogrula(Duzen(31, 32))); // ad soyad kitapçıkla çakışıyor
-        Assert.NotNull(AyarlarController.OptikAlanlariniDogrula(Duzen(30, 31))); // cevaplar kitapçıktan önce başlıyor
+        Assert.Null(OptikSablonlarController.AlanlariDogrula(Duzen(31, 33)));
+        Assert.NotNull(OptikSablonlarController.AlanlariDogrula(Duzen(32, 33))); // ad soyad kitapçıkla çakışıyor
+        Assert.NotNull(OptikSablonlarController.AlanlariDogrula(Duzen(31, 32))); // cevaplar kitapçıktan önce başlıyor
     }
 }

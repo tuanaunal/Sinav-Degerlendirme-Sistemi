@@ -55,7 +55,7 @@ public static partial class OptikOkuyucu
 
         Aralik Al(OptikAlan a) => alanlar.FirstOrDefault(x => x.Alan == a) is { } x
             ? new Aralik(x.Baslangic, x.Bitis)
-            : throw new DosyaOkumaHatasi($"Optik form ayarlarında {a} alanı tanımlı değil.");
+            : throw new DosyaOkumaHatasi($"Seçilen optik şablonda {a} alanı tanımlı değil.");
         var no = Al(OptikAlan.OgrenciNo);
         var ad = Al(OptikAlan.AdSoyad);
         var kitapcik = Al(OptikAlan.KitapcikTuru);
@@ -101,7 +101,7 @@ public static partial class OptikOkuyucu
         }
 
         if (satirlar.Count == 0)
-            throw new DosyaOkumaHatasi("Optik dosyasında okunabilir satır bulunamadı. Optik form ayarlarını kontrol edin.");
+            throw new DosyaOkumaHatasi("Optik dosyasında okunabilir satır bulunamadı. Seçilen optik şablonun doğru olduğunu kontrol edin.");
         if (!satirlar.Any(s => !s.CevapAnahtariMi))
             throw new DosyaOkumaHatasi("Optik dosyasında öğrenci satırı bulunamadı.");
 
@@ -156,8 +156,8 @@ public static partial class OptikOkuyucu
             if (aradaBosluk > 0) bulgular.Add($"{aradaBosluk} kağıtta cevapların arasında uzun boşluk var");
             if (harfliNumara > 0) bulgular.Add($"{harfliNumara} kağıtta öğrenci numarası harf içeriyor");
             throw new DosyaOkumaHatasi(
-                $"Optik dosyası, sistemdeki optik form düzenine uymuyor; {ogrenciler.Count} kağıdın {duzensiz} tanesinde alanlar beklenen yerde değil: " +
-                string.Join("; ", bulgular) + ". Optik Form Ayarları'ndaki alan konumlarını bu dosyaya göre düzenleyin (sistem yöneticisi).");
+                $"Optik dosyası, seçilen optik şablonun düzenine uymuyor; {ogrenciler.Count} kağıdın {duzensiz} tanesinde alanlar beklenen yerde değil: " +
+                string.Join("; ", bulgular) + ". Dosyanız başka bir optik formla basılmış olabilir: listeden doğru optik şablonu seçin; uygun şablon yoksa sistem yöneticisi Optik Form Ayarları'ndan ekleyebilir.");
         }
 
         if (gecersizKitapcik.Count > 0)

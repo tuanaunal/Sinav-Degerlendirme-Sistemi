@@ -43,7 +43,8 @@ erDiagram
 | `SoruOgrenmeCiktisi` | Öğrenme çıktısı – soru ilişkilendirme matrisi. |
 | `NotlandirmaAyarlari` | Vize/final ağırlıkları (%40/%60) ve final alt sınırı (30). |
 | `HarfNotuAraliklari` | Selçuk Üniversitesi mutlak değerlendirme harf notu tablosu (AA–FF). |
-| `OptikFormAlanlari` | Optik dosyadaki alanların başlangıç/bitiş indeksleri. |
+| `OptikSablonlari` | Adlandırılmış optik form şablonları (biri varsayılan). Sınav, okunduğu şablonu (`Sinavlar.OptikSablonId`) ve adını (`OptikSablonAdi`) saklar; şablon silinse de ad kalır. |
+| `OptikFormAlanlari` | Her şablon için alanların başlangıç/bitiş indeksleri (veritabanında 0 tabanlı; ekranda 1'den başlar). Cevaplar için bitiş boşsa satır sonuna kadar okunur. |
 
 ## Başlangıç verisi
 

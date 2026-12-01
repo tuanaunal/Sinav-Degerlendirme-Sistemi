@@ -5,6 +5,7 @@ import { Uyari } from '../../../components/form'
 import { api, hataMesaji } from '../../../lib/api'
 import { sinavAnahtari, type OptikOnizleme, type SinavBilgisi, type SinifListesiOnizleme } from '../../../lib/sinav'
 import { dersSorgulari, type SinavFormati, type SinavTuru } from '../../../lib/dersler'
+import { optikSablonSorgusu, sablonOzeti } from '../../../lib/optikSablon'
 
 const EN_FAZLA_LISTE = 2
 
@@ -48,21 +49,38 @@ export default function Adim1DosyaYukleme({
   const [formatAcik, setFormatAcik] = useState(false)
   const optikInput = useRef<HTMLInputElement>(null)
   const listeInput = useRef<HTMLInputElement>(null)
+  const sablonlar = useQuery({ ...optikSablonSorgusu, enabled: !acikUclu })
+  // Seçim yapılmadıysa sınavın daha önce okunduğu şablon, o da yoksa varsayılan şablon
+  const [secilenSablonId, setSecilenSablonId] = useState<number | null>(null)
+  const sablonId =
+    secilenSablonId ??
+    (sablonlar.data?.some((s) => s.id === sinav?.optikSablonId) ? sinav!.optikSablonId : null) ??
+    sablonlar.data?.find((s) => s.varsayilan)?.id ??
+    null
+  const secilenSablon = sablonlar.data?.find((s) => s.id === sablonId)
 
-  const onizle = async <T,>(yol: string, dosya: File) => {
+  const onizle = async <T,>(yol: string, dosya: File, ekler: Record<string, string> = {}) => {
     const form = new FormData()
     form.append('dosya', dosya)
+    Object.entries(ekler).forEach(([k, v]) => form.append(k, v))
     return (await api.post<T>(yol, form)).data
   }
 
-  const optikSec = async (dosya: File) => {
+  const optikSec = async (dosya: File, sablon = sablonId) => {
     setOncekiKullan(false)
     setOptik({ dosya })
     try {
-      setOptik({ dosya, onizleme: await onizle<OptikOnizleme>('/dosyalar/optik/onizle', dosya) })
+      const ekler: Record<string, string> = sablon ? { sablonId: String(sablon) } : {}
+      setOptik({ dosya, onizleme: await onizle<OptikOnizleme>('/dosyalar/optik/onizle', dosya, ekler) })
     } catch (e) {
       setOptik({ dosya, hata: hataMesaji(e) })
     }
+  }
+
+  /** Şablon değişince seçili dosya yeni şablonla yeniden okunur. */
+  const sablonDegistir = (id: number) => {
+    setSecilenSablonId(id)
+    if (optik) optikSec(optik.dosya, id)
   }
 
   const listeEkle = async (dosya: File) => {
@@ -86,7 +104,10 @@ export default function Adim1DosyaYukleme({
     mutationFn: async () => {
       const form = new FormData()
       form.append('format', format)
-      if (!acikUclu) form.append('optik', optik!.dosya)
+      if (!acikUclu) {
+        form.append('optik', optik!.dosya)
+        if (sablonId) form.append('optikSablonId', String(sablonId))
+      }
       listeler.forEach((l) => form.append('sinifListeleri', l.dosya))
       return (await api.post<SinavBilgisi>(`/dersler/${dersId}/sinavlar/${tur.toLowerCase()}/dosyalar`, form)).data
     },
@@ -119,7 +140,11 @@ export default function Adim1DosyaYukleme({
         <div className="mt-4">
           <Uyari tur="basari">
             Dosyalar daha önce yüklendi:{' '}
-            {sinav.optikDosyaAdi && <><b>{sinav.optikDosyaAdi}</b> ({sinav.optikKagitSayisi} kağıt) ve{' '}</>}
+            {sinav.optikDosyaAdi && (
+              <>
+                <b>{sinav.optikDosyaAdi}</b> ({sinav.optikKagitSayisi} kağıt{sinav.optikSablonAdi && <>, “{sinav.optikSablonAdi}” şablonuyla</>}) ve{' '}
+              </>
+            )}
             <b>{sinav.sinifListesiDosyaAdi}</b> ({sinav.sinifMevcudu} öğrenci). Değiştirmek için yeni dosya seçin.
           </Uyari>
         </div>
@@ -128,6 +153,22 @@ export default function Adim1DosyaYukleme({
       <div className={`mt-5 grid gap-5 ${acikUclu ? 'max-w-xl' : 'lg:grid-cols-2'}`}>
         {/* Optik dosyası */}
         <div className={`space-y-3 ${acikUclu ? 'hidden' : ''}`}>
+          <label className="block rounded-xl border border-slate-200 bg-white p-3">
+            <span className="text-xs font-semibold text-selcuk-metin-soluk">Optik Form Şablonu</span>
+            <select
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20"
+              value={sablonId ?? ''}
+              disabled={!sablonlar.data}
+              onChange={(e) => sablonDegistir(Number(e.target.value))}
+            >
+              {sablonlar.data?.map((s) => (
+                <option key={s.id} value={s.id}>{s.ad}{s.varsayilan ? ' (varsayılan)' : ''}</option>
+              ))}
+            </select>
+            {secilenSablon && (
+              <span className="mt-1.5 block font-mono text-[11px] text-selcuk-metin-soluk">{sablonOzeti(secilenSablon)}</span>
+            )}
+          </label>
           <div className={`rounded-xl border-2 border-dashed p-4 ${optik?.onizleme ? 'border-emerald-300 bg-emerald-50/60' : 'border-emerald-300/70 bg-emerald-50/30'}`}>
             <div className="flex items-center gap-2 font-semibold">
               <Upload className="h-4 w-4" /> Optik Okuyucu Dosyası (.txt)
@@ -165,7 +206,8 @@ export default function Adim1DosyaYukleme({
 
           <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
             <Info className="mt-0.5 h-4 w-4 shrink-0" />
-            Sistem yöneticisi tarafından girilmiş güncel optik formatı kullanılmaktadır. Mevcut optik dosyanızı yükleyebilirsiniz.
+            Optik dosyanız seçilen şablondaki alan konumlarına göre okunur. Dosya okunamazsa veya alanlar kaymış görünürse farklı bir
+            şablon seçin; kullandığınız form listede yoksa sistem yöneticisinden eklemesini isteyin.
           </div>
         </div>
 

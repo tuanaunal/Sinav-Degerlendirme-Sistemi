@@ -310,9 +310,12 @@ namespace Sds.Api.Data.Migrations
                     b.Property<int?>("Bitis")
                         .HasColumnType("integer");
 
+                    b.Property<int>("OptikSablonId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Alan")
+                    b.HasIndex("OptikSablonId", "Alan")
                         .IsUnique();
 
                     b.ToTable("OptikFormAlanlari");
@@ -368,6 +371,37 @@ namespace Sds.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("OptikKayitlari");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.OptikSablon", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Aciklama")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Ad")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("GuncellemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Varsayilan")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Ad")
+                        .IsUnique();
+
+                    b.ToTable("OptikSablonlari");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.PuanEklemesi", b =>
@@ -481,6 +515,13 @@ namespace Sds.Api.Data.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
+                    b.Property<string>("OptikSablonAdi")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("OptikSablonId")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("PuanlariDinamikDagit")
                         .HasColumnType("boolean");
 
@@ -501,6 +542,8 @@ namespace Sds.Api.Data.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OptikSablonId");
 
                     b.HasIndex("DersId", "Tur")
                         .IsUnique();
@@ -687,6 +730,17 @@ namespace Sds.Api.Data.Migrations
                     b.Navigation("Ders");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.OptikFormAlani", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.OptikSablon", "OptikSablon")
+                        .WithMany("Alanlar")
+                        .HasForeignKey("OptikSablonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OptikSablon");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.OptikKaydi", b =>
                 {
                     b.HasOne("Sds.Api.Domain.Sinav", "Sinav")
@@ -735,7 +789,14 @@ namespace Sds.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Sds.Api.Domain.OptikSablon", "OptikSablon")
+                        .WithMany()
+                        .HasForeignKey("OptikSablonId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Ders");
+
+                    b.Navigation("OptikSablon");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.SinavSonucu", b =>
@@ -810,6 +871,11 @@ namespace Sds.Api.Data.Migrations
             modelBuilder.Entity("Sds.Api.Domain.Kullanici", b =>
                 {
                     b.Navigation("Dersleri");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.OptikSablon", b =>
+                {
+                    b.Navigation("Alanlar");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.Sinav", b =>

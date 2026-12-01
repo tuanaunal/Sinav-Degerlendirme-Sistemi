@@ -1,0 +1,177 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Sds.Api.Auth;
+using Sds.Api.Data;
+using Sds.Api.Domain;
+
+namespace Sds.Api.Controllers.Yonetim;
+
+/// <summary>
+/// Bir optik alanın konumu. Ekrandaki gibi 1'den başlar ve bitiş dahildir (ör. ilk 9 karakter: 1–9).
+/// Bitis null ise alan satırın sonuna kadar okunur; bu yalnızca Cevaplar alanında seçilebilir.
+/// </summary>
+public record OptikAlanBilgisi(string Alan, int Baslangic, int? Bitis);
+
+public record OptikSablonBilgisi(
+    int Id, string Ad, string? Aciklama, bool Varsayilan, int KullananSinavSayisi, List<OptikAlanBilgisi> Alanlar);
+
+public record OptikSablonKaydi(string Ad, string? Aciklama, List<OptikAlanBilgisi> Alanlar);
+
+/// <summary>
+/// Adlandırılmış optik form şablonları. Listeyi tüm kullanıcılar görür (sınav girişinde şablon seçilir);
+/// ekleme, düzenleme ve silme yöneticiye aittir.
+/// </summary>
+[ApiController]
+[Route("api/ayarlar/optik-sablonlar")]
+[Authorize]
+public class OptikSablonlarController(SdsDbContext db) : ControllerBase
+{
+    private static readonly OptikAlan[] Sira =
+        [OptikAlan.OgrenciNo, OptikAlan.AdSoyad, OptikAlan.KitapcikTuru, OptikAlan.SinavTuru, OptikAlan.Cevaplar];
+
+    [HttpGet]
+    public async Task<List<OptikSablonBilgisi>> Listele()
+    {
+        var sablonlar = await db.OptikSablonlari.AsNoTracking().Include(s => s.Alanlar)
+            .OrderByDescending(s => s.Varsayilan).ThenBy(s => s.Ad).ToListAsync();
+        var kullanim = await db.Sinavlar.Where(s => s.OptikSablonId != null)
+            .GroupBy(s => s.OptikSablonId!.Value).Select(g => new { g.Key, Sayi = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Sayi);
+        return sablonlar.Select(s => Bilgi(s, kullanim.GetValueOrDefault(s.Id))).ToList();
+    }
+
+    [HttpPost]
+    [Authorize(Policy = Yetki.Yonetici)]
+    public async Task<ActionResult<OptikSablonBilgisi>> Ekle(OptikSablonKaydi istek)
+    {
+        if (await Dogrula(istek, null) is { } hata) return BadRequest(new { mesaj = hata });
+
+        var sablon = new OptikSablon { Varsayilan = !await db.OptikSablonlari.AnyAsync() };
+        Uygula(sablon, istek);
+        db.OptikSablonlari.Add(sablon);
+        await db.SaveChangesAsync();
+        return Bilgi(sablon, 0);
+    }
+
+    [HttpPut("{id:int}")]
+    [Authorize(Policy = Yetki.Yonetici)]
+    public async Task<ActionResult<OptikSablonBilgisi>> Guncelle(int id, OptikSablonKaydi istek)
+    {
+        var sablon = await db.OptikSablonlari.Include(s => s.Alanlar).FirstOrDefaultAsync(s => s.Id == id);
+        if (sablon is null) return NotFound(new { mesaj = "Optik şablon bulunamadı." });
+        if (await Dogrula(istek, id) is { } hata) return BadRequest(new { mesaj = hata });
+
+        Uygula(sablon, istek);
+        await db.SaveChangesAsync();
+        return Bilgi(sablon, await db.Sinavlar.CountAsync(s => s.OptikSablonId == id));
+    }
+
+    /// <summary>Optik dosya yüklenirken öğretim üyesine önce bu şablon seçili gelir.</summary>
+    [HttpPost("{id:int}/varsayilan")]
+    [Authorize(Policy = Yetki.Yonetici)]
+    public async Task<IActionResult> VarsayilanYap(int id)
+    {
+        var sablonlar = await db.OptikSablonlari.ToListAsync();
+        var secilen = sablonlar.FirstOrDefault(s => s.Id == id);
+        if (secilen is null) return NotFound(new { mesaj = "Optik şablon bulunamadı." });
+        foreach (var s in sablonlar) s.Varsayilan = s.Id == id;
+        await db.SaveChangesAsync();
+        return Ok(new { mesaj = $"\"{secilen.Ad}\" varsayılan optik şablon yapıldı." });
+    }
+
+    /// <summary>
+    /// Şablonu siler. Daha önce bu şablonla okunmuş sınavların kayıtları etkilenmez; sınav şablonun adını saklar.
+    /// Varsayılan şablon silinemez.
+    /// </summary>
+    [HttpDelete("{id:int}")]
+    [Authorize(Policy = Yetki.Yonetici)]
+    public async Task<IActionResult> Sil(int id)
+    {
+        var sablon = await db.OptikSablonlari.FindAsync(id);
+        if (sablon is null) return NotFound(new { mesaj = "Optik şablon bulunamadı." });
+        if (sablon.Varsayilan)
+            return BadRequest(new { mesaj = "Varsayılan şablon silinemez. Önce başka bir şablonu varsayılan yapın." });
+
+        db.OptikSablonlari.Remove(sablon);
+        await db.SaveChangesAsync();
+        return Ok(new { mesaj = $"\"{sablon.Ad}\" şablonu silindi." });
+    }
+
+    private static void Uygula(OptikSablon sablon, OptikSablonKaydi istek)
+    {
+        sablon.Ad = istek.Ad.Trim();
+        sablon.Aciklama = string.IsNullOrWhiteSpace(istek.Aciklama) ? null : istek.Aciklama.Trim();
+        sablon.GuncellemeTarihi = DateTime.UtcNow;
+        foreach (var gelen in istek.Alanlar)
+        {
+            var alan = Enum.Parse<OptikAlan>(gelen.Alan);
+            var kayit = sablon.Alanlar.FirstOrDefault(a => a.Alan == alan);
+            if (kayit is null) sablon.Alanlar.Add(kayit = new OptikFormAlani { Alan = alan });
+            // Ekrandaki 1 tabanlı konum, okuyucunun kullandığı 0 tabanlı indise çevrilir
+            kayit.Baslangic = gelen.Baslangic - 1;
+            kayit.Bitis = gelen.Bitis - 1;
+        }
+    }
+
+    private async Task<string?> Dogrula(OptikSablonKaydi? istek, int? id)
+    {
+        if (istek is null) return "Şablon bilgileri gönderilmedi.";
+        var ad = (istek.Ad ?? "").Trim();
+        if (ad.Length == 0) return "Şablon adı boş bırakılamaz.";
+        if (ad.Length > 100) return "Şablon adı en fazla 100 karakter olabilir.";
+        if (istek.Aciklama?.Trim().Length > 300) return "Açıklama en fazla 300 karakter olabilir.";
+        var adAnahtari = ad.ToLower();
+        if (await db.OptikSablonlari.AnyAsync(s => s.Id != id && s.Ad.ToLower() == adAnahtari))
+            return $"\"{ad}\" adında bir şablon zaten var.";
+        return AlanlariDogrula(istek.Alanlar);
+    }
+
+    /// <summary>Konumlar 1 tabanlıdır. Cevaplar diğer tüm alanlardan sonra gelir ve satır sonuna kadar uzanabilir.</summary>
+    public static string? AlanlariDogrula(List<OptikAlanBilgisi>? alanlar)
+    {
+        var tumu = Enum.GetNames<OptikAlan>();
+        if (alanlar is null || alanlar.Count != tumu.Length || tumu.Any(t => alanlar.Count(a => a.Alan == t) != 1))
+            return "Tüm optik alanlar birer kez gönderilmelidir.";
+
+        foreach (var a in alanlar)
+        {
+            var ad = AlanAdi(a.Alan);
+            if (a.Baslangic < 1) return $"{ad} alanının başlangıç konumu 1 veya daha büyük olmalıdır.";
+            if (a.Bitis is null && a.Alan != nameof(OptikAlan.Cevaplar))
+                return $"{ad} alanının bitiş konumu girilmelidir; yalnızca Cevaplar satır sonuna kadar okunabilir.";
+            if (a.Bitis < a.Baslangic) return $"{ad} alanının bitiş konumu başlangıcından küçük olamaz.";
+        }
+
+        var sabit = alanlar.Where(a => a.Alan != nameof(OptikAlan.Cevaplar)).OrderBy(a => a.Baslangic).ToList();
+        for (var i = 1; i < sabit.Count; i++)
+            if (sabit[i].Baslangic <= sabit[i - 1].Bitis)
+                return $"{AlanAdi(sabit[i - 1].Alan)} ile {AlanAdi(sabit[i].Alan)} alanları çakışıyor.";
+        var cevaplar = alanlar.Single(a => a.Alan == nameof(OptikAlan.Cevaplar));
+        if (sabit.Any(a => a.Bitis >= cevaplar.Baslangic))
+            return "Cevaplar alanı diğer tüm alanlardan sonra başlamalıdır.";
+        return null;
+    }
+
+    private static string AlanAdi(string alan) => alan switch
+    {
+        nameof(OptikAlan.OgrenciNo) => "Öğrenci Numarası",
+        nameof(OptikAlan.AdSoyad) => "Ad Soyad",
+        nameof(OptikAlan.KitapcikTuru) => "Kitapçık Türü",
+        nameof(OptikAlan.SinavTuru) => "Sınav Türü",
+        _ => "Cevaplar",
+    };
+
+    private static OptikSablonBilgisi Bilgi(OptikSablon s, int kullanan) => new(
+        s.Id, s.Ad, s.Aciklama, s.Varsayilan, kullanan,
+        s.Alanlar.OrderBy(a => Array.IndexOf(Sira, a.Alan))
+            .Select(a => new OptikAlanBilgisi(a.Alan.ToString(), a.Baslangic + 1, a.Bitis + 1)).ToList());
+
+    /// <summary>
+    /// Optik dosyanın okunacağı şablon: id verilmezse varsayılan şablon. Dosya önizleme ve sınav yükleme bunu kullanır.
+    /// </summary>
+    public static async Task<OptikSablon?> SablonGetir(SdsDbContext db, int? id) =>
+        await db.OptikSablonlari.AsNoTracking().Include(s => s.Alanlar)
+            .Where(s => id == null ? s.Varsayilan : s.Id == id)
+            .OrderBy(s => s.Id).FirstOrDefaultAsync();
+}
