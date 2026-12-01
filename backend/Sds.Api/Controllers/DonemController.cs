@@ -29,7 +29,8 @@ public record DonemCiktisi(int SiraNo, string Aciklama, List<CiktiSinavBasarisi>
 
 public record DonemAnaliziYaniti(
     DonemGenelBilgi Genel, DonemOzeti Ozet, List<DonemSinavIstatistigi> Sinavlar, List<HarfSayisi> HarfDagilimi,
-    List<DagilimAraligi> PuanDagilimi, List<DonemOgrencisi> Ogrenciler, List<DonemCiktisi> Ciktilar);
+    List<DagilimAraligi> PuanDagilimi, List<DonemOgrencisi> Ogrenciler, List<DonemCiktisi> Ciktilar,
+    List<ProgramCiktisiAnalizi>? ProgramCiktilari = null);
 
 /// <summary>Dönem Analiz Raporu: ağırlıklı ortalama, harf notları ve 4 sayfalık Excel çıktısı.</summary>
 [ApiController]

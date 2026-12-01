@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, CheckCircle2, Download, Loader2, Scale, Search, TrendingUp, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
+import ProgramCiktisiBasarisi, { type ProgramCiktisiAnalizi } from '../../components/ProgramCiktisiBasarisi'
 import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
@@ -32,6 +33,7 @@ interface DonemAnalizi {
   puanDagilimi: { etiket: string; alt: number; ust: number; sayi: number }[]
   ogrenciler: DonemOgrencisi[]
   ciktilar: { siraNo: number; aciklama: string; sinavlar: { sinav: string; soruSayisi: number; basari: number | null }[]; donemBasarisi: number | null }[]
+  programCiktilari: ProgramCiktisiAnalizi[]
 }
 
 const DURUM_RENGI: Record<string, string> = { 'Başarılı': '#059669', 'Şartlı Geçer': '#D97706', 'Başarısız': '#DC2626' }
@@ -233,6 +235,8 @@ export default function DonemDegerlendirme() {
           </div>
         </section>
       )}
+
+      {a.ciktilar.length > 0 && <ProgramCiktisiBasarisi pcler={a.programCiktilari ?? []} dersId={Number(dersId)} donem />}
 
       <div className="yazdirma-gizle mt-6 flex justify-center">
         <Link to={`/dersler/${dersId}`} className="btn-ikincil"><ArrowLeft className="h-4 w-4" /> Derse Geri Dön</Link>

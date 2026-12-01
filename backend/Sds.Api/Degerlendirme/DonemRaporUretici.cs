@@ -194,6 +194,10 @@ public static class DonemRaporUretici
         for (var c = 3; c <= son; c++) wc.Column(c).Width = 16;
         Sayfa(wc, XLPageOrientation.Landscape);
 
+        if (a.ProgramCiktilari is { Count: > 0 } pcler)
+            ProgramCiktisiSayfasi(wb, pcler, ws2 => UstBilgi(ws2, baslik, "Ek", 6, FormAdi),
+                "Program çıktısı başarısı, katkı veren öğrenme çıktılarının dönem başarılarının katkı düzeyiyle ağırlıklı ortalamasıdır.");
+
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return (ms.ToArray(), $"{g.DersKodu}_{g.AkademikYil}_Donem_Analiz_Raporu.xlsx");

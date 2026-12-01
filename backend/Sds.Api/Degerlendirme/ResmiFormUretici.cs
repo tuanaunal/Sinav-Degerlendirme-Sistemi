@@ -259,6 +259,10 @@ public static class ResmiFormUretici
         for (var i = 0; i < sorular.Count; i++) wi.Column(5 + i).Width = 5.5;
         Sayfa(wi, XLPageOrientation.Landscape);
 
+        if (analiz.ProgramCiktilari is { Count: > 0 } pcler)
+            ProgramCiktisiSayfasi(wb, pcler, ws2 => UstBilgi(ws2, baslik, "Ek", 6, dokumanNo: AnalizDokumanNo),
+                "Program çıktısı başarısı, katkı veren öğrenme çıktılarının bu sınavdaki başarı oranlarının katkı düzeyiyle ağırlıklı ortalamasıdır.");
+
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return (ms.ToArray(), $"{ders.Kod}_{Ascii(turAdi)}_Sinav_Basarisi_Analiz_Formu.xlsx");
@@ -305,6 +309,7 @@ public static class ResmiFormUretici
             var yetersiz = ciktilar.Where(c => c.BasariOrani < 50).Select(c => $"ÖÇ{c.SiraNo}").ToList();
             if (yetersiz.Count > 0) sb.Append($" {string.Join(", ", yetersiz)} ile ilgili konuların sonraki dönemde pekiştirilmesi önerilir.");
         }
+        if (ProgramCiktisiHesabi.Ozet(a.ProgramCiktilari ?? []) is { } pc) sb.Append($"\n\n{pc}");
         return sb.ToString();
     }
 
@@ -354,6 +359,39 @@ public static class ResmiFormUretici
         rg.Value = deger;
         rg.Style.Alignment.SetShrinkToFit();
         Cerceve(ws.Range(satir, etiketSutun, satir, degerSon));
+    }
+
+    /// <summary>
+    /// "Program Çıktıları" sayfası: her program çıktısının başarısı, katkı veren öğrenme çıktıları (düzey ve başarıyla)
+    /// ve hedefe (%50) ulaşılıp ulaşılmadığı. Resmi form ve dönem raporu ortak kullanır.
+    /// </summary>
+    internal static void ProgramCiktisiSayfasi(XLWorkbook wb, IReadOnlyList<ProgramCiktisiAnalizi> pcler, Action<IXLWorksheet> ustBilgi, string aciklama)
+    {
+        var ws = wb.AddWorksheet("Program Çıktıları");
+        ustBilgi(ws);
+        Basliklar(ws, 8, 1, ["NO", "PROGRAM ÇIKTISI", "KATKI VEREN ÖĞRENME ÇIKTILARI (DÜZEY, BAŞARI)", "BAŞARI", "DURUM"]);
+        var r = 9;
+        foreach (var p in pcler)
+        {
+            ws.Cell(r, 1).Value = $"PÇ{p.SiraNo}";
+            ws.Cell(r, 2).Value = p.Aciklama;
+            ws.Cell(r, 3).Value = string.Join("\n", p.Katkilar.Select(k => $"ÖÇ{k.OgrenmeCiktisiNo} (katkı {k.Duzey}, {(k.Basari is { } b ? $"%{Sayi(b)}" : "ölçülmedi")})"));
+            ws.Cell(r, 4).Value = p.BasariOrani is { } bo ? $"%{Sayi(bo)}" : "-";
+            ws.Cell(r, 5).Value = p.BasariOrani is null ? "Ölçülmedi" : p.HedefAltinda ? "Hedefin altında" : "Hedefe ulaşıldı";
+            if (p.HedefAltinda) ws.Range(r, 4, r, 5).Style.Fill.SetBackgroundColor(XLColor.FromHtml("#FDE2E2"));
+            ws.Range(r, 2, r, 3).Style.Alignment.SetWrapText();
+            ws.Row(r).Height = Math.Max(16, 14 * Math.Max(Math.Ceiling(p.Aciklama.Length / 60.0), p.Katkilar.Count));
+            r++;
+        }
+        Cerceve(ws.Range(8, 1, r - 1, 5));
+        ws.Range(9, 1, r - 1, 5).Style.Alignment.SetVertical(XLAlignmentVerticalValues.Center);
+        ws.Range(9, 4, r - 1, 5).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+        ws.Range(8, 1, 8, 5).Style.Alignment.SetWrapText();
+        ws.Row(8).Height = 28;
+        ws.Cell(r + 1, 1).Value = $"{aciklama} %{Sayi(ProgramCiktisiHesabi.Hedef)} altındaki çıktılar işaretlenmiştir.";
+        ws.Cell(r + 1, 1).Style.Font.SetItalic().Font.SetFontSize(9);
+        ws.Column(1).Width = 7; ws.Column(2).Width = 52; ws.Column(3).Width = 36; ws.Column(4).Width = 11; ws.Column(5).Width = 16;
+        Sayfa(ws, XLPageOrientation.Landscape);
     }
 
     internal static void Basliklar(IXLWorksheet ws, int satir, int bas, IReadOnlyList<string> basliklar)

@@ -25,7 +25,7 @@ public record OgrenciSecenegi(int SonucId, string OgrenciNo, string AdSoyad, boo
 public record SinavAnaliziYaniti(
     AnalizGenelBilgi Genel, OzetIstatistik Ozet, decimal? BasariOrani, int GecmeSiniri,
     List<DagilimAraligi> PuanDagilimi, List<SoruAnalizi> Sorular, List<CiktiAnalizi> Ciktilar,
-    List<HarfSayisi> HarfDagilimi, List<OgrenciSecenegi> Ogrenciler);
+    List<HarfSayisi> HarfDagilimi, List<OgrenciSecenegi> Ogrenciler, List<ProgramCiktisiAnalizi>? ProgramCiktilari = null);
 
 public record OgrenciSorusu(int SoruNo, string? Verilen, string? DogruCevap, bool? DogruMu, decimal Puan, decimal MaksPuan);
 public record OgrenciAnalizi(

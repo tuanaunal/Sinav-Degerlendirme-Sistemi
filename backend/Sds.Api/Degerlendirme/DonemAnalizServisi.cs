@@ -109,7 +109,10 @@ public static class DonemAnalizServisi
         var genel = new DonemGenelBilgi(ders.Kod, ders.Ad, ders.AkademikYil, ders.Donem.ToString(), ders.OgretimTuru.ToString(), ders.Sinif,
             ogretimUyeleri, ayar.VizeAgirligi, ayar.FinalAgirligi, ayar.FinalAltSiniri,
             harfler.Where(h => h.Durum != "Başarısız").Select(h => h.AltSinir).DefaultIfEmpty(50).Min());
-        return new DonemAnaliziYaniti(genel, ozet, sinavIstatistikleri, harfDagilimi, puanDagilimi, satirlar, donemCiktilari);
+        var programCiktilari = await ProgramCiktisiHesabi.HesaplaAsync(db, ders.Id,
+            donemCiktilari.ToDictionary(c => c.SiraNo, c => c.DonemBasarisi));
+
+        return new DonemAnaliziYaniti(genel, ozet, sinavIstatistikleri, harfDagilimi, puanDagilimi, satirlar, donemCiktilari, programCiktilari);
     }
 
     public static string SinavAdi(SinavTuru tur) => tur switch { SinavTuru.Vize => "Vize", SinavTuru.Final => "Final", _ => "Bütünleme" };

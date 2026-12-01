@@ -83,8 +83,13 @@ public static class SinavAnalizServisi
         var genel = new AnalizGenelBilgi(ders.Kod, ders.Ad, ders.AkademikYil, ders.Donem == Donem.Guz ? "Güz" : "Bahar",
             sinav.Tur.ToString(), sinav.Format.ToString(), sinav.SoruSayisi, sinav.MaksimumPuan, sinav.KitapcikSayisi, sinav.Tarih);
 
+        // Program çıktısı başarısı: Bologna katkı matrisiyle öğrenme çıktısı başarılarının ağırlıklı ortalaması
+        var programCiktilari = await ProgramCiktisiHesabi.HesaplaAsync(db, sinav.DersId,
+            ciktiAnalizi.ToDictionary(c => c.SiraNo, c => c.BasariOrani));
+
         return new SinavAnaliziYaniti(genel, ozet, basari, gecme, dagilim, soruAnalizleri, ciktiAnalizi, harfDagilimi,
-            sonuclar.Select(s => new OgrenciSecenegi(s.Id, s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad, s.SinavaGirdi)).ToList());
+            sonuclar.Select(s => new OgrenciSecenegi(s.Id, s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad, s.SinavaGirdi)).ToList(),
+            programCiktilari);
     }
 
     public static decimal Yuzde(int pay, int payda) => payda == 0 ? 0 : Math.Round(pay * 100m / payda, 1);

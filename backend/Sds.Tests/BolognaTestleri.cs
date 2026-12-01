@@ -152,4 +152,32 @@ public class BolognaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
         Assert.Equal(mevcut[1].Id, (await sirali)![0].Id);
         await (await Admin()).PutAsJsonAsync(yol, kayit);
     }
+
+    [Fact]
+    public async Task ProgramCiktisiBasarisi_KatkiylaAgirlikliOrtalama_OlculmeyenHesabaKatilmaz()
+    {
+        // Ders: ÖÇ1 → PÇ3 (katkı 5), ÖÇ2 → PÇ3 (katkı 1) ve PÇ5 (katkı 3), ÖÇ3 → PÇ5 (katkı 2)
+        var elif = await Elif();
+        var yol = Yol("3304701");
+        await elif.PutAsJsonAsync(yol, new BolognaKaydi(5, 2, 2, false,
+        [
+            new(null, "Birinci deneme öğrenme çıktısı", new() { [3] = 5 }),
+            new(null, "İkinci deneme öğrenme çıktısı", new() { [3] = 1, [5] = 3 }),
+            new(null, "Üçüncü deneme öğrenme çıktısı", new() { [5] = 2 }),
+        ]));
+
+        // ÖÇ1 %80, ÖÇ2 %20, ÖÇ3 ölçülmedi
+        var pc = await Sds.Api.Degerlendirme.ProgramCiktisiHesabi.HesaplaAsync(uygulama.Veritabani(), DersId("3304701"),
+            new Dictionary<int, decimal?> { [1] = 80, [2] = 20, [3] = null });
+        Assert.Equal([3, 5], pc.Select(p => p.SiraNo));
+        Assert.Equal(70m, pc[0].BasariOrani);       // (5·80 + 1·20) / 6
+        Assert.False(pc[0].HedefAltinda);
+        Assert.Equal(20m, pc[1].BasariOrani);       // ÖÇ3 ölçülmediği için yalnızca ÖÇ2
+        Assert.True(pc[1].HedefAltinda);
+        Assert.Null(pc[1].Katkilar.Single(k => k.OgrenmeCiktisiNo == 3).Basari);
+
+        var metin = Sds.Api.Degerlendirme.ProgramCiktisiHesabi.Ozet(pc)!;
+        Assert.Contains("en yüksek başarı PÇ3 (%70)", metin);
+        Assert.Contains("PÇ5 %50 hedefinin altında", metin);
+    }
 }

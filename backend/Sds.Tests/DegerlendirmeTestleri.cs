@@ -267,6 +267,28 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         Assert.Equal(2, analiz.Ciktilar.Count);
         Assert.All(analiz.Ciktilar, c => Assert.InRange(c.BasariOrani!.Value, 0, 100));
 
+        // Program çıktısı başarısı: Bologna katkı matrisi girilmeden hesaplanmaz; girilince katkıyla ağırlıklı ortalamadır
+        Assert.Empty(analiz.ProgramCiktilari!);
+        var dersNo = uygulama.Veritabani().Sinavlar.Single(x => x.Id == sinavId).DersId;
+        var bologna = await elif.GetFromJsonAsync<BolognaBilgisi>($"/api/dersler/{dersNo}/bologna");
+        var oc = bologna!.OgrenmeCiktilari;
+        Assert.Equal(HttpStatusCode.OK, (await elif.PutAsJsonAsync($"/api/dersler/{dersNo}/bologna", new BolognaKaydi(6, 3, 0, false,
+        [
+            oc[0] with { Katkilar = new() { [1] = 4, [2] = 2 } },
+            oc[1] with { Katkilar = new() { [2] = 4 } },
+        ]))).StatusCode);
+        analiz = await elif.GetFromJsonAsync<SinavAnaliziYaniti>($"/api/sinavlar/{sinavId}/analiz");
+        decimal b1 = analiz!.Ciktilar[0].BasariOrani!.Value, b2 = analiz.Ciktilar[1].BasariOrani!.Value;
+        var pc = analiz.ProgramCiktilari!;
+        Assert.Equal([1, 2], pc.Select(p => p.SiraNo));
+        Assert.Equal(b1, pc[0].BasariOrani);
+        Assert.Equal(Math.Round((2 * b1 + 4 * b2) / 6, 1), pc[1].BasariOrani);
+        Assert.Equal([(1, 2), (2, 4)], pc[1].Katkilar.Select(k => (k.OgrenmeCiktisiNo, k.Duzey)));
+        Assert.Equal(pc[1].BasariOrani < 50, pc[1].HedefAltinda);
+        Assert.Contains("Program çıktıları açısından", (await elif.GetFromJsonAsync<DegerlendirmeMetni>($"/api/sinavlar/{sinavId}/degerlendirme"))!.Otomatik);
+        using (var formKitabi = new ClosedXML.Excel.XLWorkbook(new MemoryStream(await elif.GetByteArrayAsync($"/api/sinavlar/{sinavId}/resmi-form"))))
+            Assert.Equal("PÇ2", formKitabi.Worksheet("Program Çıktıları").Cell(10, 1).GetString());
+
         var ece = analiz.Ogrenciler.Single(o => o.AdSoyad == "ECE ŞEN");
         var detay = await elif.GetFromJsonAsync<OgrenciAnalizi>($"/api/sinavlar/{sinavId}/analiz/ogrenci/{ece.SonucId}");
         Assert.Equal(('B', 84m, 25), (detay!.Kitapcik!.Value, detay.HamPuan, detay.Sorular.Count));
@@ -284,7 +306,8 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         Assert.Equal("3301104_Vize_Sinav_Basarisi_Analiz_Formu.xlsx", form.Content.Headers.ContentDisposition!.FileNameStar);
         using (var wb = new XLWorkbook(await form.Content.ReadAsStreamAsync()))
         {
-            Assert.Equal(["Analiz", "Liste", "İÖK Kağıt"], wb.Worksheets.Select(w => w.Name));
+            // Bologna katkı matrisi girildiği için "Program Çıktıları" sayfası da eklenir
+            Assert.Equal(["Analiz", "Liste", "İÖK Kağıt", "Program Çıktıları"], wb.Worksheets.Select(w => w.Name));
             var ws = wb.Worksheet("Analiz");
             Assert.Equal("SELÇUK ÜNİVERSİTESİ", ws.Cell(2, 2).GetString());
             Assert.Single(ws.Pictures);

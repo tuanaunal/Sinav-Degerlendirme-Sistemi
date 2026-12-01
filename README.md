@@ -100,6 +100,9 @@ okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman der
 **Bologna:** Her dersin AKTS, haftalık saatleri, öğrenme çıktıları ve öğrenme çıktılarının bölümün program çıktılarına
 katkı düzeyleri (1-5) ders sayfasındaki **Bologna Bilgileri** ekranında elle veya Excel şablonuyla girilir (Excel önce
 önizlenir). Program çıktılarını sistem yöneticisi veya bölüm başkanı tanımlar.
+Sınav analizi ve dönem raporunda her program çıktısının başarısı, katkı veren öğrenme çıktılarının başarılarının katkı
+düzeyiyle ağırlıklı ortalaması olarak hesaplanır; %50 hedefinin altında kalan çıktılar işaretlenir, otomatik değerlendirme
+metnine ve Excel raporlarının "Program Çıktıları" sayfasına yazılır.
 
 **İşlem kayıtları:** Girişler ve başarısız giriş denemeleri, kullanıcı/rol/şifre işlemleri, kurum ve ayar değişiklikleri,
 sınav girişi, eşleştirme ve not düzeltmeleri kimin yaptığı, ne zaman yapıldığı ve "önce → sonra" ayrıntısıyla kaydedilir.

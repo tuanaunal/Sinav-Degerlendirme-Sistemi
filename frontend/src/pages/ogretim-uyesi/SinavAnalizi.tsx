@@ -5,6 +5,7 @@ import {
   ArrowLeft, BarChart3, CheckCircle2, Download, FileText, ListChecks, Loader2, Printer, Save, Search, Sparkles, Target, TrendingUp, Users,
 } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
+import ProgramCiktisiBasarisi, { type ProgramCiktisiAnalizi } from '../../components/ProgramCiktisiBasarisi'
 import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
@@ -32,6 +33,7 @@ interface Analiz {
   puanDagilimi: { etiket: string; alt: number; ust: number; sayi: number }[]
   sorular: SoruAnalizi[]
   ciktilar: { siraNo: number; aciklama: string; sorular: number[]; basariOrani: number | null }[]
+  programCiktilari: ProgramCiktisiAnalizi[]
   harfDagilimi: { harf: string; durum: string; sayi: number }[]
   ogrenciler: { sonucId: number; ogrenciNo: string; adSoyad: string; sinavaGirdi: boolean }[]
 }
@@ -251,6 +253,8 @@ export default function SinavAnalizi() {
           </div>
         )}
       </section>
+
+      {a.ciktilar.length > 0 && <ProgramCiktisiBasarisi pcler={a.programCiktilari ?? []} dersId={Number(dersId)} />}
 
       <DegerlendirmeBolumu sinavId={sinav.data.id} duzenleyebilir={ders.data?.gorevim === 'Sorumlu'} />
 
