@@ -25,12 +25,18 @@ export interface DersKarti {
   sinavlar: SinavOzeti[]
   bolum: string
   fakulte: string
+  /** Kullanıcının bu dersteki görevi; dersin eğitmeni değilse null */
+  gorevim: EgitmenGorevi | null
 }
+
+export type EgitmenGorevi = 'Sorumlu' | 'Yardimci'
 
 export interface DersDetayi extends DersKarti {
   donemDegerlendirmeAcik: boolean
   /** Kullanıcı dersin eğitmeni mi? Değilse (bölüm başkanı, dekanlık) ders salt okunur gösterilir. */
   duzenleyebilir: boolean
+  /** Sorumlu önce, ardından yardımcılar */
+  ekip: { id: number; tamAd: string; gorev: EgitmenGorevi }[]
 }
 
 /** Ders sayfalarının kök bağlantısı: eğitmen için ders panosu, salt okunur görüntüleyen için birim panosu. */

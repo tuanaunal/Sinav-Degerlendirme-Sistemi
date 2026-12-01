@@ -121,9 +121,13 @@ function DersKartiBileseni({ ders }: { ders: DersKarti }) {
       <p className="mt-1 text-xs text-selcuk-metin-soluk">
         {donemAdi(ders.donem)} · {ders.sinif}. sınıf · {ogretimTuruKisa(ders.ogretimTuru)}
       </p>
-      {ders.egitmenler.length > 1 && (
+      {ders.gorevim === 'Yardimci' ? (
+        <p className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-800">
+          <Users className="h-3 w-3" /> Yardımcı öğretim elemanısınız
+        </p>
+      ) : ders.egitmenler.length > 1 && (
         <p className="mt-1 flex items-center gap-1 text-xs text-selcuk-metin-soluk">
-          <Users className="h-3.5 w-3.5" /> {ders.egitmenler.length} eğitmen
+          <Users className="h-3.5 w-3.5" /> Siz + {ders.egitmenler.length - 1} yardımcı
         </p>
       )}
       <div className="mt-auto flex items-center justify-between pt-4">
@@ -146,10 +150,13 @@ function DersKartiBileseni({ ders }: { ders: DersKarti }) {
         <ChevronRight className="h-5 w-5 text-slate-400 transition-transform group-hover:translate-x-0.5" />
       </div>
     </Link>
-      <button className="absolute right-3 top-4 rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200"
-        onClick={() => setSilinecek(true)} aria-label={`${ders.ad} dersini sil`} title="Dersi sil">
-        <Trash2 className="h-4 w-4" />
-      </button>
+      {/* Dersi yalnızca sorumlu öğretim elemanı silebilir */}
+      {ders.gorevim === 'Sorumlu' && (
+        <button className="absolute right-3 top-4 rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200"
+          onClick={() => setSilinecek(true)} aria-label={`${ders.ad} dersini sil`} title="Dersi sil">
+          <Trash2 className="h-4 w-4" />
+        </button>
+      )}
       {silinecek && <DersSilmeOnayi ders={ders} kapat={() => setSilinecek(false)} />}
     </div>
   )

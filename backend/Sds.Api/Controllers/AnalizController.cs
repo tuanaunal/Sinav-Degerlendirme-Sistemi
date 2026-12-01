@@ -96,13 +96,14 @@ public class AnalizController(SdsDbContext db) : ControllerBase
         return new DegerlendirmeMetni(sinav.DegerlendirmeMetni, ResmiFormUretici.OtomatikDegerlendirme(analiz));
     }
 
-    /// <summary>Değerlendirme metnini yalnızca dersin eğitmeni yazar; bölüm başkanı ve dekanlık okur.</summary>
+    /// <summary>Değerlendirme metnini dersin sorumlu öğretim elemanı yazar; yardımcı, bölüm başkanı ve dekanlık okur.</summary>
     [HttpPut("~/api/sinavlar/{id:int}/degerlendirme")]
     [Authorize(Policy = Yetki.OgretimUyesi)]
     public async Task<IActionResult> DegerlendirmeKaydet(int id, DegerlendirmeKaydi kayit)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        if (!await db.SorumluMuAsync(sinav.DersId, User.KullaniciId())) return StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi });
         var metin = kayit.Metin?.Trim();
         if (metin?.Length > 4000) return BadRequest(new { mesaj = "Değerlendirme metni en fazla 4000 karakter olabilir." });
         var izlenen = await db.Sinavlar.FirstAsync(s => s.Id == id);

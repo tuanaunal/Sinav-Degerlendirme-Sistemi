@@ -92,6 +92,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.HasKey(x => new { x.DersId, x.KullaniciId });
             e.HasOne(x => x.Ders).WithMany(d => d.Egitmenler).HasForeignKey(x => x.DersId);
             e.HasOne(x => x.Kullanici).WithMany(k => k.Dersleri).HasForeignKey(x => x.KullaniciId);
+            // Her dersin tek bir sorumlu öğretim elemanı olur
+            e.HasIndex(x => x.DersId).IsUnique().HasFilter("\"Gorev\" = 1").HasDatabaseName("IX_DersEgitmenleri_TekSorumlu");
         });
 
         b.Entity<OgrenmeCiktisi>(e =>

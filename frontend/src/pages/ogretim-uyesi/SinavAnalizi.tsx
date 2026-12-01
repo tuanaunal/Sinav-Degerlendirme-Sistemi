@@ -252,7 +252,7 @@ export default function SinavAnalizi() {
         )}
       </section>
 
-      <DegerlendirmeBolumu sinavId={sinav.data.id} duzenleyebilir={ders.data?.duzenleyebilir ?? false} />
+      <DegerlendirmeBolumu sinavId={sinav.data.id} duzenleyebilir={ders.data?.gorevim === 'Sorumlu'} />
 
       <div className="yazdirma-gizle mt-6 flex justify-center">
         <Link to={`/dersler/${dersId}`} className="btn-ikincil"><ArrowLeft className="h-4 w-4" /> Derse Geri Dön</Link>
@@ -277,13 +277,15 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
   })
   const degisti = taslak !== null && taslak !== (veri.data?.kayitli ?? '')
 
-  // Bölüm başkanı ve dekanlık metni okur; yazmak dersin eğitmenine aittir
+  // Yardımcı, bölüm başkanı ve dekanlık metni okur; yazmak dersin sorumlu öğretim elemanına aittir
   if (!duzenleyebilir) {
     return (
       <section className="kart mt-5 p-5">
         <h2 className="font-bold">Sınavın Değerlendirmesi</h2>
         <p className="mt-0.5 text-xs text-selcuk-metin-soluk">
-          {veri.data?.kayitli ? 'Dersin eğitmeninin yazdığı değerlendirme.' : 'Eğitmen henüz yazmadı; istatistiklerden üretilen metin gösteriliyor.'}
+          {veri.data?.kayitli
+            ? 'Dersin sorumlu öğretim elemanının yazdığı değerlendirme.'
+            : 'Sorumlu öğretim elemanı henüz yazmadı; istatistiklerden üretilen metin gösteriliyor.'}
         </p>
         {veri.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(veri.error)}</Uyari></div>}
         <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{veri.data ? veri.data.kayitli ?? veri.data.otomatik : 'Yükleniyor…'}</p>

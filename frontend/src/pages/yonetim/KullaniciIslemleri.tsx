@@ -45,7 +45,7 @@ interface DersSatiri {
   donem: 'Guz' | 'Bahar'
   ogretimTuru: 'NormalOgretim' | 'IkinciOgretim'
   sinif: number
-  egitmenler: { id: number; tamAd: string }[]
+  egitmenler: { id: number; tamAd: string; gorev: 'Sorumlu' | 'Yardimci' }[]
   bolum: string
 }
 
@@ -411,7 +411,12 @@ function EgitmenAtama() {
                   {d.egitmenler.length === 0 ? (
                     <span className="text-red-600">Atanmadı</span>
                   ) : (
-                    d.egitmenler.map((e) => <div key={e.id}>{e.tamAd}</div>)
+                    d.egitmenler.map((e) => (
+                      <div key={e.id}>
+                        {e.tamAd}{' '}
+                        <span className="text-[11px] text-selcuk-metin-soluk">({e.gorev === 'Sorumlu' ? 'sorumlu' : 'yardımcı'})</span>
+                      </div>
+                    ))
                   )}
                 </td>
                 <td className="py-3 text-right">
@@ -441,6 +446,9 @@ function EgitmenAtama() {
 function EgitmenSecimi({ ders, kapat, tamamlandi }: { ders: DersSatiri; kapat: () => void; tamamlandi: () => void }) {
   const queryClient = useQueryClient()
   const [secili, setSecili] = useState<number[]>(ders.egitmenler.map((e) => e.id))
+  const [sorumlu, setSorumlu] = useState<number | null>(ders.egitmenler.find((e) => e.gorev === 'Sorumlu')?.id ?? null)
+  // Sorumlu listeden çıkarılırsa seçili kalan ilk eğitmen sorumlu olur
+  const etkinSorumlu = sorumlu !== null && secili.includes(sorumlu) ? sorumlu : secili[0] ?? null
 
   const kullanicilar = useQuery({
     queryKey: ['yonetim', 'kullanicilar'],
@@ -450,7 +458,7 @@ function EgitmenSecimi({ ders, kapat, tamamlandi }: { ders: DersSatiri; kapat: (
 
   const kaydet = useMutation({
     meta: { bildirim: 'Eğitmenler güncellendi' },
-    mutationFn: async () => api.put(`/yonetim/dersler/${ders.id}/egitmenler`, { kullaniciIdleri: secili }),
+    mutationFn: async () => api.put(`/yonetim/dersler/${ders.id}/egitmenler`, { kullaniciIdleri: secili, sorumluId: etkinSorumlu }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['yonetim'] })
       tamamlandi()
@@ -474,10 +482,18 @@ function EgitmenSecimi({ ders, kapat, tamamlandi }: { ders: DersSatiri; kapat: (
                 checked={secili.includes(k.id)}
                 onChange={(e) => setSecili((s) => (e.target.checked ? [...s, k.id] : s.filter((x) => x !== k.id)))}
               />
-              <span>
+              <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{k.tamAd}</span>
                 <span className="block text-xs text-selcuk-metin-soluk">{k.eposta}</span>
               </span>
+              {secili.includes(k.id) && (
+                <span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold"
+                  onClick={(e) => { e.preventDefault(); setSorumlu(k.id) }}>
+                  <input type="radio" name="sorumlu" className="h-4 w-4 accent-selcuk-mavi" checked={etkinSorumlu === k.id}
+                    onChange={() => setSorumlu(k.id)} aria-label={`${k.tamAd} sorumlu olsun`} />
+                  {etkinSorumlu === k.id ? 'Sorumlu' : 'Yardımcı'}
+                </span>
+              )}
             </label>
           </li>
         ))}

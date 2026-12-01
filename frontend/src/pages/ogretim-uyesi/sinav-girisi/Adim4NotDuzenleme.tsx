@@ -6,6 +6,7 @@ import Modal from '../../../components/Modal'
 import { Alan, Uyari } from '../../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../../lib/api'
 import { puanYaz, sinavAnahtari, type SinavBilgisi } from '../../../lib/sinav'
+import { dersSorgulari } from '../../../lib/dersler'
 
 interface Ekleme {
   id: number
@@ -48,6 +49,8 @@ type Siralama = 'ogrenciNo' | 'adSoyad' | 'hamPuan' | 'duzeltilmisPuan'
 /** 4. adım: ham puanlar otomatik hesaplanmıştır; elle düzeltme, proje notu ve bonus ile nihai not oluşturulur. */
 export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: SinavBilgisi; geri: () => void; ileri: () => void }) {
   const queryClient = useQueryClient()
+  // Sınavı yalnızca dersin sorumlu öğretim elemanı silebilir; yardımcı notları düzenler
+  const sorumlu = useQuery(dersSorgulari.detay(sinav.dersId)).data?.gorevim === 'Sorumlu'
   const anahtar = ['notlar', sinav.id]
   const notlar = useQuery({
     queryKey: anahtar,
@@ -205,9 +208,11 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
         <button className="btn-ikincil" onClick={() => dosyaIndir(`/sinavlar/${sinav.id}/notlar/excel`, 'Sinav_Notlari.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
           <Download className="h-4 w-4" /> Excel'e Aktar
         </button>
-        <button className="btn bg-red-600 text-white hover:bg-red-700" onClick={() => setSilOnay(true)}>
-          <Trash2 className="h-4 w-4" /> Sınavı Sil
-        </button>
+        {sorumlu && (
+          <button className="btn bg-red-600 text-white hover:bg-red-700" onClick={() => setSilOnay(true)}>
+            <Trash2 className="h-4 w-4" /> Sınavı Sil
+          </button>
+        )}
       </div>
       {indirHata && <div className="mt-2"><Uyari tur="hata">{indirHata}</Uyari></div>}
 

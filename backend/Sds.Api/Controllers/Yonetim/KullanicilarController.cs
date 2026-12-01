@@ -31,8 +31,10 @@ public record KullaniciGuncelleme(string Unvan, string Ad, string Soyad, string 
 public record DersSatiri(
     int Id, string Kod, string Ad, string AkademikYil, string Donem, string OgretimTuru, int Sinif,
     List<EgitmenOzeti> Egitmenler, string Bolum = "");
-public record EgitmenOzeti(int Id, string TamAd);
-public record EgitmenAtama(List<int> KullaniciIdleri);
+/// <summary>Gorev: "Sorumlu" veya "Yardimci".</summary>
+public record EgitmenOzeti(int Id, string TamAd, string Gorev = "Sorumlu");
+/// <summary>SorumluId verilmezse mevcut sorumlu listede kalıyorsa korunur, yoksa listenin ilki sorumlu olur; diğerleri yardımcıdır.</summary>
+public record EgitmenAtama(List<int> KullaniciIdleri, int? SorumluId = null);
 
 /// <summary>Kullanıcı ekleme (öğretim elemanı, bölüm başkanı, dekanlık), yetki verme ve derslere eğitmen atama.</summary>
 [ApiController]
@@ -137,7 +139,8 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
 
         return dersler.Select(d => new DersSatiri(
             d.Id, d.Kod, d.Ad, d.AkademikYil, d.Donem.ToString(), d.OgretimTuru.ToString(), d.Sinif,
-            d.Egitmenler.Select(e => new EgitmenOzeti(e.KullaniciId, e.Kullanici.TamAd)).OrderBy(e => e.TamAd).ToList(),
+            d.Egitmenler.OrderBy(e => e.Gorev).ThenBy(e => e.Kullanici.Ad)
+                .Select(e => new EgitmenOzeti(e.KullaniciId, e.Kullanici.TamAd, e.Gorev.ToString())).ToList(),
             d.Bolum.Ad)).ToList();
     }
 
@@ -157,10 +160,22 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         if (gecerli.Count != idler.Count)
             return BadRequest(new { mesaj = "Derslere yalnızca öğretim elemanları ve bölüm başkanları eğitmen olarak atanabilir." });
 
+        if (istek.SorumluId is { } s && !idler.Contains(s))
+            return BadRequest(new { mesaj = "Sorumlu öğretim elemanı eğitmenler arasında olmalıdır." });
+        var eskiSorumlu = ders.Egitmenler.FirstOrDefault(e => e.Gorev == EgitmenGorevi.Sorumlu)?.KullaniciId;
+        var sorumlu = istek.SorumluId ?? (eskiSorumlu is { } es && idler.Contains(es) ? es : idler[0]);
+
         ders.Egitmenler.RemoveAll(e => !idler.Contains(e.KullaniciId));
         foreach (var kid in idler.Where(kid => ders.Egitmenler.All(e => e.KullaniciId != kid)))
-            ders.Egitmenler.Add(new DersEgitmen { DersId = ders.Id, KullaniciId = kid });
+            ders.Egitmenler.Add(new DersEgitmen { DersId = ders.Id, KullaniciId = kid, Gorev = EgitmenGorevi.Yardimci });
+        // Önce herkes yardımcı yapılır, sonra tek sorumlu atanır: veritabanındaki "tek sorumlu" kuralı ara adımda bozulmasın
+        // diye iki kayıt, ikisi tek işlemde (transaction)
+        await using var islem = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync() : null;
+        foreach (var e in ders.Egitmenler) e.Gorev = EgitmenGorevi.Yardimci;
         await db.SaveChangesAsync();
+        ders.Egitmenler.Single(e => e.KullaniciId == sorumlu).Gorev = EgitmenGorevi.Sorumlu;
+        await db.SaveChangesAsync();
+        if (islem is not null) await islem.CommitAsync();
 
         return Ok(new { mesaj = "Eğitmen ataması kaydedildi." });
     }

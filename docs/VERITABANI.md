@@ -37,7 +37,7 @@ erDiagram
 | `Kullanicilar` | Sistem yöneticisi, öğretim elemanları, bölüm başkanları ve dekanlık hesapları. `YoneticiYetkisi`: öğretim elemanına verilen sistem yönetimi yetkisi. `SifreDegistirmeli` ilk girişte şifre değişikliğini zorunlu kılar. `Rol`: Admin, OgretimUyesi (öğretim elemanı), BolumBaskani, Dekanlik. `BolumId` öğretim elemanı ve bölüm başkanının bölümü; `FakulteId` yalnızca dekanlık hesabının fakültesi (sistem yöneticisinde ikisi de boş). Bir bölümün tek aktif başkanı olur. |
 | `SifreSifirlamaTalepleri` | Bekleyen / onaylanan / reddedilen şifre sıfırlama talepleri. |
 | `Dersler` | Ders kodu, adı, akademik yıl, dönem, NÖ/İÖ, sınıf ve bölümü. |
-| `DersEgitmenleri` | Ders – öğretim üyesi ataması. Öğretim üyesi yalnızca atandığı derslere erişir. |
+| `DersEgitmenleri` | Ders – öğretim elemanı ataması ve görevi (`Gorev`: Sorumlu / Yardımcı). Her dersin tek sorumlusu olur (filtreli benzersiz indeks). Yardımcı sınav girişinin tüm adımlarını yapar; ders/sınav silme, değerlendirme metni ve yardımcı yönetimi sorumluya aittir. |
 | `OgrenmeCiktilari` | Dersin öğrenme çıktıları. |
 | `Ogrenciler` | OBİS sınıf listesinden gelen öğrenciler; öğrenci numarası sınavlar arası ortak anahtardır. |
 | `Sinavlar` | Bir dersin vize, final veya bütünleme sınavı (ders başına her türden bir tane). Format, soru sayısı, kitapçık sayısı, sihirbaz durumu. |

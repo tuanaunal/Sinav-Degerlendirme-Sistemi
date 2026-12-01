@@ -34,4 +34,10 @@ public static class BirimErisimi
     /// <summary>Kullanıcı bu dersin eğitmeni mi (not girip değiştirebilir mi)?</summary>
     public static Task<bool> EgitmenMiAsync(this SdsDbContext db, int dersId, int kullaniciId) =>
         db.DersEgitmenleri.AnyAsync(e => e.DersId == dersId && e.KullaniciId == kullaniciId);
+
+    /// <summary>Kullanıcı dersin sorumlu öğretim elemanı mı? Ders/sınav silme, değerlendirme metni ve yardımcı yönetimi ona aittir.</summary>
+    public static Task<bool> SorumluMuAsync(this SdsDbContext db, int dersId, int kullaniciId) =>
+        db.DersEgitmenleri.AnyAsync(e => e.DersId == dersId && e.KullaniciId == kullaniciId && e.Gorev == EgitmenGorevi.Sorumlu);
+
+    public const string SorumluHatasi = "Bu işlem yalnızca dersin sorumlu öğretim elemanı tarafından yapılabilir.";
 }

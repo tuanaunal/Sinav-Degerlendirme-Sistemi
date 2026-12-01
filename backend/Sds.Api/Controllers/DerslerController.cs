@@ -10,14 +10,19 @@ namespace Sds.Api.Controllers;
 
 public record SinavOzeti(int Id, string Tur, string Format, string Durum, int TamamlananAdim, DateTime GuncellemeTarihi);
 
+/// <summary>Gorevim: kullanıcının bu dersteki görevi ("Sorumlu" / "Yardimci"); dersin eğitmeni değilse null.</summary>
 public record DersKarti(
     int Id, string Kod, string Ad, string AkademikYil, string Donem, string OgretimTuru, int Sinif,
-    List<string> Egitmenler, List<SinavOzeti> Sinavlar, string Bolum = "", string Fakulte = "");
+    List<string> Egitmenler, List<SinavOzeti> Sinavlar, string Bolum = "", string Fakulte = "", string? Gorevim = null);
+
+public record DersEgitmeni(int Id, string TamAd, string Gorev);
+public record YardimciAtama(List<int> KullaniciIdleri);
+public record YardimciAdayi(int Id, string TamAd, string? Bolum);
 
 public record DersDetayi(
     int Id, string Kod, string Ad, string AkademikYil, string Donem, string OgretimTuru, int Sinif,
     List<string> Egitmenler, List<SinavOzeti> Sinavlar, bool DonemDegerlendirmeAcik, string Bolum = "", string Fakulte = "",
-    bool Duzenleyebilir = true);
+    bool Duzenleyebilir = true, string? Gorevim = null, List<DersEgitmeni>? Ekip = null);
 
 /// <summary>BolumId verilmezse dersi açan öğretim elemanının bölümü kullanılır.</summary>
 public record YeniDers(string Kod, string Ad, string AkademikYil, Donem Donem, OgretimTuru OgretimTuru, int Sinif, int? BolumId = null);
@@ -68,7 +73,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
 
         return dersler.Select(d => new DersKarti(
             d.Id, d.Kod, d.Ad, d.AkademikYil, d.Donem.ToString(), d.OgretimTuru.ToString(), d.Sinif,
-            Egitmenler(d), Sinavlar(d), d.Bolum.Ad, d.Bolum.Fakulte.Ad)).ToList();
+            Egitmenler(d), Sinavlar(d), d.Bolum.Ad, d.Bolum.Fakulte.Ad, Gorevim(d))).ToList();
     }
 
     [HttpGet("{id:int}")]
@@ -86,7 +91,9 @@ public class DerslerController(SdsDbContext db) : ControllerBase
         return new DersDetayi(
             d.Id, d.Kod, d.Ad, d.AkademikYil, d.Donem.ToString(), d.OgretimTuru.ToString(), d.Sinif,
             Egitmenler(d), Sinavlar(d), DonemDegerlendirmeAcikMi(d.Sinavlar), d.Bolum.Ad, d.Bolum.Fakulte.Ad,
-            d.Egitmenler.Any(e => e.KullaniciId == User.KullaniciId()));
+            d.Egitmenler.Any(e => e.KullaniciId == User.KullaniciId()), Gorevim(d),
+            d.Egitmenler.OrderBy(e => e.Gorev).ThenBy(e => e.Kullanici.Ad)
+                .Select(e => new DersEgitmeni(e.KullaniciId, e.Kullanici.TamAd, e.Gorev.ToString())).ToList());
     }
 
     /// <summary>"Yeni Ders Ekle": dersi oluşturan öğretim üyesi otomatik olarak eğitmeni olur.</summary>
@@ -137,7 +144,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
         await db.Entry(ders).Collection(d => d.Egitmenler).Query().Include(e => e.Kullanici).LoadAsync();
         await db.Entry(ders).Reference(d => d.Bolum).Query().Include(b => b.Fakulte).LoadAsync();
         return new DersKarti(ders.Id, ders.Kod, ders.Ad, ders.AkademikYil, ders.Donem.ToString(),
-            ders.OgretimTuru.ToString(), ders.Sinif, Egitmenler(ders), [], ders.Bolum.Ad, ders.Bolum.Fakulte.Ad);
+            ders.OgretimTuru.ToString(), ders.Sinif, Egitmenler(ders), [], ders.Bolum.Ad, ders.Bolum.Fakulte.Ad, Gorevim(ders));
     }
 
     /// <summary>Dersi tüm sınavları, sonuçları ve öğrenme çıktılarıyla birlikte siler (yalnızca dersin eğitmeni).</summary>
@@ -147,6 +154,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
     {
         var ders = await DerslerimSorgusu().FirstOrDefaultAsync(d => d.Id == id);
         if (ders is null) return NotFound(new { mesaj = "Ders bulunamadı." });
+        if (!await db.SorumluMuAsync(id, User.KullaniciId())) return StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi });
 
         var sinavIdleri = await db.Sinavlar.Where(s => s.DersId == id).Select(s => s.Id).ToListAsync();
         db.SinavSonuclari.RemoveRange(await db.SinavSonuclari.Where(s => sinavIdleri.Contains(s.SinavId))
@@ -176,7 +184,48 @@ public class DerslerController(SdsDbContext db) : ControllerBase
         return db.Dersler.Where(d => d.Egitmenler.Any(e => e.KullaniciId == kullaniciId));
     }
 
-    private static List<string> Egitmenler(Ders d) => d.Egitmenler.Select(e => e.Kullanici.TamAd).OrderBy(x => x).ToList();
+    /// <summary>Sorumlu önce, ardından yardımcılar ("(yardımcı)" ekiyle).</summary>
+    private static List<string> Egitmenler(Ders d) => d.Egitmenler
+        .OrderBy(e => e.Gorev).ThenBy(e => e.Kullanici.Ad)
+        .Select(e => e.Gorev == EgitmenGorevi.Yardimci ? $"{e.Kullanici.TamAd} (yardımcı)" : e.Kullanici.TamAd).ToList();
+
+    private string? Gorevim(Ders d) => d.Egitmenler.FirstOrDefault(e => e.KullaniciId == User.KullaniciId())?.Gorev.ToString();
+
+    /// <summary>Sorumlunun derse yardımcı olarak ekleyebileceği öğretim elemanları (aktif, ders veren; kendisi hariç).</summary>
+    [HttpGet("{id:int}/yardimci-adaylari")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
+    public async Task<ActionResult<List<YardimciAdayi>>> YardimciAdaylari(int id)
+    {
+        if (!await db.SorumluMuAsync(id, User.KullaniciId())) return StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi });
+        var ben = User.KullaniciId();
+        return await db.Kullanicilar.AsNoTracking()
+            .Where(k => k.Aktif && k.Id != ben && (k.Rol == KullaniciRolu.OgretimUyesi || k.Rol == KullaniciRolu.BolumBaskani))
+            .OrderBy(k => k.Ad).ThenBy(k => k.Soyad)
+            .Select(k => new YardimciAdayi(k.Id, (k.Unvan + " " + k.Ad + " " + k.Soyad).Trim(), k.Bolum != null ? k.Bolum.Ad : null))
+            .ToListAsync();
+    }
+
+    /// <summary>Sorumlu öğretim elemanı dersin yardımcılarını belirler (liste tamamen değiştirilir; sorumlu değişmez).</summary>
+    [HttpPut("{id:int}/yardimcilar")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
+    public async Task<IActionResult> YardimcilariKaydet(int id, YardimciAtama istek)
+    {
+        if (!await db.SorumluMuAsync(id, User.KullaniciId())) return StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi });
+        var ben = User.KullaniciId();
+        var idler = (istek.KullaniciIdleri ?? []).Distinct().Where(x => x != ben).ToList();
+        var gecerli = await db.Kullanicilar
+            .Where(k => idler.Contains(k.Id) && k.Aktif && (k.Rol == KullaniciRolu.OgretimUyesi || k.Rol == KullaniciRolu.BolumBaskani))
+            .Select(k => k.Id).ToListAsync();
+        if (gecerli.Count != idler.Count)
+            return BadRequest(new { mesaj = "Yardımcı olarak yalnızca aktif öğretim elemanları eklenebilir." });
+
+        var ders = await db.Dersler.Include(d => d.Egitmenler).FirstAsync(d => d.Id == id);
+        ders.Egitmenler.RemoveAll(e => e.Gorev == EgitmenGorevi.Yardimci && !idler.Contains(e.KullaniciId));
+        foreach (var kid in idler.Where(kid => ders.Egitmenler.All(e => e.KullaniciId != kid)))
+            ders.Egitmenler.Add(new DersEgitmen { DersId = id, KullaniciId = kid, Gorev = EgitmenGorevi.Yardimci });
+        await db.SaveChangesAsync();
+        return Ok(new { mesaj = idler.Count == 0 ? "Dersin yardımcısı kalmadı." : $"{idler.Count} yardımcı kaydedildi." });
+    }
 
     private static List<SinavOzeti> Sinavlar(Ders d) => d.Sinavlar
         .OrderBy(s => s.Tur)

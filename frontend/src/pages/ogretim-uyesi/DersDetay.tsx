@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BarChart3, ChartColumn, ChevronDown, ClipboardCheck, FilePenLine, GraduationCap, ListChecks, Loader2,
-  Lock, PencilLine, Play, Plus, RotateCcw,
+  Lock, PencilLine, Play, Plus, RotateCcw, UserPlus,
 } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import Modal from '../../components/Modal'
 import { Uyari } from '../../components/form'
-import { hataMesaji } from '../../lib/api'
+import { api, hataMesaji } from '../../lib/api'
 import { anaSayfaYolu, useAuth } from '../../auth/AuthContext'
 import { donemAdi, ogretimTuruKisa } from '../../lib/bicim'
 import {
@@ -29,6 +29,7 @@ export default function DersDetay() {
   const id = Number(dersId)
   const ders = useQuery({ ...dersSorgulari.detay(id), enabled: Number.isFinite(id) })
   const [formatSecimi, setFormatSecimi] = useState<SinavTuru | null>(null)
+  const [yardimciPenceresi, setYardimciPenceresi] = useState(false)
   const { kullanici } = useAuth()
 
   const breadcrumb = [
@@ -59,9 +60,33 @@ export default function DersDetay() {
       <p className="mt-1 text-sm text-selcuk-metin-soluk">
         <span className="font-mono">{d.kod}</span> · {d.akademikYil} {donemAdi(d.donem)} · {d.sinif}. sınıf ·{' '}
         {ogretimTuruKisa(d.ogretimTuru)}
-        {d.egitmenler.length > 0 && <> · {d.egitmenler.join(', ')}</>}
       </p>
       {d.bolum && <p className="mt-0.5 text-xs text-selcuk-metin-soluk">{d.fakulte} · {d.bolum}</p>}
+
+      {/* Ders ekibi: sorumlu öğretim elemanı ve yardımcılar */}
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        {d.ekip.map((e) => (
+          <span key={e.id} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+            e.gorev === 'Sorumlu' ? 'bg-selcuk-lacivert text-white' : 'bg-blue-50 text-blue-800'}`}>
+            {e.tamAd}
+            <span className="font-normal opacity-80">{e.gorev === 'Sorumlu' ? 'sorumlu' : 'yardımcı'}</span>
+          </span>
+        ))}
+        {d.gorevim === 'Sorumlu' && (
+          <button className="inline-flex items-center gap-1 rounded-full border border-dashed border-selcuk-mavi px-2.5 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5"
+            onClick={() => setYardimciPenceresi(true)}>
+            <UserPlus className="h-3.5 w-3.5" /> Yardımcıları düzenle
+          </button>
+        )}
+      </div>
+      {d.gorevim === 'Yardimci' && (
+        <div className="mt-4">
+          <Uyari tur="bilgi">
+            Bu derste yardımcı öğretim elemanısınız: sınav girişinin tüm adımlarını yapabilir ve notları düzenleyebilirsiniz.
+            Dersi veya sınavı silmek ve sınavın değerlendirme metnini yazmak sorumlu öğretim elemanına aittir.
+          </Uyari>
+        </div>
+      )}
       {!d.duzenleyebilir && (
         <div className="mt-4">
           <Uyari tur="bilgi">
@@ -79,6 +104,7 @@ export default function DersDetay() {
       </div>
 
       {formatSecimi && <FormatSecimi ders={d} tur={formatSecimi} kapat={() => setFormatSecimi(null)} />}
+      {yardimciPenceresi && <YardimciSecimi ders={d} kapat={() => setYardimciPenceresi(false)} />}
     </Sayfa>
   )
 }
@@ -228,6 +254,68 @@ function FormatSecimi({ ders, tur, kapat }: { ders: DersDetayi; tur: SinavTuru; 
             </span>
           </button>
         ))}
+      </div>
+    </Modal>
+  )
+}
+
+/** Sorumlu öğretim elemanı derse yardımcı ekler veya çıkarır (ör. araştırma görevlisi). */
+function YardimciSecimi({ ders, kapat }: { ders: DersDetayi; kapat: () => void }) {
+  const queryClient = useQueryClient()
+  const adaylar = useQuery({
+    queryKey: ['dersler', ders.id, 'yardimci-adaylari'],
+    queryFn: async () => (await api.get<{ id: number; tamAd: string; bolum: string | null }[]>(`/dersler/${ders.id}/yardimci-adaylari`)).data,
+  })
+  const [secili, setSecili] = useState<number[]>(ders.ekip.filter((e) => e.gorev === 'Yardimci').map((e) => e.id))
+  const [arama, setArama] = useState('')
+  const kaydet = useMutation({
+    meta: { bildirim: 'Yardımcılar kaydedildi' },
+    mutationFn: async () => api.put(`/dersler/${ders.id}/yardimcilar`, { kullaniciIdleri: secili }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['dersler'] })
+      kapat()
+    },
+  })
+  const anahtar = arama.trim().toLocaleLowerCase('tr-TR')
+  const liste = (adaylar.data ?? []).filter((a) => !anahtar || a.tamAd.toLocaleLowerCase('tr-TR').includes(anahtar))
+
+  return (
+    <Modal baslik="Yardımcı Öğretim Elemanları" aciklama={`${ders.kod} · ${ders.ad}`} kapat={kapat}>
+      <div className="space-y-3">
+        <p className="text-sm text-selcuk-metin-soluk">
+          Yardımcılar sınav girişinin tüm adımlarını yapabilir. Dersi ve sınavı silmek, değerlendirme metnini yazmak ve yardımcıları
+          belirlemek sizde kalır.
+        </p>
+        {kaydet.isError && <Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari>}
+        <input
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20"
+          placeholder="Ad ara" value={arama} onChange={(e) => setArama(e.target.value)} aria-label="Öğretim elemanı ara"
+        />
+        {adaylar.isLoading ? (
+          <div className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-selcuk-mavi" /></div>
+        ) : (
+          <ul className="max-h-72 space-y-2 overflow-y-auto">
+            {liste.map((a) => (
+              <li key={a.id}>
+                <label className="flex items-center gap-3 rounded-lg border border-slate-200 p-3 hover:bg-selcuk-zemin">
+                  <input type="checkbox" className="h-4 w-4 accent-selcuk-mavi" checked={secili.includes(a.id)}
+                    onChange={(e) => setSecili((s) => (e.target.checked ? [...s, a.id] : s.filter((x) => x !== a.id)))} />
+                  <span>
+                    <span className="block text-sm font-semibold">{a.tamAd}</span>
+                    {a.bolum && <span className="block text-xs text-selcuk-metin-soluk">{a.bolum}</span>}
+                  </span>
+                </label>
+              </li>
+            ))}
+            {liste.length === 0 && <li className="text-sm text-selcuk-metin-soluk">Eklenebilecek öğretim elemanı yok.</li>}
+          </ul>
+        )}
+        <div className="flex justify-end gap-2 pt-1">
+          <button className="btn-ikincil" onClick={kapat}>Vazgeç</button>
+          <button className="btn-birincil" disabled={kaydet.isPending} onClick={() => kaydet.mutate()}>
+            {kaydet.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Kaydet ({secili.length} yardımcı)
+          </button>
+        </div>
       </div>
     </Modal>
   )

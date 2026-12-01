@@ -131,7 +131,15 @@ namespace Sds.Api.Data.Migrations
                     b.Property<int>("KullaniciId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Gorev")
+                        .HasColumnType("integer");
+
                     b.HasKey("DersId", "KullaniciId");
+
+                    b.HasIndex("DersId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_DersEgitmenleri_TekSorumlu")
+                        .HasFilter("\"Gorev\" = 1");
 
                     b.HasIndex("KullaniciId");
 

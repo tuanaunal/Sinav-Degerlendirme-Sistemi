@@ -97,6 +97,8 @@ yalnızca eğitmeni olduğu derslerde sınav girer. Bölüm başkanı da ders ve
 **Bölüm Panosu**'ndan salt okunur görür. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
 okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman dersin eğitmenine aittir.
 
+**Ders ekibi:** Her dersin bir **sorumlu öğretim elemanı** vardır; sorumlu, derse **yardımcı** (ör. araştırma görevlisi) ekleyebilir. Yardımcı sınav girişinin tüm adımlarını yapar; dersi/sınavı silmek, sınavın değerlendirme metnini yazmak ve yardımcıları belirlemek sorumluya aittir.
+
 ## Geliştirme aşamaları
 
 Proje aşama aşama geliştirilmektedir; her aşama ayrı bir commit ve `asama-XX` etiketi ile işaretlenir.

@@ -95,3 +95,10 @@ public enum OptikAlan
     SinavTuru = 4,
     Cevaplar = 5,
 }
+
+/// <summary>Dersteki görev: sorumlu öğretim elemanı (her derste bir tane) veya yardımcı.</summary>
+public enum EgitmenGorevi
+{
+    Sorumlu = 1,
+    Yardimci = 2,
+}

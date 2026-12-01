@@ -23,13 +23,17 @@ public class Ders
     public List<Sinav> Sinavlar { get; set; } = [];
 }
 
-/// <summary>Bir öğretim üyesi yalnızca eğitmen olarak atandığı derslere erişebilir.</summary>
+/// <summary>
+/// Dersin eğitmeni. Her dersin bir sorumlu öğretim elemanı olur; yardımcılar (ör. araştırma görevlisi) sınav girişinin
+/// tüm adımlarını yapar, dersi/sınavı silme, değerlendirme metni ve yardımcı yönetimi sorumluya aittir.
+/// </summary>
 public class DersEgitmen
 {
     public int DersId { get; set; }
     public Ders Ders { get; set; } = null!;
     public int KullaniciId { get; set; }
     public Kullanici Kullanici { get; set; } = null!;
+    public EgitmenGorevi Gorev { get; set; } = EgitmenGorevi.Sorumlu;
 }
 
 public class OgrenmeCiktisi

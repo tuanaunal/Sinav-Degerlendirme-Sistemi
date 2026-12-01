@@ -279,6 +279,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
     {
         var sinav = await ErisilebilirSinav(id);
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        if (!await db.SorumluMuAsync(sinav.DersId, User.KullaniciId())) return StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi });
 
         db.SinavSonuclari.RemoveRange(await db.SinavSonuclari.Where(s => s.SinavId == id)
             .Include(s => s.SoruCevaplari).Include(s => s.Eklemeler).ToListAsync());
