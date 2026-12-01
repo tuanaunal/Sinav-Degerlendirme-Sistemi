@@ -19,6 +19,8 @@ interface Ozet {
 interface SoruAnalizi {
   soruNo: number; puan: number; dogruCevap: string | null; basariOrani: number; ortalamaPuan: number
   dogru: number; yanlis: number; bos: number; sikOranlari: Record<string, number>
+  /** Karma sınavda klasik soru */
+  klasik?: boolean
   /** İptal edilen soru: herkese tam puan verildi */
   iptal: boolean
 }
@@ -183,14 +185,15 @@ export default function SinavAnalizi() {
         <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-8 xl:grid-cols-10">
           {a.sorular.map((s) => (
             <div key={s.soruNo} className="flex flex-col items-center rounded-xl border border-slate-200 bg-selcuk-zemin/50 px-2 py-3"
-              title={acikUclu ? `Ortalama ${puanYaz(s.ortalamaPuan)} / ${puanYaz(s.puan)} puan` : `${s.dogru} doğru, ${s.yanlis} yanlış, ${s.bos} boş`}>
+              title={acikUclu || s.klasik ? `Ortalama ${puanYaz(s.ortalamaPuan)} / ${puanYaz(s.puan)} puan` : `${s.dogru} doğru, ${s.yanlis} yanlış, ${s.bos} boş`}>
               {s.iptal ? (
                 <span className="flex h-16 items-center text-xs font-bold text-red-700" title="İptal edildi, herkese tam puan verildi">İPTAL</span>
               ) : (
                 <YuzdeHalkasi yuzde={s.basariOrani} />
               )}
               <span className="mt-1 text-sm font-semibold">Soru {s.soruNo}</span>
-              {acikUclu && <span className="text-[11px] text-selcuk-metin-soluk">ort. {puanYaz(s.ortalamaPuan)}/{puanYaz(s.puan)}</span>}
+              {s.klasik && <span className="rounded bg-violet-100 px-1.5 text-[10px] font-bold text-violet-800">KLASİK</span>}
+              {(acikUclu || s.klasik) && <span className="text-[11px] text-selcuk-metin-soluk">ort. {puanYaz(s.ortalamaPuan)}/{puanYaz(s.puan)}</span>}
             </div>
           ))}
         </div>
@@ -207,7 +210,7 @@ export default function SinavAnalizi() {
           <h2 className="font-bold">Şık Bazlı Seçenek Dağılımı</h2>
           <p className="text-sm text-selcuk-metin-soluk">Her soru için öğrencilerin şık seçim oranları; yanlışlarda hangi seçeneğe yönelindiği</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {a.sorular.map((s) => <SikKarti key={s.soruNo} soru={s} />)}
+            {a.sorular.filter((s) => !s.klasik).map((s) => <SikKarti key={s.soruNo} soru={s} />)}
           </div>
         </section>
       )}
@@ -445,12 +448,14 @@ function OgrenciIncelemesi({ sinavId, ogrenciler, acikUclu }: {
                 </div>
                 <div className="mt-3 grid grid-cols-5 gap-1.5 sm:grid-cols-8 xl:grid-cols-10">
                   {detay.data.sorular.map((s) => {
-                    const stil = s.dogruMu ? 'border-emerald-300 bg-emerald-100 text-emerald-800' : s.verilen || (acikUclu && s.puan > 0) ? 'border-red-200 bg-red-50 text-red-700' : 'border-slate-200 bg-white text-slate-400'
+                    // Açık uçlu sınavda ve karma sınavın klasik sorularında (cevap anahtarı yok) puan gösterilir
+                    const puanli = acikUclu || s.dogruCevap == null
+                    const stil = s.dogruMu ? 'border-emerald-300 bg-emerald-100 text-emerald-800' : s.verilen || (puanli && s.puan > 0) ? 'border-red-200 bg-red-50 text-red-700' : 'border-slate-200 bg-white text-slate-400'
                     return (
                       <div key={s.soruNo} className={`rounded-md border px-1 py-1 text-center ${stil}`}
-                        title={acikUclu ? `S${s.soruNo}: ${puanYaz(s.puan)} / ${puanYaz(s.maksPuan)}` : `S${s.soruNo}: verilen ${s.verilen ?? 'boş'}, doğru ${s.dogruCevap}`}>
+                        title={puanli ? `S${s.soruNo}: ${puanYaz(s.puan)} / ${puanYaz(s.maksPuan)}` : `S${s.soruNo}: verilen ${s.verilen ?? 'boş'}, doğru ${s.dogruCevap}`}>
                         <div className="text-[10px] opacity-70">S{s.soruNo}</div>
-                        <div className="text-xs font-bold">{acikUclu ? puanYaz(s.puan) : (s.verilen ?? '–')}</div>
+                        <div className="text-xs font-bold">{puanli ? puanYaz(s.puan) : (s.verilen ?? '–')}</div>
                       </div>
                     )
                   })}

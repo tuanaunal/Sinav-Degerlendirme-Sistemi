@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BarChart3, ChartColumn, ChevronDown, ClipboardCheck, FilePenLine, GraduationCap, ListChecks, Loader2,
-  BookMarked, Lock, PencilLine, Play, Plus, RotateCcw, UserPlus,
+  BookMarked, Layers, Lock, PencilLine, Play, Plus, RotateCcw, UserPlus,
 } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import Modal from '../../components/Modal'
@@ -237,6 +237,7 @@ function FormatSecimi({ ders, tur, kapat }: { ders: DersDetayi; tur: SinavTuru; 
   const secenekler: { format: SinavFormati; Ikon: typeof ListChecks; aciklama: string }[] = [
     { format: 'CoktanSecmeli', Ikon: ListChecks, aciklama: 'Optik ve cevap anahtarı ile otomatik puanlama yapın.' },
     { format: 'AcikUclu', Ikon: FilePenLine, aciklama: 'Açık uçlu değerlendirme için soru bazlı puanları girin.' },
+    { format: 'Karma', Ikon: Layers, aciklama: 'Test soruları optikten, klasik sorular Excel ile puanlanır; sınav puanı ikisinin toplamıdır.' },
   ]
   return (
     <Modal
@@ -249,7 +250,7 @@ function FormatSecimi({ ders, tur, kapat }: { ders: DersDetayi; tur: SinavTuru; 
           <button
             key={format}
             type="button"
-            onClick={() => navigate(`/dersler/${ders.id}/sinav/${sinavTuruYolu(tur)}/yeni?format=${format === 'CoktanSecmeli' ? 'coktan-secmeli' : 'acik-uclu'}`)}
+            onClick={() => navigate(`/dersler/${ders.id}/sinav/${sinavTuruYolu(tur)}/yeni?format=${format === 'CoktanSecmeli' ? 'coktan-secmeli' : format === 'Karma' ? 'karma' : 'acik-uclu'}`)}
             className="flex w-full items-start gap-4 rounded-xl border border-slate-200 p-4 text-left transition-colors hover:border-selcuk-altin hover:bg-amber-50/50 focus:outline-none focus:ring-2 focus:ring-selcuk-altin"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-selcuk-mavi-acik text-selcuk-mavi">

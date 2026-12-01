@@ -22,20 +22,23 @@ public static class SinavPuanlama
             .Include(s => s.SoruCevaplari)
             .ToListAsync();
 
+        // Karma sınavda klasik soruların puanı not dosyasından gelir; optikten yeniden hesaplanırken korunur
+        var klasikNolar = sorular.Where(q => q.Klasik).Select(q => q.SoruNo).ToHashSet();
         foreach (var s in sonuclar)
         {
-            db.SoruCevaplari.RemoveRange(s.SoruCevaplari);
-            s.SoruCevaplari.Clear();
+            var silinecek = s.SoruCevaplari.Where(c => !klasikNolar.Contains(c.SoruNo) || !s.SinavaGirdi).ToList();
+            db.SoruCevaplari.RemoveRange(silinecek);
+            s.SoruCevaplari.RemoveAll(silinecek.Contains);
 
             if (!s.SinavaGirdi || s.OptikCevaplar is null)
             {
-                (s.DogruSayisi, s.YanlisSayisi, s.BosSayisi, s.HamPuan) = (0, 0, 0, 0);
+                (s.DogruSayisi, s.YanlisSayisi, s.BosSayisi, s.HamPuan) = (0, 0, 0, s.SoruCevaplari.Sum(c => c.Puan));
                 continue;
             }
 
             var kitapcik = sinav.KitapcikSayisi == 1 ? 'A' : s.Kitapcik ?? 'A';
-            var p = PuanHesaplayici.Hesapla(s.OptikCevaplar, kitapcik, anahtar, sorular);
-            (s.DogruSayisi, s.YanlisSayisi, s.BosSayisi, s.HamPuan) = (p.Dogru, p.Yanlis, p.Bos, p.HamPuan);
+            var p = PuanHesaplayici.Hesapla(s.OptikCevaplar, kitapcik, anahtar, sorular.Where(q => !q.Klasik).ToList());
+            (s.DogruSayisi, s.YanlisSayisi, s.BosSayisi, s.HamPuan) = (p.Dogru, p.Yanlis, p.Bos, p.HamPuan + s.SoruCevaplari.Sum(c => c.Puan));
             foreach (var q in p.Sorular)
                 s.SoruCevaplari.Add(new SoruCevabi { SoruNo = q.SoruNo, VerilenCevap = q.VerilenCevap, DogruMu = q.DogruMu, Puan = q.Puan });
         }

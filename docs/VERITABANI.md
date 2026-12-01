@@ -45,8 +45,8 @@ erDiagram
 | `ProgramCiktilari` | Bölümün program çıktıları (PÇ1, PÇ2, …; bölüm + sıra benzersiz). Sistem yöneticisi veya bölüm başkanı düzenler. |
 | `CiktiKatkilari` | Bologna katkı matrisi: öğrenme çıktısının program çıktısına katkı düzeyi (1-5, CHECK kısıtı). Katkı yoksa satır tutulmaz; çıktı silinince katkıları da silinir. |
 | `Ogrenciler` | OBİS sınıf listesinden gelen öğrenciler; öğrenci numarası sınavlar arası ortak anahtardır. |
-| `Sinavlar` | Bir dersin vize, final veya bütünleme sınavı (ders başına her türden bir tane). Format, soru sayısı, kitapçık sayısı, sihirbaz durumu. |
-| `SinavSorulari` | Soruların A kitapçığı sırasıyla puanları ve iptal durumu. |
+| `Sinavlar` | Bir dersin vize, final veya bütünleme sınavı (ders başına her türden bir tane). Format (çoktan seçmeli, açık uçlu, karma), soru sayısı, kitapçık sayısı, sihirbaz durumu; karma sınavda klasik soru sayısı (`KlasikSoruSayisi`) ve klasik notların yüklenip yüklenmediği (`KlasikNotlarYuklendi`). |
+| `SinavSorulari` | Soruların A kitapçığı sırasıyla puanları, iptal durumu ve karma sınavda klasik soru işareti (`Klasik`; klasik sorular test sorularından sonra numaralanır). |
 | `KitapcikSorulari` | Her kitapçığın cevap anahtarı ve sorunun A kitapçığındaki karşılığı (kitapçık soru eşleştirme). |
 | `SinavSonuclari` | Öğrencinin sınav sonucu: eşleşme durumu, kitapçık, optik cevaplar, doğru/yanlış/boş, ham puan, elle düzeltilen puan. |
 | `SoruCevaplari` | Öğrencinin her soruya verdiği cevap (A kitapçığı sırasına çevrilmiş) ve aldığı puan. |

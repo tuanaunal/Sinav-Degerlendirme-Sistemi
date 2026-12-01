@@ -186,6 +186,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.DegerlendirmeMetni).HasMaxLength(4000);
             e.Property(x => x.SinifListesiDosyaAdi).HasMaxLength(255);
             e.Property(x => x.OptikSablonAdi).HasMaxLength(100);
+            e.Ignore(x => x.TestSoruSayisi);
             e.HasOne(x => x.OptikSablon).WithMany().HasForeignKey(x => x.OptikSablonId).OnDelete(DeleteBehavior.SetNull);
         });
 

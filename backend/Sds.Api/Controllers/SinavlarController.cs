@@ -14,7 +14,7 @@ public record SinavBilgisi(
     int Id, int DersId, string Tur, string Format, string Durum, int TamamlananAdim,
     int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, bool PuanlariDinamikDagit, bool BirdenFazlaDogruKabul,
     string? OptikDosyaAdi, string? SinifListesiDosyaAdi, int SinifMevcudu, int OptikKagitSayisi, List<string> Uyarilar,
-    int? OptikSablonId = null, string? OptikSablonAdi = null);
+    int? OptikSablonId = null, string? OptikSablonAdi = null, int KlasikSoruSayisi = 0, bool KlasikNotlarYuklendi = false);
 
 /// <summary>Iptal: soru iptal edildi, herkese tam puan verilir (SoruNo A kitapçığına göredir).</summary>
 public record SoruPuani(int SoruNo, decimal Puan, bool Iptal = false);
@@ -65,7 +65,8 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         if (!Enum.TryParse<SinavTuru>(tur, true, out var sinavTuru)) return NotFound(new { mesaj = "Geçersiz sınav türü." });
         if (!await DersErisimiVar(dersId)) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
         if (!Enum.IsDefined(format)) return BadRequest(new { mesaj = "Geçersiz sınav formatı." });
-        var coktanSecmeli = format == SinavFormati.CoktanSecmeli;
+        // Çoktan seçmeli ve karma sınavda optik dosyası okunur; açık uçluda yalnızca sınıf listesi
+        var coktanSecmeli = format != SinavFormati.AcikUclu;
         // Açık uçlu sınavda yalnızca sınıf listesi yüklenir
         if (coktanSecmeli && (optik is null || optik.Length == 0)) return BadRequest(new { mesaj = "Optik okuyucu dosyası (.txt) yüklenmedi." });
         if (sinifListeleri is null || sinifListeleri.Count == 0) return BadRequest(new { mesaj = "Sınıf listesi (.xlsx) yüklenmedi." });
@@ -73,7 +74,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
 
         var sinav = await db.Sinavlar.FirstOrDefaultAsync(s => s.DersId == dersId && s.Tur == sinavTuru);
         if (sinav is not null && sinav.Format != format)
-            return Conflict(new { mesaj = $"Bu sınav için {(sinav.Format == SinavFormati.AcikUclu ? "açık uçlu" : "çoktan seçmeli")} bir giriş başlatılmış." });
+            return Conflict(new { mesaj = $"Bu sınav için {(sinav.Format switch { SinavFormati.AcikUclu => "açık uçlu", SinavFormati.Karma => "karma", _ => "çoktan seçmeli" })} bir giriş başlatılmış." });
 
         // Optik dosya, öğretim üyesinin seçtiği şablonla (seçmediyse varsayılanla) okunur
         var sablon = coktanSecmeli ? await OptikSablonlarController.SablonGetir(db, optikSablonId) : null;
@@ -138,6 +139,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         // Yeni dosyalar eşleştirmeyi ve notları sıfırlar; tamamlanmış sınav yeniden taslağa döner
         sinav.TamamlananAdim = 1;
         sinav.Durum = SinavDurumu.Taslak;
+        sinav.KlasikNotlarYuklendi = false; // sonuçlar yeniden oluşturulduğu için klasik notlar da yeniden yüklenir
         sinav.GuncellemeTarihi = DateTime.UtcNow;
         if (sinav.SoruSayisi == 0 && optikSonuc is not null) sinav.SoruSayisi = optikSonuc.TahminiSoruSayisi;
         if (optikSonuc is not null && (sinav.Id == 0 || !await db.KitapcikSorulari.AnyAsync(k => k.SinavId == sinav.Id)))
@@ -182,13 +184,15 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         var sinav = await ErisilebilirSinav(id);
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
 
-        var sorular = await db.SinavSorulari.Where(s => s.SinavId == id).OrderBy(s => s.SoruNo).ToListAsync();
+        // Karma sınavda cevap anahtarı yalnızca test sorularını kapsar; klasik sorular ayrı ayarlanır
+        var sorular = await db.SinavSorulari.Where(s => s.SinavId == id && !s.Klasik).OrderBy(s => s.SoruNo).ToListAsync();
         var kitapcikSorulari = await db.KitapcikSorulari.Where(k => k.SinavId == id).ToListAsync();
-        var n = sinav.SoruSayisi;
+        var n = sinav.TestSoruSayisi;
+        var testMaksimum = sinav.KlasikSoruSayisi > 0 ? sorular.Sum(s => s.Puan) : sinav.MaksimumPuan;
 
         var puanlar = sorular.Count == n
             ? sorular.Select(s => new SoruPuani(s.SoruNo, s.Puan, s.Iptal)).ToList()
-            : PuanDagitimi.EsitDagit(sinav.MaksimumPuan, n).Select((p, i) => new SoruPuani(i + 1, p)).ToList();
+            : PuanDagitimi.EsitDagit(testMaksimum, n).Select((p, i) => new SoruPuani(i + 1, p)).ToList();
 
         var kitapciklar = Enumerable.Range(0, sinav.KitapcikSayisi).Select(i =>
         {
@@ -209,7 +213,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
                 : $"{(o.OgrenciNo.Length > 0 ? o.OgrenciNo : "Numarasız")} - {o.AdSoyad} ({(o.Kitapcik is null ? "Kitapçık boş" : $"{o.Kitapcik} Kitapçık")} - {turAdi})",
             o.Kitapcik, o.Cevaplar, o.CevapAnahtariMi)).ToList();
 
-        return new CevapAnahtari(n, sinav.MaksimumPuan, sinav.KitapcikSayisi, sinav.PuanlariDinamikDagit,
+        return new CevapAnahtari(n, testMaksimum, sinav.KitapcikSayisi, sinav.PuanlariDinamikDagit,
             sinav.BirdenFazlaDogruKabul, puanlar, kitapciklar, secenekler);
     }
 
@@ -231,13 +235,24 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
 
         var eskiEslestirme = await db.KitapcikSorulari.Where(k => k.SinavId == id && k.Kitapcik != 'A')
             .ToDictionaryAsync(k => (k.Kitapcik, k.SoruNo), k => k.AnaSoruNo);
-        var soruSayisiDegisti = sinav.SoruSayisi != n;
+        var soruSayisiDegisti = sinav.TestSoruSayisi != n;
 
+        // Karma sınav: klasik sorular korunur; test soru sayısı değişirse T+1… olarak yeniden numaralanır ve notları sıfırlanır
+        var klasikler = await db.SinavSorulari.Where(s => s.SinavId == id && s.Klasik).OrderBy(s => s.SoruNo).ToListAsync();
+        if (klasikler.Count > 0 && soruSayisiDegisti)
+        {
+            var eskiNolar = klasikler.Select(k => k.SoruNo).ToList();
+            db.SoruCevaplari.RemoveRange(await db.SoruCevaplari.Where(c => c.SinavSonucu.SinavId == id && eskiNolar.Contains(c.SoruNo)).ToListAsync());
+            db.SoruOgrenmeCiktilari.RemoveRange(await db.SoruOgrenmeCiktilari.Where(c => c.SinavId == id && eskiNolar.Contains(c.SoruNo)).ToListAsync());
+            sinav.KlasikNotlarYuklendi = false;
+        }
         db.SinavSorulari.RemoveRange(await db.SinavSorulari.Where(s => s.SinavId == id).ToListAsync());
         db.KitapcikSorulari.RemoveRange(await db.KitapcikSorulari.Where(k => k.SinavId == id).ToListAsync());
 
         for (var i = 0; i < n; i++)
             db.SinavSorulari.Add(new SinavSorusu { SinavId = id, SoruNo = i + 1, Puan = puanlar[i], Iptal = iptaller.Contains(i + 1) });
+        for (var i = 0; i < klasikler.Count; i++)
+            db.SinavSorulari.Add(new SinavSorusu { SinavId = id, SoruNo = n + i + 1, Puan = klasikler[i].Puan, Klasik = true });
 
         foreach (var k in istek.Kitapciklar)
         {
@@ -254,8 +269,8 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             }
         }
 
-        sinav.SoruSayisi = n;
-        sinav.MaksimumPuan = istek.MaksimumPuan;
+        sinav.SoruSayisi = n + klasikler.Count;
+        sinav.MaksimumPuan = istek.MaksimumPuan + klasikler.Sum(k => k.Puan);
         sinav.KitapcikSayisi = istek.KitapcikSayisi;
         sinav.PuanlariDinamikDagit = istek.PuanlariDinamikDagit;
         sinav.BirdenFazlaDogruKabul = istek.BirdenFazlaDogruKabul;
@@ -360,6 +375,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         var kagit = await db.OptikKayitlari.CountAsync(x => x.SinavId == s.Id && !x.CevapAnahtariMi);
         return new SinavBilgisi(s.Id, s.DersId, s.Tur.ToString(), s.Format.ToString(), s.Durum.ToString(), s.TamamlananAdim,
             s.SoruSayisi, s.MaksimumPuan, s.KitapcikSayisi, s.PuanlariDinamikDagit, s.BirdenFazlaDogruKabul,
-            s.OptikDosyaAdi, s.SinifListesiDosyaAdi, mevcut, kagit, uyarilar, s.OptikSablonId, s.OptikSablonAdi);
+            s.OptikDosyaAdi, s.SinifListesiDosyaAdi, mevcut, kagit, uyarilar, s.OptikSablonId, s.OptikSablonAdi,
+            s.KlasikSoruSayisi, s.KlasikNotlarYuklendi);
     }
 }

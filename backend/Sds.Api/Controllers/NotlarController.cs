@@ -153,6 +153,8 @@ public class NotlarController(SdsDbContext db) : ControllerBase
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         if (sinav.TamamlananAdim < 3) return BadRequest(new { mesaj = "Önce veri eşleştirmeyi tamamlayın." });
+        if (sinav.Format == SinavFormati.Karma && !sinav.KlasikNotlarYuklendi)
+            return BadRequest(new { mesaj = "Karma sınavda önce klasik soruların notlarını yükleyin." });
 
         sinav.TamamlananAdim = Math.Max(sinav.TamamlananAdim, 4);
         sinav.GuncellemeTarihi = DateTime.UtcNow;

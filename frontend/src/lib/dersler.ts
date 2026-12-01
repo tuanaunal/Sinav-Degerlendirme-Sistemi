@@ -1,7 +1,7 @@
 import { api } from './api'
 
 export type SinavTuru = 'Vize' | 'Final' | 'Butunleme'
-export type SinavFormati = 'CoktanSecmeli' | 'AcikUclu'
+export type SinavFormati = 'CoktanSecmeli' | 'AcikUclu' | 'Karma'
 export type SinavDurumu = 'Taslak' | 'Tamamlandi'
 
 export interface SinavOzeti {
@@ -43,7 +43,7 @@ export interface DersDetayi extends DersKarti {
 export const dersKokYolu = (d?: { duzenleyebilir: boolean }) => (d && !d.duzenleyebilir ? '/birim' : '/panom')
 
 export const sinavTuruAdi: Record<SinavTuru, string> = { Vize: 'Vize', Final: 'Final', Butunleme: 'Bütünleme' }
-export const sinavFormatiAdi: Record<SinavFormati, string> = { CoktanSecmeli: 'Çoktan Seçmeli', AcikUclu: 'Açık Uçlu' }
+export const sinavFormatiAdi: Record<SinavFormati, string> = { CoktanSecmeli: 'Çoktan Seçmeli', AcikUclu: 'Açık Uçlu', Karma: 'Karma (Test + Klasik)' }
 
 /** Adres çubuğunda kullanılan küçük harfli sınav türü: /dersler/5/sinav/vize */
 export const sinavTuruYolu = (t: SinavTuru) => t.toLowerCase() as 'vize' | 'final' | 'butunleme'

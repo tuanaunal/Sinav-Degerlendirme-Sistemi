@@ -40,6 +40,8 @@ public enum SinavFormati
 {
     CoktanSecmeli = 1,
     AcikUclu = 2,
+    /// <summary>Test soruları optikten (1…T), klasik sorular not dosyasından (T+1…T+K)</summary>
+    Karma = 3,
 }
 
 public enum SinavDurumu

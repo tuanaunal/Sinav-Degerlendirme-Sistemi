@@ -14,9 +14,10 @@ public record AnalizGenelBilgi(
 
 public record DagilimAraligi(string Etiket, int Alt, int Ust, int Sayi);
 
+/// <summary>Klasik: karma sınavda açık uçlu soru (şık analizi yoktur; başarı = ortalama puan / soru puanı).</summary>
 public record SoruAnalizi(
     int SoruNo, decimal Puan, string? DogruCevap, decimal BasariOrani, decimal OrtalamaPuan,
-    int Dogru, int Yanlis, int Bos, Dictionary<string, decimal> SikOranlari, bool Iptal = false);
+    int Dogru, int Yanlis, int Bos, Dictionary<string, decimal> SikOranlari, bool Iptal = false, bool Klasik = false);
 
 public record CiktiAnalizi(int SiraNo, string Aciklama, List<int> Sorular, decimal? BasariOrani);
 public record HarfSayisi(string Harf, string Durum, int Sayi);

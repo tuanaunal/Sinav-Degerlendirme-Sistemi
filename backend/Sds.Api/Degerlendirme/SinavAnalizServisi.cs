@@ -45,7 +45,9 @@ public static class SinavAnalizServisi
             var cevaplar = girenler.Select(g => g.SoruCevaplari.FirstOrDefault(c => c.SoruNo == q.SoruNo)).Where(c => c is not null).Select(c => c!).ToList();
             var n = cevaplar.Count;
             var siklar = new Dictionary<string, decimal>();
-            if (sinav.Format == SinavFormati.CoktanSecmeli)
+            // Karma sınavda test soruları çoktan seçmeli, klasik sorular açık uçlu gibi değerlendirilir
+            var test = sinav.Format == SinavFormati.CoktanSecmeli || (sinav.Format == SinavFormati.Karma && !q.Klasik);
+            if (test)
             {
                 foreach (var h in Siklar) siklar[h.ToString()] = Yuzde(cevaplar.Count(c => c.VerilenCevap == h), n);
                 siklar["Çoklu"] = Yuzde(cevaplar.Count(c => c.VerilenCevap == '*'), n);
@@ -53,16 +55,16 @@ public static class SinavAnalizServisi
             }
             var ort = n == 0 ? 0 : cevaplar.Average(c => c.Puan);
             // Çoktan seçmelide doğru oranı; açık uçluda ortalama puanın soru puanına oranı
-            var oran = sinav.Format == SinavFormati.CoktanSecmeli
+            var oran = test
                 ? Yuzde(cevaplar.Count(c => c.DogruMu == true), n)
                 : q.Puan == 0 ? 0 : Math.Round(ort * 100 / q.Puan, 1);
             // Çoktan seçmeli: doğru / yanlış / boş. Açık uçlu: tam puan / kısmi puan / boş (DogruMu null).
-            var (dogru, yanlis, bos) = sinav.Format == SinavFormati.CoktanSecmeli
+            var (dogru, yanlis, bos) = test
                 ? (cevaplar.Count(c => c.DogruMu == true), cevaplar.Count(c => c.DogruMu != true && c.VerilenCevap is not null),
                    cevaplar.Count(c => c.DogruMu != true && c.VerilenCevap is null))
                 : (cevaplar.Count(c => c.DogruMu == true), cevaplar.Count(c => c.DogruMu == false), cevaplar.Count(c => c.DogruMu is null));
             return new SoruAnalizi(q.SoruNo, q.Puan, anahtarA.GetValueOrDefault(q.SoruNo), oran, Math.Round(ort, 2),
-                dogru, yanlis, bos, siklar, q.Iptal);
+                dogru, yanlis, bos, siklar, q.Iptal, q.Klasik);
         }).ToList();
 
         // Öğrenme çıktısı başarısı = ilişkili sorulardan alınan toplam puan / alınabilecek toplam puan

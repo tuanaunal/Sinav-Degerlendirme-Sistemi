@@ -39,10 +39,10 @@ public class OgrenmeCiktilariController(SdsDbContext db) : ControllerBase
 
         var sorular = await db.KitapcikSorulari.Where(k => k.SinavId == id && k.Kitapcik != 'A').ToListAsync();
         var kitapciklar = Enumerable.Range(1, sinav.KitapcikSayisi - 1).Select(i => (char)('A' + i))
-            .Select(h => new KitapcikSiralamasi(h, Enumerable.Range(1, sinav.SoruSayisi)
+            .Select(h => new KitapcikSiralamasi(h, Enumerable.Range(1, sinav.TestSoruSayisi)
                 .Select(no => sorular.FirstOrDefault(k => k.Kitapcik == h && k.SoruNo == no)?.AnaSoruNo).ToList()))
             .ToList();
-        return new KitapcikEslestirmeBilgisi(sinav.SoruSayisi, sinav.KitapcikSayisi > 1, sinav.KitapcikEslestirmeKaydedildi, kitapciklar);
+        return new KitapcikEslestirmeBilgisi(sinav.TestSoruSayisi, sinav.KitapcikSayisi > 1, sinav.KitapcikEslestirmeKaydedildi, kitapciklar);
     }
 
     /// <summary>
@@ -59,12 +59,12 @@ public class OgrenmeCiktilariController(SdsDbContext db) : ControllerBase
 
         var anahtar = await db.KitapcikSorulari.Where(k => k.SinavId == id).ToListAsync();
         var aAnahtari = anahtar.Where(k => k.Kitapcik == 'A').ToDictionary(k => k.SoruNo, k => k.DogruCevap);
-        if (KitapcikEslestirmesiniDogrula(sinav.SoruSayisi, sinav.KitapcikSayisi, aAnahtari,
+        if (KitapcikEslestirmesiniDogrula(sinav.TestSoruSayisi, sinav.KitapcikSayisi, aAnahtari,
                 anahtar.Where(k => k.Kitapcik != 'A').ToDictionary(k => (k.Kitapcik, k.SoruNo), k => k.DogruCevap), istek.Kitapciklar) is { } hata)
             return BadRequest(new { mesaj = hata });
 
         foreach (var kit in istek.Kitapciklar)
-            for (var i = 0; i < sinav.SoruSayisi; i++)
+            for (var i = 0; i < sinav.TestSoruSayisi; i++)
                 anahtar.Single(k => k.Kitapcik == kit.Kitapcik && k.SoruNo == i + 1).AnaSoruNo = kit.AnaSoruNolari[i];
 
         sinav.KitapcikEslestirmeKaydedildi = true;

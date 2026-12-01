@@ -97,6 +97,10 @@ yalnızca eğitmeni olduğu derslerde sınav girer. Bölüm başkanı da ders ve
 **Bölüm Panosu**'ndan salt okunur görür. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
 okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman dersin eğitmenine aittir.
 
+**Karma sınav:** Çoktan seçmeli ve açık uçlu sınavın yanında üçüncü biçim: test soruları optikten (S1…S25), klasik sorular
+Excel not şablonundan (S26…) puanlanır; öğrencinin sınav puanı ikisinin toplamıdır. Klasik soru puanları cevap anahtarından
+sonra, klasik notlar eşleştirmeden sonra girilir; cevap anahtarı değişince test kısmı yeniden hesaplanır, klasik puanlar korunur.
+
 **Değerlendirme planı:** Her dersin dönem notu bileşenleri ve ağırlıkları (ör. Vize %30, Ödev 1 %20, Final %50) ders
 sayfasında tanımlanır; plan yoksa yönetmelikteki vize/final ağırlıkları kullanılır. Vize ve final notu sınav girişinden gelir
 (bütünleme finalin yerine geçer); ödev, proje, kısa sınav gibi bileşenlerin notları Excel şablonuyla (önce önizlenir) veya

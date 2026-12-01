@@ -14,10 +14,12 @@ import Adim3VeriEslestirme from './Adim3VeriEslestirme'
 import Adim4NotDuzenleme from './Adim4NotDuzenleme'
 import Adim5OgrenmeCiktilari from './Adim5OgrenmeCiktilari'
 import { AcikAdim2SoruSayisi, AcikAdim3NotYukleme } from './AcikUcluAdimlar'
+import { KlasikAyarKarti, KlasikNotKarti } from './KlasikSorular'
 
 const ADIMLAR = {
   CoktanSecmeli: ['Dosya Yükleme', 'Cevap Anahtarı', 'Veri Eşleştirme', 'Not Düzenleme', 'Öğrenme Çıktıları'],
   AcikUclu: ['Sınıf Listesi', 'Soru Sayısı', 'Not Yükleme', 'Not Düzenleme', 'Öğrenme Çıktıları'],
+  Karma: ['Dosya Yükleme', 'Anahtar ve Klasik', 'Veri Eşleştirme', 'Not Düzenleme', 'Öğrenme Çıktıları'],
 }
 
 /**
@@ -34,7 +36,7 @@ export default function SinavGirisi() {
   const sinav = useQuery({ ...sinavSorgusu(dersId, tur ?? 'vize'), enabled: !!tur })
   const [adim, setAdim] = useState<number | null>(null)
 
-  const format = sinav.data?.format ?? (arama.get('format') === 'acik-uclu' ? 'AcikUclu' : 'CoktanSecmeli')
+  const format = sinav.data?.format ?? (arama.get('format') === 'acik-uclu' ? 'AcikUclu' : arama.get('format') === 'karma' ? 'Karma' : 'CoktanSecmeli')
   const tamamlanan = sinav.data?.tamamlananAdim ?? 0
 
   // İlk açılışta kalınan yerden devam et; tamamlanmış sınav düzenlenirken not düzenleme adımı açılır
@@ -47,7 +49,7 @@ export default function SinavGirisi() {
     { etiket: 'Sınav Değerlendirme Sistemi', yol: '/panom' },
     { etiket: ders.data?.ad ?? 'Ders', yol: `/dersler/${dersId}` },
     { etiket: tur ? sinavTuruAdi[tur] : 'Sınav' },
-    { etiket: sinav.data ? 'Sınav Girişi' : format === 'AcikUclu' ? 'Yeni Açık Uçlu Sınav Girişi' : 'Yeni Sınav Girişi' },
+    { etiket: sinav.data ? 'Sınav Girişi' : format === 'AcikUclu' ? 'Yeni Açık Uçlu Sınav Girişi' : format === 'Karma' ? 'Yeni Karma Sınav Girişi' : 'Yeni Sınav Girişi' },
   ]
 
   if (!tur) return <Sayfa breadcrumb={breadcrumb}><Uyari tur="hata">Geçersiz sınav türü.</Uyari></Sayfa>
@@ -73,13 +75,21 @@ export default function SinavGirisi() {
         ) : adim === 2 && sinav.data ? (
           format === 'AcikUclu'
             ? <AcikAdim2SoruSayisi sinav={sinav.data} geri={() => setAdim(1)} ileri={() => setAdim(3)} />
-            : <Adim2CevapAnahtari sinav={sinav.data} geri={() => setAdim(1)} ileri={() => setAdim(3)} />
+            : (
+              <>
+                <Adim2CevapAnahtari sinav={sinav.data} geri={() => setAdim(1)} ileri={() => format !== 'Karma' && setAdim(3)} />
+                {format === 'Karma' && <KlasikAyarKarti sinav={sinav.data} ileri={() => setAdim(3)} />}
+              </>
+            )
         ) : adim === 3 && sinav.data ? (
           format === 'AcikUclu'
             ? <AcikAdim3NotYukleme sinav={sinav.data} geri={() => setAdim(2)} ileri={() => setAdim(4)} />
             : <Adim3VeriEslestirme sinav={sinav.data} geri={() => setAdim(2)} ileri={() => setAdim(4)} />
         ) : adim === 4 && sinav.data ? (
-          <Adim4NotDuzenleme sinav={sinav.data} geri={() => setAdim(3)} ileri={() => setAdim(5)} />
+          <>
+            {format === 'Karma' && <KlasikNotKarti sinav={sinav.data} />}
+            <Adim4NotDuzenleme sinav={sinav.data} geri={() => setAdim(3)} ileri={() => setAdim(5)} />
+          </>
         ) : adim === 5 && sinav.data ? (
           <Adim5OgrenmeCiktilari sinav={sinav.data} geri={() => setAdim(4)} />
         ) : (

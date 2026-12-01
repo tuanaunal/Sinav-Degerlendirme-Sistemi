@@ -776,6 +776,12 @@ namespace Sds.Api.Data.Migrations
                     b.Property<int>("KitapcikSayisi")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("KlasikNotlarYuklendi")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("KlasikSoruSayisi")
+                        .HasColumnType("integer");
+
                     b.Property<decimal>("MaksimumPuan")
                         .HasPrecision(6, 2)
                         .HasColumnType("numeric(6,2)");
@@ -894,6 +900,9 @@ namespace Sds.Api.Data.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<bool>("Iptal")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Klasik")
                         .HasColumnType("boolean");
 
                     b.Property<decimal>("Puan")

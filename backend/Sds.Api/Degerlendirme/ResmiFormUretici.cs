@@ -62,7 +62,7 @@ public static class ResmiFormUretici
         var sinavBilgi = new (string, string)[]
         {
             ("Türü", turAdi), ("Tarihi", sinav.Tarih?.ToString("dd.MM.yyyy") ?? ""),
-            ("Grup Sayısı", sinav.KitapcikSayisi.ToString()), ("Soru Sayısı", sinav.SoruSayisi.ToString()),
+            ("Grup Sayısı", sinav.KitapcikSayisi.ToString()), ("Soru Sayısı", sinav.Format == SinavFormati.Karma ? $"{sinav.SoruSayisi} ({sinav.TestSoruSayisi} test + {sinav.KlasikSoruSayisi} klasik)" : sinav.SoruSayisi.ToString()),
             ("Öğr. Sayısı", girenler.Count.ToString()), ("Girmeyen Öğr. Sayısı", (sonuclar.Count - girenler.Count).ToString()),
             ("Std. Sapması", Sayi(analiz.Ozet.StandartSapma)), ("Ort (0-15 Dahil)", Sayi(analiz.Ozet.Ortalama)),
             ("Ort (0-15 Hariç)", Sayi(yuzlukler.Any(p => p > 15) ? Math.Round(ort15Haric, 2) : null)),
@@ -276,7 +276,7 @@ public static class ResmiFormUretici
     {
         var o = a.Ozet;
         if (o.Giren == 0) return "Sınava giren öğrenci bulunmamaktadır.";
-        var acikUclu = a.Genel.Format == nameof(SinavFormati.AcikUclu);
+        var acikUclu = a.Genel.Format is nameof(SinavFormati.AcikUclu) or nameof(SinavFormati.Karma);
         var sb = new System.Text.StringBuilder();
         sb.Append($"Sınava kayıtlı {o.Toplam} öğrenciden {o.Giren} öğrenci katılmış, {o.Toplam - o.Giren} öğrenci sınava girmemiştir. ");
         sb.Append($"Sınav ortalaması {Sayi(o.Ortalama)}, medyan {Sayi(o.Medyan)}, standart sapma {Sayi(o.StandartSapma)} olarak hesaplanmıştır; ");

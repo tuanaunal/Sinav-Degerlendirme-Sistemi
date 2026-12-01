@@ -12,7 +12,14 @@ public class Sinav
     /// <summary>Sihirbazda en son tamamlanan adım (0-5)</summary>
     public int TamamlananAdim { get; set; }
     public DateOnly? Tarih { get; set; }
+    /// <summary>Toplam soru sayısı (karma sınavda test + klasik)</summary>
     public int SoruSayisi { get; set; }
+    /// <summary>Karma sınavda klasik (açık uçlu) soru sayısı; klasik sorular test sorularından sonra numaralanır</summary>
+    public int KlasikSoruSayisi { get; set; }
+    /// <summary>Karma sınavda klasik soru notları yüklendi mi</summary>
+    public bool KlasikNotlarYuklendi { get; set; }
+    /// <summary>Optikten okunan (cevap anahtarlı) soru sayısı</summary>
+    public int TestSoruSayisi => SoruSayisi - KlasikSoruSayisi;
     public decimal MaksimumPuan { get; set; } = 100;
     /// <summary>A, B, ... kitapçık sayısı (açık uçluda 1)</summary>
     public int KitapcikSayisi { get; set; } = 1;
@@ -52,6 +59,8 @@ public class SinavSorusu
     public decimal Puan { get; set; }
     /// <summary>İptal edilen soru: herkese tam puan verilir</summary>
     public bool Iptal { get; set; }
+    /// <summary>Karma sınavda klasik (açık uçlu) soru: puanı not dosyasından gelir</summary>
+    public bool Klasik { get; set; }
 }
 
 /// <summary>
