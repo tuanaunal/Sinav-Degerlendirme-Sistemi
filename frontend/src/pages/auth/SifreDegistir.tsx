@@ -57,7 +57,7 @@ function SifreFormu({ zorunlu }: { zorunlu: boolean }) {
     >
       {zorunlu && (
         <Uyari tur="uyari">
-          Hoş geldiniz, <b>{kullanici?.tamAd}</b>. Sistemi kullanmaya başlamadan önce varsayılan şifrenizi
+          Hoş geldiniz, <b>{kullanici?.tamAd}</b>. Sistemi kullanmaya başlamadan önce size verilen geçici şifreyi
           değiştirmeniz gerekmektedir.
         </Uyari>
       )}
@@ -65,7 +65,7 @@ function SifreFormu({ zorunlu }: { zorunlu: boolean }) {
       {degistir.isSuccess && !zorunlu && <Uyari tur="basari">Şifreniz başarıyla değiştirildi.</Uyari>}
 
       <SifreAlani
-        etiket={zorunlu ? 'Mevcut (varsayılan) şifre' : 'Mevcut şifre'}
+        etiket={zorunlu ? 'Geçici şifre' : 'Mevcut şifre'}
         autoComplete="current-password"
         value={mevcut}
         onChange={(e) => setMevcut(e.target.value)}

@@ -93,8 +93,8 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi) : Contro
 
         return Ok(new
         {
-            mesaj = "Talebiniz alındı. Sistem yöneticisi onayladığında şifreniz varsayılan şifreye dönecek " +
-                    "ve ilk girişte yeni şifre belirlemeniz istenecektir."
+            mesaj = "Talebiniz alındı. Sistem yöneticisi onayladığında size geçici bir şifre iletecek; " +
+                    "bu şifreyle girişte yeni şifre belirlemeniz istenecektir."
         });
     }
 

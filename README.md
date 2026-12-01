@@ -79,7 +79,10 @@ Her push'ta GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)
 
 ## Demo hesaplar
 
-Şifreler sistemin kuralıyla üretilir: e-postanın @ öncesi + personel no + `*`.
+Bu hesaplar yalnızca tanıtım ve testler için veritabanı ilk oluşturulurken eklenir; şifreleri sabittir.
+Sistemin kendisi tahmin edilebilir şifre kullanmaz: yöneticinin eklediği her hesaba ve onaylanan her şifre sıfırlama
+talebine rastgele, tek kullanımlık bir **geçici şifre** üretilir. Geçici şifre yöneticiye yalnızca bir kez gösterilir
+(veritabanında yalnızca BCrypt özeti tutulur) ve kullanıcı ilk girişte kendi şifresini belirlemek zorundadır.
 
 | Rol | E-posta | Şifre |
 |---|---|---|

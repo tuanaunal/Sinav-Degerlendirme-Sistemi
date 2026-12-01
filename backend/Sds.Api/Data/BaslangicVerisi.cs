@@ -9,8 +9,11 @@ namespace Sds.Api.Data;
 /// </summary>
 public static class BaslangicVerisi
 {
-    /// <summary>Şifre kuralı: e-postanın @ öncesi + personel no + "*" (örn. ali@selcuk.edu.tr, 12345 → ali12345*)</summary>
-    public static string VarsayilanSifre(string eposta, string personelNo) =>
+    /// <summary>
+    /// Yalnızca tanıtım ve testler için oluşturulan demo hesapların sabit şifresi (README'de yazılıdır).
+    /// Sistemin kendisi bu kuralı kullanmaz: yeni hesaplara ve sıfırlanan şifrelere rastgele geçici şifre verilir.
+    /// </summary>
+    private static string DemoSifresi(string eposta, string personelNo) =>
         $"{eposta.Split('@')[0]}{personelNo}*";
 
     public static async Task UygulaAsync(SdsDbContext db)
@@ -112,7 +115,7 @@ public static class BaslangicVerisi
         Soyad = soyad,
         Eposta = eposta,
         PersonelNo = personelNo,
-        SifreHash = BCrypt.Net.BCrypt.HashPassword(VarsayilanSifre(eposta, personelNo)),
+        SifreHash = BCrypt.Net.BCrypt.HashPassword(DemoSifresi(eposta, personelNo)),
         Rol = rol,
         YoneticiYetkisi = yonetici,
         SifreDegistirmeli = false,

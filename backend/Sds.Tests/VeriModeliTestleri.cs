@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Domain;
 
@@ -6,12 +7,20 @@ namespace Sds.Tests;
 
 public class VeriModeliTestleri
 {
-    [Theory]
-    [InlineData("ali@selcuk.edu.tr", "12345", "ali12345*")]
-    [InlineData("elif.yildirim@selcuk.edu.tr", "20417", "elif.yildirim20417*")]
-    public void VarsayilanSifre_EpostaOnekiPersonelNoVeYildiz(string eposta, string personelNo, string beklenen)
+    [Fact]
+    public void GeciciSifre_RastgeleVeSifreKuralinaUygun()
     {
-        Assert.Equal(beklenen, BaslangicVerisi.VarsayilanSifre(eposta, personelNo));
+        var sifreler = Enumerable.Range(0, 500).Select(_ => GeciciSifre.Uret()).ToList();
+
+        Assert.Equal(sifreler.Count, sifreler.Distinct().Count()); // tahmin edilemez: tekrar yok
+        Assert.All(sifreler, s =>
+        {
+            Assert.Equal(GeciciSifre.Uzunluk, s.Length);
+            Assert.Null(SifreKurali.Dogrula(s));
+            Assert.Contains(s, char.IsUpper);
+            Assert.Contains(s, char.IsLower);
+            Assert.DoesNotContain(s, c => "0O1lI".Contains(c)); // karışabilecek karakterler yok
+        });
     }
 
     [Fact]

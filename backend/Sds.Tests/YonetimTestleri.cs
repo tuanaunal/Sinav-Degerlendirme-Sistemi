@@ -33,17 +33,24 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
     }
 
     [Fact]
-    public async Task YeniOgretimUyesi_VarsayilanSifreyleGirerVeSifreDegistirmeliOlur()
+    public async Task YeniOgretimUyesi_GeciciSifreyleGirerVeSifreDegistirmeliOlur()
     {
         var admin = await Admin();
 
         var yanit = await admin.PostAsJsonAsync("/api/yonetim/kullanicilar",
             new KullaniciKaydi("Doç. Dr.", "Ali", "Veli", "Ali.Veli@selcuk.edu.tr", "12345", false));
         Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
+        var eklenen = await yanit.Content.ReadFromJsonAsync<KullaniciEklendi>();
+        Assert.Equal("ali.veli@selcuk.edu.tr", eklenen!.Kullanici.Eposta);
 
-        var giris = await uygulama.CreateClient().PostAsJsonAsync("/api/auth/giris", new GirisIstegi("ali.veli@selcuk.edu.tr", "ali.veli12345*"));
+        // Tahmin edilebilir eski kural (e-posta öneki + personel no + *) artık geçmez
+        var eskiKural = await uygulama.CreateClient().PostAsJsonAsync("/api/auth/giris", new GirisIstegi("ali.veli@selcuk.edu.tr", "ali.veli12345*"));
+        Assert.Equal(HttpStatusCode.Unauthorized, eskiKural.StatusCode);
+
+        var giris = await uygulama.CreateClient().PostAsJsonAsync("/api/auth/giris", new GirisIstegi("ali.veli@selcuk.edu.tr", eklenen.GeciciSifre));
         var oturum = await giris.Content.ReadFromJsonAsync<OturumYaniti>();
         Assert.True(oturum!.Kullanici.SifreDegistirmeli);
+        Assert.NotEqual(eklenen.GeciciSifre, uygulama.Veritabani().Kullanicilar.Single(k => k.Eposta == "ali.veli@selcuk.edu.tr").SifreHash);
 
         // Aynı e-posta ikinci kez eklenemez
         var tekrar = await admin.PostAsJsonAsync("/api/yonetim/kullanicilar",
@@ -64,7 +71,7 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
     }
 
     [Fact]
-    public async Task SifreTalebiOnaylaninca_SifreKuralaDoner()
+    public async Task SifreTalebiOnaylaninca_GeciciSifreUretilir()
     {
         var db = uygulama.Veritabani();
         db.Kullanicilar.Add(new Kullanici
@@ -79,11 +86,20 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
         var talepler = await admin.GetFromJsonAsync<List<SifreTalebiSatiri>>("/api/yonetim/sifre-talepleri?durum=Bekliyor");
         var talep = talepler!.Single(t => t.Eposta == "zeynep.ak@selcuk.edu.tr");
 
-        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/yonetim/sifre-talepleri/{talep.Id}/onayla", null)).StatusCode);
+        // Talep beklerken eski şifre geçerlidir
+        Assert.Equal(HttpStatusCode.OK, (await uygulama.CreateClient().PostAsJsonAsync("/api/auth/giris", new GirisIstegi("zeynep.ak@selcuk.edu.tr", "UnutulanSifre1"))).StatusCode);
+
+        var onay = await admin.PostAsync($"/api/yonetim/sifre-talepleri/{talep.Id}/onayla", null);
+        Assert.Equal(HttpStatusCode.OK, onay.StatusCode);
+        var sifirlanan = await onay.Content.ReadFromJsonAsync<SifreSifirlandi>();
+        Assert.Equal("zeynep.ak@selcuk.edu.tr", sifirlanan!.Eposta);
         // İkinci kez işlenemez
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"/api/yonetim/sifre-talepleri/{talep.Id}/reddet", null)).StatusCode);
 
-        var giris = await uygulama.CreateClient().PostAsJsonAsync("/api/auth/giris", new GirisIstegi("zeynep.ak@selcuk.edu.tr", "zeynep.ak45678*"));
+        foreach (var eski in new[] { "UnutulanSifre1", "zeynep.ak45678*" })
+            Assert.Equal(HttpStatusCode.Unauthorized,
+                (await uygulama.CreateClient().PostAsJsonAsync("/api/auth/giris", new GirisIstegi("zeynep.ak@selcuk.edu.tr", eski))).StatusCode);
+        var giris = await uygulama.CreateClient().PostAsJsonAsync("/api/auth/giris", new GirisIstegi("zeynep.ak@selcuk.edu.tr", sifirlanan.GeciciSifre));
         Assert.Equal(HttpStatusCode.OK, giris.StatusCode);
         Assert.True((await giris.Content.ReadFromJsonAsync<OturumYaniti>())!.Kullanici.SifreDegistirmeli);
 

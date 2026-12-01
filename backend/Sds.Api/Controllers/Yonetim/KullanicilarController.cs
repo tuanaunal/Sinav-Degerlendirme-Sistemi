@@ -14,6 +14,9 @@ public record KullaniciSatiri(
     int Id, string Unvan, string Ad, string Soyad, string TamAd, string Eposta, string PersonelNo,
     string Rol, bool YoneticiYetkisi, bool Aktif, bool SifreDegistirmeli, List<DersOzeti> Dersler);
 
+/// <summary>Yeni hesap ve yöneticiye bir kez gösterilecek geçici şifresi.</summary>
+public record KullaniciEklendi(KullaniciSatiri Kullanici, string GeciciSifre);
+
 public record KullaniciKaydi(string Unvan, string Ad, string Soyad, string Eposta, string PersonelNo, bool YoneticiYetkisi);
 public record KullaniciGuncelleme(string Unvan, string Ad, string Soyad, string PersonelNo, bool YoneticiYetkisi, bool Aktif);
 
@@ -43,10 +46,11 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
     }
 
     /// <summary>
-    /// Yeni öğretim üyesi. Varsayılan şifre kurala göre üretilir ve ilk girişte değiştirilmesi zorunludur.
+    /// Yeni öğretim üyesi. Rastgele geçici şifre üretilir ve yalnızca bu yanıtta döner (veritabanında özeti tutulur);
+    /// kullanıcı ilk girişte kendi şifresini belirlemek zorundadır.
     /// </summary>
     [HttpPost("kullanicilar")]
-    public async Task<ActionResult<KullaniciSatiri>> Ekle(KullaniciKaydi istek)
+    public async Task<ActionResult<KullaniciEklendi>> Ekle(KullaniciKaydi istek)
     {
         var eposta = (istek.Eposta ?? "").Trim().ToLowerInvariant();
         if (Dogrula(istek.Ad, istek.Soyad, istek.PersonelNo) is { } hata) return BadRequest(new { mesaj = hata });
@@ -68,11 +72,12 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
             YoneticiYetkisi = istek.YoneticiYetkisi,
             SifreDegistirmeli = true,
         };
-        k.SifreHash = BCrypt.Net.BCrypt.HashPassword(BaslangicVerisi.VarsayilanSifre(k.Eposta, k.PersonelNo));
+        var geciciSifre = GeciciSifre.Uret();
+        k.SifreHash = BCrypt.Net.BCrypt.HashPassword(geciciSifre);
         db.Kullanicilar.Add(k);
         await db.SaveChangesAsync();
 
-        return Satir(k);
+        return new KullaniciEklendi(Satir(k), geciciSifre);
     }
 
     [HttpPut("kullanicilar/{id:int}")]

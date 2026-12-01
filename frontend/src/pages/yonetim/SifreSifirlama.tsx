@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Loader2, X } from 'lucide-react'
 import { Uyari } from '../../components/form'
+import Modal from '../../components/Modal'
+import GeciciSifreKutusu from '../../components/GeciciSifreKutusu'
 import { api, hataMesaji } from '../../lib/api'
 import { tarihSaat as tarih } from '../../lib/bicim'
 
@@ -28,6 +30,8 @@ export default function SifreSifirlama() {
   const queryClient = useQueryClient()
   const [sekme, setSekme] = useState<Durum>('Bekliyor')
   const [mesaj, setMesaj] = useState<{ tur: 'basari' | 'hata'; metin: string } | null>(null)
+  // Onaylanan talebin geçici şifresi yalnızca onay yanıtında gelir
+  const [sifirlanan, setSifirlanan] = useState<{ adSoyad: string; eposta: string; geciciSifre: string } | null>(null)
 
   const talepler = useQuery({
     queryKey: ['sifre-talepleri', sekme],
@@ -37,9 +41,10 @@ export default function SifreSifirlama() {
   const islem = useMutation({
     meta: { bildirim: 'Talep güncellendi' },
     mutationFn: async ({ id, tur }: { id: number; tur: 'onayla' | 'reddet' }) =>
-      (await api.post<{ mesaj: string }>(`/yonetim/sifre-talepleri/${id}/${tur}`)).data,
+      (await api.post<{ mesaj: string; adSoyad?: string; eposta?: string; geciciSifre?: string }>(`/yonetim/sifre-talepleri/${id}/${tur}`)).data,
     onSuccess: (r) => {
       setMesaj({ tur: 'basari', metin: r.mesaj })
+      if (r.geciciSifre && r.eposta) setSifirlanan({ adSoyad: r.adSoyad ?? '', eposta: r.eposta, geciciSifre: r.geciciSifre })
       queryClient.invalidateQueries({ queryKey: ['sifre-talepleri'] })
     },
     onError: (e) => setMesaj({ tur: 'hata', metin: hataMesaji(e) }),
@@ -138,11 +143,19 @@ export default function SifreSifirlama() {
 
       <div className="mt-5">
         <Uyari tur="bilgi">
-          <b>Bilgi:</b> Onaylanan taleplerde şifre sistem tarafından <b>mail adresinin @ işaretinden önceki kısmı + personel
-          no + *</b> formatına döner. Örnek mail: ali@selcuk.edu.tr, personel no: 12345 → oluşturulan şifre:{' '}
-          <b>ali12345*</b>. Kullanıcı ilk girişte yeni şifre belirler.
+          <b>Bilgi:</b> Bir talebi onayladığınızda sistem rastgele bir <b>geçici şifre</b> üretir ve size yalnızca bir kez gösterir.
+          Şifreyi kullanıcıya iletin; kullanıcı ilk girişte kendi şifresini belirler. Talep beklerken kullanıcının şifresi değişmez.
         </Uyari>
       </div>
+
+      {sifirlanan && (
+        <Modal baslik="Şifre Sıfırlandı" aciklama={sifirlanan.adSoyad} kapat={() => setSifirlanan(null)}>
+          <GeciciSifreKutusu eposta={sifirlanan.eposta} sifre={sifirlanan.geciciSifre} />
+          <div className="mt-5 flex justify-end">
+            <button type="button" className="btn-birincil" onClick={() => setSifirlanan(null)}>Şifreyi ilettim, kapat</button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

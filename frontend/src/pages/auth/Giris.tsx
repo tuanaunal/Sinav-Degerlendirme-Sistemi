@@ -72,7 +72,7 @@ export default function Giris() {
       </form>
 
       <p className="mt-6 border-t border-slate-100 pt-4 text-xs leading-relaxed text-selcuk-metin-soluk">
-        Hesabınız sistem yöneticisi tarafından tanımlanır. İlk girişte varsayılan şifrenizi değiştirmeniz istenecektir.
+        Hesabınız sistem yöneticisi tarafından tanımlanır. İlk girişte size verilen geçici şifreyi değiştirmeniz istenecektir.
       </p>
     </GirisDuzeni>
   )

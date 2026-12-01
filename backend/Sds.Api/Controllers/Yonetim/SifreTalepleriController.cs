@@ -11,6 +11,9 @@ public record SifreTalebiSatiri(
     int Id, string AdSoyad, string Eposta, DateTime TalepTarihi, string Durum, DateTime? IslemTarihi, string? IsleyenKullanici);
 
 /// <summary>Şifresini unutan öğretim üyelerinin taleplerini onaylama / reddetme.</summary>
+/// <summary>Onaylanan talep: yöneticiye bir kez gösterilecek geçici şifre.</summary>
+public record SifreSifirlandi(string Mesaj, string AdSoyad, string Eposta, string GeciciSifre);
+
 [ApiController]
 [Route("api/yonetim/sifre-talepleri")]
 [Authorize(Policy = Yetki.Yonetici)]
@@ -37,8 +40,8 @@ public class SifreTalepleriController(SdsDbContext db) : ControllerBase
         await db.SifreSifirlamaTalepleri.CountAsync(t => t.Durum == TalepDurumu.Bekliyor);
 
     /// <summary>
-    /// Onaylanınca şifre kurala göre yeniden üretilir (e-postanın @ öncesi + personel no + *)
-    /// ve kullanıcı ilk girişte yeni şifre belirlemek zorunda kalır.
+    /// Onaylanınca rastgele geçici şifre üretilir ve yalnızca bu yanıtta döner; yönetici şifreyi kullanıcıya iletir.
+    /// Kullanıcı ilk girişte yeni şifre belirlemek zorunda kalır.
     /// </summary>
     [HttpPost("{id:int}/onayla")]
     public async Task<IActionResult> Onayla(int id)
@@ -48,12 +51,13 @@ public class SifreTalepleriController(SdsDbContext db) : ControllerBase
         if (talep.Durum != TalepDurumu.Bekliyor) return BadRequest(new { mesaj = "Bu talep daha önce işlenmiş." });
 
         var k = talep.Kullanici;
-        k.SifreHash = BCrypt.Net.BCrypt.HashPassword(BaslangicVerisi.VarsayilanSifre(k.Eposta, k.PersonelNo));
+        var geciciSifre = GeciciSifre.Uret();
+        k.SifreHash = BCrypt.Net.BCrypt.HashPassword(geciciSifre);
         k.SifreDegistirmeli = true;
         Isle(talep, TalepDurumu.Onaylandi);
         await db.SaveChangesAsync();
 
-        return Ok(new { mesaj = $"{k.TamAd} kullanıcısının şifresi varsayılan şifreye döndürüldü." });
+        return Ok(new SifreSifirlandi($"{k.TamAd} kullanıcısının şifresi sıfırlandı.", k.TamAd, k.Eposta, geciciSifre));
     }
 
     [HttpPost("{id:int}/reddet")]

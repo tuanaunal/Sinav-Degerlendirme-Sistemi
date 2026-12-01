@@ -22,8 +22,8 @@ export default function SifremiUnuttum() {
         <div className="space-y-4">
           <Uyari tur="basari">{talep.data.mesaj}</Uyari>
           <Uyari tur="bilgi">
-            Onaydan sonra şifreniz <b>e-postanızın @ öncesi + personel numaranız + *</b> biçiminde olacaktır.
-            Örnek: ali@selcuk.edu.tr, personel no 12345 → <b>ali12345*</b>
+            Yönetici talebinizi onayladığında size <b>tek kullanımlık bir geçici şifre</b> iletecek. Bu şifreyle giriş yaptıktan sonra
+            kendi şifrenizi belirlemeniz istenecek. Talep beklerken mevcut şifreniz değişmez.
           </Uyari>
         </div>
       ) : (

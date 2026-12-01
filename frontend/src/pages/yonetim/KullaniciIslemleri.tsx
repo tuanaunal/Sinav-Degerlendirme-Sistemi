@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Pencil, Search, ShieldCheck, UserPlus, UsersRound } from 'lucide-react'
 import Modal from '../../components/Modal'
+import GeciciSifreKutusu from '../../components/GeciciSifreKutusu'
 import { Alan, Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
 import { useAuth } from '../../auth/AuthContext'
@@ -217,25 +218,38 @@ function KullaniciFormu({
   const degistir = (alan: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [alan]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value }))
 
+  // Yeni hesabın geçici şifresi yalnızca bu yanıtta gelir; pencere kapanmadan gösterilir
+  const [eklenen, setEklenen] = useState<{ kullanici: KullaniciSatiri; geciciSifre: string } | null>(null)
+
   const kaydet = useMutation({
     meta: { bildirim: 'Kullanıcı kaydedildi' },
     mutationFn: async () =>
       kayit
-        ? (await api.put<KullaniciSatiri>(`/yonetim/kullanicilar/${kayit.id}`, form)).data
-        : (await api.post<KullaniciSatiri>('/yonetim/kullanicilar', form)).data,
-    onSuccess: (k) => {
+        ? { kullanici: (await api.put<KullaniciSatiri>(`/yonetim/kullanicilar/${kayit.id}`, form)).data, geciciSifre: null }
+        : (await api.post<{ kullanici: KullaniciSatiri; geciciSifre: string }>('/yonetim/kullanicilar', form)).data,
+    onSuccess: (r) => {
       queryClient.invalidateQueries({ queryKey: ['yonetim'] })
-      tamamlandi(kayit ? `${k.tamAd} güncellendi.` : `${k.tamAd} eklendi. İlk girişte varsayılan şifresini değiştirmesi istenecek.`)
+      if (r.geciciSifre) setEklenen({ kullanici: r.kullanici, geciciSifre: r.geciciSifre })
+      else tamamlandi(`${r.kullanici.tamAd} güncellendi.`)
     },
   })
 
-  const onizlemeSifre =
-    form.eposta.includes('@') && form.personelNo ? `${form.eposta.split('@')[0].trim().toLowerCase()}${form.personelNo.trim()}*` : null
+  if (eklenen) {
+    const bitir = () => tamamlandi(`${eklenen.kullanici.tamAd} eklendi. İlk girişte geçici şifresini değiştirmesi istenecek.`)
+    return (
+      <Modal baslik="Hesap Oluşturuldu" aciklama={eklenen.kullanici.tamAd} kapat={bitir}>
+        <GeciciSifreKutusu eposta={eklenen.kullanici.eposta} sifre={eklenen.geciciSifre} />
+        <div className="mt-5 flex justify-end">
+          <button type="button" className="btn-birincil" onClick={bitir}>Şifreyi ilettim, kapat</button>
+        </div>
+      </Modal>
+    )
+  }
 
   return (
     <Modal
       baslik={kayit ? 'Öğretim Üyesini Düzenle' : 'Yeni Öğretim Üyesi'}
-      aciklama={kayit ? kayit.eposta : 'Hesap oluşturulduğunda varsayılan şifre otomatik üretilir.'}
+      aciklama={kayit ? kayit.eposta : 'Hesap oluşturulunca rastgele bir geçici şifre üretilir ve size bir kez gösterilir.'}
       kapat={kapat}
     >
       <form
@@ -262,12 +276,6 @@ function KullaniciFormu({
           <Alan etiket="E-posta" type="email" placeholder="ad.soyad@selcuk.edu.tr" value={form.eposta} onChange={degistir('eposta')} required />
         )}
         <Alan etiket="Personel No" inputMode="numeric" value={form.personelNo} onChange={degistir('personelNo')} required />
-
-        {!kayit && onizlemeSifre && (
-          <Uyari tur="bilgi">
-            Varsayılan şifre: <b className="font-mono">{onizlemeSifre}</b>
-          </Uyari>
-        )}
 
         <label className={`flex items-start gap-3 rounded-lg border border-slate-200 p-3 ${!adminMi ? 'opacity-60' : ''}`}>
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-selcuk-mavi" checked={form.yoneticiYetkisi}
