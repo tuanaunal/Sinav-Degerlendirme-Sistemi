@@ -133,4 +133,87 @@ public class DonemTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         Assert.False(db.OgrenmeCiktilari.Any(c => c.DersId == dersId));
         Assert.Equal(HttpStatusCode.NotFound, (await elif.GetAsync($"/api/dersler/{dersId}")).StatusCode);
     }
+
+    [Fact]
+    public async Task DegerlendirmePlani_BilesenlerinAgirlikliToplamiylaHesaplanir()
+    {
+        var (elif, dersId) = await DersHazirla("9990011");
+        var yol = $"/api/dersler/{dersId}/degerlendirme-plani";
+
+        // Doğrulama: toplam %100, tam bir final, en fazla bir vize
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync(yol, new List<BilesenKaydi>
+            { new(null, BilesenTuru.Vize, "Vize", 30), new(null, BilesenTuru.Final, "Final", 60) })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync(yol, new List<BilesenKaydi>
+            { new(null, BilesenTuru.Final, "Final", 50), new(null, BilesenTuru.Final, "Final 2", 50) })).StatusCode);
+        var mehmet = await uygulama.GirisYapmisIstemciAsync("mehmet.kaya@selcuk.edu.tr", "mehmet.kaya20533*");
+        Assert.Equal(HttpStatusCode.NotFound, (await mehmet.PutAsJsonAsync(yol, new List<BilesenKaydi>())).StatusCode);
+
+        // Plan: Vize %30, Ödev 1 %20, Final %50
+        var plan = (await (await elif.PutAsJsonAsync(yol, new List<BilesenKaydi>
+        {
+            new(null, BilesenTuru.Vize, "Vize", 30), new(null, BilesenTuru.Odev, "  Ödev   1 ", 20), new(null, BilesenTuru.Final, "Final", 50),
+        })).Content.ReadFromJsonAsync<DegerlendirmePlani>())!;
+        Assert.True(plan.OzelPlan);
+        Assert.Equal(["Vize", "Ödev 1", "Final"], plan.Bilesenler.Select(b => b.Ad));
+        var odev = plan.Bilesenler[1];
+        Assert.False(odev.SinavBileseni);
+
+        // Excel önizleme: yeni, hatalı ve boş satırlar; kaydetmez
+        using (var kitap = new XLWorkbook())
+        {
+            var ws = kitap.AddWorksheet("Notlar");
+            ws.Cell(1, 1).Value = "OGRENCINO"; ws.Cell(1, 2).Value = "ADSOYAD"; ws.Cell(1, 3).Value = "NOT";
+            ws.Cell(2, 1).Value = "990000001"; ws.Cell(2, 3).Value = 100;
+            ws.Cell(3, 1).Value = "990000003"; ws.Cell(3, 3).Value = 60;
+            ws.Cell(4, 1).Value = "990000005"; ws.Cell(4, 3).Value = 150;
+            ws.Cell(5, 1).Value = "990000006";
+            using var akis = new MemoryStream();
+            kitap.SaveAs(akis);
+            var form = new MultipartFormDataContent { { new ByteArrayContent(akis.ToArray()), "dosya", "odev.xlsx" } };
+            var o = (await (await elif.PostAsync($"{yol}/{odev.Id}/notlar/onizle", form)).Content.ReadFromJsonAsync<NotOnizleme>())!;
+            Assert.Equal(["Yeni", "Yeni", "Hatali", "Ayni"], o.Satirlar.Select(x => x.Durum));
+        }
+        Assert.All((await elif.GetFromJsonAsync<BilesenNotlari>($"{yol}/{odev.Id}/notlar"))!.Ogrenciler, x => Assert.Null(x.Puan));
+
+        Assert.Equal(HttpStatusCode.OK, (await elif.PutAsJsonAsync($"{yol}/{odev.Id}/notlar", new List<BilesenNotSatiri>
+            { new("990000001", "", 100), new("990000003", "", 60), new("990000007", "", 80) })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync($"{yol}/{odev.Id}/notlar",
+            new List<BilesenNotSatiri> { new("990000001", "", 101) })).StatusCode);
+        // Vize/final bileşenine not girilmez (notu sınavdan gelir)
+        Assert.Equal(HttpStatusCode.NotFound, (await elif.GetAsync($"{yol}/{plan.Bilesenler[0].Id}/notlar")).StatusCode);
+
+        var a = (await elif.GetFromJsonAsync<DonemAnaliziYaniti>($"/api/dersler/{dersId}/donem"))!;
+        var s = a.Ogrenciler.ToDictionary(x => x.OgrenciNo);
+        Assert.Equal((89m, "AA"), (s["990000001"].Agirlikli, s["990000001"].Harf));       // 24 + 20 + 45
+        Assert.Equal((62m, "Bütünleme"), (s["990000003"].Agirlikli, s["990000003"].EtkinSinav)); // 15 + 12 + 35 (büt)
+        Assert.Equal(39.7m, s["990000006"].Agirlikli);                                    // 14,7 + 0 + 25
+        Assert.Contains("Notu girilmemiş: Ödev 1", s["990000006"].Aciklama);
+        Assert.Equal([("Vize", (decimal?)80), ("Ödev 1", 100), ("Final", 90)], s["990000001"].Bilesenler!.Select(b => (b.Ad, b.Puan)));
+        Assert.True(a.Genel.OzelPlan);
+        Assert.Equal((30, 50), (a.Genel.VizeAgirligi, a.Genel.FinalAgirligi));
+
+        using (var rapor = new XLWorkbook(new MemoryStream(await elif.GetByteArrayAsync($"/api/dersler/{dersId}/donem/excel"))))
+            Assert.Equal("ÖDEV 1 (%20)", rapor.Worksheet("Bileşen Notları").Cell(8, 5).GetString());
+
+        // Plan kaldırılınca yönetmelik ağırlıklarına döner, ödev notları da silinir
+        var bos = (await (await elif.PutAsJsonAsync(yol, new List<BilesenKaydi>())).Content.ReadFromJsonAsync<DegerlendirmePlani>())!;
+        Assert.False(bos.OzelPlan);
+        Assert.Empty(uygulama.Veritabani().BilesenNotlari.Where(n => n.BilesenId == odev.Id));
+        a = (await elif.GetFromJsonAsync<DonemAnaliziYaniti>($"/api/dersler/{dersId}/donem"))!;
+        Assert.Equal(86m, a.Ogrenciler.Single(x => x.OgrenciNo == "990000001").Agirlikli);
+    }
+
+    [Fact]
+    public async Task VizesizPlan_FinalTamamlaninDonemAcilir()
+    {
+        var (elif, dersId) = await DersHazirla("9990012", butunlemeli: false);
+        await elif.PutAsJsonAsync($"/api/dersler/{dersId}/degerlendirme-plani", new List<BilesenKaydi>
+            { new(null, BilesenTuru.Proje, "Proje", 40), new(null, BilesenTuru.Final, "Final", 60) });
+        var a = (await elif.GetFromJsonAsync<DonemAnaliziYaniti>($"/api/dersler/{dersId}/donem"))!;
+        // Vize planda olmadığı için hesaba girmez ve "vizeye girmedi" yazılmaz
+        var s = a.Ogrenciler.Single(x => x.OgrenciNo == "990000005");
+        Assert.Equal(54m, s.Agirlikli);   // proje notu yok (0) + 90 × %60
+        Assert.DoesNotContain("Vizeye girmedi", s.Aciklama ?? "");
+        Assert.True((await elif.GetFromJsonAsync<DersDetayi>($"/api/dersler/{dersId}"))!.DonemDegerlendirmeAcik);
+    }
 }

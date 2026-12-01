@@ -26,6 +26,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<IslemKaydi> IslemKayitlari => Set<IslemKaydi>();
     public DbSet<ProgramCiktisi> ProgramCiktilari => Set<ProgramCiktisi>();
     public DbSet<CiktiKatkisi> CiktiKatkilari => Set<CiktiKatkisi>();
+    public DbSet<DegerlendirmeBileseni> DegerlendirmeBilesenleri => Set<DegerlendirmeBileseni>();
+    public DbSet<BilesenNotu> BilesenNotlari => Set<BilesenNotu>();
     public DbSet<Bolum> Bolumler => Set<Bolum>();
     public DbSet<AkademikDonem> AkademikDonemler => Set<AkademikDonem>();
     public DbSet<OptikFormAlani> OptikFormAlanlari => Set<OptikFormAlani>();
@@ -104,6 +106,23 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.HasOne(x => x.OgrenmeCiktisi).WithMany(c => c.Katkilar).HasForeignKey(x => x.OgrenmeCiktisiId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.ProgramCiktisi).WithMany().HasForeignKey(x => x.ProgramCiktisiId).OnDelete(DeleteBehavior.Cascade);
             e.ToTable(t => t.HasCheckConstraint("CK_CiktiKatkilari_Duzey", "\"Duzey\" BETWEEN 1 AND 5"));
+        });
+
+        b.Entity<DegerlendirmeBileseni>(e =>
+        {
+            e.HasIndex(x => new { x.DersId, x.Ad }).IsUnique();
+            e.Property(x => x.Ad).HasMaxLength(50);
+            e.Ignore(x => x.SinavBileseni);
+            e.HasOne(x => x.Ders).WithMany(d => d.Bilesenler).HasForeignKey(x => x.DersId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t => t.HasCheckConstraint("CK_DegerlendirmeBilesenleri_Agirlik", "\"Agirlik\" BETWEEN 1 AND 100"));
+        });
+
+        b.Entity<BilesenNotu>(e =>
+        {
+            e.HasKey(x => new { x.BilesenId, x.OgrenciId });
+            e.HasOne(x => x.Bilesen).WithMany(c => c.Notlar).HasForeignKey(x => x.BilesenId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Ogrenci).WithMany().HasForeignKey(x => x.OgrenciId);
+            e.ToTable(t => t.HasCheckConstraint("CK_BilesenNotlari_Puan", "\"Puan\" BETWEEN 0 AND 100"));
         });
 
         b.Entity<IslemKaydi>(e =>

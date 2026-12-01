@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import Modal from '../../components/Modal'
+import DegerlendirmePlaniKarti from '../../components/DegerlendirmePlaniKarti'
 import { Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
 import { anaSayfaYolu, useAuth } from '../../auth/AuthContext'
@@ -106,6 +107,8 @@ export default function DersDetay() {
         ))}
         <DonemKarti ders={d} />
       </div>
+
+      <DegerlendirmePlaniKarti dersId={d.id} />
 
       {formatSecimi && <FormatSecimi ders={d} tur={formatSecimi} kapat={() => setFormatSecimi(null)} />}
       {yardimciPenceresi && <YardimciSecimi ders={d} kapat={() => setYardimciPenceresi(false)} />}

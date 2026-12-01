@@ -97,6 +97,11 @@ yalnızca eğitmeni olduğu derslerde sınav girer. Bölüm başkanı da ders ve
 **Bölüm Panosu**'ndan salt okunur görür. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
 okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman dersin eğitmenine aittir.
 
+**Değerlendirme planı:** Her dersin dönem notu bileşenleri ve ağırlıkları (ör. Vize %30, Ödev 1 %20, Final %50) ders
+sayfasında tanımlanır; plan yoksa yönetmelikteki vize/final ağırlıkları kullanılır. Vize ve final notu sınav girişinden gelir
+(bütünleme finalin yerine geçer); ödev, proje, kısa sınav gibi bileşenlerin notları Excel şablonuyla (önce önizlenir) veya
+tabloda elle girilir. Notu girilmemiş bileşen dönem notunda 0 sayılır ve işaretlenir.
+
 **Bologna:** Her dersin AKTS, haftalık saatleri, öğrenme çıktıları ve öğrenme çıktılarının bölümün program çıktılarına
 katkı düzeyleri (1-5) ders sayfasındaki **Bologna Bilgileri** ekranında elle veya Excel şablonuyla girilir (Excel önce
 önizlenir). Program çıktılarını sistem yöneticisi veya bölüm başkanı tanımlar.

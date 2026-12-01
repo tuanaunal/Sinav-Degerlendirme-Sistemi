@@ -55,6 +55,7 @@ public class BirimController(SdsDbContext db) : ControllerBase
             .Where(d => bolumIdleri.Contains(d.BolumId) && d.AkademikYil == yil)
             .Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici)
             .Include(d => d.Sinavlar)
+            .Include(d => d.Bilesenler)
             .OrderBy(d => d.Donem).ThenBy(d => d.Sinif).ThenBy(d => d.Kod)
             .ToListAsync();
         var baskanlar = await db.Kullanicilar.AsNoTracking()
@@ -74,7 +75,7 @@ public class BirimController(SdsDbContext db) : ControllerBase
             }
             satirlar[d.Id] = new BirimDersi(d.Id, d.Kod, d.Ad, d.Donem.ToString(), d.Sinif, d.OgretimTuru.ToString(),
                 d.Egitmenler.Select(e => e.Kullanici.TamAd).OrderBy(x => x).ToList(), sinavlar,
-                DerslerController.DonemDegerlendirmeAcikMi(d.Sinavlar));
+                DerslerController.DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler));
         }
 
         var kapsam = k.Rol == KullaniciRolu.Dekanlik ? k.Fakulte!.Ad : $"{k.Bolum!.Ad} Bölümü";

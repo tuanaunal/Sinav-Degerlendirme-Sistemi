@@ -26,6 +26,8 @@ public class Ders
     public List<DersEgitmen> Egitmenler { get; set; } = [];
     public List<OgrenmeCiktisi> OgrenmeCiktilari { get; set; } = [];
     public List<Sinav> Sinavlar { get; set; } = [];
+    /// <summary>Değerlendirme planı; boşsa yönetmelikteki vize/final ağırlıkları kullanılır.</summary>
+    public List<DegerlendirmeBileseni> Bilesenler { get; set; } = [];
 }
 
 /// <summary>

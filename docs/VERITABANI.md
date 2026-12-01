@@ -40,6 +40,8 @@ erDiagram
 | `Dersler` | Ders kodu, adı, akademik yıl, dönem, NÖ/İÖ, sınıf, bölümü ve Bologna bilgileri (AKTS, teorik/uygulama saati, zorunlu/seçmeli). |
 | `DersEgitmenleri` | Ders – öğretim elemanı ataması ve görevi (`Gorev`: Sorumlu / Yardımcı). Her dersin tek sorumlusu olur (filtreli benzersiz indeks). Yardımcı sınav girişinin tüm adımlarını yapar; ders/sınav silme, değerlendirme metni ve yardımcı yönetimi sorumluya aittir. |
 | `OgrenmeCiktilari` | Dersin öğrenme çıktıları. |
+| `DegerlendirmeBilesenleri` | Dersin değerlendirme planı: bileşen türü (Vize, Final, Kısa Sınav, Ödev, Proje, Laboratuvar, Uygulama, Sunum), adı ve ağırlığı (toplam %100; tam bir final, en fazla bir vize). Plan yoksa yönetmelikteki vize/final ağırlıkları kullanılır. |
+| `BilesenNotlari` | Sınav dışı bileşenlerde öğrencinin 100 üzerinden notu (vize ve final notu sınav girişinden gelir). Bileşen silinince notları da silinir. |
 | `ProgramCiktilari` | Bölümün program çıktıları (PÇ1, PÇ2, …; bölüm + sıra benzersiz). Sistem yöneticisi veya bölüm başkanı düzenler. |
 | `CiktiKatkilari` | Bologna katkı matrisi: öğrenme çıktısının program çıktısına katkı düzeyi (1-5, CHECK kısıtı). Katkı yoksa satır tutulmaz; çıktı silinince katkıları da silinir. |
 | `Ogrenciler` | OBİS sınıf listesinden gelen öğrenciler; öğrenci numarası sınavlar arası ortak anahtardır. |

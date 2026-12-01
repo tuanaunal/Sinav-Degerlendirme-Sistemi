@@ -32,12 +32,15 @@ public static class DonemRaporUretici
             ("Öğr. Türü", g.OgretimTuru == "NormalOgretim" ? "NORMAL ÖĞRETİM" : "İKİNCİ ÖĞRETİM"), ("Sınıfı", g.Sinif.ToString()),
             ("Öğr. Elm.", string.Join(", ", g.Egitmenler)),
         };
-        var esaslar = new (string, string)[]
+        // Değerlendirme planı varsa bileşenler, yoksa yönetmelikteki vize/final ağırlıkları
+        var agirlikSatirlari = g.OzelPlan && g.Plan is { Count: > 0 } plan
+            ? new[] { ("Değ. Planı", string.Join(", ", plan.Select(b => $"{b.Ad} %{b.Agirlik}"))) }
+            : [("Vize Ağırlığı", $"% {g.VizeAgirligi}"), ("Final Ağırlığı", $"% {g.FinalAgirligi}")];
+        var esaslar = agirlikSatirlari.Concat(new (string, string)[]
         {
-            ("Vize Ağırlığı", $"% {g.VizeAgirligi}"), ("Final Ağırlığı", $"% {g.FinalAgirligi}"),
             ("Bütünleme", "Finalin yerine geçer"), ("Final Alt Sınırı", $"{g.FinalAltSiniri} puan"), ("Geçme Notu", $"{g.GecmeSiniri} (DD)"),
             ("Harf Notu", "Mutlak değerlendirme"),
-        };
+        }).ToArray();
         for (var i = 0; i < dersBilgi.Length; i++) Satir(ws, 9 + i, 1, dersBilgi[i].Item1, 2, 4, dersBilgi[i].Item2);
         for (var i = 0; i < esaslar.Length; i++) Satir(ws, 9 + i, 6, esaslar[i].Item1, 7, 10, esaslar[i].Item2);
 
@@ -127,6 +130,46 @@ public static class DonemRaporUretici
         wo.Column(6).Width = 12; wo.Column(9).Width = 7; wo.Column(10).Width = 13; wo.Column(11).Width = 36;
         Sayfa(wo, XLPageOrientation.Landscape);
         wo.PageSetup.SetRowsToRepeatAtTop(8, 8);
+
+        // ---------------------------------------------------------------- Bileşen Notları (değerlendirme planı varsa)
+        if (g.OzelPlan && g.Plan is { Count: > 0 } bilesenler)
+        {
+            var wb2 = wb.AddWorksheet("Bileşen Notları");
+            var sonSutun = 3 + bilesenler.Count + 1;
+            UstBilgi(wb2, baslik, "Ek", Math.Max(sonSutun, 6), FormAdi);
+            Basliklar(wb2, 8, 1, ["S.N", "ÖĞR. NO", "ÖĞRENCİ ADI SOYADI", .. bilesenler.Select(b => $"{b.Ad.ToUpper(Tr)} (%{b.Agirlik})"), "AĞIRLIKLI ORT."]);
+            var br = 9;
+            foreach (var s in a.Ogrenciler)
+            {
+                wb2.Cell(br, 1).Value = br - 8;
+                wb2.Cell(br, 2).Value = s.OgrenciNo;
+                wb2.Cell(br, 3).Value = s.AdSoyad;
+                for (var i = 0; i < bilesenler.Count; i++)
+                {
+                    var p = s.Bilesenler?.ElementAtOrDefault(i)?.Puan;
+                    if (p is { } v) { wb2.Cell(br, 4 + i).Value = v; wb2.Cell(br, 4 + i).Style.NumberFormat.Format = "0.##"; }
+                    else
+                    {
+                        wb2.Cell(br, 4 + i).Value = "-";
+                        if (bilesenler[i].Tur is not ("Vize" or "Final")) wb2.Cell(br, 4 + i).Style.Fill.SetBackgroundColor(XLColor.FromHtml("#FEF3C7"));
+                    }
+                }
+                wb2.Cell(br, sonSutun).Value = s.Agirlikli;
+                wb2.Cell(br, sonSutun).Style.NumberFormat.Format = "0.00";
+                wb2.Cell(br, sonSutun).Style.Font.SetBold();
+                br++;
+            }
+            Cerceve(wb2.Range(8, 1, Math.Max(br - 1, 8), sonSutun));
+            wb2.Range(9, 4, Math.Max(br - 1, 9), sonSutun).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+            wb2.Range(8, 1, 8, sonSutun).Style.Alignment.SetWrapText();
+            wb2.Row(8).Height = 30;
+            wb2.SheetView.FreezeRows(8);
+            wb2.Cell(br + 1, 1).Value = "Final sütunu etkin sınavdır (bütünlemeye giren öğrencide bütünleme). Sarı hücre: notu girilmemiş, dönem notunda 0 sayıldı.";
+            wb2.Cell(br + 1, 1).Style.Font.SetItalic().Font.SetFontSize(9);
+            wb2.Column(1).Width = 5; wb2.Column(2).Width = 12; wb2.Column(3).Width = 26;
+            for (var c = 4; c <= sonSutun; c++) wb2.Column(c).Width = 11;
+            Sayfa(wb2, XLPageOrientation.Landscape);
+        }
 
         // ---------------------------------------------------------------- Sınav İstatistikleri
         var wsi = wb.AddWorksheet("Sınav İstatistikleri");

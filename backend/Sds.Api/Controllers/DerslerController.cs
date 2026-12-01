@@ -85,12 +85,13 @@ public class DerslerController(SdsDbContext db) : ControllerBase
             .Include(x => x.Bolum).ThenInclude(b => b.Fakulte)
             .Include(x => x.Egitmenler).ThenInclude(e => e.Kullanici)
             .Include(x => x.Sinavlar)
+            .Include(x => x.Bilesenler)
             .FirstOrDefaultAsync(x => x.Id == id);
         if (d is null) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
 
         return new DersDetayi(
             d.Id, d.Kod, d.Ad, d.AkademikYil, d.Donem.ToString(), d.OgretimTuru.ToString(), d.Sinif,
-            Egitmenler(d), Sinavlar(d), DonemDegerlendirmeAcikMi(d.Sinavlar), d.Bolum.Ad, d.Bolum.Fakulte.Ad,
+            Egitmenler(d), Sinavlar(d), DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler), d.Bolum.Ad, d.Bolum.Fakulte.Ad,
             d.Egitmenler.Any(e => e.KullaniciId == User.KullaniciId()), Gorevim(d),
             d.Egitmenler.OrderBy(e => e.Gorev).ThenBy(e => e.Kullanici.Ad)
                 .Select(e => new DersEgitmeni(e.KullaniciId, e.Kullanici.TamAd, e.Gorev.ToString())).ToList());
@@ -174,11 +175,16 @@ public class DerslerController(SdsDbContext db) : ControllerBase
         return Ok(new { mesaj = "Ders silindi." });
     }
 
-    /// <summary>Dönem değerlendirme en az iki sınav (vize + final veya vize + bütünleme) tamamlanınca açılır.</summary>
-    public static bool DonemDegerlendirmeAcikMi(IEnumerable<Sinav> sinavlar)
+    /// <summary>
+    /// Dönem değerlendirme final (veya bütünleme) ile vize tamamlanınca açılır. Değerlendirme planı olan derste vize ancak
+    /// planda varsa gerekir; sınav dışı bileşenlerin notları eksik olsa da açılır (eksik not 0 sayılır ve işaretlenir).
+    /// </summary>
+    public static bool DonemDegerlendirmeAcikMi(IEnumerable<Sinav> sinavlar, IEnumerable<DegerlendirmeBileseni>? plan = null)
     {
         var tamam = sinavlar.Where(s => s.Durum == SinavDurumu.Tamamlandi).Select(s => s.Tur).ToHashSet();
-        return tamam.Contains(SinavTuru.Vize) && (tamam.Contains(SinavTuru.Final) || tamam.Contains(SinavTuru.Butunleme));
+        var bilesenler = plan?.ToList() ?? [];
+        var vizeGerekli = bilesenler.Count == 0 || bilesenler.Any(b => b.Tur == BilesenTuru.Vize);
+        return (!vizeGerekli || tamam.Contains(SinavTuru.Vize)) && (tamam.Contains(SinavTuru.Final) || tamam.Contains(SinavTuru.Butunleme));
     }
 
     private IQueryable<Ders> DerslerimSorgusu()

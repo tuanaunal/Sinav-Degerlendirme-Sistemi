@@ -4,12 +4,17 @@ using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
+using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers;
 
+/// <summary>Plan: dönem notunu oluşturan bileşenler (plan yoksa yönetmelikteki vize ve final).</summary>
 public record DonemGenelBilgi(
     string DersKodu, string DersAdi, string AkademikYil, string Donem, string OgretimTuru, int Sinif, List<string> Egitmenler,
-    int VizeAgirligi, int FinalAgirligi, int FinalAltSiniri, int GecmeSiniri);
+    int VizeAgirligi, int FinalAgirligi, int FinalAltSiniri, int GecmeSiniri, List<PlanBileseni>? Plan = null, bool OzelPlan = false);
+
+public record PlanBileseni(string Ad, string Tur, int Agirlik);
+public record BilesenPuani(string Ad, decimal? Puan);
 
 public record DonemOzeti(
     int Toplam, decimal? AgirlikliOrtalama, decimal? Medyan, decimal? StandartSapma, decimal? EnDusuk, decimal? EnYuksek,
@@ -22,7 +27,7 @@ public record DonemSinavIstatistigi(
 /// <summary>Bir öğrencinin dönem sonucu. Etkin sınav: bütünlemeye girdiyse bütünleme, girmediyse final.</summary>
 public record DonemOgrencisi(
     string OgrenciNo, string AdSoyad, decimal? Vize, decimal? Final, decimal? Butunleme, bool ButunlemeListesinde,
-    string? EtkinSinav, decimal Agirlikli, string Harf, string Durum, string? Aciklama);
+    string? EtkinSinav, decimal Agirlikli, string Harf, string Durum, string? Aciklama, List<BilesenPuani>? Bilesenler = null);
 
 public record CiktiSinavBasarisi(string Sinav, int SoruSayisi, decimal? Basari);
 public record DonemCiktisi(int SiraNo, string Aciklama, List<CiktiSinavBasarisi> Sinavlar, decimal? DonemBasarisi);
@@ -65,10 +70,12 @@ public class DonemController(SdsDbContext db) : ControllerBase
     {
         // Eğitmen, bölüm başkanı (bölümünün dersi) ve dekanlık (fakültesinin dersi) görebilir
         var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
-        var ders = await gorulebilir.AsNoTracking().Include(d => d.Sinavlar).FirstOrDefaultAsync(d => d.Id == id);
+        var ders = await gorulebilir.AsNoTracking().Include(d => d.Sinavlar).Include(d => d.Bilesenler).FirstOrDefaultAsync(d => d.Id == id);
         if (ders is null) return (null, NotFound(new { mesaj = "Ders bulunamadı." }));
-        if (!DerslerController.DonemDegerlendirmeAcikMi(ders.Sinavlar))
-            return (null, BadRequest(new { mesaj = "Dönem değerlendirmesi için vize ile final veya bütünleme sınav girişlerinin tamamlanması gerekir." }));
+        if (!DerslerController.DonemDegerlendirmeAcikMi(ders.Sinavlar, ders.Bilesenler))
+            return (null, BadRequest(new { mesaj = ders.Bilesenler.Count > 0 && ders.Bilesenler.All(b => b.Tur != BilesenTuru.Vize)
+                ? "Dönem değerlendirmesi için final veya bütünleme sınav girişinin tamamlanması gerekir."
+                : "Dönem değerlendirmesi için vize ile final veya bütünleme sınav girişlerinin tamamlanması gerekir." }));
         return (ders, null);
     }
 }

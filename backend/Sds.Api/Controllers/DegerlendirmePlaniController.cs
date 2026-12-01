@@ -1,0 +1,289 @@
+using ClosedXML.Excel;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Sds.Api.Auth;
+using Sds.Api.Data;
+using Sds.Api.Domain;
+using Sds.Api.Dosyalar;
+
+namespace Sds.Api.Controllers;
+
+public record BilesenBilgisi(int Id, string Tur, string Ad, int Agirlik, int SiraNo, bool SinavBileseni, int NotSayisi);
+
+/// <summary>OzelPlan false ise ders yönetmelikteki vize/final ağırlıklarıyla değerlendirilir (Bilesenler bu varsayılanı gösterir).</summary>
+public record DegerlendirmePlani(bool OzelPlan, bool Duzenleyebilir, bool NotGirebilir, int OgrenciSayisi, List<BilesenBilgisi> Bilesenler);
+
+public record BilesenKaydi(int? Id, BilesenTuru Tur, string Ad, int Agirlik);
+
+public record BilesenNotSatiri(string OgrenciNo, string AdSoyad, decimal? Puan);
+public record BilesenNotlari(int BilesenId, string Ad, int Agirlik, List<BilesenNotSatiri> Ogrenciler);
+
+/// <summary>Durum: "Yeni", "Degisti", "Ayni", "Silinecek" (dosyada boş bırakılan mevcut not) veya "Hatali".</summary>
+public record NotOnizlemeSatiri(string OgrenciNo, string AdSoyad, decimal? Eski, decimal? Yeni, string Durum, string? Hata);
+public record NotOnizleme(List<NotOnizlemeSatiri> Satirlar, List<string> Uyarilar);
+
+/// <summary>
+/// Dersin değerlendirme planı (bileşenler ve ağırlıkları) ve sınav dışı bileşen notları. Planı sorumlu öğretim elemanı
+/// belirler; notları dersin eğitmenleri (yardımcılar dahil) girer. Dersi gören herkes okur.
+/// </summary>
+[ApiController]
+[Route("api/dersler/{id:int}/degerlendirme-plani")]
+[Authorize(Policy = Yetki.Okuyucu)]
+public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
+{
+    public static readonly Dictionary<BilesenTuru, string> TurAdlari = new()
+    {
+        [BilesenTuru.Vize] = "Ara Sınav (Vize)", [BilesenTuru.Final] = "Final", [BilesenTuru.KisaSinav] = "Kısa Sınav",
+        [BilesenTuru.Odev] = "Ödev", [BilesenTuru.Proje] = "Proje", [BilesenTuru.Laboratuvar] = "Laboratuvar",
+        [BilesenTuru.Uygulama] = "Uygulama", [BilesenTuru.Sunum] = "Sunum",
+    };
+
+    [HttpGet]
+    public async Task<ActionResult<DegerlendirmePlani>> Getir(int id)
+    {
+        var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
+        if (!await gorulebilir.AnyAsync(d => d.Id == id)) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
+        return await Plan(id);
+    }
+
+    /// <summary>
+    /// Planı kaydeder (liste tamamen değiştirilir; boş liste yönetmelik ağırlıklarına döner). Ağırlık toplamı %100, tam bir final,
+    /// en fazla bir vize. Listeden çıkarılan bileşenin girilmiş notları da silinir.
+    /// </summary>
+    [HttpPut]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
+    [Islem(IslemKategorisi.Ders, "Değerlendirme planı kaydedildi", IslemHedefi.Ders)]
+    public async Task<ActionResult<DegerlendirmePlani>> Kaydet(int id, List<BilesenKaydi> istek)
+    {
+        if (!await db.SorumluMuAsync(id, User.KullaniciId()))
+            return await db.EgitmenMiAsync(id, User.KullaniciId())
+                ? StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi })
+                : NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
+        istek ??= [];
+        var mevcut = await db.DegerlendirmeBilesenleri.Include(b => b.Notlar).Where(b => b.DersId == id).ToListAsync();
+        if (Dogrula(istek, mevcut) is { } hata) return BadRequest(new { mesaj = hata });
+
+        var silinecek = mevcut.Where(m => istek.All(g => g.Id != m.Id)).ToList();
+        var silinenNot = silinecek.Sum(b => b.Notlar.Count);
+        // (Ders, ad) benzersiz: önce geçici adlar, sonra gerçek adlar; ikisi tek işlemde
+        await using var islem = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync() : null;
+        db.DegerlendirmeBilesenleri.RemoveRange(silinecek);
+        foreach (var m in mevcut.Except(silinecek)) m.Ad = $"~{m.Id}";
+        await db.SaveChangesAsync();
+        for (var i = 0; i < istek.Count; i++)
+        {
+            var g = istek[i];
+            var b = g.Id is { } bid ? mevcut.Single(m => m.Id == bid) : db.DegerlendirmeBilesenleri.Add(new DegerlendirmeBileseni { DersId = id }).Entity;
+            if (b.Id != 0 && b.Tur != g.Tur && b.Notlar.Count > 0 && (g.Tur is BilesenTuru.Vize or BilesenTuru.Final))
+                db.BilesenNotlari.RemoveRange(b.Notlar); // sınav bileşenine dönüşen bileşenin elle girilmiş notları geçersizdir
+            b.Tur = g.Tur;
+            b.Ad = Metin.Duzelt(g.Ad);
+            b.Agirlik = g.Agirlik;
+            b.SiraNo = i + 1;
+        }
+        await db.SaveChangesAsync();
+        if (islem is not null) await islem.CommitAsync();
+
+        HttpContext.IslemAyrintisi(istek.Count == 0
+            ? "Plan kaldırıldı; yönetmelik ağırlıkları kullanılacak"
+            : string.Join(", ", istek.Select(g => $"{Metin.Duzelt(g.Ad)} %{g.Agirlik}")) + (silinenNot > 0 ? $"; {silinenNot} not silindi" : ""));
+        return await Plan(id);
+    }
+
+    [HttpGet("{bilesenId:int}/notlar")]
+    public async Task<ActionResult<BilesenNotlari>> Notlar(int id, int bilesenId)
+    {
+        var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
+        if (!await gorulebilir.AnyAsync(d => d.Id == id)) return NotFound(new { mesaj = "Ders bulunamadı." });
+        var b = await DigerBilesen(id, bilesenId);
+        if (b is null) return NotFound(new { mesaj = "Bu bileşenin notu ayrıca girilmez veya bileşen bulunamadı." });
+        return await NotListesi(b);
+    }
+
+    /// <summary>Notları kaydeder: listede olan öğrencilerin notu yazılır, Puan null olanın notu silinir; listede olmayanlara dokunulmaz.</summary>
+    [HttpPut("{bilesenId:int}/notlar")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
+    [Islem(IslemKategorisi.Not, "Bileşen notları kaydedildi", IslemHedefi.Ders)]
+    public async Task<ActionResult<BilesenNotlari>> NotlariKaydet(int id, int bilesenId, List<BilesenNotSatiri> istek)
+    {
+        if (!await db.EgitmenMiAsync(id, User.KullaniciId())) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
+        var b = await DigerBilesen(id, bilesenId);
+        if (b is null) return NotFound(new { mesaj = "Bu bileşenin notu ayrıca girilmez veya bileşen bulunamadı." });
+        istek ??= [];
+        foreach (var s in istek)
+        {
+            if (string.IsNullOrWhiteSpace(s.OgrenciNo)) return BadRequest(new { mesaj = "Öğrenci numarası boş olamaz." });
+            if (s.Puan is < 0 or > 100) return BadRequest(new { mesaj = $"{s.OgrenciNo}: not 0 ile 100 arasında olmalıdır." });
+        }
+        if (istek.GroupBy(s => s.OgrenciNo.Trim()).FirstOrDefault(g => g.Count() > 1) is { } tekrar)
+            return BadRequest(new { mesaj = $"{tekrar.Key} numaralı öğrenci birden fazla kez yazılmış." });
+
+        var numaralar = istek.Select(s => s.OgrenciNo.Trim()).ToList();
+        var ogrenciler = await db.Ogrenciler.Where(o => numaralar.Contains(o.OgrenciNo)).ToDictionaryAsync(o => o.OgrenciNo);
+        var notlar = await db.BilesenNotlari.Where(n => n.BilesenId == bilesenId).ToListAsync();
+        int yazilan = 0, silinen = 0;
+        foreach (var s in istek)
+        {
+            var no = s.OgrenciNo.Trim();
+            if (!ogrenciler.TryGetValue(no, out var o))
+            {
+                if (s.Puan is null) continue;
+                o = new Ogrenci { OgrenciNo = no, AdSoyad = Metin.AdSoyad(s.AdSoyad) };
+                db.Ogrenciler.Add(o);
+                ogrenciler[no] = o;
+            }
+            var n = o.Id == 0 ? null : notlar.FirstOrDefault(x => x.OgrenciId == o.Id);
+            if (s.Puan is null)
+            {
+                if (n is not null) { db.BilesenNotlari.Remove(n); silinen++; }
+            }
+            else if (n is null) { db.BilesenNotlari.Add(new BilesenNotu { BilesenId = bilesenId, Ogrenci = o, Puan = Math.Round(s.Puan.Value, 2) }); yazilan++; }
+            else if (n.Puan != s.Puan) { n.Puan = Math.Round(s.Puan.Value, 2); yazilan++; }
+        }
+        await db.SaveChangesAsync();
+        HttpContext.IslemAyrintisi($"{b.Ad}: {yazilan} not yazıldı" + (silinen > 0 ? $", {silinen} not silindi" : ""));
+        return await NotListesi(b);
+    }
+
+    /// <summary>Bileşen not şablonu: dersin öğrenci listesi ve varsa mevcut notları (Öğrenci No, Ad Soyad, Not).</summary>
+    [HttpGet("{bilesenId:int}/notlar/excel")]
+    public async Task<IActionResult> Sablon(int id, int bilesenId)
+    {
+        var liste = await Notlar(id, bilesenId);
+        if (liste.Value is not { } l) return liste.Result!;
+        var ders = await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == id);
+
+        using var kitap = new XLWorkbook();
+        var ws = kitap.Worksheets.Add("Notlar");
+        ws.Cell(1, 1).Value = "OGRENCINO";
+        ws.Cell(1, 2).Value = "ADSOYAD";
+        ws.Cell(1, 3).Value = "NOT";
+        ws.Row(1).Style.Font.Bold = true;
+        for (var i = 0; i < l.Ogrenciler.Count; i++)
+        {
+            ws.Cell(i + 2, 1).Value = l.Ogrenciler[i].OgrenciNo;
+            ws.Cell(i + 2, 2).Value = l.Ogrenciler[i].AdSoyad;
+            if (l.Ogrenciler[i].Puan is { } p) ws.Cell(i + 2, 3).Value = p;
+        }
+        ws.Range(2, 3, Math.Max(l.Ogrenciler.Count + 1, 2), 3).CreateDataValidation().Decimal.Between(0, 100);
+        ws.Columns().AdjustToContents();
+        ws.Column(3).Width = 10;
+        ws.Cell(l.Ogrenciler.Count + 3, 2).Value = $"{ders.Kod} {ders.Ad} — {l.Ad} (%{l.Agirlik}). Notlar 100 üzerinden; boş bırakılan öğrencinin notu girilmemiş sayılır.";
+        ws.Cell(l.Ogrenciler.Count + 3, 2).Style.Font.Italic = true;
+
+        using var akis = new MemoryStream();
+        kitap.SaveAs(akis);
+        return File(akis.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"{ders.Kod}_{Dosya(l.Ad)}_Notlari.xlsx");
+    }
+
+    /// <summary>Doldurulmuş not şablonunu okur ve mevcut notlarla karşılaştırarak önizleme döndürür (kaydetmez).</summary>
+    [HttpPost("{bilesenId:int}/notlar/onizle")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
+    [RequestSizeLimit(DosyalarController.EnBuyukBoyut)]
+    public async Task<ActionResult<NotOnizleme>> Onizle(int id, int bilesenId, IFormFile dosya)
+    {
+        if (!await db.EgitmenMiAsync(id, User.KullaniciId())) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
+        var b = await DigerBilesen(id, bilesenId);
+        if (b is null) return NotFound(new { mesaj = "Bu bileşenin notu ayrıca girilmez veya bileşen bulunamadı." });
+        if (dosya is null || dosya.Length == 0 || !dosya.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { mesaj = "Not şablonunu .xlsx olarak yükleyin." });
+
+        List<(string OgrenciNo, string AdSoyad, decimal? Not)> okunan;
+        var uyarilar = new List<string>();
+        try
+        {
+            using var akis = dosya.OpenReadStream();
+            var t = ExcelOkuyucu.NotTablosuOku(akis);
+            // İlk puan sütunu okunur (şablonda "NOT")
+            if (t.Sutunlar.Count > 1) uyarilar.Add($"Dosyada birden fazla puan sütunu var; yalnızca \"{t.Sutunlar[0]}\" okundu.");
+            okunan = t.Satirlar.Select(x => (x.OgrenciNo, x.AdSoyad, x.Degerler.GetValueOrDefault(t.Sutunlar[0]))).ToList();
+            uyarilar.AddRange(t.Uyarilar);
+        }
+        catch (DosyaOkumaHatasi e)
+        {
+            return BadRequest(new { mesaj = e.Message });
+        }
+
+        var mevcut = (await NotListesi(b)).Ogrenciler.ToDictionary(o => o.OgrenciNo);
+        var satirlar = new List<NotOnizlemeSatiri>();
+        foreach (var r in okunan)
+        {
+            var eski = mevcut.GetValueOrDefault(r.OgrenciNo);
+            if (r.Not is { } p && (p < 0 || p > 100))
+            {
+                satirlar.Add(new NotOnizlemeSatiri(r.OgrenciNo, r.AdSoyad, eski?.Puan, null, "Hatali", "Not 0 ile 100 arasında olmalıdır"));
+                continue;
+            }
+            var durum = r.Not is null
+                ? (eski?.Puan is null ? "Ayni" : "Silinecek")
+                : eski?.Puan is null ? "Yeni" : eski.Puan == r.Not ? "Ayni" : "Degisti";
+            satirlar.Add(new NotOnizlemeSatiri(r.OgrenciNo, eski?.AdSoyad ?? r.AdSoyad, eski?.Puan, r.Not, durum, null));
+        }
+        var listedeYok = satirlar.Count(s => !mevcut.ContainsKey(s.OgrenciNo) && s.Yeni is not null);
+        if (listedeYok > 0) uyarilar.Add($"{listedeYok} öğrenci dersin sınıf listesinde yok; kaydedilirse listeye eklenir.");
+        var dosyadaYok = mevcut.Values.Count(m => m.Puan is not null && satirlar.All(s => s.OgrenciNo != m.OgrenciNo));
+        if (dosyadaYok > 0) uyarilar.Add($"Notu girilmiş {dosyadaYok} öğrenci dosyada yok; onların notlarına dokunulmayacak.");
+        return new NotOnizleme(satirlar, uyarilar);
+    }
+
+    private static string Dosya(string ad) => new(ad.Select(c => char.IsLetterOrDigit(c) && c < 128 ? c : '_').ToArray());
+
+    private async Task<DegerlendirmeBileseni?> DigerBilesen(int dersId, int bilesenId)
+    {
+        var b = await db.DegerlendirmeBilesenleri.AsNoTracking().FirstOrDefaultAsync(x => x.Id == bilesenId && x.DersId == dersId);
+        return b is null || b.SinavBileseni ? null : b;
+    }
+
+    /// <summary>Dersin öğrencileri: sınav sonuçlarındaki öğrenciler ve bu bileşende notu olanlar (numaraya göre).</summary>
+    private async Task<BilesenNotlari> NotListesi(DegerlendirmeBileseni b)
+    {
+        var sinavOgrencileri = await db.SinavSonuclari.AsNoTracking().Where(s => s.Sinav.DersId == b.DersId)
+            .Select(s => s.Ogrenci).Distinct().ToListAsync();
+        var notlar = await db.BilesenNotlari.AsNoTracking().Include(n => n.Ogrenci).Where(n => n.BilesenId == b.Id).ToListAsync();
+        var hepsi = sinavOgrencileri.Concat(notlar.Select(n => n.Ogrenci)).GroupBy(o => o.Id).Select(g => g.First());
+        return new BilesenNotlari(b.Id, b.Ad, b.Agirlik, hepsi.OrderBy(o => o.OgrenciNo)
+            .Select(o => new BilesenNotSatiri(o.OgrenciNo, o.AdSoyad, notlar.FirstOrDefault(n => n.OgrenciId == o.Id)?.Puan)).ToList());
+    }
+
+    private static string? Dogrula(List<BilesenKaydi> istek, List<DegerlendirmeBileseni> mevcut)
+    {
+        if (istek.Count == 0) return null;
+        if (istek.Count > 12) return "En fazla 12 bileşen tanımlanabilir.";
+        foreach (var g in istek)
+        {
+            var ad = Metin.Duzelt(g.Ad);
+            if (!Enum.IsDefined(g.Tur)) return "Geçersiz bileşen türü.";
+            if (ad.Length is < 2 or > 50) return "Bileşen adı 2-50 karakter olmalıdır.";
+            if (g.Agirlik is < 1 or > 100) return $"{ad}: ağırlık 1 ile 100 arasında olmalıdır.";
+            if (g.Id is { } bid && mevcut.All(m => m.Id != bid)) return $"{ad}: bileşen bu derse ait değil.";
+        }
+        if (istek.Sum(g => g.Agirlik) is var toplam and not 100) return $"Ağırlıkların toplamı %100 olmalıdır (şu an %{toplam}).";
+        if (istek.Count(g => g.Tur == BilesenTuru.Final) != 1) return "Planda tam olarak bir final bileşeni bulunmalıdır (bütünleme finalin yerine geçer).";
+        if (istek.Count(g => g.Tur == BilesenTuru.Vize) > 1) return "Planda en fazla bir vize (ara sınav) bulunabilir; diğer sınavlar için Kısa Sınav türünü kullanın.";
+        if (istek.GroupBy(g => Metin.Duzelt(g.Ad).ToLowerInvariant()).FirstOrDefault(x => x.Count() > 1) is { } t)
+            return $"\"{Metin.Duzelt(t.First().Ad)}\" adı birden fazla bileşende kullanılmış.";
+        return null;
+    }
+
+    private async Task<DegerlendirmePlani> Plan(int dersId)
+    {
+        var bilesenler = await db.DegerlendirmeBilesenleri.AsNoTracking().Where(b => b.DersId == dersId).OrderBy(b => b.SiraNo)
+            .Select(b => new { b.Id, b.Tur, b.Ad, b.Agirlik, b.SiraNo, Sayi = b.Notlar.Count }).ToListAsync();
+        var ogrenciSayisi = await db.SinavSonuclari.Where(s => s.Sinav.DersId == dersId).Select(s => s.OgrenciId).Distinct().CountAsync();
+        var sorumlu = await db.SorumluMuAsync(dersId, User.KullaniciId());
+        var egitmen = sorumlu || await db.EgitmenMiAsync(dersId, User.KullaniciId());
+        if (bilesenler.Count == 0)
+        {
+            var ayar = await db.NotlandirmaAyarlari.AsNoTracking().FirstAsync();
+            return new DegerlendirmePlani(false, sorumlu, egitmen, ogrenciSayisi,
+            [
+                new(0, nameof(BilesenTuru.Vize), "Vize", ayar.VizeAgirligi, 1, true, 0),
+                new(0, nameof(BilesenTuru.Final), "Final", ayar.FinalAgirligi, 2, true, 0),
+            ]);
+        }
+        return new DegerlendirmePlani(true, sorumlu, egitmen, ogrenciSayisi, bilesenler.Select(b =>
+            new BilesenBilgisi(b.Id, b.Tur.ToString(), b.Ad, b.Agirlik, b.SiraNo, b.Tur is BilesenTuru.Vize or BilesenTuru.Final, b.Sayi)).ToList());
+    }
+}

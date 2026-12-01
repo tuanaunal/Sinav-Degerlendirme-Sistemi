@@ -8,6 +8,7 @@ namespace Sds.Api.Degerlendirme;
 /// <summary>
 /// Dönem sonu notu ve Dönem Analiz Raporu. Kurallar (Selçuk Üniversitesi Önlisans ve Lisans Eğitim-Öğretim Yönetmeliği):
 /// dönem notu = vize × vize ağırlığı + etkin sınav × final ağırlığı; bütünlemeye giren öğrencide etkin sınav bütünlemedir.
+/// Dersin değerlendirme planı varsa dönem notu bileşenlerin ağırlıklı toplamıdır (final yerine yine etkin sınav).
 /// Etkin sınavdan final alt sınırının altında puan alan veya final/bütünlemeye girmeyen öğrenci FF alır.
 /// </summary>
 public static class DonemAnalizServisi
@@ -17,7 +18,8 @@ public static class DonemAnalizServisi
     public static async Task<DonemAnaliziYaniti> HesaplaAsync(SdsDbContext db, Ders ders)
     {
         var ayar = await db.NotlandirmaAyarlari.AsNoTracking().FirstAsync();
-        if (ayar.VizeAgirligi + ayar.FinalAgirligi != 100) throw new InvalidOperationException(AgirlikHatasi);
+        if (ayar.VizeAgirligi + ayar.FinalAgirligi != 100 && !await db.DegerlendirmeBilesenleri.AnyAsync(b => b.DersId == ders.Id))
+            throw new InvalidOperationException(AgirlikHatasi);
         var harfler = await db.HarfNotuAraliklari.AsNoTracking().OrderBy(h => h.Sira).ToListAsync();
         var sinavlar = await db.Sinavlar.AsNoTracking().Where(s => s.DersId == ders.Id && s.TamamlananAdim >= 4).OrderBy(s => s.Tur).ToListAsync();
         var ogretimUyeleri = (await db.DersEgitmenleri.AsNoTracking().Include(e => e.Kullanici).Where(e => e.DersId == ders.Id).ToListAsync())
@@ -37,6 +39,22 @@ public static class DonemAnalizServisi
         decimal? Puan(SinavTuru tur, int ogrenciId) => puanlar.GetValueOrDefault(tur)?.GetValueOrDefault(ogrenciId);
         bool Listede(SinavTuru tur, int ogrenciId) => puanlar.GetValueOrDefault(tur)?.ContainsKey(ogrenciId) == true;
 
+        // Değerlendirme planı: yoksa yönetmelikteki vize/final ağırlıkları; varsa bileşenler (sınav dışı notlar ayrıca girilir)
+        var plan = await db.DegerlendirmeBilesenleri.AsNoTracking().Where(b => b.DersId == ders.Id).OrderBy(b => b.SiraNo).ToListAsync();
+        var ozelPlan = plan.Count > 0;
+        if (!ozelPlan)
+            plan =
+            [
+                new DegerlendirmeBileseni { Tur = BilesenTuru.Vize, Ad = "Vize", Agirlik = ayar.VizeAgirligi, SiraNo = 1 },
+                new DegerlendirmeBileseni { Tur = BilesenTuru.Final, Ad = "Final", Agirlik = ayar.FinalAgirligi, SiraNo = 2 },
+            ];
+        var digerIdler = plan.Where(b => !b.SinavBileseni).Select(b => b.Id).ToList();
+        var bilesenNotlari = await db.BilesenNotlari.AsNoTracking().Include(n => n.Ogrenci).Where(n => digerIdler.Contains(n.BilesenId)).ToListAsync();
+        foreach (var n in bilesenNotlari) ogrenciler.TryAdd(n.OgrenciId, n.Ogrenci);
+        decimal? BilesenPuani(int bilesenId, int ogrenciId) =>
+            bilesenNotlari.FirstOrDefault(n => n.BilesenId == bilesenId && n.OgrenciId == ogrenciId)?.Puan;
+        var vizeVar = plan.Any(b => b.Tur == BilesenTuru.Vize);
+
         var ff = harfler.Last();
         var satirlar = ogrenciler.Values.OrderBy(o => o.OgrenciNo).Select(o =>
         {
@@ -44,7 +62,16 @@ public static class DonemAnalizServisi
             var final = Puan(SinavTuru.Final, o.Id);
             var but = Puan(SinavTuru.Butunleme, o.Id);
             var (etkinAd, etkin) = but is not null ? ("Bütünleme", but) : final is not null ? ("Final", final) : ((string?)null, (decimal?)null);
-            var agirlikli = Math.Round(((vize ?? 0) * ayar.VizeAgirligi + (etkin ?? 0) * ayar.FinalAgirligi) / 100, 2, MidpointRounding.AwayFromZero);
+
+            // Bileşenlerin puanı: vize ve final (etkin sınav) sınavdan, diğerleri girilen nottan; eksik olan 0 sayılır
+            var bilesenPuanlari = plan.Select(b => new BilesenPuani(b.Ad, b.Tur switch
+            {
+                BilesenTuru.Vize => vize,
+                BilesenTuru.Final => etkin,
+                _ => BilesenPuani(b.Id, o.Id),
+            })).ToList();
+            var agirlikli = Math.Round(plan.Zip(bilesenPuanlari).Sum(x => (x.Second.Puan ?? 0) * x.First.Agirlik) / 100, 2, MidpointRounding.AwayFromZero);
+            var eksik = plan.Zip(bilesenPuanlari).Where(x => !x.First.SinavBileseni && x.Second.Puan is null).Select(x => x.First.Ad).ToList();
 
             HarfNotuAraligi harf;
             string? aciklama = null;
@@ -59,10 +86,15 @@ public static class DonemAnalizServisi
                 aciklama = $"{etkinAd} puanı alt sınırın ({ayar.FinalAltSiniri}) altında";
             }
             else harf = HarfNotu.Bul(agirlikli, harfler) ?? ff;
-            if (vize is null) aciklama = aciklama is null ? "Vizeye girmedi" : $"Vizeye girmedi; {char.ToLower(aciklama[0])}{aciklama[1..]}";
+            if (vize is null && vizeVar) aciklama = aciklama is null ? "Vizeye girmedi" : $"Vizeye girmedi; {char.ToLower(aciklama[0])}{aciklama[1..]}";
+            if (eksik.Count > 0)
+            {
+                var notYok = $"Notu girilmemiş: {string.Join(", ", eksik)}";
+                aciklama = aciklama is null ? notYok : $"{aciklama}; {notYok}";
+            }
 
             return new DonemOgrencisi(o.OgrenciNo, o.AdSoyad, vize, final, but, Listede(SinavTuru.Butunleme, o.Id), etkinAd,
-                agirlikli, harf.Harf, harf.Durum, aciklama);
+                agirlikli, harf.Harf, harf.Durum, aciklama, ozelPlan ? bilesenPuanlari : null);
         }).ToList();
 
         var agirliklar = satirlar.Select(s => s.Agirlikli).ToList();
@@ -107,8 +139,9 @@ public static class DonemAnalizServisi
         }).ToList();
 
         var genel = new DonemGenelBilgi(ders.Kod, ders.Ad, ders.AkademikYil, ders.Donem.ToString(), ders.OgretimTuru.ToString(), ders.Sinif,
-            ogretimUyeleri, ayar.VizeAgirligi, ayar.FinalAgirligi, ayar.FinalAltSiniri,
-            harfler.Where(h => h.Durum != "Başarısız").Select(h => h.AltSinir).DefaultIfEmpty(50).Min());
+            ogretimUyeleri, plan.Where(b => b.Tur == BilesenTuru.Vize).Sum(b => b.Agirlik), plan.Where(b => b.Tur == BilesenTuru.Final).Sum(b => b.Agirlik),
+            ayar.FinalAltSiniri, harfler.Where(h => h.Durum != "Başarısız").Select(h => h.AltSinir).DefaultIfEmpty(50).Min(),
+            plan.Select(b => new PlanBileseni(b.Ad, b.Tur.ToString(), b.Agirlik)).ToList(), ozelPlan);
         var programCiktilari = await ProgramCiktisiHesabi.HesaplaAsync(db, ders.Id,
             donemCiktilari.ToDictionary(c => c.SiraNo, c => c.DonemBasarisi));
 
