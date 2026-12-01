@@ -97,6 +97,10 @@ yalnızca eğitmeni olduğu derslerde sınav girer. Bölüm başkanı da ders ve
 **Bölüm Panosu**'ndan salt okunur görür. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
 okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman dersin eğitmenine aittir.
 
+**Bologna:** Her dersin AKTS, haftalık saatleri, öğrenme çıktıları ve öğrenme çıktılarının bölümün program çıktılarına
+katkı düzeyleri (1-5) ders sayfasındaki **Bologna Bilgileri** ekranında elle veya Excel şablonuyla girilir (Excel önce
+önizlenir). Program çıktılarını sistem yöneticisi veya bölüm başkanı tanımlar.
+
 **İşlem kayıtları:** Girişler ve başarısız giriş denemeleri, kullanıcı/rol/şifre işlemleri, kurum ve ayar değişiklikleri,
 sınav girişi, eşleştirme ve not düzeltmeleri kimin yaptığı, ne zaman yapıldığı ve "önce → sonra" ayrıntısıyla kaydedilir.
 Kayıtlar Yönetim → İşlem Kayıtları ekranında filtrelenip Excel'e aktarılabilir; değiştirilemez ve silinemez.

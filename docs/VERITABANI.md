@@ -37,9 +37,11 @@ erDiagram
 | `AkademikDonemler` | Yöneticinin tanımladığı dönemler (yıl + Güz/Bahar, benzersiz). Biri `Guncel` işaretlidir. Dersler `(AkademikYil, Donem)` yabancı anahtarıyla tanımlı bir döneme bağlıdır; dersi olan dönem silinemez. |
 | `Kullanicilar` | Sistem yöneticisi, öğretim elemanları, bölüm başkanları ve dekanlık hesapları. `YoneticiYetkisi`: öğretim elemanına verilen sistem yönetimi yetkisi. `SifreDegistirmeli` ilk girişte şifre değişikliğini zorunlu kılar. `Rol`: Admin, OgretimUyesi (öğretim elemanı), BolumBaskani, Dekanlik. `BolumId` öğretim elemanı ve bölüm başkanının bölümü; `FakulteId` yalnızca dekanlık hesabının fakültesi (sistem yöneticisinde ikisi de boş). Bir bölümün tek aktif başkanı olur. |
 | `SifreSifirlamaTalepleri` | Bekleyen / onaylanan / reddedilen şifre sıfırlama talepleri. |
-| `Dersler` | Ders kodu, adı, akademik yıl, dönem, NÖ/İÖ, sınıf ve bölümü. |
+| `Dersler` | Ders kodu, adı, akademik yıl, dönem, NÖ/İÖ, sınıf, bölümü ve Bologna bilgileri (AKTS, teorik/uygulama saati, zorunlu/seçmeli). |
 | `DersEgitmenleri` | Ders – öğretim elemanı ataması ve görevi (`Gorev`: Sorumlu / Yardımcı). Her dersin tek sorumlusu olur (filtreli benzersiz indeks). Yardımcı sınav girişinin tüm adımlarını yapar; ders/sınav silme, değerlendirme metni ve yardımcı yönetimi sorumluya aittir. |
 | `OgrenmeCiktilari` | Dersin öğrenme çıktıları. |
+| `ProgramCiktilari` | Bölümün program çıktıları (PÇ1, PÇ2, …; bölüm + sıra benzersiz). Sistem yöneticisi veya bölüm başkanı düzenler. |
+| `CiktiKatkilari` | Bologna katkı matrisi: öğrenme çıktısının program çıktısına katkı düzeyi (1-5, CHECK kısıtı). Katkı yoksa satır tutulmaz; çıktı silinince katkıları da silinir. |
 | `Ogrenciler` | OBİS sınıf listesinden gelen öğrenciler; öğrenci numarası sınavlar arası ortak anahtardır. |
 | `Sinavlar` | Bir dersin vize, final veya bütünleme sınavı (ders başına her türden bir tane). Format, soru sayısı, kitapçık sayısı, sihirbaz durumu. |
 | `SinavSorulari` | Soruların A kitapçığı sırasıyla puanları ve iptal durumu. |

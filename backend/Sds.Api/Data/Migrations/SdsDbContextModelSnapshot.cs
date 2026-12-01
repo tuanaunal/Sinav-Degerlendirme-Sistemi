@@ -73,6 +73,27 @@ namespace Sds.Api.Data.Migrations
                     b.ToTable("Bolumler");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.CiktiKatkisi", b =>
+                {
+                    b.Property<int>("OgrenmeCiktisiId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProgramCiktisiId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Duzey")
+                        .HasColumnType("integer");
+
+                    b.HasKey("OgrenmeCiktisiId", "ProgramCiktisiId");
+
+                    b.HasIndex("ProgramCiktisiId");
+
+                    b.ToTable("CiktiKatkilari", t =>
+                        {
+                            t.HasCheckConstraint("CK_CiktiKatkilari_Duzey", "\"Duzey\" BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.Ders", b =>
                 {
                     b.Property<int>("Id")
@@ -91,6 +112,10 @@ namespace Sds.Api.Data.Migrations
                         .HasMaxLength(9)
                         .HasColumnType("character varying(9)");
 
+                    b.Property<decimal?>("Akts")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)");
+
                     b.Property<int>("BolumId")
                         .HasColumnType("integer");
 
@@ -108,7 +133,16 @@ namespace Sds.Api.Data.Migrations
                     b.Property<DateTime>("OlusturmaTarihi")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("Secmeli")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Sinif")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TeorikSaat")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("UygulamaSaat")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
@@ -560,6 +594,33 @@ namespace Sds.Api.Data.Migrations
                     b.ToTable("OptikSablonlari");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.ProgramCiktisi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Aciklama")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("BolumId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SiraNo")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BolumId", "SiraNo")
+                        .IsUnique();
+
+                    b.ToTable("ProgramCiktilari");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.PuanEklemesi", b =>
                 {
                     b.Property<int>("Id")
@@ -856,6 +917,25 @@ namespace Sds.Api.Data.Migrations
                     b.Navigation("Fakulte");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.CiktiKatkisi", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.OgrenmeCiktisi", "OgrenmeCiktisi")
+                        .WithMany("Katkilar")
+                        .HasForeignKey("OgrenmeCiktisiId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sds.Api.Domain.ProgramCiktisi", "ProgramCiktisi")
+                        .WithMany()
+                        .HasForeignKey("ProgramCiktisiId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OgrenmeCiktisi");
+
+                    b.Navigation("ProgramCiktisi");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.Ders", b =>
                 {
                     b.HasOne("Sds.Api.Domain.Bolum", "Bolum")
@@ -954,6 +1034,17 @@ namespace Sds.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Sinav");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.ProgramCiktisi", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.Bolum", "Bolum")
+                        .WithMany()
+                        .HasForeignKey("BolumId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bolum");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.PuanEklemesi", b =>
@@ -1090,6 +1181,11 @@ namespace Sds.Api.Data.Migrations
             modelBuilder.Entity("Sds.Api.Domain.Kullanici", b =>
                 {
                     b.Navigation("Dersleri");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.OgrenmeCiktisi", b =>
+                {
+                    b.Navigation("Katkilar");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.OptikSablon", b =>

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, Building2, CalendarRange, CheckCircle2, Clock, FileSpreadsheet, GraduationCap, Loader2 } from 'lucide-react'
+import { BookOpen, Building2, CalendarRange, CheckCircle2, Clock, FileSpreadsheet, GraduationCap, ListChecks, Loader2 } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
+import ProgramCiktilariPenceresi from '../../components/ProgramCiktilariPenceresi'
 import { Uyari } from '../../components/form'
 import { useAuth } from '../../auth/AuthContext'
 import { api, hataMesaji } from '../../lib/api'
@@ -106,7 +107,7 @@ export default function BirimPanosu() {
           </div>
 
           <div className="mt-6 space-y-5">
-            {o.bolumler.map((b) => <BolumKarti key={b.id} bolum={b} gosterFakulte={false} />)}
+            {o.bolumler.map((b) => <BolumKarti key={b.id} bolum={b} programDuzenle={!dekanlik} />)}
           </div>
         </>
       )}
@@ -126,17 +127,24 @@ function Ozet({ etiket, deger, Ikon }: { etiket: string; deger: number; Ikon: ty
   )
 }
 
-function BolumKarti({ bolum, gosterFakulte }: { bolum: BirimBolumu; gosterFakulte: boolean }) {
+function BolumKarti({ bolum, programDuzenle }: { bolum: BirimBolumu; programDuzenle: boolean }) {
+  const [program, setProgram] = useState(false)
   return (
     <section className="kart overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-100 bg-selcuk-zemin/60 px-5 py-3">
         <GraduationCap className="h-5 w-5 text-selcuk-lacivert" />
         <h2 className="font-bold text-selcuk-lacivert">{bolum.ad}</h2>
-        {gosterFakulte && <span className="text-sm text-selcuk-metin-soluk">{bolum.fakulte}</span>}
+        {programDuzenle && (
+          <button className="inline-flex items-center gap-1 rounded-full border border-selcuk-mavi/40 bg-white px-2.5 py-0.5 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5"
+            onClick={() => setProgram(true)}>
+            <ListChecks className="h-3.5 w-3.5" /> Program Çıktıları
+          </button>
+        )}
         <span className="ml-auto text-xs text-selcuk-metin-soluk">
           Bölüm başkanı: {bolum.baskan ?? <i>atanmamış</i>} · {bolum.dersler.length} ders
         </span>
       </div>
+      {program && <ProgramCiktilariPenceresi bolumId={bolum.id} bolumAdi={bolum.ad} kapat={() => setProgram(false)} />}
       {bolum.dersler.length === 0 ? (
         <p className="px-5 py-4 text-sm text-selcuk-metin-soluk">Bu akademik yılda ders yok.</p>
       ) : (

@@ -27,6 +27,8 @@ public static class BaslangicVerisi
         await BirimHesaplariAsync(db);
         await GecmisDonemAsync(db);
         await db.SaveChangesAsync();
+        await BolognaAsync(db);
+        await db.SaveChangesAsync();
     }
 
     /// <summary>
@@ -157,6 +159,57 @@ public static class BaslangicVerisi
             new DersEgitmen { Ders = bmu, Kullanici = elif },
             new DersEgitmen { Ders = ayrik, Kullanici = elif },
             new DersEgitmen { Ders = veri, Kullanici = mehmet });
+    }
+
+    /// <summary>
+    /// Bilgisayar Mühendisliği program çıktıları (mühendislik akreditasyon ölçütleri esas alınarak yazılmıştır) ve BMU
+    /// dersinin örnek Bologna bilgileri. Var olan veritabanlarına da bir kez eklenir; bölümün çıktıları varsa dokunulmaz.
+    /// </summary>
+    private static async Task BolognaAsync(SdsDbContext db)
+    {
+        var bolum = await db.Bolumler.FirstOrDefaultAsync(b => b.Ad == VarsayilanBolum);
+        if (bolum is null) return;
+
+        if (await db.ProgramCiktilari.AnyAsync(p => p.BolumId == bolum.Id)) return;
+        {
+            string[] ciktilar =
+            [
+                "Matematik, fen bilimleri ve bilgisayar mühendisliğine özgü konularda yeterli bilgi birikimi; bu bilgileri karmaşık mühendislik problemlerinin çözümünde kullanabilme.",
+                "Karmaşık mühendislik problemlerini saptama, tanımlama, formüle etme ve çözme; bu amaçla uygun analiz ve modelleme yöntemlerini seçip uygulayabilme.",
+                "Karmaşık bir sistemi, süreci veya yazılımı gerçekçi kısıtlar altında belirli gereksinimleri karşılayacak biçimde tasarlayabilme; modern tasarım yöntemlerini uygulayabilme.",
+                "Mühendislik uygulamaları için gerekli modern teknik ve araçları geliştirebilme, seçebilme ve kullanabilme; bilişim teknolojilerini etkin kullanabilme.",
+                "Karmaşık mühendislik problemlerinin incelenmesi için deney tasarlama, deney yapma, veri toplama, sonuçları analiz etme ve yorumlama becerisi.",
+                "Disiplin içi ve çok disiplinli takımlarda etkin biçimde çalışabilme; bireysel çalışma becerisi.",
+                "Türkçe sözlü ve yazılı etkin iletişim kurabilme; en az bir yabancı dil bilgisi; rapor yazma ve sunum yapabilme.",
+                "Yaşam boyu öğrenmenin gerekliliği bilinci; bilgiye erişebilme, bilim ve teknolojideki gelişmeleri izleyerek kendini sürekli yenileyebilme.",
+                "Etik ilkelere uygun davranma, mesleki ve etik sorumluluk bilinci; mühendislik uygulamalarında kullanılan standartlar hakkında bilgi.",
+                "Proje, risk ve değişiklik yönetimi gibi iş hayatındaki uygulamalar hakkında bilgi; girişimcilik, yenilikçilik ve sürdürülebilir kalkınma konularında farkındalık.",
+                "Mühendislik uygulamalarının sağlık, çevre ve güvenlik üzerindeki evrensel ve toplumsal etkileri ile hukuksal sonuçları konusunda farkındalık.",
+            ];
+            for (var i = 0; i < ciktilar.Length; i++)
+                db.ProgramCiktilari.Add(new ProgramCiktisi { BolumId = bolum.Id, SiraNo = i + 1, Aciklama = ciktilar[i] });
+            await db.SaveChangesAsync();
+        }
+
+        // BMU (2026-2027): AKTS ve öğrenme çıktısı – program çıktısı katkı matrisi örneği (çıktılar ilk eklendiğinde bir kez)
+        var bmu = await db.Dersler.Include(d => d.OgrenmeCiktilari).ThenInclude(c => c.Katkilar)
+            .FirstOrDefaultAsync(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027");
+        if (bmu is null) return;
+        bmu.Akts ??= 5;
+        bmu.TeorikSaat ??= 2;
+        bmu.UygulamaSaat ??= 2;
+        var pc = await db.ProgramCiktilari.Where(p => p.BolumId == bolum.Id).ToDictionaryAsync(p => p.SiraNo, p => p.Id);
+        var matris = new Dictionary<int, (int Pc, int Duzey)[]>
+        {
+            [1] = [(1, 4), (2, 5), (4, 3)],
+            [2] = [(2, 3), (3, 5), (10, 3)],
+            [3] = [(3, 4), (4, 5)],
+            [4] = [(4, 4), (5, 3), (9, 3)],
+            [5] = [(6, 5), (7, 4), (10, 3)],
+        };
+        foreach (var c in bmu.OgrenmeCiktilari)
+            foreach (var (no, duzey) in matris.GetValueOrDefault(c.SiraNo) ?? [])
+                if (pc.TryGetValue(no, out var pcId)) c.Katkilar.Add(new CiktiKatkisi { ProgramCiktisiId = pcId, Duzey = duzey });
     }
 
     public const string DemoBolumBaskani = "ahmet.arslan@selcuk.edu.tr";

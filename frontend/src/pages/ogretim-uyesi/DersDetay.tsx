@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BarChart3, ChartColumn, ChevronDown, ClipboardCheck, FilePenLine, GraduationCap, ListChecks, Loader2,
-  Lock, PencilLine, Play, Plus, RotateCcw, UserPlus,
+  BookMarked, Lock, PencilLine, Play, Plus, RotateCcw, UserPlus,
 } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import Modal from '../../components/Modal'
@@ -72,6 +72,10 @@ export default function DersDetay() {
             <span className="font-normal opacity-80">{e.gorev === 'Sorumlu' ? 'sorumlu' : 'yardımcı'}</span>
           </span>
         ))}
+        <Link to={`/dersler/${d.id}/bologna`}
+          className="inline-flex items-center gap-1 rounded-full border border-selcuk-mavi/40 bg-white px-2.5 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5">
+          <BookMarked className="h-3.5 w-3.5" /> Bologna Bilgileri
+        </Link>
         {d.gorevim === 'Sorumlu' && (
           <button className="inline-flex items-center gap-1 rounded-full border border-dashed border-selcuk-mavi px-2.5 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5"
             onClick={() => setYardimciPenceresi(true)}>

@@ -14,6 +14,11 @@ public class Ders
     public int Sinif { get; set; }
     public int BolumId { get; set; }
     public Bolum Bolum { get; set; } = null!;
+    // Bologna ders bilgileri
+    public decimal? Akts { get; set; }
+    public int? TeorikSaat { get; set; }
+    public int? UygulamaSaat { get; set; }
+    public bool Secmeli { get; set; }
     /// <summary>AkademikYil + Donem, tanımlı bir akademik döneme bağlıdır (yabancı anahtar).</summary>
     public AkademikDonem AkademikDonem { get; set; } = null!;
     public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;
@@ -43,6 +48,8 @@ public class OgrenmeCiktisi
     public Ders Ders { get; set; } = null!;
     public int SiraNo { get; set; }
     public string Aciklama { get; set; } = "";
+    /// <summary>Bologna: bu öğrenme çıktısının program çıktılarına katkı düzeyleri</summary>
+    public List<CiktiKatkisi> Katkilar { get; set; } = [];
 }
 
 /// <summary>OBİS sınıf listesinden gelen öğrenci. Öğrenci numarası tüm sınavlar arasında ortak anahtardır.</summary>

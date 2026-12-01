@@ -24,6 +24,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
     public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
     public DbSet<IslemKaydi> IslemKayitlari => Set<IslemKaydi>();
+    public DbSet<ProgramCiktisi> ProgramCiktilari => Set<ProgramCiktisi>();
+    public DbSet<CiktiKatkisi> CiktiKatkilari => Set<CiktiKatkisi>();
     public DbSet<Bolum> Bolumler => Set<Bolum>();
     public DbSet<AkademikDonem> AkademikDonemler => Set<AkademikDonem>();
     public DbSet<OptikFormAlani> OptikFormAlanlari => Set<OptikFormAlani>();
@@ -79,6 +81,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.Kod).HasMaxLength(20);
             e.Property(x => x.Ad).HasMaxLength(150);
             e.Property(x => x.AkademikYil).HasMaxLength(9);
+            e.Property(x => x.Akts).HasPrecision(4, 1);
             e.HasIndex(x => new { x.Kod, x.AkademikYil, x.Donem, x.OgretimTuru }).IsUnique();
             e.HasOne(x => x.Bolum).WithMany(b => b.Dersler).HasForeignKey(x => x.BolumId).OnDelete(DeleteBehavior.Restrict);
             // Ders, tanımlı bir akademik döneme (yıl + dönem) bağlıdır; dersi olan dönem silinemez
@@ -86,6 +89,21 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
                 .HasForeignKey(x => new { x.AkademikYil, x.Donem })
                 .HasPrincipalKey(d => new { d.AkademikYil, d.Donem })
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<ProgramCiktisi>(e =>
+        {
+            e.HasIndex(x => new { x.BolumId, x.SiraNo }).IsUnique();
+            e.Property(x => x.Aciklama).HasMaxLength(500);
+            e.HasOne(x => x.Bolum).WithMany().HasForeignKey(x => x.BolumId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<CiktiKatkisi>(e =>
+        {
+            e.HasKey(x => new { x.OgrenmeCiktisiId, x.ProgramCiktisiId });
+            e.HasOne(x => x.OgrenmeCiktisi).WithMany(c => c.Katkilar).HasForeignKey(x => x.OgrenmeCiktisiId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.ProgramCiktisi).WithMany().HasForeignKey(x => x.ProgramCiktisiId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t => t.HasCheckConstraint("CK_CiktiKatkilari_Duzey", "\"Duzey\" BETWEEN 1 AND 5"));
         });
 
         b.Entity<IslemKaydi>(e =>

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, CalendarDays, GraduationCap, Loader2, Pencil, Plus, Star, Trash2 } from 'lucide-react'
+import { Building2, CalendarDays, GraduationCap, ListChecks, Loader2, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import Modal from '../../components/Modal'
+import ProgramCiktilariPenceresi from '../../components/ProgramCiktilariPenceresi'
 import { Alan, Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
 import { bildir } from '../../lib/bildirim'
@@ -32,6 +33,7 @@ export default function KurumVeDonemler() {
   const donemler = useQuery(tanimSorgulari.donemler)
   const [duzenleme, setDuzenleme] = useState<Duzenleme | null>(null)
   const [silme, setSilme] = useState<Silme | null>(null)
+  const [programBolumu, setProgramBolumu] = useState<BolumBilgisi | null>(null)
 
   /** Tüm ekleme/değiştirme/silme işlemleri; sunucunun mesajı bildirim olarak gösterilir. */
   const islem = useMutation({
@@ -84,6 +86,7 @@ export default function KurumVeDonemler() {
                   bolumEkle={() => ac({ tur: 'bolum', fakulteId: f.id, ad: '' })}
                   bolumDuzenle={(b) => ac({ tur: 'bolum', id: b.id, fakulteId: f.id, ad: b.ad })}
                   bolumSil={(b) => setSilme({ yol: `/tanimlar/bolumler/${b.id}`, baslik: 'Bölüm silinsin mi?', ad: b.ad })}
+                  programCiktilari={setProgramBolumu}
                 />
               ))}
               {fakulteler.data?.length === 0 && <p className="text-sm text-selcuk-metin-soluk">Henüz fakülte tanımlanmadı.</p>}
@@ -150,6 +153,10 @@ export default function KurumVeDonemler() {
         </Modal>
       )}
 
+      {programBolumu && (
+        <ProgramCiktilariPenceresi bolumId={programBolumu.id} bolumAdi={programBolumu.ad} kapat={() => setProgramBolumu(null)} />
+      )}
+
       {silme && (
         <Modal baslik={silme.baslik} aciklama={silme.ad} kapat={() => setSilme(null)}>
           <div className="space-y-4">
@@ -169,13 +176,14 @@ export default function KurumVeDonemler() {
   )
 }
 
-function FakulteKarti({ fakulte, duzenle, sil, bolumEkle, bolumDuzenle, bolumSil }: {
+function FakulteKarti({ fakulte, duzenle, sil, bolumEkle, bolumDuzenle, bolumSil, programCiktilari }: {
   fakulte: FakulteBilgisi
   duzenle: () => void
   sil: () => void
   bolumEkle: () => void
   bolumDuzenle: (b: BolumBilgisi) => void
   bolumSil: (b: BolumBilgisi) => void
+  programCiktilari: (b: BolumBilgisi) => void
 }) {
   return (
     <div className="rounded-xl border border-slate-200">
@@ -199,6 +207,7 @@ function FakulteKarti({ fakulte, duzenle, sil, bolumEkle, bolumDuzenle, bolumSil
               <div className="text-xs text-selcuk-metin-soluk">{b.dersSayisi} ders · {b.kullaniciSayisi} öğretim elemanı</div>
             </div>
             <div className="ml-auto flex gap-1">
+              <IkonDugme etiket={`${b.ad} program çıktıları`} onClick={() => programCiktilari(b)}><ListChecks className="h-4 w-4" /></IkonDugme>
               <IkonDugme etiket={`${b.ad} düzenle`} onClick={() => bolumDuzenle(b)}><Pencil className="h-4 w-4" /></IkonDugme>
               <IkonDugme etiket={`${b.ad} sil`} onClick={() => bolumSil(b)} kirmizi
                 devreDisi={b.dersSayisi + b.kullaniciSayisi > 0 ? 'Dersi veya öğretim elemanı olan bölüm silinemez' : undefined}>

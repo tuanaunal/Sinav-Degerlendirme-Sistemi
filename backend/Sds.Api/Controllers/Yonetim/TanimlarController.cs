@@ -15,6 +15,7 @@ public record BolumKaydi(int FakulteId, string Ad);
 
 public record DonemBilgisi(int Id, string AkademikYil, string Donem, string Ad, bool Guncel, int DersSayisi);
 public record DonemKaydi(string AkademikYil, Donem Donem);
+public record ProgramCiktisiKaydi(int? Id, string Aciklama);
 
 /// <summary>
 /// Kurum tanımları: fakülteler, bölümler ve akademik dönemler. Listeleri tüm kullanıcılar görür (ders ve kullanıcı
@@ -152,6 +153,65 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
         var anahtar = temiz.ToLower();
         return await db.Bolumler.AnyAsync(b => b.Id != id && b.FakulteId == istek.FakulteId && b.Ad.ToLower() == anahtar)
             ? $"Bu fakültede \"{temiz}\" bölümü zaten var." : null;
+    }
+
+    // ---- Program çıktıları (Bologna) ----
+
+    /// <summary>Bölümün program çıktıları; ders Bologna ekranındaki katkı matrisinin sütunlarıdır.</summary>
+    [HttpGet("bolumler/{id:int}/program-ciktilari")]
+    public async Task<ActionResult<List<ProgramCiktisiBilgisi>>> ProgramCiktilari(int id)
+    {
+        if (!await db.Bolumler.AnyAsync(b => b.Id == id)) return NotFound(new { mesaj = "Bölüm bulunamadı." });
+        return await db.ProgramCiktilari.AsNoTracking().Where(p => p.BolumId == id).OrderBy(p => p.SiraNo)
+            .Select(p => new ProgramCiktisiBilgisi(p.Id, p.SiraNo, p.Aciklama)).ToListAsync();
+    }
+
+    /// <summary>
+    /// Program çıktılarını ekrandaki sırayla kaydeder (liste tamamen değiştirilir). Sistem yöneticisi veya o bölümün başkanı
+    /// düzenler. Listeden çıkarılan çıktının derslerdeki katkı ilişkileri de silinir.
+    /// </summary>
+    [HttpPut("bolumler/{id:int}/program-ciktilari")]
+    [Islem(IslemKategorisi.Kurum, "Program çıktıları güncellendi")]
+    public async Task<ActionResult<List<ProgramCiktisiBilgisi>>> ProgramCiktilariKaydet(int id, List<ProgramCiktisiKaydi> istek)
+    {
+        var bolum = await db.Bolumler.FindAsync(id);
+        if (bolum is null) return NotFound(new { mesaj = "Bölüm bulunamadı." });
+        var yonetici = User.FindFirst(Yetki.ClaimYonetici)?.Value == "true";
+        var baskan = User.IsInRole(nameof(KullaniciRolu.BolumBaskani))
+                     && await db.Kullanicilar.AnyAsync(k => k.Id == User.KullaniciId() && k.BolumId == id);
+        if (!yonetici && !baskan)
+            return StatusCode(403, new { mesaj = "Program çıktılarını sistem yöneticisi veya bölüm başkanı düzenleyebilir." });
+
+        istek ??= [];
+        if (istek.Count > 30) return BadRequest(new { mesaj = "En fazla 30 program çıktısı girilebilir." });
+        for (var i = 0; i < istek.Count; i++)
+            if (Metin.Duzelt(istek[i].Aciklama).Length is < 5 or > 500) return BadRequest(new { mesaj = $"PÇ{i + 1}: açıklama 5-500 karakter olmalıdır." });
+
+        var mevcut = await db.ProgramCiktilari.Where(p => p.BolumId == id).ToListAsync();
+        if (istek.Any(g => g.Id is { } pid && mevcut.All(m => m.Id != pid))) return BadRequest(new { mesaj = "Program çıktısı bu bölüme ait değil." });
+
+        var silinecek = mevcut.Where(m => istek.All(g => g.Id != m.Id)).ToList();
+        var katkiSayisi = await db.CiktiKatkilari.CountAsync(k => silinecek.Select(s => s.Id).Contains(k.ProgramCiktisiId));
+
+        // (Bölüm, sıra) benzersiz olduğu için önce geçici sıralara alınır, sonra 1..n verilir; ikisi tek işlemde
+        await using var islem = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync() : null;
+        db.CiktiKatkilari.RemoveRange(await db.CiktiKatkilari.Where(k => silinecek.Select(s => s.Id).Contains(k.ProgramCiktisiId)).ToListAsync());
+        db.ProgramCiktilari.RemoveRange(silinecek);
+        foreach (var m in mevcut.Except(silinecek)) m.SiraNo += 1000;
+        await db.SaveChangesAsync();
+        for (var i = 0; i < istek.Count; i++)
+        {
+            var g = istek[i];
+            var p = g.Id is { } pid ? mevcut.Single(m => m.Id == pid) : db.ProgramCiktilari.Add(new ProgramCiktisi { BolumId = id }).Entity;
+            p.Aciklama = Metin.Duzelt(g.Aciklama);
+            p.SiraNo = i + 1;
+        }
+        await db.SaveChangesAsync();
+        if (islem is not null) await islem.CommitAsync();
+
+        HttpContext.IslemHedefAdi(bolum.Ad);
+        HttpContext.IslemAyrintisi($"{istek.Count} program çıktısı" + (silinecek.Count > 0 ? $"; {silinecek.Count} çıktı silindi ({katkiSayisi} katkı ilişkisiyle)" : ""));
+        return await ProgramCiktilari(id);
     }
 
     // ---- Akademik dönemler ----
