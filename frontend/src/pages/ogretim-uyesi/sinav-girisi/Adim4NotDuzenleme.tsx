@@ -1,12 +1,14 @@
 import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { ArrowUpDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, Loader2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react'
+import { ArrowUpDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, History, Loader2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react'
 import Modal from '../../../components/Modal'
 import { Alan, Uyari } from '../../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../../lib/api'
 import { puanYaz, sinavAnahtari, type SinavBilgisi } from '../../../lib/sinav'
 import { dersSorgulari } from '../../../lib/dersler'
+import { GerekceAlani, NotGecmisiTablosu } from '../../../components/NotGecmisi'
+import { gerekceGecerli, type NotDegisiklik } from '../../../lib/notGecmisi'
 
 interface Ekleme {
   id: number
@@ -28,6 +30,8 @@ interface NotSatiri {
   eklemeler: Ekleme[]
   duzeltilmisPuan: number | null
   harfNotu: string | null
+  /** Bu öğrencinin notunda yapılan (gerekçeli) değişiklik sayısı */
+  degisiklikSayisi: number
 }
 interface Ozet {
   toplam: number
@@ -60,7 +64,9 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
   const [siralama, setSiralama] = useState<{ alan: Siralama; artan: boolean }>({ alan: 'ogrenciNo', artan: true })
   const [secili, setSecili] = useState<Set<number>>(new Set())
   const [duzenlenen, setDuzenlenen] = useState<NotSatiri | null>(null)
-  const [pencere, setPencere] = useState<'proje' | 'bonus' | null>(null)
+  const [pencere, setPencere] = useState<'proje' | 'bonus' | 'gecmis' | null>(null)
+  const [silinecek, setSilinecek] = useState<{ ekleme: Ekleme; satir: NotSatiri } | null>(null)
+  const [gecmisOgrenci, setGecmisOgrenci] = useState<NotSatiri | null>(null)
   const [mesaj, setMesaj] = useState<string | null>(null)
   const [silOnay, setSilOnay] = useState(false)
   const [indirHata, setIndirHata] = useState<string | null>(null)
@@ -68,10 +74,7 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
 
   const guncelle = (d: NotListesi) => queryClient.setQueryData(anahtar, d)
 
-  const eklemeSil = useMutation({
-    mutationFn: async (id: number) => (await api.delete<NotListesi>(`/sinavlar/${sinav.id}/notlar/eklemeler/${id}`)).data,
-    onSuccess: guncelle,
-  })
+  const guncelle2 = (d: NotListesi) => { guncelle(d); queryClient.invalidateQueries({ queryKey: ['notlar', sinav.id, 'gecmis'] }) }
 
   const tamamla = useMutation({
     mutationFn: async () => api.post(`/sinavlar/${sinav.id}/notlar/tamamla`),
@@ -117,11 +120,11 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
         <div className="flex flex-wrap gap-2">
           <button className="btn-ikincil" onClick={() => setPencere('proje')}><FileSpreadsheet className="h-4 w-4" /> Proje Notları Yükle</button>
           <button className="btn-ikincil" onClick={() => setPencere('bonus')}><Plus className="h-4 w-4" /> Bonus Ekle</button>
+          <button className="btn-ikincil" onClick={() => setPencere('gecmis')}><History className="h-4 w-4" /> Değişiklik Geçmişi</button>
         </div>
       </div>
 
       {mesaj && <div className="mt-4"><Uyari tur="basari">{mesaj}</Uyari></div>}
-      {eklemeSil.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(eklemeSil.error)}</Uyari></div>}
 
       <div className="relative mt-4">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -169,12 +172,18 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
                       <span key={e.id} title={`${e.tur === 'Bonus' ? 'Bonus' : 'Proje notu'}${e.aciklama ? `: ${e.aciklama}` : ''}`}
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${e.tur === 'Bonus' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-selcuk-mavi'}`}>
                         {e.puan > 0 ? '+' : ''}{puanYaz(e.puan)}
-                        <button aria-label="Eklemeyi sil" className="hover:text-red-600" onClick={() => eklemeSil.mutate(e.id)}><X className="h-3 w-3" /></button>
+                        <button aria-label="Eklemeyi sil" className="hover:text-red-600" onClick={() => setSilinecek({ ekleme: e, satir: x })}><X className="h-3 w-3" /></button>
                       </span>
                     ))}
                   </div>
                 </td>
-                <td className="px-3 py-2.5 text-right">
+                <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                  {x.degisiklikSayisi > 0 && (
+                    <button onClick={() => setGecmisOgrenci(x)} title={`${x.degisiklikSayisi} değişiklik: geçmişi göster`} aria-label={`${x.adSoyad} not geçmişi`}
+                      className="mr-1.5 inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-blue-50">
+                      <History className="h-3.5 w-3.5" />{x.degisiklikSayisi}
+                    </button>
+                  )}
                   {x.sinavaGirdi ? (
                     <button onClick={() => setDuzenlenen(x)} title="Puanı elle düzelt"
                       className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-bold ${x.manuelPuan !== null ? 'bg-orange-100 text-orange-800 ring-1 ring-orange-300' : 'bg-amber-100 text-amber-900'} hover:ring-2 hover:ring-selcuk-altin`}>
@@ -224,14 +233,17 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
       </div>
 
       {silOnay && <SinavSilOnayi sinav={sinav} kapat={() => setSilOnay(false)} />}
-      {duzenlenen && <ManuelPuan sinav={sinav} satir={duzenlenen} maks={n.maksimumPuan} kapat={() => setDuzenlenen(null)} tamam={guncelle} />}
+      {duzenlenen && <ManuelPuan sinav={sinav} satir={duzenlenen} maks={n.maksimumPuan} kapat={() => setDuzenlenen(null)} tamam={guncelle2} />}
+      {silinecek && <EklemeSilPenceresi sinav={sinav} {...silinecek} kapat={() => setSilinecek(null)} tamam={guncelle2} />}
+      {pencere === 'gecmis' && <GecmisPenceresi sinav={sinav} kapat={() => setPencere(null)} />}
+      {gecmisOgrenci && <GecmisPenceresi sinav={sinav} ogrenci={gecmisOgrenci} kapat={() => setGecmisOgrenci(null)} />}
       {pencere === 'bonus' && (
         <BonusPenceresi sinav={sinav} secili={[...secili]} kapat={() => setPencere(null)}
-          tamam={(d, adet) => { guncelle(d); setSecili(new Set()); setMesaj(`${adet} öğrenciye bonus eklendi.`) }} />
+          tamam={(d, adet) => { guncelle2(d); setSecili(new Set()); setMesaj(`${adet} öğrenciye bonus eklendi.`) }} />
       )}
       {pencere === 'proje' && (
         <ProjePenceresi sinav={sinav} kapat={() => setPencere(null)}
-          tamam={(m) => { queryClient.invalidateQueries({ queryKey: anahtar }); setMesaj(m) }} />
+          tamam={(m) => { queryClient.invalidateQueries({ queryKey: anahtar }); queryClient.invalidateQueries({ queryKey: ['notlar', sinav.id, 'gecmis'] }); setMesaj(m) }} />
       )}
     </div>
   )
@@ -250,10 +262,11 @@ function ManuelPuan({ sinav, satir, maks, kapat, tamam }: {
   sinav: SinavBilgisi; satir: NotSatiri; maks: number; kapat: () => void; tamam: (d: NotListesi) => void
 }) {
   const [puan, setPuan] = useState(String(satir.manuelPuan ?? satir.hamPuan))
+  const [gerekce, setGerekce] = useState('')
   const kaydet = useMutation({
     meta: { bildirim: 'Puan güncellendi' },
     mutationFn: async (deger: number | null) =>
-      (await api.put<NotListesi>(`/sinavlar/${sinav.id}/notlar/${satir.sonucId}/manuel`, { puan: deger })).data,
+      (await api.put<NotListesi>(`/sinavlar/${sinav.id}/notlar/${satir.sonucId}/manuel`, { puan: deger, gerekce })).data,
     onSuccess: (d) => { tamam(d); kapat() },
   })
   return (
@@ -265,13 +278,14 @@ function ManuelPuan({ sinav, satir, maks, kapat, tamam }: {
           İtiraz veya iptal edilen soru gibi durumlarda puanı düzeltebilirsiniz; eklemeler bu puanın üzerine eklenir.
         </p>
         <Alan etiket={`Yeni puan (0 – ${puanYaz(maks)})`} type="number" min={0} max={maks} step={0.5} value={puan} onChange={(e) => setPuan(e.target.value)} autoFocus />
+        <GerekceAlani deger={gerekce} degistir={setGerekce} ornek="Ör. İtiraz üzerine 12. soru yeniden değerlendirildi" />
         <div className="flex flex-wrap justify-between gap-2">
           {satir.manuelPuan !== null ? (
-            <button className="btn-ikincil" disabled={kaydet.isPending} onClick={() => kaydet.mutate(null)}>Ham puana dön</button>
+            <button className="btn-ikincil" disabled={kaydet.isPending || !gerekceGecerli(gerekce)} onClick={() => kaydet.mutate(null)}>Ham puana dön</button>
           ) : <span />}
           <div className="flex gap-2">
             <button className="btn-ikincil" onClick={kapat}>Vazgeç</button>
-            <button className="btn-birincil" disabled={kaydet.isPending || puan === ''} onClick={() => kaydet.mutate(Number(puan))}>Kaydet</button>
+            <button className="btn-birincil" disabled={kaydet.isPending || puan === '' || !gerekceGecerli(gerekce)} onClick={() => kaydet.mutate(Number(puan))}>Kaydet</button>
           </div>
         </div>
       </div>
@@ -296,10 +310,10 @@ function BonusPenceresi({ sinav, secili, kapat, tamam }: {
         {secili.length === 0 && <Uyari tur="uyari">Bonus eklemek için tablodaki kutucuklarla öğrenci seçin (başlıktaki kutu tümünü seçer).</Uyari>}
         {kaydet.isError && <Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari>}
         <Alan etiket="Bonus puan" type="number" step={0.5} value={puan} onChange={(e) => setPuan(e.target.value)} />
-        <Alan etiket="Açıklama (isteğe bağlı)" placeholder="Ör. derse katılım" value={aciklama} onChange={(e) => setAciklama(e.target.value)} />
+        <GerekceAlani etiket="Bonus gerekçesi" deger={aciklama} degistir={setAciklama} ornek="Ör. Derse katılım" />
         <div className="flex justify-end gap-2">
           <button className="btn-ikincil" onClick={kapat}>Vazgeç</button>
-          <button className="btn-birincil" disabled={secili.length === 0 || !Number(puan) || kaydet.isPending} onClick={() => kaydet.mutate()}>
+          <button className="btn-birincil" disabled={secili.length === 0 || !Number(puan) || !gerekceGecerli(aciklama) || kaydet.isPending} onClick={() => kaydet.mutate()}>
             {kaydet.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Ekle
           </button>
         </div>
@@ -310,12 +324,14 @@ function BonusPenceresi({ sinav, secili, kapat, tamam }: {
 
 function ProjePenceresi({ sinav, kapat, tamam }: { sinav: SinavBilgisi; kapat: () => void; tamam: (mesaj: string) => void }) {
   const [dosya, setDosya] = useState<File | null>(null)
+  const [gerekce, setGerekce] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const yukle = useMutation({
     meta: { bildirim: 'Proje notları başarıyla yüklendi' },
     mutationFn: async () => {
       const form = new FormData()
       form.append('dosya', dosya!)
+      if (gerekce.trim()) form.append('gerekce', gerekce.trim())
       return (await api.post<{ eklenen: number; bulunamayanNumaralar: string[]; uyarilar: string[] }>(`/sinavlar/${sinav.id}/notlar/proje`, form)).data
     },
     onSuccess: (r) => {
@@ -353,6 +369,8 @@ function ProjePenceresi({ sinav, kapat, tamam }: { sinav: SinavBilgisi; kapat: (
             <Upload className="h-5 w-5" /> Dosya Seçmek İçin Tıklayın
           </button>
         )}
+        <Alan etiket="Gerekçe (isteğe bağlı)" ipucu="Boş bırakılırsa dosya adı, değişiklik geçmişine gerekçe olarak yazılır."
+          placeholder="Ör. Dönem projesi notları" value={gerekce} onChange={(e) => setGerekce(e.target.value)} maxLength={500} />
         {yukle.isError && <Uyari tur="hata">{hataMesaji(yukle.error)}</Uyari>}
         <div className="flex justify-end gap-2">
           <button className="btn-ikincil" onClick={kapat}>İptal</button>
@@ -361,6 +379,52 @@ function ProjePenceresi({ sinav, kapat, tamam }: { sinav: SinavBilgisi; kapat: (
           </button>
         </div>
       </div>
+    </Modal>
+  )
+}
+
+/** Bonus / proje eklemesini gerekçeyle siler. */
+function EklemeSilPenceresi({ sinav, ekleme, satir, kapat, tamam }: {
+  sinav: SinavBilgisi; ekleme: Ekleme; satir: NotSatiri; kapat: () => void; tamam: (d: NotListesi) => void
+}) {
+  const [gerekce, setGerekce] = useState('')
+  const sil = useMutation({
+    meta: { bildirim: 'Ekleme silindi' },
+    mutationFn: async () => (await api.delete<NotListesi>(`/sinavlar/${sinav.id}/notlar/eklemeler/${ekleme.id}`, { data: { gerekce } })).data,
+    onSuccess: (d) => { tamam(d); kapat() },
+  })
+  return (
+    <Modal baslik="Eklemeyi Sil" aciklama={`${satir.ogrenciNo} · ${satir.adSoyad}`} kapat={kapat}>
+      <div className="space-y-4">
+        <p className="text-sm">
+          {ekleme.tur === 'Bonus' ? 'Bonus' : 'Proje notu'} <b>{ekleme.puan > 0 ? '+' : ''}{puanYaz(ekleme.puan)}</b> puan
+          {ekleme.aciklama && <span className="text-selcuk-metin-soluk"> ({ekleme.aciklama})</span>} silinecek.
+        </p>
+        <GerekceAlani deger={gerekce} degistir={setGerekce} ornek="Ör. Yanlış öğrenciye eklenmişti" />
+        {sil.isError && <Uyari tur="hata">{hataMesaji(sil.error)}</Uyari>}
+        <div className="flex justify-end gap-2">
+          <button className="btn-ikincil" onClick={kapat}>Vazgeç</button>
+          <button className="btn bg-red-600 text-white hover:bg-red-700" disabled={!gerekceGecerli(gerekce) || sil.isPending} onClick={() => sil.mutate()}>
+            {sil.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Sil
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+/** Sınavın (veya tek öğrencinin) not değişikliği geçmişi. */
+function GecmisPenceresi({ sinav, ogrenci, kapat }: { sinav: SinavBilgisi; ogrenci?: NotSatiri; kapat: () => void }) {
+  const gecmis = useQuery({
+    queryKey: ['notlar', sinav.id, 'gecmis', ogrenci?.ogrenciNo ?? 'hepsi'],
+    queryFn: async () => (await api.get<NotDegisiklik[]>(`/sinavlar/${sinav.id}/notlar/degisiklikler`, { params: ogrenci ? { ogrenciNo: ogrenci.ogrenciNo } : {} })).data,
+  })
+  return (
+    <Modal genis baslik="Not Değişikliği Geçmişi"
+      aciklama={ogrenci ? `${ogrenci.ogrenciNo} · ${ogrenci.adSoyad}` : 'Bu sınavda yapılan tüm not değişiklikleri: eski ve yeni değer, gerekçe, kullanıcı ve tarih.'} kapat={kapat}>
+      {gecmis.isLoading ? <div className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-selcuk-mavi" /></div>
+        : gecmis.isError ? <Uyari tur="hata">{hataMesaji(gecmis.error)}</Uyari>
+          : <NotGecmisiTablosu kayitlar={gecmis.data ?? []} ogrenciGoster={!ogrenci} />}
     </Modal>
   )
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Data;
@@ -24,6 +25,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
     public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
     public DbSet<IslemKaydi> IslemKayitlari => Set<IslemKaydi>();
+    public DbSet<NotDegisikligi> NotDegisiklikleri => Set<NotDegisikligi>();
     public DbSet<ProgramCiktisi> ProgramCiktilari => Set<ProgramCiktisi>();
     public DbSet<CiktiKatkisi> CiktiKatkilari => Set<CiktiKatkisi>();
     public DbSet<DegerlendirmeBileseni> DegerlendirmeBilesenleri => Set<DegerlendirmeBileseni>();
@@ -49,6 +51,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     {
         if (ChangeTracker.Entries<IslemKaydi>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("İşlem kayıtları değiştirilemez veya silinemez.");
+        if (ChangeTracker.Entries<NotDegisikligi>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Not değişikliği kayıtları değiştirilemez veya silinemez.");
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
@@ -135,6 +139,18 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.Hedef).HasMaxLength(300);
             e.Property(x => x.Ayrinti).HasMaxLength(2000);
             e.Property(x => x.IpAdresi).HasMaxLength(45);
+        });
+
+        b.Entity<NotDegisikligi>(e =>
+        {
+            e.HasIndex(x => new { x.SinavId, x.OgrenciId });
+            e.HasIndex(x => new { x.BilesenId, x.OgrenciId });
+            e.HasIndex(x => x.DersId);
+            e.Property(x => x.Kapsam).HasMaxLength(60);
+            e.Property(x => x.OgrenciNo).HasMaxLength(20);
+            e.Property(x => x.AdSoyad).HasMaxLength(150);
+            e.Property(x => x.Gerekce).HasMaxLength(NotGecmisi.GerekceEnCok);
+            e.Property(x => x.KullaniciAdi).HasMaxLength(150);
         });
 
         b.Entity<Fakulte>(e =>

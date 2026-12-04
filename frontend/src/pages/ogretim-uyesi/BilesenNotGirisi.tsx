@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Check, Download, FileUp, Loader2, Save, Search, X } from 'lucide-react'
+import { ArrowLeft, Check, Download, FileUp, History, Loader2, Save, Search, X } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import { Uyari } from '../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
 import { dersKokYolu, dersSorgulari } from '../../lib/dersler'
+import { GerekceAlani, NotGecmisiTablosu } from '../../components/NotGecmisi'
+import { gerekceGecerli } from '../../lib/notGecmisi'
 import { bilesenNotlariSorgusu, planSorgusu, type BilesenNotlari, type NotOnizlemeSatiri } from '../../lib/plan'
 
 const durumRozeti: Record<NotOnizlemeSatiri['durum'], { ad: string; stil: string }> = {
@@ -38,6 +40,7 @@ export default function BilesenNotGirisi() {
   const [onizleme, setOnizleme] = useState<{ satirlar: NotOnizlemeSatiri[]; uyarilar: string[] } | null>(null)
   const [arama, setArama] = useState('')
   const [hata, setHata] = useState<string | null>(null)
+  const [gerekce, setGerekce] = useState('')
   const dosyaInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -54,6 +57,12 @@ export default function BilesenNotGirisi() {
     return [...l.ogrenciler.map((o) => o.ogrenciNo), ...yeniNumaralar].filter((no) => (taslak[no] ?? '') !== (mevcut[no] ?? ''))
   }, [l, taslak])
 
+  // Mevcut bir notu değiştirmek veya silmek gerekçe ister (ilk not girişi istemez)
+  const mevcutDegisen = useMemo(() => {
+    if (!l || !taslak) return 0
+    return l.ogrenciler.filter((o) => o.puan !== null && (taslak[o.ogrenciNo] ?? '') !== String(o.puan)).length
+  }, [l, taslak])
+
   const gecersiz = taslak ? Object.entries(taslak).filter(([, v]) => v !== '' && (isNaN(Number(v.replace(',', '.'))) || Number(v.replace(',', '.')) < 0 || Number(v.replace(',', '.')) > 100)).map(([k]) => k) : []
 
   const kaydet = useMutation({
@@ -65,12 +74,13 @@ export default function BilesenNotGirisi() {
         adSoyad: l?.ogrenciler.find((o) => o.ogrenciNo === no)?.adSoyad ?? adlar[no] ?? '',
         puan: taslak![no] === '' ? null : Number(taslak![no].replace(',', '.')),
       }))
-      return (await api.put<BilesenNotlari>(`/dersler/${dersId}/degerlendirme-plani/${bilesenId}/notlar`, govde)).data
+      return (await api.put<BilesenNotlari>(`/dersler/${dersId}/degerlendirme-plani/${bilesenId}/notlar`, { notlar: govde, gerekce: mevcutDegisen > 0 ? gerekce : null })).data
     },
     onSuccess: async (guncel) => {
       queryClient.setQueryData(bilesenNotlariSorgusu(dersId, bilesenId).queryKey, guncel)
       setTaslak(taslakOlustur(guncel))
       setOnizleme(null)
+      setGerekce('')
       await queryClient.invalidateQueries({ queryKey: ['dersler', dersId, 'plan'], exact: true })
       await queryClient.invalidateQueries({ queryKey: ['donem', dersId] })
     },
@@ -138,7 +148,7 @@ export default function BilesenNotGirisi() {
               <button className="btn-ikincil" disabled={excelOku.isPending} onClick={() => dosyaInput.current?.click()}>
                 {excelOku.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />} Excel'den Yükle
               </button>
-              <button className="btn-birincil" disabled={degisenler.length === 0 || gecersiz.length > 0 || kaydet.isPending} onClick={() => kaydet.mutate()}>
+              <button className="btn-birincil" disabled={degisenler.length === 0 || gecersiz.length > 0 || (mevcutDegisen > 0 && !gerekceGecerli(gerekce)) || kaydet.isPending} onClick={() => kaydet.mutate()}>
                 {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 Kaydet{degisenler.length > 0 && ` (${degisenler.length})`}
               </button>
@@ -153,6 +163,12 @@ export default function BilesenNotGirisi() {
         {excelOku.isError && <Uyari tur="hata">{hataMesaji(excelOku.error)}</Uyari>}
         {kaydet.isError && <Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari>}
         {gecersiz.length > 0 && <Uyari tur="hata">{gecersiz.join(', ')} numaralı öğrencilerin notu 0 ile 100 arasında bir sayı olmalıdır.</Uyari>}
+        {notGirebilir && mevcutDegisen > 0 && (
+          <div className="kart border-l-4 border-l-amber-400 p-4">
+            <p className="mb-2 text-sm"><b>{mevcutDegisen}</b> öğrencinin kayıtlı notunu değiştiriyorsunuz; kaydetmek için gerekçe yazın.</p>
+            <GerekceAlani deger={gerekce} degistir={setGerekce} ornek="Ör. Geç teslim cezası itiraz üzerine kaldırıldı" />
+          </div>
+        )}
       </div>
 
       {onizleme && (
@@ -235,6 +251,11 @@ export default function BilesenNotGirisi() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="mt-5">
+        <h2 className="mb-2 flex items-center gap-2 font-bold text-selcuk-lacivert"><History className="h-5 w-5" /> Not Değişikliği Geçmişi</h2>
+        <NotGecmisiTablosu kayitlar={l.degisiklikler ?? []} />
       </section>
 
       <div className="mt-6 flex justify-center">

@@ -178,15 +178,15 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         Assert.Empty(py.BulunamayanNumaralar);
 
         var hedef = notlar.Satirlar.First(s => s.SinavaGirdi && s.HamPuan < 80);
-        var bonuslu = await (await elif.PostAsJsonAsync($"/api/sinavlar/{sinavId}/notlar/bonus", new BonusIstegi([hedef.SonucId], 5, "Ödev"))).Content.ReadFromJsonAsync<NotListesi>();
+        var bonuslu = await (await elif.PostAsJsonAsync($"/api/sinavlar/{sinavId}/notlar/bonus", new BonusIstegi([hedef.SonucId], 5, "Ödev katkısı"))).Content.ReadFromJsonAsync<NotListesi>();
         var yeni = bonuslu!.Satirlar.Single(s => s.SonucId == hedef.SonucId);
         Assert.Equal(hedef.HamPuan + yeni.Eklemeler.Sum(e => e.Puan), yeni.DuzeltilmisPuan);
         Assert.Contains(yeni.Eklemeler, e => e.Tur == "Bonus" && e.Puan == 5);
 
         // Elle düzeltme ham puanın yerine geçer, null ile geri alınır
-        var manuel = await (await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/notlar/{hedef.SonucId}/manuel", new ManuelPuanIstegi(90))).Content.ReadFromJsonAsync<NotListesi>();
+        var manuel = await (await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/notlar/{hedef.SonucId}/manuel", new ManuelPuanIstegi(90, "İtiraz sonucu düzeltme"))).Content.ReadFromJsonAsync<NotListesi>();
         Assert.Equal(Math.Min(100, 90 + yeni.Eklemeler.Sum(e => e.Puan)), manuel!.Satirlar.Single(s => s.SonucId == hedef.SonucId).DuzeltilmisPuan);
-        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/notlar/{hedef.SonucId}/manuel", new ManuelPuanIstegi(150))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/notlar/{hedef.SonucId}/manuel", new ManuelPuanIstegi(150, "İtiraz sonucu düzeltme"))).StatusCode);
 
         Assert.True((await elif.PostAsync($"/api/sinavlar/{sinavId}/notlar/tamamla", null)).IsSuccessStatusCode);
     }

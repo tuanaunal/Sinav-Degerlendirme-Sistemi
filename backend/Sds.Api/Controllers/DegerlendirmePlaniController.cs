@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
 using Sds.Api.Dosyalar;
 
@@ -17,7 +18,9 @@ public record DegerlendirmePlani(bool OzelPlan, bool Duzenleyebilir, bool NotGir
 public record BilesenKaydi(int? Id, BilesenTuru Tur, string Ad, int Agirlik);
 
 public record BilesenNotSatiri(string OgrenciNo, string AdSoyad, decimal? Puan);
-public record BilesenNotlari(int BilesenId, string Ad, int Agirlik, List<BilesenNotSatiri> Ogrenciler);
+public record BilesenNotlari(int BilesenId, string Ad, int Agirlik, List<BilesenNotSatiri> Ogrenciler, List<NotDegisiklikBilgisi>? Degisiklikler = null);
+/// <summary>Kaydedilecek notlar; mevcut bir not değişiyor veya siliniyorsa gerekçe zorunludur.</summary>
+public record BilesenNotKaydi(List<BilesenNotSatiri> Notlar, string? Gerekce = null);
 
 /// <summary>Durum: "Yeni", "Degisti", "Ayni", "Silinecek" (dosyada boş bırakılan mevcut not) veya "Hatali".</summary>
 public record NotOnizlemeSatiri(string OgrenciNo, string AdSoyad, decimal? Eski, decimal? Yeni, string Durum, string? Hata);
@@ -101,12 +104,16 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         return await NotListesi(b);
     }
 
-    /// <summary>Notları kaydeder: listede olan öğrencilerin notu yazılır, Puan null olanın notu silinir; listede olmayanlara dokunulmaz.</summary>
+    /// <summary>
+    /// Notları kaydeder: listede olan öğrencilerin notu yazılır, Puan null olanın notu silinir; listede olmayanlara dokunulmaz.
+    /// Mevcut bir not değişir veya silinirse gerekçe zorunludur ve değişiklik geçmişe yazılır (ilk not girişi değişiklik sayılmaz).
+    /// </summary>
     [HttpPut("{bilesenId:int}/notlar")]
     [Authorize(Policy = Yetki.OgretimUyesi)]
     [Islem(IslemKategorisi.Not, "Bileşen notları kaydedildi", IslemHedefi.Ders)]
-    public async Task<ActionResult<BilesenNotlari>> NotlariKaydet(int id, int bilesenId, List<BilesenNotSatiri> istek)
+    public async Task<ActionResult<BilesenNotlari>> NotlariKaydet(int id, int bilesenId, BilesenNotKaydi kayit)
     {
+        var istek = kayit?.Notlar;
         if (!await db.EgitmenMiAsync(id, User.KullaniciId())) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
         var b = await DigerBilesen(id, bilesenId);
         if (b is null) return NotFound(new { mesaj = "Bu bileşenin notu ayrıca girilmez veya bileşen bulunamadı." });
@@ -122,6 +129,11 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         var numaralar = istek.Select(s => s.OgrenciNo.Trim()).ToList();
         var ogrenciler = await db.Ogrenciler.Where(o => numaralar.Contains(o.OgrenciNo)).ToDictionaryAsync(o => o.OgrenciNo);
         var notlar = await db.BilesenNotlari.Where(n => n.BilesenId == bilesenId).ToListAsync();
+        var degisenVar = istek.Any(s => ogrenciler.TryGetValue(s.OgrenciNo.Trim(), out var o)
+                                        && notlar.FirstOrDefault(x => x.OgrenciId == o.Id) is { } n && n.Puan != s.Puan);
+        if (degisenVar && NotGecmisi.GerekceHatasi(kayit!.Gerekce) is { } gerekceHatasi)
+            return BadRequest(new { mesaj = gerekceHatasi.Replace("Not değişikliği için", "Mevcut notları değiştirdiğiniz için") });
+        var gecmis = degisenVar ? await NotGecmisi.BilesenIcinAsync(db, User, b, kayit!.Gerekce!) : null;
         int yazilan = 0, silinen = 0;
         foreach (var s in istek)
         {
@@ -136,13 +148,24 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
             var n = o.Id == 0 ? null : notlar.FirstOrDefault(x => x.OgrenciId == o.Id);
             if (s.Puan is null)
             {
-                if (n is not null) { db.BilesenNotlari.Remove(n); silinen++; }
+                if (n is not null)
+                {
+                    gecmis?.Ekle(o, NotDegisiklikTuru.BilesenNotu, n.Puan, null);
+                    db.BilesenNotlari.Remove(n);
+                    silinen++;
+                }
             }
             else if (n is null) { db.BilesenNotlari.Add(new BilesenNotu { BilesenId = bilesenId, Ogrenci = o, Puan = Math.Round(s.Puan.Value, 2) }); yazilan++; }
-            else if (n.Puan != s.Puan) { n.Puan = Math.Round(s.Puan.Value, 2); yazilan++; }
+            else if (n.Puan != s.Puan)
+            {
+                gecmis?.Ekle(o, NotDegisiklikTuru.BilesenNotu, n.Puan, Math.Round(s.Puan.Value, 2));
+                n.Puan = Math.Round(s.Puan.Value, 2);
+                yazilan++;
+            }
         }
         await db.SaveChangesAsync();
-        HttpContext.IslemAyrintisi($"{b.Ad}: {yazilan} not yazıldı" + (silinen > 0 ? $", {silinen} not silindi" : ""));
+        HttpContext.IslemAyrintisi($"{b.Ad}: {yazilan} not yazıldı" + (silinen > 0 ? $", {silinen} not silindi" : "") +
+                                   (gecmis is null ? "" : $" — Gerekçe: {kayit!.Gerekce!.Trim()}"));
         return await NotListesi(b);
     }
 
@@ -243,8 +266,9 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
             .Select(s => s.Ogrenci).Distinct().ToListAsync();
         var notlar = await db.BilesenNotlari.AsNoTracking().Include(n => n.Ogrenci).Where(n => n.BilesenId == b.Id).ToListAsync();
         var hepsi = sinavOgrencileri.Concat(notlar.Select(n => n.Ogrenci)).GroupBy(o => o.Id).Select(g => g.First());
+        var gecmis = await NotlarController.GecmisListesi(db.NotDegisiklikleri.Where(d => d.BilesenId == b.Id));
         return new BilesenNotlari(b.Id, b.Ad, b.Agirlik, hepsi.OrderBy(o => o.OgrenciNo)
-            .Select(o => new BilesenNotSatiri(o.OgrenciNo, o.AdSoyad, notlar.FirstOrDefault(n => n.OgrenciId == o.Id)?.Puan)).ToList());
+            .Select(o => new BilesenNotSatiri(o.OgrenciNo, o.AdSoyad, notlar.FirstOrDefault(n => n.OgrenciId == o.Id)?.Puan)).ToList(), gecmis);
     }
 
     private static string? Dogrula(List<BilesenKaydi> istek, List<DegerlendirmeBileseni> mevcut)

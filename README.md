@@ -97,6 +97,10 @@ yalnızca eğitmeni olduğu derslerde sınav girer. Bölüm başkanı da ders ve
 **Bölüm Panosu**'ndan salt okunur görür. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
 okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman dersin eğitmenine aittir.
 
+**Not değişikliği gerekçesi:** Ham puanın elle düzeltilmesi, ham puana dönüş, bonus ekleme, ekleme silme ve kayıtlı bir
+bileşen notunun değiştirilmesi gerekçe (en az 5 karakter) olmadan yapılamaz. Her değişiklik eski ve yeni değer, gerekçe,
+kullanıcı ve tarihle değiştirilemez bir geçmişe yazılır; geçmiş not düzenleme ekranında ve Excel çıktısında görünür.
+
 **Karma sınav:** Çoktan seçmeli ve açık uçlu sınavın yanında üçüncü biçim: test soruları optikten (S1…S25), klasik sorular
 Excel not şablonundan (S26…) puanlanır; öğrencinin sınav puanı ikisinin toplamıdır. Klasik soru puanları cevap anahtarından
 sonra, klasik notlar eşleştirmeden sonra girilir; cevap anahtarı değişince test kısmı yeniden hesaplanır, klasik puanlar korunur.

@@ -460,6 +460,79 @@ namespace Sds.Api.Data.Migrations
                     b.ToTable("Kullanicilar");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.NotDegisikligi", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AdSoyad")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int?>("BilesenId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DersId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("EskiPuan")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<string>("Gerekce")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Kapsam")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("KullaniciAdi")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int?>("KullaniciId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OgrenciId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("OgrenciNo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("SinavId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Tur")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("YeniPuan")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DersId");
+
+                    b.HasIndex("BilesenId", "OgrenciId");
+
+                    b.HasIndex("SinavId", "OgrenciId");
+
+                    b.ToTable("NotDegisiklikleri");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.NotlandirmaAyari", b =>
                 {
                     b.Property<int>("Id")

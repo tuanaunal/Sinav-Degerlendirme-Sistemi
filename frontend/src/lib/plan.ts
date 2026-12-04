@@ -1,3 +1,4 @@
+import type { NotDegisiklik } from './notGecmisi'
 import { api } from './api'
 
 export type BilesenTuru = 'Vize' | 'Final' | 'KisaSinav' | 'Odev' | 'Proje' | 'Laboratuvar' | 'Uygulama' | 'Sunum'
@@ -44,6 +45,8 @@ export interface BilesenNotlari {
   ad: string
   agirlik: number
   ogrenciler: BilesenNotSatiri[]
+  /** Kayıtlı notlarda yapılan gerekçeli değişiklikler (yeniden eskiye) */
+  degisiklikler: NotDegisiklik[] | null
 }
 
 export interface NotOnizlemeSatiri {

@@ -175,10 +175,19 @@ public class DonemTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         }
         Assert.All((await elif.GetFromJsonAsync<BilesenNotlari>($"{yol}/{odev.Id}/notlar"))!.Ogrenciler, x => Assert.Null(x.Puan));
 
-        Assert.Equal(HttpStatusCode.OK, (await elif.PutAsJsonAsync($"{yol}/{odev.Id}/notlar", new List<BilesenNotSatiri>
-            { new("990000001", "", 100), new("990000003", "", 60), new("990000007", "", 80) })).StatusCode);
+        // İlk not girişi değişiklik sayılmaz, gerekçe istemez
+        Assert.Equal(HttpStatusCode.OK, (await elif.PutAsJsonAsync($"{yol}/{odev.Id}/notlar", new BilesenNotKaydi(
+            [new("990000001", "", 100), new("990000003", "", 60), new("990000007", "", 80)]))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync($"{yol}/{odev.Id}/notlar",
-            new List<BilesenNotSatiri> { new("990000001", "", 101) })).StatusCode);
+            new BilesenNotKaydi([new("990000001", "", 101)], "Hatalı giriş düzeltmesi"))).StatusCode);
+        // Mevcut notu değiştirmek gerekçe ister; değişiklik eski/yeni değerle geçmişe yazılır
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync($"{yol}/{odev.Id}/notlar",
+            new BilesenNotKaydi([new("990000003", "", 70)]))).StatusCode);
+        var duzeltilmis = (await (await elif.PutAsJsonAsync($"{yol}/{odev.Id}/notlar",
+            new BilesenNotKaydi([new("990000003", "", 70)], "Ödev geç teslim cezası kaldırıldı"))).Content.ReadFromJsonAsync<BilesenNotlari>())!;
+        var dg = Assert.Single(duzeltilmis.Degisiklikler!);
+        Assert.Equal(("990000003", 60m, 70m, "Ödev geç teslim cezası kaldırıldı"), (dg.OgrenciNo, dg.EskiPuan!.Value, dg.YeniPuan!.Value, dg.Gerekce));
+        (await elif.PutAsJsonAsync($"{yol}/{odev.Id}/notlar", new BilesenNotKaydi([new("990000003", "", 60)], "Geri alındı: yanlış öğrenci"))).EnsureSuccessStatusCode();
         // Vize/final bileşenine not girilmez (notu sınavdan gelir)
         Assert.Equal(HttpStatusCode.NotFound, (await elif.GetAsync($"{yol}/{plan.Bilesenler[0].Id}/notlar")).StatusCode);
 
