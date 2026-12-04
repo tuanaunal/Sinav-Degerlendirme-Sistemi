@@ -19,6 +19,7 @@ public static class BaslangicVerisi
     public static async Task UygulaAsync(SdsDbContext db)
     {
         await NotlandirmaAsync(db);
+        if (!await db.YzAyarlari.AnyAsync()) db.YzAyarlari.Add(new YzAyari());
         await OptikFormAsync(db);
         await KurumAsync(db);
         await db.SaveChangesAsync();

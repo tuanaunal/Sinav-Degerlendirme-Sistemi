@@ -97,6 +97,16 @@ yalnızca eğitmeni olduğu derslerde sınav girer. Bölüm başkanı da ders ve
 **Bölüm Panosu**'ndan salt okunur görür. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
 okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman dersin eğitmenine aittir.
 
+**Yapay zekâ altyapısı:** Sağlayıcıdan bağımsız katman; yönetici Deneme (anahtarsız, ağa çıkmaz), Google Gemini veya
+Anthropic Claude arasından seçer. Gönderilen metinlerde öğrenci adı, numarası ve e-postası takma adlarla değiştirilir, yanıtta
+geri açılır; her çağrı istenen ve yanıtı üreten model/sürümle değiştirilemez kayda yazılır. Yapay zekâ yalnızca öneri üretir,
+notları değiştirmez. API anahtarları koda veya veritabanına yazılmaz, user-secrets ile eklenir:
+
+```powershell
+dotnet user-secrets set "Yz:Gemini:ApiKey" "<anahtar>" --project backend/Sds.Api
+dotnet user-secrets set "Yz:Claude:ApiKey" "<anahtar>" --project backend/Sds.Api
+```
+
 **Kural sürümleme:** Notlandırma kuralları (sınav ağırlıkları, final alt sınırı, harf aralıkları) yerinde değiştirilmez;
 yönetici yürürlük tarihi ve gerekçe belirterek yeni sürüm oluşturur. Her ders kendi döneminde yürürlükte olan sürümle
 değerlendirilir, böylece geçmiş dönemlerin sonuçları yeni kurallardan etkilenmez. Henüz yürürlüğe girmemiş sürüm silinebilir.

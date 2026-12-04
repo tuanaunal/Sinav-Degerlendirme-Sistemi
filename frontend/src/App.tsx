@@ -17,6 +17,7 @@ import YonetimDuzeni from './pages/yonetim/YonetimDuzeni'
 import SifreSifirlama from './pages/yonetim/SifreSifirlama'
 import KullaniciIslemleri from './pages/yonetim/KullaniciIslemleri'
 import NotlandirmaYonetmeligi from './pages/yonetim/NotlandirmaYonetmeligi'
+import YapayZekaAyarlari from './pages/yonetim/YapayZekaAyarlari'
 import OptikFormAyarlari from './pages/yonetim/OptikFormAyarlari'
 import KurumVeDonemler from './pages/yonetim/KurumVeDonemler'
 import IslemKayitlari from './pages/yonetim/IslemKayitlari'
@@ -63,6 +64,7 @@ export default function App() {
           <Route path="kullanicilar" element={<KullaniciIslemleri />} />
           <Route path="notlandirma" element={<NotlandirmaYonetmeligi />} />
           <Route path="optik-form" element={<OptikFormAyarlari />} />
+          <Route path="yapay-zeka" element={<YapayZekaAyarlari />} />
           <Route path="kurum" element={<KurumVeDonemler />} />
           <Route path="islem-kayitlari" element={<IslemKayitlari />} />
         </Route>

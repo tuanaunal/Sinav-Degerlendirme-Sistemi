@@ -1075,6 +1075,115 @@ namespace Sds.Api.Data.Migrations
                     b.ToTable("SoruOgrenmeCiktilari");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.YzAyari", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaudeModeli")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<bool>("Etkin")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("GeminiModeli")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTime>("GuncellemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Saglayici")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("YzAyarlari");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.YzCagrisi", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Amac")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("Basarili")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("CiktiTokeni")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DersId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("GirdiTokeni")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("GonderilenMetin")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Hata")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("IstenenModel")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("KullaniciAdi")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int?>("KullaniciId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaskelenenSayisi")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Saglayici")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SinavId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SureMs")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("YanitMetni")
+                        .HasColumnType("text");
+
+                    b.Property<string>("YanitModeli")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SinavId");
+
+                    b.HasIndex("Tarih");
+
+                    b.ToTable("YzCagrilari");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.BilesenNotu", b =>
                 {
                     b.HasOne("Sds.Api.Domain.DegerlendirmeBileseni", "Bilesen")

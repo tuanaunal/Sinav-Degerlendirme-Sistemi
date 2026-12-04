@@ -21,6 +21,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<OptikKaydi> OptikKayitlari => Set<OptikKaydi>();
     public DbSet<SoruOgrenmeCiktisi> SoruOgrenmeCiktilari => Set<SoruOgrenmeCiktisi>();
     public DbSet<KuralSurumu> KuralSurumleri => Set<KuralSurumu>();
+    public DbSet<YzAyari> YzAyarlari => Set<YzAyari>();
+    public DbSet<YzCagrisi> YzCagrilari => Set<YzCagrisi>();
     public DbSet<HarfNotuAraligi> HarfNotuAraliklari => Set<HarfNotuAraligi>();
     public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
     public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
@@ -53,6 +55,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             throw new InvalidOperationException("İşlem kayıtları değiştirilemez veya silinemez.");
         if (ChangeTracker.Entries<NotDegisikligi>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Not değişikliği kayıtları değiştirilemez veya silinemez.");
+        if (ChangeTracker.Entries<YzCagrisi>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Yapay zekâ çağrı kayıtları değiştirilemez veya silinemez.");
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
@@ -256,6 +260,23 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.HasKey(x => new { x.SinavId, x.OgrenmeCiktisiId, x.SoruNo });
             e.HasOne(x => x.Sinav).WithMany(s => s.SoruOgrenmeCiktilari).HasForeignKey(x => x.SinavId);
             e.HasOne(x => x.OgrenmeCiktisi).WithMany().HasForeignKey(x => x.OgrenmeCiktisiId);
+        });
+
+        b.Entity<YzAyari>(e =>
+        {
+            e.Property(x => x.GeminiModeli).HasMaxLength(80);
+            e.Property(x => x.ClaudeModeli).HasMaxLength(80);
+        });
+
+        b.Entity<YzCagrisi>(e =>
+        {
+            e.HasIndex(x => x.Tarih);
+            e.HasIndex(x => x.SinavId);
+            e.Property(x => x.KullaniciAdi).HasMaxLength(150);
+            e.Property(x => x.Amac).HasMaxLength(100);
+            e.Property(x => x.IstenenModel).HasMaxLength(80);
+            e.Property(x => x.YanitModeli).HasMaxLength(120);
+            e.Property(x => x.Hata).HasMaxLength(500);
         });
 
         b.Entity<KuralSurumu>(e =>

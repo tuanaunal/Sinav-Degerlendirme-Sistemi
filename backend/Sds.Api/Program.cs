@@ -8,6 +8,7 @@ using Microsoft.OpenApi.Models;
 using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Domain;
+using Sds.Api.YapayZeka;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +27,11 @@ builder.Services.AddSingleton<TokenServisi>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IslemGunlugu>();
 builder.Services.AddScoped<IslemKaydiFiltresi>();
+// Yapay zekâ: sağlayıcıdan bağımsız katman; API anahtarları yapılandırmadan (user-secrets) okunur
+builder.Services.AddSingleton<IYzSaglayici, DenemeSaglayici>();
+builder.Services.AddSingleton<IYzSaglayici, GeminiSaglayici>();
+builder.Services.AddSingleton<IYzSaglayici, ClaudeSaglayici>();
+builder.Services.AddScoped<YzServisi>();
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters

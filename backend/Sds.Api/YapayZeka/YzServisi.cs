@@ -1,0 +1,100 @@
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using Sds.Api.Auth;
+using Sds.Api.Data;
+using Sds.Api.Domain;
+
+namespace Sds.Api.YapayZeka;
+
+/// <summary>Kimliği geri açılmış yanıt ve kaydın kimliği.</summary>
+public record YzSonucu(string Metin, string Model, long CagriId, int MaskelenenSayisi, string GonderilenMetin);
+
+/// <summary>
+/// Yapay zekâ özelliklerinin tek giriş noktası. Ayarlardaki sağlayıcı ve modeli seçer, metni kimliksizleştirip gönderir,
+/// yanıttaki takma adları geri açar ve her çağrıyı (başarılı ya da başarısız) değiştirilemez bir kayda yazar.
+/// Yapay zekâ yalnızca öneri üretir; bu servis hiçbir notu veya kaydı değiştirmez.
+/// </summary>
+public class YzServisi(SdsDbContext db, IEnumerable<IYzSaglayici> saglayicilar, IHttpContextAccessor erisim)
+{
+    private const int MetinSiniri = 8000;
+
+    public IYzSaglayici Saglayici(YzSaglayiciTuru tur) => saglayicilar.Single(s => s.Tur == tur);
+
+    public async Task<YzAyari> AyarAsync() =>
+        await db.YzAyarlari.FirstOrDefaultAsync() ?? new YzAyari();
+
+    public static string Model(YzAyari ayar) => ayar.Saglayici switch
+    {
+        YzSaglayiciTuru.Gemini => ayar.GeminiModeli,
+        YzSaglayiciTuru.Claude => ayar.ClaudeModeli,
+        _ => DenemeSaglayici.ModelAdi,
+    };
+
+    /// <summary>
+    /// İsteği gönderir. Sistem talimatı ve mesaj <paramref name="kimlik"/> ile maskelenir (talimat da kişisel veri içerebilir);
+    /// yanıt geri açılarak döner. Yapay zekâ kapalıysa veya sağlayıcı hazır değilse <see cref="YzHatasi"/> fırlatır.
+    /// </summary>
+    public async Task<YzSonucu> CalistirAsync(string amac, string sistem, string mesaj, Kimliksizlestirici kimlik,
+        JsonObject? jsonSemasi = null, int? dersId = null, int? sinavId = null, CancellationToken iptal = default)
+    {
+        var ayar = await AyarAsync();
+        if (!ayar.Etkin) throw new YzHatasi("Yapay zekâ özellikleri yönetici tarafından kapatılmış.");
+        var saglayici = Saglayici(ayar.Saglayici);
+        var model = Model(ayar);
+
+        var maskeliSistem = kimlik.Maskele(sistem);
+        var maskelenen = kimlik.MaskelenenSayisi;
+        var maskeliMesaj = kimlik.Maskele(mesaj);
+        maskelenen += kimlik.MaskelenenSayisi;
+
+        var kayit = new YzCagrisi
+        {
+            Amac = amac,
+            Saglayici = ayar.Saglayici,
+            IstenenModel = model,
+            DersId = dersId,
+            SinavId = sinavId,
+            MaskelenenSayisi = maskelenen,
+            GonderilenMetin = Kisalt($"[Sistem]\n{maskeliSistem}\n\n[Mesaj]\n{maskeliMesaj}"),
+        };
+        await KullaniciyiYazAsync(kayit);
+
+        var sure = Stopwatch.StartNew();
+        try
+        {
+            var yanit = await saglayici.TamamlaAsync(new YzIstegi(maskeliSistem, maskeliMesaj, jsonSemasi), model, iptal);
+            kayit.Basarili = true;
+            kayit.YanitModeli = yanit.Model;
+            kayit.YanitMetni = Kisalt(yanit.Metin);
+            kayit.GirdiTokeni = yanit.GirdiTokeni;
+            kayit.CiktiTokeni = yanit.CiktiTokeni;
+            kayit.SureMs = (int)sure.ElapsedMilliseconds;
+            db.YzCagrilari.Add(kayit);
+            await db.SaveChangesAsync(iptal);
+            return new YzSonucu(kimlik.GeriAc(yanit.Metin), yanit.Model, kayit.Id, maskelenen, kayit.GonderilenMetin);
+        }
+        catch (YzHatasi e)
+        {
+            kayit.Basarili = false;
+            kayit.Hata = Kisalt(e.Message, 500);
+            kayit.SureMs = (int)sure.ElapsedMilliseconds;
+            db.YzCagrilari.Add(kayit);
+            await db.SaveChangesAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
+    private async Task KullaniciyiYazAsync(YzCagrisi kayit)
+    {
+        var kullanici = erisim.HttpContext?.User;
+        if (kullanici?.Identity?.IsAuthenticated != true) return;
+        var id = kullanici.KullaniciId();
+        var k = await db.Kullanicilar.AsNoTracking().Where(x => x.Id == id).Select(x => new { x.Id, x.Unvan, x.Ad, x.Soyad }).FirstOrDefaultAsync();
+        if (k is null) return;
+        kayit.KullaniciId = k.Id;
+        kayit.KullaniciAdi = string.Join(' ', new[] { k.Unvan, k.Ad, k.Soyad }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    private static string Kisalt(string s, int n = MetinSiniri) => s.Length <= n ? s : s[..n] + "…";
+}
