@@ -136,12 +136,15 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
         Assert.Equal("AA – BA – BB – CB – CC – DC – DD – FF", mevcut!.SemaAdi);
         Assert.Equal(mevcut.FinalAgirligi, mevcut.ButunlemeAgirligi);
 
-        var hatali = await admin.PutAsJsonAsync("/api/ayarlar/notlandirma",
-            new NotlandirmaGuncelleme(50, 60, 30, mevcut.Harfler));
+        Assert.Equal(1, mevcut.SurumNo);
+
+        var gelecek = DateTime.UtcNow.AddYears(2);
+        var hatali = await admin.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
+            new KuralSurumuKaydi(gelecek, 50, 60, 30, mevcut.Harfler, "Senato kararı"));
         Assert.Equal(HttpStatusCode.BadRequest, hatali.StatusCode);
 
-        var dogru = await admin.PutAsJsonAsync("/api/ayarlar/notlandirma",
-            new NotlandirmaGuncelleme(40, 60, 30, mevcut.Harfler));
+        var dogru = await admin.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
+            new KuralSurumuKaydi(gelecek, 40, 60, 30, mevcut.Harfler, "Senato kararı"));
         Assert.Equal(HttpStatusCode.OK, dogru.StatusCode);
     }
 

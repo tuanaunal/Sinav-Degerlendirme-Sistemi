@@ -97,6 +97,10 @@ yalnızca eğitmeni olduğu derslerde sınav girer. Bölüm başkanı da ders ve
 **Bölüm Panosu**'ndan salt okunur görür. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
 okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman dersin eğitmenine aittir.
 
+**Kural sürümleme:** Notlandırma kuralları (sınav ağırlıkları, final alt sınırı, harf aralıkları) yerinde değiştirilmez;
+yönetici yürürlük tarihi ve gerekçe belirterek yeni sürüm oluşturur. Her ders kendi döneminde yürürlükte olan sürümle
+değerlendirilir, böylece geçmiş dönemlerin sonuçları yeni kurallardan etkilenmez. Henüz yürürlüğe girmemiş sürüm silinebilir.
+
 **Not değişikliği gerekçesi:** Ham puanın elle düzeltilmesi, ham puana dönüş, bonus ekleme, ekleme silme ve kayıtlı bir
 bileşen notunun değiştirilmesi gerekçe (en az 5 karakter) olmadan yapılamaz. Her değişiklik eski ve yeni değer, gerekçe,
 kullanıcı ve tarihle değiştirilemez bir geçmişe yazılır; geçmiş not düzenleme ekranında ve Excel çıktısında görünür.

@@ -54,8 +54,8 @@ erDiagram
 | `PuanEklemeleri` | Bonus ve proje / ek sınav notu eklemeleri. |
 | `EslesmeyenOptikKayitlari` | Optik dosyada olup sınıf listesinde bulunamayan kayıtlar (elle eşleştirilir veya göz ardı edilir). |
 | `SoruOgrenmeCiktisi` | Öğrenme çıktısı – soru ilişkilendirme matrisi. |
-| `NotlandirmaAyarlari` | Vize/final ağırlıkları (%40/%60) ve final alt sınırı (30). |
-| `HarfNotuAraliklari` | Selçuk Üniversitesi mutlak değerlendirme harf notu tablosu (AA–FF). |
+| `KuralSurumleri` | Notlandırma kuralı sürümleri: sürüm no, yürürlük tarihi ve bundan türetilen akademik yıl/dönem, vize/final ağırlıkları (%40/%60), final alt sınırı (30), gerekçe, oluşturan. Ders, yürürlük dönemi kendi döneminden sonra olmayan en yeni sürümle değerlendirilir; yeni sürüm geçmiş dönemleri etkilemez ve geriye dönük oluşturulamaz. Sürüm 1 (2020-2021 Güz) eski tek ayardan taşındı. |
+| `HarfNotuAraliklari` | Bir kural sürümünün mutlak değerlendirme harf notu tablosu (AA–FF; Selçuk Üniversitesi). |
 | `OptikSablonlari` | Adlandırılmış optik form şablonları (biri varsayılan). Sınav, okunduğu şablonu (`Sinavlar.OptikSablonId`) ve adını (`OptikSablonAdi`) saklar; şablon silinse de ad kalır. |
 | `OptikFormAlanlari` | Her şablon için alanların başlangıç/bitiş indeksleri (veritabanında 0 tabanlı; ekranda 1'den başlar). Cevaplar için bitiş boşsa satır sonuna kadar okunur. |
 

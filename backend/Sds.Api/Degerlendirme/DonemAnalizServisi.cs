@@ -17,10 +17,10 @@ public static class DonemAnalizServisi
 
     public static async Task<DonemAnaliziYaniti> HesaplaAsync(SdsDbContext db, Ders ders)
     {
-        var ayar = await db.NotlandirmaAyarlari.AsNoTracking().FirstAsync();
+        var ayar = await KuralServisi.DersIcinAsync(db, ders);
         if (ayar.VizeAgirligi + ayar.FinalAgirligi != 100 && !await db.DegerlendirmeBilesenleri.AnyAsync(b => b.DersId == ders.Id))
             throw new InvalidOperationException(AgirlikHatasi);
-        var harfler = await db.HarfNotuAraliklari.AsNoTracking().OrderBy(h => h.Sira).ToListAsync();
+        var harfler = ayar.Harfler;
         var sinavlar = await db.Sinavlar.AsNoTracking().Where(s => s.DersId == ders.Id && s.TamamlananAdim >= 4).OrderBy(s => s.Tur).ToListAsync();
         var ogretimUyeleri = (await db.DersEgitmenleri.AsNoTracking().Include(e => e.Kullanici).Where(e => e.DersId == ders.Id).ToListAsync())
             .Select(e => e.Kullanici.TamAd).Order().ToList();
@@ -140,8 +140,9 @@ public static class DonemAnalizServisi
 
         var genel = new DonemGenelBilgi(ders.Kod, ders.Ad, ders.AkademikYil, ders.Donem.ToString(), ders.OgretimTuru.ToString(), ders.Sinif,
             ogretimUyeleri, plan.Where(b => b.Tur == BilesenTuru.Vize).Sum(b => b.Agirlik), plan.Where(b => b.Tur == BilesenTuru.Final).Sum(b => b.Agirlik),
-            ayar.FinalAltSiniri, harfler.Where(h => h.Durum != "Başarısız").Select(h => h.AltSinir).DefaultIfEmpty(50).Min(),
-            plan.Select(b => new PlanBileseni(b.Ad, b.Tur.ToString(), b.Agirlik)).ToList(), ozelPlan);
+            ayar.FinalAltSiniri, KuralServisi.GecmeSiniri(ayar),
+            plan.Select(b => new PlanBileseni(b.Ad, b.Tur.ToString(), b.Agirlik)).ToList(), ozelPlan,
+            ayar.SurumNo, KuralServisi.DonemAdi(ayar.YururlukAkademikYil, ayar.YururlukDonem));
         var programCiktilari = await ProgramCiktisiHesabi.HesaplaAsync(db, ders.Id,
             donemCiktilari.ToDictionary(c => c.SiraNo, c => c.DonemBasarisi));
 

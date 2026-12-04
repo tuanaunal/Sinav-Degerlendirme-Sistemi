@@ -1,23 +1,42 @@
 namespace Sds.Api.Domain;
 
-/// <summary>Notlandırma yönetmeliği: sınav ağırlıkları ve final alt sınırı (tek kayıt).</summary>
-public class NotlandirmaAyari
+/// <summary>
+/// Notlandırma kurallarının bir sürümü: sınav ağırlıkları, final alt sınırı ve harf notu aralıkları. Yönerge: "Merkezi kural
+/// değişiklikleri yürürlük tarihi ve dönem belirtilerek sürümlenir; kesinleşmiş geçmiş sonuçlar kendiliğinden değişmez."
+/// Bir ders, kendi döneminde yürürlükte olan (yürürlük dönemi dersin döneminden sonra olmayan en yeni) sürümle değerlendirilir.
+/// Sürümler değiştirilmez; kural değişikliği yeni sürüm oluşturarak yapılır.
+/// </summary>
+public class KuralSurumu
 {
     public int Id { get; set; }
-    public string SemaAdi { get; set; } = "AA – BA – BB – CB – CC – DC – DD – FF";
+    public int SurumNo { get; set; }
+    /// <summary>Yürürlük tarihi (gün); akademik yıl ve dönem bu tarihten türetilir</summary>
+    public DateTime YururlukTarihi { get; set; }
+    /// <summary>Örn. "2027-2028"</summary>
+    public string YururlukAkademikYil { get; set; } = "";
+    public Donem YururlukDonem { get; set; }
     /// <summary>Yarıyıl içi (vize) katkısı, %</summary>
     public int VizeAgirligi { get; set; } = 40;
     /// <summary>Final katkısı, %. Bütünleme finalin yerine geçer ve aynı ağırlığı taşır.</summary>
     public int FinalAgirligi { get; set; } = 60;
     /// <summary>Final veya bütünlemeden alınması gereken en düşük puan; altında kalan FF alır.</summary>
     public int FinalAltSiniri { get; set; } = 30;
-    public DateTime GuncellemeTarihi { get; set; } = DateTime.UtcNow;
+    /// <summary>Değişikliğin gerekçesi / dayanağı (ör. senato kararı)</summary>
+    public string Aciklama { get; set; } = "";
+    public int? OlusturanId { get; set; }
+    public string OlusturanAdi { get; set; } = "";
+    public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;
+    public List<HarfNotuAraligi> Harfler { get; set; } = [];
+
+    public string SemaAdi => string.Join(" – ", Harfler.OrderBy(h => h.Sira).Select(h => h.Harf));
 }
 
-/// <summary>Mutlak değerlendirme sistemindeki harf notu aralıkları.</summary>
+/// <summary>Mutlak değerlendirme sistemindeki harf notu aralıkları (bir kural sürümüne aittir).</summary>
 public class HarfNotuAraligi
 {
     public int Id { get; set; }
+    public int KuralSurumuId { get; set; }
+    public KuralSurumu KuralSurumu { get; set; } = null!;
     public string Harf { get; set; } = "";
     public decimal Katsayi { get; set; }
     public int AltSinir { get; set; }

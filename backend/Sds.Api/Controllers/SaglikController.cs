@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme;
 
 namespace Sds.Api.Controllers;
 
@@ -20,7 +21,8 @@ public class SaglikController(SdsDbContext db) : ControllerBase
                 bagli = await db.Database.CanConnectAsync(),
                 kullaniciSayisi = await db.Kullanicilar.CountAsync(),
                 dersSayisi = await db.Dersler.CountAsync(),
-                harfNotuSayisi = await db.HarfNotuAraliklari.CountAsync(),
+                harfNotuSayisi = (await KuralServisi.GuncelAsync(db)).Harfler.Count,
+                kuralSurumuSayisi = await db.KuralSurumleri.CountAsync(),
                 uygulananMigrationlar = (await db.Database.GetAppliedMigrationsAsync()).Count(),
             };
         }

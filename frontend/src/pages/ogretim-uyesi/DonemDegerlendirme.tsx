@@ -25,6 +25,8 @@ interface DonemAnalizi {
     dersKodu: string; dersAdi: string; akademikYil: string; donem: string; ogretimTuru: string; sinif: number; egitmenler: string[]
     vizeAgirligi: number; finalAgirligi: number; finalAltSiniri: number; gecmeSiniri: number
     plan: { ad: string; tur: string; agirlik: number }[] | null; ozelPlan: boolean
+    /** Bu dersin döneminde yürürlükte olan notlandırma kuralı sürümü */
+    kuralSurumNo: number; kuralYururluk: string | null
   }
   ozet: {
     toplam: number; agirlikliOrtalama: number | null; medyan: number | null; standartSapma: number | null
@@ -115,6 +117,7 @@ export default function DonemDegerlendirme() {
         <Kart etiket="Başarı Oranı" deger={o.basariOrani === null ? '—' : `%${puanYaz(o.basariOrani)}`} Ikon={CheckCircle2} renk="bg-emerald-50 text-emerald-600" />
         <Kart etiket={g.ozelPlan ? 'Değerlendirme Planı' : 'Sınav Ağırlığı'}
           deger={g.ozelPlan && g.plan ? g.plan.map((b) => `${b.ad} %${b.agirlik}`).join(' · ') : `Vize %${g.vizeAgirligi} · Final %${g.finalAgirligi}`}
+          alt={g.kuralSurumNo ? `Kural sürümü ${g.kuralSurumNo} · ${g.kuralYururluk} döneminden itibaren · alt sınır ${g.finalAltSiniri}` : undefined}
           Ikon={Scale} renk="bg-amber-50 text-amber-600" />
       </div>
 

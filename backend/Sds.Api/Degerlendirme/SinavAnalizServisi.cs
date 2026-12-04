@@ -14,7 +14,8 @@ public static class SinavAnalizServisi
     {
         var id = sinav.Id;
         var ders = await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == sinav.DersId);
-        var harfler = await db.HarfNotuAraliklari.AsNoTracking().OrderBy(h => h.Sira).ToListAsync();
+        var kural = await KuralServisi.DersIcinAsync(db, ders);
+        var harfler = kural.Harfler;
         var sorular = await db.SinavSorulari.AsNoTracking().Where(s => s.SinavId == id).OrderBy(s => s.SoruNo).ToListAsync();
         var anahtarA = await db.KitapcikSorulari.AsNoTracking().Where(k => k.SinavId == id && k.Kitapcik == 'A')
             .ToDictionaryAsync(k => k.SoruNo, k => k.DogruCevap);
@@ -29,7 +30,7 @@ public static class SinavAnalizServisi
         var ozet = Istatistik.Hesapla(sonuclar.Count, puanlar);
 
         // Geçme sınırı: başarısız olmayan en düşük harfin alt sınırı (Selçuk: DD = 50)
-        var gecme = harfler.Where(h => h.Durum != "Başarısız").Select(h => h.AltSinir).DefaultIfEmpty(50).Min();
+        var gecme = KuralServisi.GecmeSiniri(kural);
         decimal? basari = puanlar.Count == 0 ? null : Yuzde(puanlar.Count(p => Math.Round(p, MidpointRounding.AwayFromZero) >= gecme), puanlar.Count);
 
         var dagilim = Enumerable.Range(0, 10).Select(i =>

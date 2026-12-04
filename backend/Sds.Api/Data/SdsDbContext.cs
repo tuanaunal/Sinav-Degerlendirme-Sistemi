@@ -20,7 +20,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<PuanEklemesi> PuanEklemeleri => Set<PuanEklemesi>();
     public DbSet<OptikKaydi> OptikKayitlari => Set<OptikKaydi>();
     public DbSet<SoruOgrenmeCiktisi> SoruOgrenmeCiktilari => Set<SoruOgrenmeCiktisi>();
-    public DbSet<NotlandirmaAyari> NotlandirmaAyarlari => Set<NotlandirmaAyari>();
+    public DbSet<KuralSurumu> KuralSurumleri => Set<KuralSurumu>();
     public DbSet<HarfNotuAraligi> HarfNotuAraliklari => Set<HarfNotuAraligi>();
     public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
     public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
@@ -258,9 +258,19 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.HasOne(x => x.OgrenmeCiktisi).WithMany().HasForeignKey(x => x.OgrenmeCiktisiId);
         });
 
+        b.Entity<KuralSurumu>(e =>
+        {
+            e.HasIndex(x => x.SurumNo).IsUnique();
+            e.Property(x => x.YururlukAkademikYil).HasMaxLength(9);
+            e.Property(x => x.Aciklama).HasMaxLength(500);
+            e.Property(x => x.OlusturanAdi).HasMaxLength(150);
+            e.Ignore(x => x.SemaAdi);
+        });
+
         b.Entity<HarfNotuAraligi>(e =>
         {
-            e.HasIndex(x => x.Harf).IsUnique();
+            e.HasOne(x => x.KuralSurumu).WithMany(k => k.Harfler).HasForeignKey(x => x.KuralSurumuId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.KuralSurumuId, x.Harf }).IsUnique();
             e.Property(x => x.Harf).HasMaxLength(2);
             e.Property(x => x.Durum).HasMaxLength(20);
         });

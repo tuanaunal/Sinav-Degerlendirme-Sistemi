@@ -300,7 +300,7 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         var egitmen = sorumlu || await db.EgitmenMiAsync(dersId, User.KullaniciId());
         if (bilesenler.Count == 0)
         {
-            var ayar = await db.NotlandirmaAyarlari.AsNoTracking().FirstAsync();
+            var ayar = await KuralServisi.DersIcinAsync(db, await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == dersId));
             return new DegerlendirmePlani(false, sorumlu, egitmen, ogrenciSayisi,
             [
                 new(0, nameof(BilesenTuru.Vize), "Vize", ayar.VizeAgirligi, 1, true, 0),

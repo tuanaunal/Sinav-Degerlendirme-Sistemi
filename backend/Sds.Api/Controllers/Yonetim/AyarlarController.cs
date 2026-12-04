@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers.Yonetim;
@@ -10,35 +11,63 @@ namespace Sds.Api.Controllers.Yonetim;
 public record HarfAraligi(string Harf, decimal Katsayi, int AltSinir, int UstSinir, string Durum);
 
 public record NotlandirmaBilgisi(
-    string SemaAdi, int VizeAgirligi, int FinalAgirligi, int ButunlemeAgirligi, int FinalAltSiniri, List<HarfAraligi> Harfler);
+    string SemaAdi, int VizeAgirligi, int FinalAgirligi, int ButunlemeAgirligi, int FinalAltSiniri, List<HarfAraligi> Harfler,
+    int SurumNo = 0, DateTime? YururlukTarihi = null, string? YururlukDonemi = null);
 
-public record NotlandirmaGuncelleme(int VizeAgirligi, int FinalAgirligi, int FinalAltSiniri, List<HarfAraligi> Harfler);
+/// <summary>Bir kural sürümü; Durum: "Gecmis" (yerini yenisi aldı), "Yururlukte" (bugün geçerli) veya "Gelecek" (henüz yürürlükte değil).</summary>
+public record KuralSurumuBilgisi(
+    int Id, int SurumNo, DateTime YururlukTarihi, string YururlukDonemi, string Durum, int VizeAgirligi, int FinalAgirligi,
+    int FinalAltSiniri, List<HarfAraligi> Harfler, string Aciklama, string OlusturanAdi, DateTime OlusturmaTarihi,
+    int DersSayisi, bool Silinebilir);
 
-/// <summary>Notlandırma yönetmeliği ayarları. Okuma tüm aktif kullanıcılara açıktır (sınav girişinde gerekir).</summary>
+public record KuralSurumuKaydi(DateTime YururlukTarihi, int VizeAgirligi, int FinalAgirligi, int FinalAltSiniri, List<HarfAraligi> Harfler, string? Aciklama);
+
+/// <summary>
+/// Notlandırma kuralları ve sürümleri. Okuma tüm aktif kullanıcılara açıktır (sınav girişinde gerekir). Kurallar değiştirilmez;
+/// yönetici yürürlük tarihi belirterek yeni sürüm oluşturur ve her ders kendi dönemindeki sürümle değerlendirilir.
+/// </summary>
 [ApiController]
 [Route("api/ayarlar")]
 [Authorize]
 public class AyarlarController(SdsDbContext db) : ControllerBase
 {
+    /// <summary>Bugün yürürlükte olan kurallar.</summary>
     [HttpGet("notlandirma")]
     public async Task<NotlandirmaBilgisi> Notlandirma()
     {
-        var ayar = await db.NotlandirmaAyarlari.FirstAsync();
-        var harfler = await db.HarfNotuAraliklari.OrderBy(h => h.Sira).ToListAsync();
-        return new NotlandirmaBilgisi(
-            string.Join(" – ", harfler.Select(h => h.Harf)),
-            ayar.VizeAgirligi, ayar.FinalAgirligi, ayar.FinalAgirligi, ayar.FinalAltSiniri,
-            harfler.Select(h => new HarfAraligi(h.Harf, h.Katsayi, h.AltSinir, h.UstSinir, h.Durum)).ToList());
+        var k = await KuralServisi.GuncelAsync(db);
+        return new NotlandirmaBilgisi(k.SemaAdi, k.VizeAgirligi, k.FinalAgirligi, k.FinalAgirligi, k.FinalAltSiniri, Harfler(k),
+            k.SurumNo, k.YururlukTarihi, KuralServisi.DonemAdi(k.YururlukAkademikYil, k.YururlukDonem));
+    }
+
+    /// <summary>Tüm sürümler (yeniden eskiye), her birinin uygulandığı ders sayısıyla.</summary>
+    [HttpGet("notlandirma/surumler")]
+    public async Task<List<KuralSurumuBilgisi>> Surumler()
+    {
+        var surumler = await db.KuralSurumleri.AsNoTracking().Include(k => k.Harfler).ToListAsync();
+        var dersDonemleri = await db.Dersler.AsNoTracking().Select(d => new { d.AkademikYil, d.Donem }).ToListAsync();
+        var bugun = BugununAnahtari();
+        var guncel = KuralServisi.Sec(surumler, bugun);
+        return surumler
+            .OrderByDescending(k => Anahtar(k)).ThenByDescending(k => k.SurumNo)
+            .Select(k =>
+            {
+                var dersSayisi = dersDonemleri.Count(d => KuralServisi.Sec(surumler, KuralServisi.DonemAnahtari(d.AkademikYil, d.Donem))?.Id == k.Id);
+                var durum = Anahtar(k) > bugun ? "Gelecek" : k.Id == guncel?.Id ? "Yururlukte" : "Gecmis";
+                return new KuralSurumuBilgisi(k.Id, k.SurumNo, k.YururlukTarihi, KuralServisi.DonemAdi(k.YururlukAkademikYil, k.YururlukDonem),
+                    durum, k.VizeAgirligi, k.FinalAgirligi, k.FinalAltSiniri, Harfler(k), k.Aciklama, k.OlusturanAdi, k.OlusturmaTarihi,
+                    dersSayisi, durum == "Gelecek" && k.SurumNo != 1);
+            }).ToList();
     }
 
     /// <summary>
-    /// Ağırlıkları, final alt sınırını ve harf aralıklarının puan sınırlarını günceller.
-    /// Harfler, katsayılar ve durumlar yönetmelikle sabittir; yalnızca aralıklar değiştirilebilir.
+    /// Yeni kural sürümü. Yürürlük tarihi bugünün döneminden önceki bir döneme düşemez: geçmiş dönemlerin sonuçları yeni
+    /// kurallardan etkilenmez. Harfler, katsayılar ve durumlar yönetmelikle sabittir; yalnızca aralıklar değiştirilebilir.
     /// </summary>
-    [HttpPut("notlandirma")]
+    [HttpPost("notlandirma/surumler")]
     [Authorize(Policy = Yetki.Yonetici)]
-    [Islem(IslemKategorisi.Ayar, "Notlandırma yönetmeliği güncellendi")]
-    public async Task<IActionResult> NotlandirmaGuncelle(NotlandirmaGuncelleme istek)
+    [Islem(IslemKategorisi.Ayar, "Notlandırma kuralı sürümü oluşturuldu")]
+    public async Task<ActionResult<KuralSurumuBilgisi>> SurumOlustur(KuralSurumuKaydi istek)
     {
         if (istek.VizeAgirligi is < 0 or > 100 || istek.FinalAgirligi is < 0 or > 100)
             return BadRequest(new { mesaj = "Ağırlıklar 0 ile 100 arasında olmalıdır." });
@@ -46,30 +75,77 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
             return BadRequest(new { mesaj = $"Vize ve final ağırlıklarının toplamı %100 olmalıdır (şu an %{istek.VizeAgirligi + istek.FinalAgirligi})." });
         if (istek.FinalAltSiniri is < 0 or > 100)
             return BadRequest(new { mesaj = "Final alt sınırı 0 ile 100 arasında olmalıdır." });
+        var aciklama = istek.Aciklama?.Trim() ?? "";
+        if (aciklama.Length is < 5 or > 500)
+            return BadRequest(new { mesaj = "Değişikliğin gerekçesini veya dayanağını yazın (5-500 karakter; ör. senato kararı)." });
 
-        var harfler = await db.HarfNotuAraliklari.OrderBy(h => h.Sira).ToListAsync();
-        if (HarfAraliklariniDogrula(harfler.Select(h => h.Harf).ToList(), istek.Harfler) is { } hata)
+        var tarih = DateTime.SpecifyKind(istek.YururlukTarihi.Date, DateTimeKind.Utc);
+        var yil = AkademikTakvim.AkademikYil(tarih);
+        var donem = AkademikTakvim.Donem(tarih);
+        if (KuralServisi.DonemAnahtari(yil, donem) < BugununAnahtari())
+            return BadRequest(new { mesaj = $"Yürürlük tarihi geçmiş bir döneme ({KuralServisi.DonemAdi(yil, donem)}) düşüyor. " +
+                                            "Geçmiş dönemlerin sonuçları değişmesin diye kurallar geriye dönük değiştirilemez." });
+
+        var onceki = await KuralServisi.DonemIcinAsync(db, yil, donem);
+        var siraliHarfler = onceki.Harfler.OrderBy(h => h.Sira).ToList();
+        if (HarfAraliklariniDogrula(siraliHarfler.Select(h => h.Harf).ToList(), istek.Harfler) is { } hata)
             return BadRequest(new { mesaj = hata });
 
-        foreach (var h in harfler)
+        var kullanici = await db.Kullanicilar.AsNoTracking().FirstOrDefaultAsync(k => k.Id == User.KullaniciId());
+        var yeni = new KuralSurumu
         {
-            var yeni = istek.Harfler.Single(x => x.Harf == h.Harf);
-            h.AltSinir = yeni.AltSinir;
-            h.UstSinir = yeni.UstSinir;
-        }
-
-        var ayar = await db.NotlandirmaAyarlari.FirstAsync();
-        HttpContext.IslemAyrintisi(
-            $"Vize %{ayar.VizeAgirligi} → %{istek.VizeAgirligi}; Final %{ayar.FinalAgirligi} → %{istek.FinalAgirligi}; " +
-            $"Final alt sınırı {ayar.FinalAltSiniri} → {istek.FinalAltSiniri}; Harf aralıkları: " +
-            string.Join(", ", istek.Harfler.Select(h => $"{h.Harf} {h.AltSinir}-{h.UstSinir}")));
-        ayar.VizeAgirligi = istek.VizeAgirligi;
-        ayar.FinalAgirligi = istek.FinalAgirligi;
-        ayar.FinalAltSiniri = istek.FinalAltSiniri;
-        ayar.GuncellemeTarihi = DateTime.UtcNow;
+            SurumNo = (await db.KuralSurumleri.MaxAsync(k => (int?)k.SurumNo) ?? 0) + 1,
+            YururlukTarihi = tarih,
+            YururlukAkademikYil = yil,
+            YururlukDonem = donem,
+            VizeAgirligi = istek.VizeAgirligi,
+            FinalAgirligi = istek.FinalAgirligi,
+            FinalAltSiniri = istek.FinalAltSiniri,
+            Aciklama = aciklama,
+            OlusturanId = kullanici?.Id,
+            OlusturanAdi = kullanici?.TamAd ?? "",
+            Harfler = siraliHarfler.Select(h =>
+            {
+                var g = istek.Harfler.Single(x => x.Harf == h.Harf);
+                return new HarfNotuAraligi { Sira = h.Sira, Harf = h.Harf, Katsayi = h.Katsayi, Durum = h.Durum, AltSinir = g.AltSinir, UstSinir = g.UstSinir };
+            }).ToList(),
+        };
+        db.KuralSurumleri.Add(yeni);
         await db.SaveChangesAsync();
 
-        return Ok(new { mesaj = "Notlandırma yönetmeliği kaydedildi." });
+        HttpContext.IslemAyrintisi(
+            $"Sürüm {yeni.SurumNo}, yürürlük {tarih:dd.MM.yyyy} ({KuralServisi.DonemAdi(yil, donem)}); önceki sürüm {onceki.SurumNo}. " +
+            $"Vize %{onceki.VizeAgirligi} → %{yeni.VizeAgirligi}; Final %{onceki.FinalAgirligi} → %{yeni.FinalAgirligi}; " +
+            $"Final alt sınırı {onceki.FinalAltSiniri} → {yeni.FinalAltSiniri}; Harf aralıkları: " +
+            string.Join(", ", yeni.Harfler.Select(h => $"{h.Harf} {h.AltSinir}-{h.UstSinir}")) + $" — Gerekçe: {aciklama}");
+        return (await Surumler()).Single(s => s.Id == yeni.Id);
+    }
+
+    /// <summary>Henüz yürürlüğe girmemiş (yürürlük dönemi gelecekte olan) sürüm silinebilir; yürürlüğe girmiş sürümler kalıcıdır.</summary>
+    [HttpDelete("notlandirma/surumler/{id:int}")]
+    [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Ayar, "Notlandırma kuralı sürümü silindi")]
+    public async Task<IActionResult> SurumSil(int id)
+    {
+        var k = await db.KuralSurumleri.FirstOrDefaultAsync(x => x.Id == id);
+        if (k is null) return NotFound(new { mesaj = "Sürüm bulunamadı." });
+        if (k.SurumNo == 1 || Anahtar(k) <= BugununAnahtari())
+            return BadRequest(new { mesaj = "Yürürlüğe girmiş bir sürüm silinemez; değişiklik için yeni sürüm oluşturun." });
+        HttpContext.IslemAyrintisi($"Sürüm {k.SurumNo}, yürürlük {k.YururlukTarihi:dd.MM.yyyy} ({KuralServisi.DonemAdi(k.YururlukAkademikYil, k.YururlukDonem)})");
+        db.KuralSurumleri.Remove(k);
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    private static List<HarfAraligi> Harfler(KuralSurumu k) =>
+        k.Harfler.OrderBy(h => h.Sira).Select(h => new HarfAraligi(h.Harf, h.Katsayi, h.AltSinir, h.UstSinir, h.Durum)).ToList();
+
+    private static int Anahtar(KuralSurumu k) => KuralServisi.DonemAnahtari(k.YururlukAkademikYil, k.YururlukDonem);
+
+    private static int BugununAnahtari()
+    {
+        var t = DateTime.UtcNow;
+        return KuralServisi.DonemAnahtari(AkademikTakvim.AkademikYil(t), AkademikTakvim.Donem(t));
     }
 
     /// <summary>Aralıklar 100'den 0'a boşluksuz ve çakışmasız inmelidir (AA: 88-100, BA: 80-87, ...).</summary>

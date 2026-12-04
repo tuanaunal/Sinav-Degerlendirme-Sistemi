@@ -303,7 +303,7 @@ public class NotlarController(SdsDbContext db) : ControllerBase
     {
         var degisiklikSayilari = await db.NotDegisiklikleri.Where(d => d.SinavId == sinav.Id)
             .GroupBy(d => d.OgrenciId).Select(g => new { g.Key, Sayi = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Sayi);
-        var harfler = await db.HarfNotuAraliklari.AsNoTracking().OrderBy(h => h.Sira).ToListAsync();
+        var harfler = (await KuralServisi.SinavIcinAsync(db, sinav)).Harfler;
         var sonuclar = await db.SinavSonuclari.AsNoTracking()
             .Include(s => s.Ogrenci).Include(s => s.Eklemeler)
             .Where(s => s.SinavId == sinav.Id)

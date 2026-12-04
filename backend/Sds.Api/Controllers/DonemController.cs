@@ -11,7 +11,8 @@ namespace Sds.Api.Controllers;
 /// <summary>Plan: dönem notunu oluşturan bileşenler (plan yoksa yönetmelikteki vize ve final).</summary>
 public record DonemGenelBilgi(
     string DersKodu, string DersAdi, string AkademikYil, string Donem, string OgretimTuru, int Sinif, List<string> Egitmenler,
-    int VizeAgirligi, int FinalAgirligi, int FinalAltSiniri, int GecmeSiniri, List<PlanBileseni>? Plan = null, bool OzelPlan = false);
+    int VizeAgirligi, int FinalAgirligi, int FinalAltSiniri, int GecmeSiniri, List<PlanBileseni>? Plan = null, bool OzelPlan = false,
+    int KuralSurumNo = 0, string? KuralYururluk = null);
 
 public record PlanBileseni(string Ad, string Tur, int Agirlik);
 public record BilesenPuani(string Ad, decimal? Puan);

@@ -61,12 +61,25 @@ public static class BaslangicVerisi
     /// <summary>Selçuk Üniversitesi Ön Lisans ve Lisans Eğitim-Öğretim ve Sınav Yönetmeliği, Madde 13.</summary>
     private static async Task NotlandirmaAsync(SdsDbContext db)
     {
-        if (!await db.NotlandirmaAyarlari.AnyAsync())
-            db.NotlandirmaAyarlari.Add(new NotlandirmaAyari());
+        if (await db.KuralSurumleri.AnyAsync()) return;
 
-        if (await db.HarfNotuAraliklari.AnyAsync()) return;
+        // İlk sürüm tüm geçmiş dönemleri kapsar (PostgreSQL'de KuralSurumleri migration'ı mevcut ayarlardan oluşturur)
+        db.KuralSurumleri.Add(new KuralSurumu
+        {
+            SurumNo = 1,
+            YururlukTarihi = IlkSurumTarihi,
+            YururlukAkademikYil = AkademikTakvim.AkademikYil(IlkSurumTarihi),
+            YururlukDonem = AkademikTakvim.Donem(IlkSurumTarihi),
+            Aciklama = "Selçuk Üniversitesi Ön Lisans ve Lisans Eğitim-Öğretim ve Sınav Yönetmeliği, Madde 13 (başlangıç sürümü)",
+            OlusturanAdi = "Sistem",
+            Harfler = VarsayilanHarfler(),
+        });
+    }
 
-        db.HarfNotuAraliklari.AddRange(
+    public static readonly DateTime IlkSurumTarihi = new(2020, 9, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    public static List<HarfNotuAraligi> VarsayilanHarfler() =>
+        [
             new HarfNotuAraligi { Sira = 1, Harf = "AA", Katsayi = 4.00m, AltSinir = 88, UstSinir = 100, Durum = "Başarılı" },
             new HarfNotuAraligi { Sira = 2, Harf = "BA", Katsayi = 3.50m, AltSinir = 80, UstSinir = 87, Durum = "Başarılı" },
             new HarfNotuAraligi { Sira = 3, Harf = "BB", Katsayi = 3.00m, AltSinir = 73, UstSinir = 79, Durum = "Başarılı" },
@@ -74,8 +87,8 @@ public static class BaslangicVerisi
             new HarfNotuAraligi { Sira = 5, Harf = "CC", Katsayi = 2.00m, AltSinir = 60, UstSinir = 65, Durum = "Başarılı" },
             new HarfNotuAraligi { Sira = 6, Harf = "DC", Katsayi = 1.50m, AltSinir = 55, UstSinir = 59, Durum = "Şartlı Geçer" },
             new HarfNotuAraligi { Sira = 7, Harf = "DD", Katsayi = 1.00m, AltSinir = 50, UstSinir = 54, Durum = "Şartlı Geçer" },
-            new HarfNotuAraligi { Sira = 8, Harf = "FF", Katsayi = 0.00m, AltSinir = 0, UstSinir = 49, Durum = "Başarısız" });
-    }
+            new HarfNotuAraligi { Sira = 8, Harf = "FF", Katsayi = 0.00m, AltSinir = 0, UstSinir = 49, Durum = "Başarısız" },
+        ];
 
     /// <summary>
     /// İki optik şablon: sistemin standart düzeni (varsayılan) ve ders yönergesiyle verilen örnek dosyanın düzeni.

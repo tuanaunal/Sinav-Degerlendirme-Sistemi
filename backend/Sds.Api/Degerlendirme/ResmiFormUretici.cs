@@ -29,7 +29,7 @@ public static class ResmiFormUretici
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
         var ders = await db.Dersler.AsNoTracking().Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == sinav.DersId);
         var sorular = await db.SinavSorulari.AsNoTracking().Where(q => q.SinavId == sinav.Id).OrderBy(q => q.SoruNo).ToListAsync();
-        var harfler = await db.HarfNotuAraliklari.AsNoTracking().OrderBy(h => h.Sira).ToListAsync();
+        var harfler = (await KuralServisi.DersIcinAsync(db, ders)).Harfler;
         var sonuclar = await db.SinavSonuclari.AsNoTracking().Include(s => s.Ogrenci).Include(s => s.Eklemeler).Include(s => s.SoruCevaplari)
             .Where(s => s.SinavId == sinav.Id).OrderBy(s => s.Ogrenci.OgrenciNo).ToListAsync();
 

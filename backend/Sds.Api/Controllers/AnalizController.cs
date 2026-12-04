@@ -61,7 +61,7 @@ public class AnalizController(SdsDbContext db) : ControllerBase
         var sorular = await db.SinavSorulari.AsNoTracking().Where(q => q.SinavId == id).OrderBy(q => q.SoruNo).ToListAsync();
         var anahtarA = await db.KitapcikSorulari.AsNoTracking().Where(k => k.SinavId == id && k.Kitapcik == 'A')
             .ToDictionaryAsync(k => k.SoruNo, k => k.DogruCevap);
-        var harfler = await db.HarfNotuAraliklari.AsNoTracking().ToListAsync();
+        var harfler = (await KuralServisi.SinavIcinAsync(db, sinav)).Harfler;
 
         decimal? duzeltilmis = s.SinavaGirdi ? s.DuzeltilmisPuan(sinav.MaksimumPuan) : null;
         var detay = sorular.Select(q =>
