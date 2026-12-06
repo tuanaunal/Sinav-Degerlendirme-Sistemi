@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, Building2, CalendarRange, CheckCircle2, Clock, FileSpreadsheet, GraduationCap, ListChecks, Loader2 } from 'lucide-react'
+import { BookOpen, Building2, CalendarRange, CheckCircle2, ClipboardCheck, Clock, FileSpreadsheet, GraduationCap, ListChecks, Loader2 } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import ProgramCiktilariPenceresi from '../../components/ProgramCiktilariPenceresi'
 import { Uyari } from '../../components/form'
@@ -80,6 +80,10 @@ export default function BirimPanosu() {
           </p>
         </div>
         {o && (
+          <div className="flex flex-wrap items-center gap-3">
+          <Link to="/birim/rapor" className="btn-birincil py-2">
+            <ClipboardCheck className="h-4 w-4" /> {dekanlik ? 'Fakülte Raporu' : 'Bölüm Raporu'} ve Tamamlanma Takibi
+          </Link>
           <label className="flex items-center gap-2 text-sm font-semibold">
             <CalendarRange className="h-4 w-4 text-selcuk-mavi" />
             Akademik Yıl
@@ -91,6 +95,7 @@ export default function BirimPanosu() {
               {o.yillar.map((y) => <option key={y}>{y}</option>)}
             </select>
           </label>
+          </div>
         )}
       </div>
 

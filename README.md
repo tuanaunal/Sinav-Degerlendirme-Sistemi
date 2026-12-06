@@ -118,8 +118,15 @@ fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıkt
 kez sayılmaz. Yapay zekâ, onaylanmış soru metinlerinden birincil/ikincil ilişki, pay ve kısa gerekçe önerir; öğretim elemanı
 her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir.
 
+**Bölüm ve fakülte raporu, tamamlanma takibi:** Bölüm başkanı kendi bölümünün, dekanlık fakültenin tamamının veya seçtiği
+bölümün raporunu yıl ve dönem süzgeciyle görür. Her ders için değerlendirme adımları izlenir: öğretim elemanı ataması, değerlendirme
+planındaki her bileşen (sınav girişi veya not girişi), tamamlanan sınavlarda soru–çıktı eşleştirmesi ve dönem değerlendirmesi.
+Eksik adımlar ayrıntısıyla gösterilir (ör. "Vize sınavı: giriş 2/5 adımda"). Rapor ayrıca derslerin dönem sonuçlarını (öğrenci
+sayısıyla ağırlıklı ortalama ve başarı oranı, hedefin altındaki öğrenme çıktıları) ve program çıktılarının katkı veren derslerdeki
+ortalama başarısını içerir. Öğrenci kimliği içermez; PDF, Word ve Excel olarak indirilir.
+
 **Raporlar (PDF, Word, Excel):** Sınav raporu, öğrenci performans raporu, dönem değerlendirme raporu, ders öğrenme çıktısı
-raporu ve iyileştirme raporu üç biçimde indirilir. Hepsinde aynı kurum başlığı (logo, üniversite, fakülte, bölüm) ve aynı üst bilgi
+raporu, iyileştirme raporu ile bölüm ve fakülte raporları üç biçimde indirilir. Hepsinde aynı kurum başlığı (logo, üniversite, fakülte, bölüm) ve aynı üst bilgi
 bulunur: akademik yıl, dönem, fakülte, bölüm, ders, öğretim elemanı, sınav türü, rapor tarihi. Rapor içeriği ekranın kullandığı
 analiz servislerinden bir kez üretilir ve üç biçim aynı modeli çizer; bu yüzden değerler ekrandakilerle ve birbirleriyle aynıdır.
 Toplu raporlarda öğrenci kimlikleri gizlidir; öğrenci performans raporu ve kimlikli dönem raporu yalnızca dersin öğretim elemanına

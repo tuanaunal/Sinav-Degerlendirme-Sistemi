@@ -274,4 +274,69 @@ public static class RaporIcerikleri
         return new RaporBelgesi("İyileştirme Raporu", RaporUstBilgisi.Olustur(ders, "Dönem geneli (tüm sınavlar)"), bolumler,
             $"{ders.Kod}_{ders.AkademikYil}_Iyilestirme_Raporu", Yatay: true);
     }
+    // ------------------------------------------------------------------------------------------------- Bölüm / fakülte raporu
+
+    /// <summary>
+    /// Bölüm veya fakülte raporu: özet, (fakültede) bölümlere göre karşılaştırma, değerlendirmelerin tamamlanma takibi, ders sonuçları
+    /// ve program çıktıları. Öğrenci kimliği içermez.
+    /// </summary>
+    public static RaporBelgesi Birim(BirimRaporu r)
+    {
+        var fakulteRaporu = r.Bolumler.Count > 1 || (r.Rol == "Dekanlik" && r.BolumId is null);
+        var baslik = fakulteRaporu ? "Fakülte Raporu" : "Bölüm Raporu";
+        var donemAdi = r.Donem switch { "Guz" => "Güz", "Bahar" => "Bahar", _ => "Güz ve Bahar" };
+        var g = r.Genel;
+        var ust = new RaporUstBilgisi(r.AkademikYil, donemAdi, r.Fakulte, fakulteRaporu ? "Tüm bölümler" : r.Bolumler[0].Bolum,
+            $"Tüm dersler ({g.DersSayisi})", fakulteRaporu ? "Tüm öğretim elemanları" : $"Tüm öğretim elemanları (bölüm başkanı: {g.Baskan ?? "atanmamış"})",
+            "Tüm sınavlar ve bileşenler", DateTime.Now);
+        string Ders(DersTamamlanma d) => $"{d.Kod} {d.Ad}";
+        string DonemSinif(DersTamamlanma d) => $"{(d.Donem == "Guz" ? "Güz" : "Bahar")}, {d.Sinif}. sınıf, {(d.OgretimTuru == "IkinciOgretim" ? "İÖ" : "NÖ")}";
+
+        var bolumler = new List<RaporBolumu>
+        {
+            new("Özet", [new RaporBilgileri([
+                ("Ders Sayısı", g.DersSayisi.ToString()), ("Değerlendirmesi Tamamlanan", $"{g.TamamlananDers} / {g.DersSayisi}"),
+                ("Tamamlanma", $"%{g.TamamlanmaYuzdesi}"), ("Öğrenci (dönem sonucu olan)", g.OgrenciSayisi.ToString()),
+                ("Ağırlıklı Ortalama", Sayi(g.Ortalama)), ("Başarı Oranı", Yuzde(g.BasariOrani)),
+                ("Ölçülen Öğrenme Çıktısı", g.OlculenCikti.ToString()), ("Hedefin Altında", g.HedefAltiCikti.ToString()),
+            ]), new RaporParagrafi("Ortalama ve başarı oranı, dönem değerlendirmesi açık derslerin öğrenci sayısıyla ağırlıklandırılmış ortalamasıdır.", true)]),
+        };
+        if (fakulteRaporu)
+            bolumler.Add(new("Bölümlere Göre", [new RaporTablosu(["BÖLÜM", "BÖLÜM BAŞKANI", "DERS", "TAMAMLANAN", "TAMAMLANMA", "ÖĞRENCİ", "ORTALAMA", "BAŞARI", "HEDEF ALTI ÖÇ"],
+                r.Bolumler.Select(b => new[]
+                {
+                    b.Bolum, b.Baskan ?? "atanmamış", b.DersSayisi.ToString(), b.TamamlananDers.ToString(), $"%{b.TamamlanmaYuzdesi}",
+                    b.OgrenciSayisi.ToString(), Sayi(b.Ortalama), Yuzde(b.BasariOrani), $"{b.HedefAltiCikti} / {b.OlculenCikti}",
+                }).ToList(), [3, 2.4f, 0.9f, 1.2f, 1.2f, 1, 1, 1, 1.3f])]));
+
+        bolumler.Add(new("Değerlendirmelerin Tamamlanma Takibi", [
+            new RaporTablosu([.. fakulteRaporu ? new[] { "BÖLÜM" } : [], "DERS", "DÖNEM", "ÖĞRETİM ELEMANI", "TAMAMLANMA", "EKSİK ADIMLAR"],
+                r.Dersler.OrderBy(d => d.Tamamlandi).ThenBy(d => d.TamamlanmaYuzdesi).Select(d => (string[])
+                [
+                    .. fakulteRaporu ? new[] { d.Bolum } : [], Ders(d), DonemSinif(d), d.Egitmenler.Count == 0 ? "Atanmadı" : string.Join(", ", d.Egitmenler),
+                    d.Tamamlandi ? "Tamamlandı" : $"%{d.TamamlanmaYuzdesi}",
+                    string.Join("\n", d.Kalemler.Where(x => !x.Tamam).Select(x => x.Ayrinti is null ? x.Ad : $"{x.Ad} ({x.Ayrinti})")),
+                ]).ToList(), [.. fakulteRaporu ? new[] { 2f } : [], 3, 1.6f, 2.2f, 1.2f, 3.4f], "Bu dönemde ders yok."),
+            new RaporParagrafi("Adımlar: öğretim elemanı ataması, değerlendirme planındaki her bileşen (sınav girişi veya not girişi), tamamlanan sınavlarda soru–çıktı eşleştirmesi ve dönem değerlendirmesi (harf notları).", true),
+        ]));
+
+        var sonuclu = r.Dersler.Where(d => d.OgrenciSayisi is not null).ToList();
+        bolumler.Add(new("Ders Sonuçları", [new RaporTablosu([.. fakulteRaporu ? new[] { "BÖLÜM" } : [], "DERS", "DÖNEM", "ÖĞRENCİ", "AĞIRLIKLI ORT.", "BAŞARI", "HEDEF ALTI ÖÇ / ÖLÇÜLEN"],
+            sonuclu.Select(d => (string[])[.. fakulteRaporu ? new[] { d.Bolum } : [], Ders(d), DonemSinif(d), d.OgrenciSayisi!.Value.ToString(), Sayi(d.Ortalama),
+                Yuzde(d.BasariOrani), $"{d.HedefAltiCikti} / {d.OlculenCikti}"]).ToList(),
+            [.. fakulteRaporu ? new[] { 2f } : [], 3.4f, 1.6f, 1, 1.2f, 1, 1.6f], "Dönem değerlendirmesi açık ders yok.")]));
+
+        bolumler.Add(new("Program Çıktıları", [
+            new RaporTablosu([.. fakulteRaporu ? new[] { "BÖLÜM" } : [], "PÇ", "AÇIKLAMA", "KATKI VEREN DERS", "ORTALAMA BAŞARI", "DURUM"],
+                r.ProgramCiktilari.Select(p => (string[])[.. fakulteRaporu ? new[] { p.Bolum } : [], $"PÇ{p.SiraNo}", p.Aciklama, p.DersSayisi.ToString(), Yuzde(p.Ortalama),
+                    p.Ortalama is null ? "Ölçülmedi" : p.HedefAltinda ? $"Hedefin altında (eşik %{Sayi(p.Esik)})" : $"Başarılı (eşik %{Sayi(p.Esik)})"]).ToList(),
+                [.. fakulteRaporu ? new[] { 2f } : [], 0.8f, 5, 1.3f, 1.3f, 2], "Dönem değerlendirmesi açık derslerde program çıktısı katkısı yok."),
+            new RaporParagrafi("Bir program çıktısının ortalama başarısı, ona katkı veren derslerdeki program çıktısı başarılarının ortalamasıdır.", true),
+        ]));
+
+        var kapsamDosya = Ascii(fakulteRaporu ? "Fakulte" : r.Bolumler[0].Bolum.Replace(' ', '_')).Replace('ğ', 'g').Replace('ş', 's').Replace('ç', 'c').Replace('ö', 'o')
+            .Replace('Ç', 'C').Replace('Ş', 'S').Replace('Ö', 'O').Replace('Ğ', 'G');
+        return new RaporBelgesi(baslik, ust, bolumler, $"{kapsamDosya}_{r.AkademikYil}{(r.Donem is null ? "" : "_" + r.Donem)}_{(fakulteRaporu ? "Fakulte" : "Bolum")}_Raporu",
+            Yatay: true, AltNot: "Öğrenci kimliği içermez. Değerler derslerin dönem değerlendirmeleriyle aynıdır.");
+    }
 }

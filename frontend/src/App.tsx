@@ -3,6 +3,7 @@ import { anaSayfaYolu, useAuth } from './auth/AuthContext'
 import KorumaliRota, { YukleniyorEkrani } from './auth/KorumaliRota'
 import { birimRolleri, dersVerenRoller, okuyucuRoller } from './lib/roller'
 import BirimPanosu from './pages/birim/BirimPanosu'
+import BirimRaporu from './pages/birim/BirimRaporu'
 import BolognaBilgileri from './pages/ogretim-uyesi/BolognaBilgileri'
 import BilesenNotGirisi from './pages/ogretim-uyesi/BilesenNotGirisi'
 import Giris from './pages/auth/Giris'
@@ -56,6 +57,7 @@ export default function App() {
       </Route>
       <Route element={<KorumaliRota roller={birimRolleri} />}>
         <Route path="/birim" element={<BirimPanosu />} />
+        <Route path="/birim/rapor" element={<BirimRaporu />} />
       </Route>
       <Route element={<KorumaliRota yonetici />}>
         <Route path="/yonetim" element={<YonetimDuzeni />}>
