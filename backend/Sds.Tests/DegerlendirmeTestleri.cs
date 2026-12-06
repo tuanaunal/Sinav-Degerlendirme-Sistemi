@@ -260,6 +260,16 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         Assert.Equal(115, analiz.PuanDagilimi.Sum(d => d.Sayi));
         Assert.Equal(115, analiz.HarfDagilimi.Sum(h => h.Sayi));
         Assert.Equal(50, analiz.GecmeSiniri);
+
+        // Madde analizi: 115 öğrenci yeterli; üst/alt %27 = 31 öğrenci. 17. soruda başarılılar da B'yi seçtiği için ayırt edicilik
+        // 0,20'nin altında kalır ("zayıf"): anahtar hatası şüphesi madde analizinde de görünür
+        Assert.Equal((true, 31), (analiz.MaddeAnalizi!.Yeterli, analiz.MaddeAnalizi.GrupBuyuklugu));
+        Assert.NotNull(analiz.MaddeAnalizi.Guvenirlik);
+        var m17 = analiz.Sorular.Single(q => q.SoruNo == 17);
+        Assert.True(m17.AyirtEdicilik < 0.20m, $"S17 ayırt edicilik {m17.AyirtEdicilik}");
+        Assert.StartsWith("Zayıf", MaddeAnalizi.AyirtEdicilikYorumu(m17.AyirtEdicilik!.Value));
+        Assert.All(analiz.Sorular, q => { Assert.InRange(q.Guclik!.Value, 0, 1); Assert.Null(q.PuanDagilimi); });
+        Assert.InRange(m17.Guclik!.Value - m17.BasariOrani / 100, -0.01m, 0.01m); // çoktan seçmelide güçlük = doğru oranı
         var s17 = analiz.Sorular.Single(q => q.SoruNo == 17);
         Assert.Equal("D", s17.DogruCevap);
         Assert.True(s17.SikOranlari["B"] > 60, $"S17 B %{s17.SikOranlari["B"]}");
@@ -307,7 +317,7 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         using (var wb = new XLWorkbook(await form.Content.ReadAsStreamAsync()))
         {
             // Bologna katkı matrisi girildiği için "Program Çıktıları" sayfası da eklenir
-            Assert.Equal(["Analiz", "Liste", "İÖK Kağıt", "Program Çıktıları"], wb.Worksheets.Select(w => w.Name));
+            Assert.Equal(["Analiz", "Liste", "İÖK Kağıt", "Program Çıktıları", "Madde Analizi"], wb.Worksheets.Select(w => w.Name));
             var ws = wb.Worksheet("Analiz");
             Assert.Equal("SELÇUK ÜNİVERSİTESİ", ws.Cell(2, 2).GetString());
             Assert.Single(ws.Pictures);

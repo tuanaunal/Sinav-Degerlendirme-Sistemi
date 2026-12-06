@@ -41,6 +41,12 @@ public static class SinavAnalizServisi
             return new DagilimAraligi($"{alt}-{ust}", alt, ust, sayi);
         }).ToList();
 
+        // Madde analizi (iptal edilenler hariç): güçlük, üst/alt %27 ayırt edicilik ve Cronbach alfa
+        var maddeSorulari = sorular.Where(q => !q.Iptal).ToDictionary(q => q.SoruNo, q => q.Puan);
+        var (maddeler, maddeOzeti) = MaddeAnalizi.Hesapla(
+            girenler.Select(g => (IReadOnlyDictionary<int, decimal>)g.SoruCevaplari.GroupBy(c => c.SoruNo).ToDictionary(x => x.Key, x => x.First().Puan)).ToList(),
+            maddeSorulari);
+
         var soruAnalizleri = sorular.Select(q =>
         {
             var cevaplar = girenler.Select(g => g.SoruCevaplari.FirstOrDefault(c => c.SoruNo == q.SoruNo)).Where(c => c is not null).Select(c => c!).ToList();
@@ -64,8 +70,10 @@ public static class SinavAnalizServisi
                 ? (cevaplar.Count(c => c.DogruMu == true), cevaplar.Count(c => c.DogruMu != true && c.VerilenCevap is not null),
                    cevaplar.Count(c => c.DogruMu != true && c.VerilenCevap is null))
                 : (cevaplar.Count(c => c.DogruMu == true), cevaplar.Count(c => c.DogruMu == false), cevaplar.Count(c => c.DogruMu is null));
+            var madde = maddeler.GetValueOrDefault(q.SoruNo);
             return new SoruAnalizi(q.SoruNo, q.Puan, anahtarA.GetValueOrDefault(q.SoruNo), oran, Math.Round(ort, 2),
-                dogru, yanlis, bos, siklar, q.Iptal, q.Klasik);
+                dogru, yanlis, bos, siklar, q.Iptal, q.Klasik, madde?.Guclik, madde?.AyirtEdicilik,
+                test ? null : MaddeAnalizi.PuanDagilimi(cevaplar.Select(c => c.Puan).ToList(), q.Puan));
         }).ToList();
 
         // Öğrenme çıktısı başarısı = ilişkili sorulardan alınan puanın çıktıya düşen payı / alınabilecek puanın payı.
@@ -95,7 +103,7 @@ public static class SinavAnalizServisi
 
         return new SinavAnaliziYaniti(genel, ozet, basari, gecme, dagilim, soruAnalizleri, ciktiAnalizi, harfDagilimi,
             sonuclar.Select(s => new OgrenciSecenegi(s.Id, s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad, s.SinavaGirdi)).ToList(),
-            programCiktilari);
+            programCiktilari, maddeOzeti);
     }
 
     public static decimal Yuzde(int pay, int payda) => payda == 0 ? 0 : Math.Round(pay * 100m / payda, 1);

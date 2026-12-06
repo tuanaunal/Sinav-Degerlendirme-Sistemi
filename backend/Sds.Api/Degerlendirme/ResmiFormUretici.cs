@@ -263,6 +263,8 @@ public static class ResmiFormUretici
             ProgramCiktisiSayfasi(wb, pcler, ws2 => UstBilgi(ws2, baslik, "Ek", 6, dokumanNo: AnalizDokumanNo),
                 "Program çıktısı başarısı, katkı veren öğrenme çıktılarının bu sınavdaki başarı oranlarının katkı düzeyiyle ağırlıklı ortalamasıdır.");
 
+        MaddeAnaliziSayfasi(wb, analiz, ws2 => UstBilgi(ws2, baslik, "Ek", 6, dokumanNo: AnalizDokumanNo));
+
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return (ms.ToArray(), $"{ders.Kod}_{Ascii(turAdi)}_Sinav_Basarisi_Analiz_Formu.xlsx");
@@ -391,6 +393,57 @@ public static class ResmiFormUretici
         ws.Cell(r + 1, 1).Value = $"{aciklama} %{Sayi(ProgramCiktisiHesabi.Hedef)} altındaki çıktılar işaretlenmiştir.";
         ws.Cell(r + 1, 1).Style.Font.SetItalic().Font.SetFontSize(9);
         ws.Column(1).Width = 7; ws.Column(2).Width = 52; ws.Column(3).Width = 36; ws.Column(4).Width = 11; ws.Column(5).Width = 16;
+        Sayfa(ws, XLPageOrientation.Landscape);
+    }
+
+    /// <summary>
+    /// "Madde Analizi" sayfası: her sorunun güçlük ve ayırt edicilik indeksi ile yorumu; açık uçlu sorularda puan dağılımı;
+    /// sınavın güvenirliği (Cronbach alfa). Öğrenci sayısı yetersizse ayırt edicilik ve güvenirlik hesaplanmaz.
+    /// </summary>
+    internal static void MaddeAnaliziSayfasi(XLWorkbook wb, SinavAnaliziYaniti analiz, Action<IXLWorksheet> ustBilgi)
+    {
+        var ws = wb.AddWorksheet("Madde Analizi");
+        ustBilgi(ws);
+        var m = analiz.MaddeAnalizi;
+        var acikVar = analiz.Sorular.Any(q => q.PuanDagilimi is not null);
+        string[] basliklar = acikVar
+            ? ["SORU", "PUAN", "GÜÇLÜK (p)", "YORUM", "AYIRT EDİCİLİK (D)", "YORUM", "PUAN DAĞILIMI (0 / %1–25 / %26–50 / %51–75 / %76–99 / tam)"]
+            : ["SORU", "PUAN", "GÜÇLÜK (p)", "YORUM", "AYIRT EDİCİLİK (D)", "YORUM"];
+        Basliklar(ws, 8, 1, basliklar);
+        var r = 9;
+        foreach (var q in analiz.Sorular)
+        {
+            ws.Cell(r, 1).Value = q.Klasik ? $"S{q.SoruNo} (klasik)" : $"S{q.SoruNo}";
+            ws.Cell(r, 2).Value = q.Puan;
+            if (q.Iptal) { ws.Cell(r, 3).Value = "İptal"; r++; continue; }
+            if (q.Guclik is { } p) { ws.Cell(r, 3).Value = p; ws.Cell(r, 4).Value = MaddeAnalizi.GuclikYorumu(p); }
+            if (q.AyirtEdicilik is { } d)
+            {
+                ws.Cell(r, 5).Value = d;
+                ws.Cell(r, 6).Value = MaddeAnalizi.AyirtEdicilikYorumu(d);
+                if (d < 0.20m) ws.Range(r, 5, r, 6).Style.Fill.SetBackgroundColor(XLColor.FromHtml(d < 0 ? "#FDE2E2" : "#FEF3C7"));
+            }
+            else ws.Cell(r, 5).Value = "-";
+            if (acikVar && q.PuanDagilimi is { } dag) ws.Cell(r, 7).Value = string.Join(" / ", dag.Select(x => x.Sayi));
+            ws.Range(r, 1, r, basliklar.Length).Style.Alignment.SetWrapText();
+            r++;
+        }
+        Cerceve(ws.Range(8, 1, r - 1, basliklar.Length));
+        ws.Range(9, 2, r - 1, 3).Style.NumberFormat.Format = "0.00";
+        ws.Range(9, 5, r - 1, 5).Style.NumberFormat.Format = "0.00";
+        ws.Range(8, 1, 8, basliklar.Length).Style.Alignment.SetWrapText();
+        ws.Row(8).Height = 30;
+        var not = m is null ? "" : m.Yeterli
+            ? $"Ayırt edicilik, toplam puana göre üst ve alt %27'lik gruplarla (her biri {m.GrupBuyuklugu} öğrenci) hesaplanmıştır. " +
+              $"Ortalama güçlük {Sayi(m.OrtalamaGuclik ?? 0)}, ortalama ayırt edicilik {Sayi(m.OrtalamaAyirtEdicilik ?? 0)}" +
+              (m.Guvenirlik is { } a ? $", güvenirlik (Cronbach alfa) {Sayi(a)} ({m.GuvenirlikYorumu})." : ".")
+            : $"Sınava {m.OgrenciSayisi} öğrenci girdiği için ayırt edicilik ve güvenirlik hesaplanmamıştır (en az {m.MinimumOgrenci} öğrenci gerekir).";
+        ws.Cell(r + 1, 1).Value = "Güçlük: 0,30 altı zor, 0,30–0,70 orta, 0,70 üstü kolay. Ayırt edicilik: 0,40 ve üstü çok iyi, 0,30–0,39 iyi, " +
+                                  "0,20–0,29 düzeltilmeli, 0,20 altı zayıf; negatif değer cevap anahtarı veya soru ifadesinin incelenmesini gerektirir.";
+        ws.Cell(r + 2, 1).Value = not;
+        ws.Range(r + 1, 1, r + 2, 1).Style.Font.SetItalic().Font.SetFontSize(9);
+        ws.Column(1).Width = 12; ws.Column(2).Width = 8; ws.Column(3).Width = 11; ws.Column(4).Width = 10; ws.Column(5).Width = 14; ws.Column(6).Width = 46;
+        if (acikVar) ws.Column(7).Width = 30;
         Sayfa(ws, XLPageOrientation.Landscape);
     }
 

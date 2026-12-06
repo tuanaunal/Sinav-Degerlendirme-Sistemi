@@ -118,6 +118,11 @@ fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıkt
 kez sayılmaz. Yapay zekâ, onaylanmış soru metinlerinden birincil/ikincil ilişki, pay ve kısa gerekçe önerir; öğretim elemanı
 her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir.
 
+**Madde analizi:** Her soru için güçlük indeksi (p = ortalama puan / soru puanı) ve toplam puana göre üst–alt %27 gruplarla
+ayırt edicilik indeksi (D) hesaplanır; sınavın güvenirliği Cronbach alfa ile verilir. Ayırt edicilik ve güvenirlik en az 20
+öğrenciyle hesaplanır; iptal edilen sorular katılmaz. D 0,20'nin altındaki sorular incelenmek üzere işaretlenir. Açık uçlu ve
+klasik sorularda puan dağılımı (0, %1–25 … tam puan) gösterilir. Analiz ekranında ve resmi formun "Madde Analizi" sayfasında yer alır.
+
 **Kural sürümleme:** Notlandırma kuralları (sınav ağırlıkları, final alt sınırı, harf aralıkları) yerinde değiştirilmez;
 yönetici yürürlük tarihi ve gerekçe belirterek yeni sürüm oluşturur. Her ders kendi döneminde yürürlükte olan sürümle
 değerlendirilir, böylece geçmiş dönemlerin sonuçları yeni kurallardan etkilenmez. Henüz yürürlüğe girmemiş sürüm silinebilir.

@@ -23,6 +23,16 @@ interface SoruAnalizi {
   klasik?: boolean
   /** İptal edilen soru: herkese tam puan verildi */
   iptal: boolean
+  /** Güçlük indeksi p (0–1): ortalama puan / soru puanı */
+  guclik: number | null
+  /** Ayırt edicilik indeksi D (−1…1): üst ve alt %27 grupların farkı; öğrenci sayısı yetersizse null */
+  ayirtEdicilik: number | null
+  /** Açık uçlu / klasik soruda puan dağılımı */
+  puanDagilimi: { etiket: string; sayi: number }[] | null
+}
+interface MaddeAnaliziOzeti {
+  yeterli: boolean; ogrenciSayisi: number; minimumOgrenci: number; grupBuyuklugu: number
+  ortalamaGuclik: number | null; ortalamaAyirtEdicilik: number | null; guvenirlik: number | null; guvenirlikYorumu: string | null
 }
 interface Analiz {
   genel: {
@@ -36,6 +46,7 @@ interface Analiz {
   sorular: SoruAnalizi[]
   ciktilar: { siraNo: number; aciklama: string; sorular: number[]; basariOrani: number | null }[]
   programCiktilari: ProgramCiktisiAnalizi[]
+  maddeAnalizi: MaddeAnaliziOzeti | null
   harfDagilimi: { harf: string; durum: string; sayi: number }[]
   ogrenciler: { sonucId: number; ogrenciNo: string; adSoyad: string; sinavaGirdi: boolean }[]
 }
@@ -215,6 +226,8 @@ export default function SinavAnalizi() {
         </section>
       )}
 
+      {a.maddeAnalizi && <MaddeAnaliziBolumu sorular={a.sorular} ozet={a.maddeAnalizi} />}
+
       {acikUclu && (
         <section className="kart mt-5 p-5">
           <h2 className="font-bold">Harf Notu Dağılımı</h2>
@@ -331,6 +344,121 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
 }
 
 const sayi = (v: number | null) => (v === null ? '—' : puanYaz(v))
+
+const sayi2 = (x: number) => x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** Güçlük: 0,30 altı zor, 0,30–0,70 orta, üstü kolay. */
+const guclikYorumu = (p: number) => (p < 0.3 ? 'Zor' : p <= 0.7 ? 'Orta' : 'Kolay')
+
+/** Ayırt edicilik (Ebel): ≥0,40 çok iyi; 0,30–0,39 iyi; 0,20–0,29 düzeltilmeli; <0,20 zayıf; negatif sorunlu. */
+function ayirtEdicilikDurumu(d: number): { ad: string; stil: string; aciklama: string } {
+  if (d < 0) return { ad: 'Negatif', stil: 'bg-red-600 text-white', aciklama: 'Başarılı öğrenciler daha çok yanlış yapmış; cevap anahtarı veya soru ifadesi incelenmeli.' }
+  if (d < 0.2) return { ad: 'Zayıf', stil: 'bg-red-100 text-red-800', aciklama: 'Başarılı ve başarısız öğrencileri ayırmıyor; soru çıkarılmalı veya yeniden yazılmalı.' }
+  if (d < 0.3) return { ad: 'Düzeltilmeli', stil: 'bg-amber-100 text-amber-800', aciklama: 'Ayırt ediciliği sınırda; ifade veya çeldiriciler gözden geçirilmeli.' }
+  if (d < 0.4) return { ad: 'İyi', stil: 'bg-emerald-100 text-emerald-800', aciklama: 'Başarılı ve başarısız öğrencileri iyi ayırıyor.' }
+  return { ad: 'Çok iyi', stil: 'bg-emerald-600 text-white', aciklama: 'Başarılı ve başarısız öğrencileri çok iyi ayırıyor.' }
+}
+
+/** Açık uçlu puan dağılımı dilimleri: 0'dan tam puana tek renk tonunun açıktan koyuya geçişi. */
+const DILIM_RENKLERI = ['#e2e8f0', '#dbeafe', '#93c5fd', '#3b82f6', '#1d4ed8', '#1e3a8a']
+
+/**
+ * Madde analizi: her sorunun güçlük ve ayırt edicilik indeksi, açık uçlu sorularda puan dağılımı ve sınavın güvenirliği.
+ * Yönerge: "yeterli veri varsa madde güçlük ve ayırt edicilik".
+ */
+function MaddeAnaliziBolumu({ sorular, ozet }: { sorular: SoruAnalizi[]; ozet: MaddeAnaliziOzeti }) {
+  const acikVar = sorular.some((q) => q.puanDagilimi)
+  const sorunlu = sorular.filter((q) => !q.iptal && q.ayirtEdicilik != null && q.ayirtEdicilik < 0.2)
+  return (
+    <section className="kart mt-5 p-5">
+      <h2 className="font-bold">Madde Analizi</h2>
+      <p className="text-sm text-selcuk-metin-soluk">
+        Güçlük (p): sorudan alınan ortalama puanın soru puanına oranı. Ayırt edicilik (D): toplam puana göre üst ve alt %27'lik grupların
+        bu sorudaki başarı farkı; soru başarılı ve başarısız öğrencileri ne kadar ayırıyor.
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <OzetKutusu etiket="Ortalama güçlük" deger={ozet.ortalamaGuclik == null ? '—' : sayi2(ozet.ortalamaGuclik)} alt={ozet.ortalamaGuclik == null ? '' : guclikYorumu(ozet.ortalamaGuclik)} />
+        <OzetKutusu etiket="Ortalama ayırt edicilik" deger={ozet.ortalamaAyirtEdicilik == null ? '—' : sayi2(ozet.ortalamaAyirtEdicilik)} alt={ozet.ortalamaAyirtEdicilik == null ? 'yetersiz veri' : ayirtEdicilikDurumu(ozet.ortalamaAyirtEdicilik).ad} />
+        <OzetKutusu etiket="Güvenirlik (Cronbach α)" deger={ozet.guvenirlik == null ? '—' : sayi2(ozet.guvenirlik)} alt={ozet.guvenirlikYorumu ?? 'yetersiz veri'} />
+        <OzetKutusu etiket="Üst / alt grup" deger={ozet.yeterli ? `${ozet.grupBuyuklugu} + ${ozet.grupBuyuklugu}` : '—'} alt={`${ozet.ogrenciSayisi} öğrenci içinden`} />
+      </div>
+      {!ozet.yeterli && (
+        <div className="mt-3"><Uyari tur="bilgi">Sınava {ozet.ogrenciSayisi} öğrenci girdiği için ayırt edicilik ve güvenirlik hesaplanmadı (en az {ozet.minimumOgrenci} öğrenci gerekir). Güçlük indeksleri gösteriliyor.</Uyari></div>
+      )}
+      {sorunlu.length > 0 && (
+        <div className="mt-3"><Uyari tur="uyari">{sorunlu.map((q) => `S${q.soruNo}`).join(', ')}: ayırt edicilik 0,20'nin altında. Soru ifadesi, çeldiriciler ve cevap anahtarı gözden geçirilmeli.</Uyari></div>
+      )}
+      <div className="mt-4 max-h-[480px] overflow-auto rounded-xl border border-slate-200">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead className="sticky top-0 bg-slate-50 text-left text-xs text-selcuk-metin-soluk">
+            <tr>
+              <th className="px-3 py-2">Soru</th>
+              <th className="px-3 py-2 text-right">Güçlük (p)</th>
+              <th className="px-3 py-2">Düzey</th>
+              <th className="px-3 py-2 text-right">Ayırt edicilik (D)</th>
+              <th className="px-3 py-2">Değerlendirme</th>
+              {acikVar && <th className="px-3 py-2">Puan dağılımı</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {sorular.map((q) => {
+              const d = q.ayirtEdicilik == null ? null : ayirtEdicilikDurumu(q.ayirtEdicilik)
+              return (
+                <tr key={q.soruNo} className="border-t border-slate-100">
+                  <td className="px-3 py-2 font-semibold">S{q.soruNo}{q.klasik && <span className="ml-1 text-[10px] font-bold text-violet-700">KLASİK</span>}</td>
+                  {q.iptal ? (
+                    <td className="px-3 py-2 text-xs text-selcuk-metin-soluk" colSpan={acikVar ? 5 : 4}>İptal edildi; madde analizine katılmadı</td>
+                  ) : (
+                    <>
+                      <td className="px-3 py-2 text-right font-mono">{q.guclik == null ? '—' : sayi2(q.guclik)}</td>
+                      <td className="px-3 py-2 text-xs">{q.guclik == null ? '—' : guclikYorumu(q.guclik)}</td>
+                      <td className="px-3 py-2 text-right font-mono">{q.ayirtEdicilik == null ? '—' : sayi2(q.ayirtEdicilik)}</td>
+                      <td className="px-3 py-2">{d ? <span title={d.aciklama} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${d.stil}`}>{d.ad}</span> : <span className="text-xs text-selcuk-metin-soluk">yetersiz veri</span>}</td>
+                      {acikVar && <td className="px-3 py-2">{q.puanDagilimi ? <DilimCubugu dilimler={q.puanDagilimi} /> : <span className="text-xs text-slate-400">—</span>}</td>}
+                    </>
+                  )}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {acikVar && (
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-selcuk-metin-soluk">
+          Puan dağılımı (tam puana oranla):
+          {['0', '%1–25', '%26–50', '%51–75', '%76–99', 'Tam puan'].map((e, i) => (
+            <span key={e} className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: DILIM_RENKLERI[i] }} />{e}</span>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function OzetKutusu({ etiket, deger, alt }: { etiket: string; deger: string; alt: string }) {
+  return (
+    <div className="rounded-xl border border-slate-200 p-3">
+      <div className="text-[11px] font-bold uppercase tracking-wide text-selcuk-metin-soluk">{etiket}</div>
+      <div className="mt-0.5 text-xl font-bold text-selcuk-lacivert">{deger}</div>
+      <div className="text-xs text-selcuk-metin-soluk">{alt}</div>
+    </div>
+  )
+}
+
+/** Açık uçlu puan dağılımı: dilimler yan yana, genişlik öğrenci sayısıyla orantılı; üzerine gelince sayı görünür. */
+function DilimCubugu({ dilimler }: { dilimler: { etiket: string; sayi: number }[] }) {
+  const toplam = dilimler.reduce((t, x) => t + x.sayi, 0)
+  if (toplam === 0) return <span className="text-xs text-slate-400">cevap yok</span>
+  return (
+    <div className="flex h-3.5 w-48 overflow-hidden rounded" role="img"
+      aria-label={dilimler.map((x) => `${x.etiket}: ${x.sayi}`).join(', ')}>
+      {dilimler.map((x, i) => x.sayi > 0 && (
+        <div key={x.etiket} title={`${x.etiket}: ${x.sayi} öğrenci`} style={{ width: `${(x.sayi * 100) / toplam}%`, background: DILIM_RENKLERI[i] }}
+          className="border-r-2 border-white last:border-r-0" />
+      ))}
+    </div>
+  )
+}
 
 function Kart({ etiket, deger, alt, Ikon, renk }: { etiket: string; deger: string; alt?: string; Ikon: typeof Users; renk: string }) {
   return (

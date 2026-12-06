@@ -17,7 +17,8 @@ public record DagilimAraligi(string Etiket, int Alt, int Ust, int Sayi);
 /// <summary>Klasik: karma sınavda açık uçlu soru (şık analizi yoktur; başarı = ortalama puan / soru puanı).</summary>
 public record SoruAnalizi(
     int SoruNo, decimal Puan, string? DogruCevap, decimal BasariOrani, decimal OrtalamaPuan,
-    int Dogru, int Yanlis, int Bos, Dictionary<string, decimal> SikOranlari, bool Iptal = false, bool Klasik = false);
+    int Dogru, int Yanlis, int Bos, Dictionary<string, decimal> SikOranlari, bool Iptal = false, bool Klasik = false,
+    decimal? Guclik = null, decimal? AyirtEdicilik = null, List<PuanDilimi>? PuanDagilimi = null);
 
 public record CiktiAnalizi(int SiraNo, string Aciklama, List<int> Sorular, decimal? BasariOrani);
 public record HarfSayisi(string Harf, string Durum, int Sayi);
@@ -26,7 +27,8 @@ public record OgrenciSecenegi(int SonucId, string OgrenciNo, string AdSoyad, boo
 public record SinavAnaliziYaniti(
     AnalizGenelBilgi Genel, OzetIstatistik Ozet, decimal? BasariOrani, int GecmeSiniri,
     List<DagilimAraligi> PuanDagilimi, List<SoruAnalizi> Sorular, List<CiktiAnalizi> Ciktilar,
-    List<HarfSayisi> HarfDagilimi, List<OgrenciSecenegi> Ogrenciler, List<ProgramCiktisiAnalizi>? ProgramCiktilari = null);
+    List<HarfSayisi> HarfDagilimi, List<OgrenciSecenegi> Ogrenciler, List<ProgramCiktisiAnalizi>? ProgramCiktilari = null,
+    MaddeAnaliziOzeti? MaddeAnalizi = null);
 
 public record OgrenciSorusu(int SoruNo, string? Verilen, string? DogruCevap, bool? DogruMu, decimal Puan, decimal MaksPuan);
 public record OgrenciAnalizi(

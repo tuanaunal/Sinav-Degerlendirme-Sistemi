@@ -98,6 +98,9 @@ public class AcikUcluTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         Assert.Equal(116, analiz!.HarfDagilimi.Sum(h => h.Sayi));
         Assert.Equal(10, analiz.Sorular.Count);
         Assert.All(analiz.Sorular, q => { Assert.InRange(q.BasariOrani, 0, 100); Assert.Empty(q.SikOranlari); });
+        // Açık uçlu puan dağılımı: her soruda dilimlerin toplamı soruyu cevaplayan öğrenci sayısıdır
+        Assert.All(analiz.Sorular, q => Assert.Equal(q.Dogru + q.Yanlis + q.Bos, q.PuanDagilimi!.Sum(d => d.Sayi)));
+        Assert.True(analiz.MaddeAnalizi!.Yeterli);
         // Eklemesiz sınavda soru ortalamalarının toplamı sınav ortalamasıdır (soru ortalamaları 2 basamağa yuvarlanır)
         Assert.InRange(Math.Abs(analiz.Sorular.Sum(q => q.OrtalamaPuan) - analiz.Ozet.Ortalama!.Value), 0, 0.1m);
 
