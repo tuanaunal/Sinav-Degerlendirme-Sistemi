@@ -118,6 +118,13 @@ fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıkt
 kez sayılmaz. Yapay zekâ, onaylanmış soru metinlerinden birincil/ikincil ilişki, pay ve kısa gerekçe önerir; öğretim elemanı
 her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir.
 
+**Raporlar (PDF, Word, Excel):** Sınav raporu, öğrenci performans raporu, dönem değerlendirme raporu, ders öğrenme çıktısı
+raporu ve iyileştirme raporu üç biçimde indirilir. Hepsinde aynı kurum başlığı (logo, üniversite, fakülte, bölüm) ve aynı üst bilgi
+bulunur: akademik yıl, dönem, fakülte, bölüm, ders, öğretim elemanı, sınav türü, rapor tarihi. Rapor içeriği ekranın kullandığı
+analiz servislerinden bir kez üretilir ve üç biçim aynı modeli çizer; bu yüzden değerler ekrandakilerle ve birbirleriyle aynıdır.
+Toplu raporlarda öğrenci kimlikleri gizlidir; öğrenci performans raporu ve kimlikli dönem raporu yalnızca dersin öğretim elemanına
+açıktır ve indirme işlem kaydına yazılır. PDF için QuestPDF (Community lisansı), Word için OpenXML, Excel için ClosedXML kullanılır.
+
 **Sürekli iyileştirme (MÜDEK):** Ders sayfasında, ders kodunun tüm dönemlerindeki önlemler listelenir: görülen sorun, hedef
 (öğrenme çıktısı, program çıktısı veya genel), kararlaştırılan önlem, uygulama dönemi, önceki başarı ve uygulama dönemindeki dönem
 analizinden otomatik okunan sonraki başarı ile fark. Çıktı tanımı dönemler arasında değiştiyse belirtilir. Öğretim elemanı durumu

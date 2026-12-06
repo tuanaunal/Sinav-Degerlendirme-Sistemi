@@ -6,6 +6,7 @@ import Sayfa from '../../components/layout/Sayfa'
 import ProgramCiktisiBasarisi, { type ProgramCiktisiAnalizi } from '../../components/ProgramCiktisiBasarisi'
 import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
+import RaporIndir from '../../components/RaporIndir'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
 import { dersKokYolu, dersSorgulari } from '../../lib/dersler'
 import { puanYaz } from '../../lib/sinav'
@@ -106,13 +107,15 @@ export default function DonemDegerlendirme() {
               <span className="h-2 w-2 rounded-full" style={{ background: SINAV_RENGI[s.sinav] }} />{s.sinav}
             </Link>
           ))}
-          <button className="btn-ikincil py-1.5" onClick={indir} title="Öğrenci kimlikleri gizli rapor"><Download className="h-4 w-4" /> Excel İndir</button>
+          <RaporIndir yol={`/dersler/${dersId}/donem/rapor`} etiket="Dönem Raporu" dosyaAdi="Donem_Raporu" onHata={setIndirHata} birincil
+            title="Ortak üst bilgili dönem değerlendirme raporu (öğrenci kimlikleri gizli)" />
+          <RaporIndir yol={`/dersler/${dersId}/donem/cikti-raporu`} etiket="Çıktı Raporu" dosyaAdi="Ogrenme_Ciktisi_Raporu" onHata={setIndirHata}
+            title="Ders öğrenme çıktısı raporu: sınavlara göre ve dönem genelinde çıktı başarısı" />
           {ders.data?.gorevim && (
-            <button className="btn-ikincil py-1.5" title="Kendi arşiviniz için kimlikli rapor; indirme işlem kaydına yazılır"
-              onClick={() => dosyaIndir(`/dersler/${dersId}/donem/excel?kimlik=acik`, 'Donem_Analiz_Raporu_Kimlikli.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
-              <Download className="h-4 w-4" /> Kimlikli Excel
-            </button>
+            <RaporIndir yol={`/dersler/${dersId}/donem/rapor?kimlik=acik`} etiket="Kimlikli" dosyaAdi="Donem_Raporu_Kimlikli" onHata={setIndirHata}
+              title="Kendi arşiviniz için kimlikli dönem raporu; indirme işlem kaydına yazılır" />
           )}
+          <button className="btn-ikincil py-1.5" onClick={indir} title="Dört sayfalık ayrıntılı dönem analizi (Excel, öğrenci kimlikleri gizli)"><Download className="h-4 w-4" /> Ayrıntılı Excel</button>
         </div>
       </div>
       {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}

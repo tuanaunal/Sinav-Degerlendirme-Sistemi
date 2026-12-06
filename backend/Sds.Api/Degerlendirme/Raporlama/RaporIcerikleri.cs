@@ -1,0 +1,277 @@
+using Sds.Api.Controllers;
+using Sds.Api.Domain;
+using static Sds.Api.Degerlendirme.ResmiFormUretici;
+
+namespace Sds.Api.Degerlendirme.Raporlama;
+
+/// <summary>
+/// Raporların içeriği. Her rapor ekranın kullandığı analiz yanıtından (SinavAnaliziYaniti, DonemAnaliziYaniti, OnlemBilgisi…)
+/// üretilir ve sayılar ekrandaki biçimle (Türkçe, en çok iki ondalık) yazılır.
+/// </summary>
+public static class RaporIcerikleri
+{
+    private static string Yuzde(decimal? d) => d is null ? "-" : $"%{Sayi(d)}";
+    private static string Isaretli(decimal? d) => d is null ? "-" : $"{(d > 0 ? "+" : "")}{Sayi(d)}";
+
+    public static string SinavTuruAdi(string tur) => tur switch { "Vize" => "Vize", "Final" => "Final", "Butunleme" => "Bütünleme", _ => tur };
+
+    private static string FormatAdi(string f) => f switch { "CoktanSecmeli" => "Çoktan seçmeli", "AcikUclu" => "Açık uçlu", "Karma" => "Karma", _ => f };
+
+    public static string CiktiDurumu(string durum, int esik) => durum switch
+    {
+        "Basarili" => $"Başarılı (eşik %{esik})",
+        "HedefAltinda" => $"Hedefin altında (eşik %{esik})",
+        "YetersizVeri" => "Yetersiz veri",
+        "Olculmedi" => "Ölçülmedi",
+        _ => durum,
+    };
+
+    private static RaporTablosu CiktiTablosu(List<CiktiAnalizi> ciktilar, int esik) => new(
+        ["ÇIKTI", "AÇIKLAMA", "SORULAR", "ALINABİLECEK PUAN", "ÖĞRENCİ SAYISI", "BAŞARI", "DURUM"],
+        ciktilar.Select(c => new[]
+        {
+            $"ÖÇ{c.SiraNo}", c.Aciklama, c.Sorular.Count == 0 ? "-" : string.Join(", ", c.Sorular.Select(s => $"S{s}")),
+            Sayi(c.ToplamPuan), c.OgrenciSayisi.ToString(), Yuzde(c.BasariOrani), CiktiDurumu(c.Durum, esik),
+        }).ToList(), [0.9f, 4.2f, 1.6f, 1.9f, 1.6f, 1.1f, 2.2f], "Bu derste öğrenme çıktısı tanımlı değil.");
+
+    private static RaporTablosu ProgramCiktisiTablosu(List<ProgramCiktisiAnalizi> pc) => new(
+        ["PÇ", "AÇIKLAMA", "KATKI VEREN ÖÇ (DÜZEY)", "BAŞARI", "DURUM"],
+        pc.Select(p => new[]
+        {
+            $"PÇ{p.SiraNo}", p.Aciklama, string.Join(", ", p.Katkilar.Select(k => $"ÖÇ{k.OgrenmeCiktisiNo} ({k.Duzey})")), Yuzde(p.BasariOrani),
+            p.BasariOrani is null ? "Ölçülmedi" : p.HedefAltinda ? $"Hedefin altında (eşik %{Sayi(p.Esik)})" : $"Başarılı (eşik %{Sayi(p.Esik)})",
+        }).ToList(), [1, 5, 2.5f, 1, 2]);
+
+    // ------------------------------------------------------------------------------------------------------- Sınav raporu
+
+    /// <summary>
+    /// Sınav raporu: sınav bilgileri, özet istatistikler, puan ve harf dağılımı, soru/madde analizi, öğrenme ve program çıktıları,
+    /// örnek kâğıtlar, değerlendirme metni ve kabul edilmiş iyileştirme önerileri. Toplu rapordur; öğrenci kimlikleri gizlidir.
+    /// </summary>
+    public static RaporBelgesi Sinav(Ders ders, SinavAnaliziYaniti a, string degerlendirme, List<IyilestirmeOnerisi> oneriler)
+    {
+        var tur = SinavTuruAdi(a.Genel.Tur);
+        var esik = a.Esikler?.CiktiBasariEsigi ?? 50;
+        var bolumler = new List<RaporBolumu>
+        {
+            new("Sınav Bilgileri", [new RaporBilgileri([
+                ("Biçim", FormatAdi(a.Genel.Format)),
+                ("Sınav Tarihi", a.Genel.Tarih?.ToString("d.MM.yyyy", Tr) ?? "-"), ("Soru Sayısı", a.Genel.SoruSayisi.ToString()),
+                ("Maksimum Puan", Sayi(a.Genel.MaksimumPuan)), ("Kitapçık Sayısı", a.Genel.KitapcikSayisi.ToString()),
+                ("Geçme Sınırı", a.GecmeSiniri.ToString()),
+            ])]),
+            new("Özet İstatistikler", [new RaporBilgileri([
+                ("Öğrenci Sayısı", a.Ozet.Toplam.ToString()), ("Sınava Giren", a.Ozet.Giren.ToString()),
+                ("Ortalama", Sayi(a.Ozet.Ortalama)), ("Medyan", Sayi(a.Ozet.Medyan)),
+                ("Standart Sapma", Sayi(a.Ozet.StandartSapma)), ("En Düşük / En Yüksek", $"{Sayi(a.Ozet.EnDusuk)} / {Sayi(a.Ozet.EnYuksek)}"),
+                ("Başarı Oranı", Yuzde(a.BasariOrani)),
+            ])]),
+            new("Puan ve Harf Dağılımı", [
+                new RaporTablosu(["PUAN ARALIĞI", "ÖĞRENCİ SAYISI"], a.PuanDagilimi.Select(d => new[] { d.Etiket, d.Sayi.ToString() }).ToList()),
+                new RaporTablosu(["HARF NOTU", "DURUM", "ÖĞRENCİ SAYISI"], a.HarfDagilimi.Select(h => new[] { h.Harf, h.Durum, h.Sayi.ToString() }).ToList()),
+            ]),
+            new("Soru Analizi", [
+                new RaporTablosu(["SORU", "PUAN", "DOĞRU CEVAP", "BAŞARI", "ORT. PUAN", "D / Y / B", "GÜÇLÜK (p)", "AYIRT EDİCİLİK (D)"],
+                    a.Sorular.Select(q => new[]
+                    {
+                        $"S{q.SoruNo}{(q.Klasik ? " (klasik)" : "")}", Sayi(q.Puan), q.Iptal ? "İptal" : q.DogruCevap ?? "-", q.Iptal ? "-" : Yuzde(q.BasariOrani),
+                        Sayi(q.OrtalamaPuan), q.Klasik || q.DogruCevap is null ? "-" : $"{q.Dogru} / {q.Yanlis} / {q.Bos}", Sayi(q.Guclik), Sayi(q.AyirtEdicilik),
+                    }).ToList()),
+                new RaporParagrafi("Başarı: sorudan alınan ortalama puanın soru puanına oranı. Güçlük p büyüdükçe soru kolaylaşır; ayırt edicilik D, üst ve alt %27 grupların farkıdır.", true),
+            ]),
+        };
+        if (a.MaddeAnalizi is { } m)
+            bolumler.Add(new("Madde Analizi", m.Yeterli
+                ? [new RaporBilgileri([
+                    ("Öğrenci Sayısı", m.OgrenciSayisi.ToString()), ("Üst / Alt Grup", $"{m.GrupBuyuklugu} / {m.GrupBuyuklugu} öğrenci"),
+                    ("Ortalama Güçlük", Sayi(m.OrtalamaGuclik)), ("Ortalama Ayırt Edicilik", Sayi(m.OrtalamaAyirtEdicilik)),
+                    ("Güvenirlik (Cronbach α)", Sayi(m.Guvenirlik)), ("Yorum", m.GuvenirlikYorumu ?? "-"),
+                ])]
+                : [new RaporParagrafi($"Ayırt edicilik ve güvenirlik için en az {m.MinimumOgrenci} öğrenci gerekir; bu sınava {m.OgrenciSayisi} öğrenci girdi.")]));
+        bolumler.Add(new("Öğrenme Çıktıları", [CiktiTablosu(a.Ciktilar, esik),
+            new RaporParagrafi($"Çıktı başarısı, çıktıyla ilişkili soruların paylarıyla ağırlıklandırılmış başarısıdır. Yorum için en az {a.Esikler?.MinimumOgrenci ?? 0} öğrenci gerekir.", true)]));
+        if (a.ProgramCiktilari is { Count: > 0 } pc) bolumler.Add(new("Program Çıktıları", [ProgramCiktisiTablosu(pc)]));
+        if (a.OrnekKagitlar is { Count: > 0 } ok)
+            bolumler.Add(new("Örnek Kâğıtlar", [new RaporTablosu(["DÜZEY", "ÖĞRENCİ (MASKELİ)", "PUAN"],
+                ok.Select(k => new[] { k.Duzey switch { "Yuksek" => "Yüksek başarı", "Orta" => "Orta başarı", _ => "Düşük başarı" }, KimlikGizleyici.MaskeliNo(k.OgrenciNo), Sayi(k.Puan) }).ToList())]));
+        bolumler.Add(new("Sınavın Değerlendirmesi", [new RaporParagrafi(degerlendirme)]));
+        bolumler.Add(new("İyileştirme Önerileri", [OneriTablosu(oneriler, false)]));
+
+        return new RaporBelgesi("Sınav Raporu", RaporUstBilgisi.Olustur(ders, tur), bolumler, $"{ders.Kod}_{Ascii(tur)}_Sinav_Raporu",
+            AltNot: "Toplu rapordur; öğrenci kimlikleri gizlidir. Değerler sistemdeki sınav analiziyle aynıdır.");
+    }
+
+    private static RaporTablosu OneriTablosu(List<IyilestirmeOnerisi> oneriler, bool sinavSutunu) => new(
+        sinavSutunu ? ["SINAV", "ÖNERİ", "GEREKÇE (ANALİZ VERİSİ)", "KAYNAK"] : ["NO", "ÖNERİ", "GEREKÇE (ANALİZ VERİSİ)", "KAYNAK"],
+        oneriler.Select((o, i) => new[]
+        {
+            sinavSutunu ? SinavTuruAdi(o.Sinav?.Tur.ToString() ?? "") : (i + 1).ToString(), $"{o.Baslik}\n{o.DuzenlenmisMetin ?? o.Metin}",
+            string.Join("\n", OneriUretici.Dayanaklar(o.DayanaklarJson).Select(OneriUretici.DayanakMetni)),
+            (o.OgretimElemaniYazdi ? "Öğretim elemanı" : $"Yapay zekâ ({o.Model})") + (o.Durum == OneriDurumu.Duzenlendi ? ", düzenlenerek kabul" : ""),
+        }).ToList(), [1, 5, 3, 1.6f], "Kabul edilmiş iyileştirme önerisi yok.");
+
+    // ------------------------------------------------------------------------------------------------ Öğrenci performans
+
+    /// <summary>Öğrenci performans raporu: bireysel rapordur, kimliklidir (yalnızca dersin öğretim elemanı indirir).</summary>
+    public static RaporBelgesi Ogrenci(Ders ders, SinavAnaliziYaniti analiz, OgrenciAnalizi o, decimal maksimumPuan)
+    {
+        var tur = SinavTuruAdi(analiz.Genel.Tur);
+        var yuzluk = o.DuzeltilmisPuan is { } dp && maksimumPuan > 0 ? dp * 100 / maksimumPuan : 0;
+        var sinif = analiz.Sorular.ToDictionary(q => q.SoruNo);
+        var esik = analiz.Esikler?.CiktiBasariEsigi ?? 50;
+
+        var sorular = o.Sorular.Select(q =>
+        {
+            var s = sinif.GetValueOrDefault(q.SoruNo);
+            var puanli = q.DogruCevap is null;
+            var oran = q.MaksPuan == 0 ? 0 : q.Puan * 100 / q.MaksPuan;
+            return new[]
+            {
+                $"S{q.SoruNo}", puanli ? "-" : q.Verilen ?? "Boş", q.DogruCevap ?? "-",
+                s?.Iptal == true ? "İptal" : puanli ? (q.Puan >= q.MaksPuan ? "Tam" : q.Puan > 0 ? "Kısmi" : "Puan yok") : q.DogruMu == true ? "Doğru" : q.Verilen is null ? "Boş" : "Yanlış",
+                Sayi(q.Puan), Sayi(q.MaksPuan), s is null ? "-" : Yuzde(s.BasariOrani),
+                s is null || s.Iptal ? "" : oran < 50 && s.BasariOrani >= 70 ? "Sınıfın çoğu yaptı; tekrar edilmeli"
+                    : oran >= 50 && s.BasariOrani < 30 ? "Sınıfın çoğunun zorlandığı soru" : "",
+            };
+        }).ToList();
+
+        var bolumler = new List<RaporBolumu>
+        {
+            new("Öğrenci", [
+                new RaporBilgileri([
+                    ("Öğrenci No", o.OgrenciNo), ("Ad Soyad", o.AdSoyad), ("Kitapçık", o.Kitapcik?.ToString() ?? "-"),
+                    ("Ham Puan", Sayi(o.HamPuan)), ("Eklemeler", o.Eklemeler == 0 ? "-" : $"+{Sayi(o.Eklemeler)}"),
+                    ("Sınav Notu", $"{Sayi(o.DuzeltilmisPuan)} / {Sayi(maksimumPuan)}"), ("Harf Notu", o.HarfNotu ?? "-"),
+                    ("Sınıf Ortalaması", Sayi(analiz.Ozet.Ortalama)), ("Sınıf Medyanı", Sayi(analiz.Ozet.Medyan)),
+                ]),
+                new RaporParagrafi($"100 üzerinden {Sayi(Math.Round(yuzluk, 1))} puan; sınıf ortalaması {Sayi(analiz.Ozet.Ortalama)}, {analiz.Ozet.Giren} öğrenci sınava girdi.", true),
+            ]),
+            new("Sorular", [new RaporTablosu(["SORU", "VERİLEN", "DOĞRU CEVAP", "SONUÇ", "PUAN", "MAKS.", "SINIF BAŞARISI", "DEĞERLENDİRME"], sorular,
+                [1, 1, 1.2f, 1, 1, 1, 1.3f, 3])]),
+            new("Öğrenme Çıktıları", [new RaporTablosu(["ÇIKTI", "AÇIKLAMA", "ALINAN / ALINABİLECEK", "ÖĞRENCİ", "SINIF", "DURUM"],
+                (o.Ciktilar ?? []).Select(c => new[]
+                {
+                    $"ÖÇ{c.SiraNo}", c.Aciklama, $"{Sayi(c.AlinanPuan)} / {Sayi(c.ToplamPuan)}", Yuzde(c.Basari),
+                    Yuzde(analiz.Ciktilar.FirstOrDefault(x => x.SiraNo == c.SiraNo)?.BasariOrani),
+                    c.Basarili ? $"Eşiğin üstünde (%{esik})" : $"Eşiğin altında (%{esik})",
+                }).ToList(), [1, 5, 2, 1, 1, 2], "Bu sınavda öğrenme çıktısı ilişkilendirilmedi.")]),
+        };
+        return new RaporBelgesi("Öğrenci Performans Raporu", RaporUstBilgisi.Olustur(ders, tur), bolumler,
+            $"{ders.Kod}_{Ascii(tur)}_{o.OgrenciNo}_Performans_Raporu",
+            AltNot: "Bu rapor yalnızca ilgili öğrenciye ve dersin öğretim elemanına aittir; kişisel veri içerir.");
+    }
+
+    // ------------------------------------------------------------------------------------------------- Dönem raporu
+
+    private static RaporBolumu DonemGenel(DonemAnaliziYaniti a) => new("Değerlendirme Planı", [
+        new RaporTablosu(["BİLEŞEN", "TÜR", "AĞIRLIK"],
+            (a.Genel.Plan is { Count: > 0 } plan ? plan : [new PlanBileseni("Vize", "Vize", a.Genel.VizeAgirligi), new PlanBileseni("Final", "Final", a.Genel.FinalAgirligi)])
+            .Select(p => new[] { p.Ad, p.Tur, $"%{p.Agirlik}" }).ToList()),
+        new RaporParagrafi($"Final alt sınırı {a.Genel.FinalAltSiniri}, geçme sınırı {a.Genel.GecmeSiniri}. " +
+                           (a.Genel.KuralSurumNo > 0 ? $"Notlandırma kural sürümü {a.Genel.KuralSurumNo} ({a.Genel.KuralYururluk})." : ""), true),
+    ]);
+
+    /// <summary>Dönem değerlendirme raporu. Öğrenci listesi kimlik gizli değilse yalnızca eğitmen indirebilir (denetim kaydıyla).</summary>
+    public static RaporBelgesi Donem(Ders ders, DonemAnaliziYaniti a, bool kimlikGizli)
+    {
+        var o = a.Ozet;
+        var bolumler = new List<RaporBolumu>
+        {
+            DonemGenel(a),
+            new("Dönem Özeti", [new RaporBilgileri([
+                ("Öğrenci Sayısı", o.Toplam.ToString()), ("Ağırlıklı Ortalama", Sayi(o.AgirlikliOrtalama)),
+                ("Medyan", Sayi(o.Medyan)), ("Standart Sapma", Sayi(o.StandartSapma)),
+                ("En Düşük / En Yüksek", $"{Sayi(o.EnDusuk)} / {Sayi(o.EnYuksek)}"), ("Başarı Oranı", Yuzde(o.BasariOrani)),
+                ("Başarılı / Şartlı / Başarısız", $"{o.Basarili} / {o.SartliGecen} / {o.Basarisiz}"), ("Ortalama Katsayı", Sayi(o.OrtalamaKatsayi)),
+            ])]),
+            new("Sınav İstatistikleri", [new RaporTablosu(["SINAV", "BİÇİM", "TARİH", "SORU", "GİREN / TOPLAM", "ORTALAMA", "MEDYAN", "S. SAPMA", "MİN / MAKS", "BAŞARI"],
+                a.Sinavlar.Select(s => new[]
+                {
+                    s.Sinav, FormatAdi(s.Format), s.Tarih?.ToString("d.MM.yyyy", Tr) ?? "-", s.SoruSayisi.ToString(), $"{s.Giren} / {s.Toplam}",
+                    Sayi(s.Ortalama), Sayi(s.Medyan), Sayi(s.StandartSapma), $"{Sayi(s.EnDusuk)} / {Sayi(s.EnYuksek)}", Yuzde(s.BasariOrani),
+                }).ToList())]),
+            new("Harf ve Puan Dağılımı", [
+                new RaporTablosu(["HARF NOTU", "DURUM", "ÖĞRENCİ SAYISI"], a.HarfDagilimi.Select(h => new[] { h.Harf, h.Durum, h.Sayi.ToString() }).ToList()),
+                new RaporTablosu(["PUAN ARALIĞI", "ÖĞRENCİ SAYISI"], a.PuanDagilimi.Select(d => new[] { d.Etiket, d.Sayi.ToString() }).ToList()),
+            ]),
+            new("Öğrenme Çıktıları", [DonemCiktiTablosu(a)]),
+        };
+        if (a.ProgramCiktilari is { Count: > 0 } pc) bolumler.Add(new("Program Çıktıları", [ProgramCiktisiTablosu(pc)]));
+
+        var bilesenAdlari = a.Ogrenciler.FirstOrDefault(x => x.Bilesenler is { Count: > 0 })?.Bilesenler!.Select(b => b.Ad).ToList();
+        string[] basliklar = bilesenAdlari is { Count: > 0 }
+            ? ["ÖĞRENCİ NO", "AD SOYAD", .. bilesenAdlari.Select(b => b.ToUpper(Tr)), "AĞIRLIKLI", "HARF", "DURUM"]
+            : ["ÖĞRENCİ NO", "AD SOYAD", "VİZE", "FİNAL", "BÜTÜNLEME", "AĞIRLIKLI", "HARF", "DURUM"];
+        bolumler.Add(new("Öğrenci Sonuçları", [
+            new RaporTablosu(basliklar, a.Ogrenciler.Select(s => bilesenAdlari is { Count: > 0 }
+                ? [s.OgrenciNo, s.AdSoyad, .. bilesenAdlari.Select(b => Sayi(s.Bilesenler?.FirstOrDefault(x => x.Ad == b)?.Puan)), Sayi(s.Agirlikli), s.Harf, s.Durum]
+                : new[] { s.OgrenciNo, s.AdSoyad, Sayi(s.Vize), Sayi(s.Final), Sayi(s.Butunleme), Sayi(s.Agirlikli), s.Harf, s.Durum }).ToList(),
+                [1.6f, 2.6f, .. Enumerable.Repeat(1f, basliklar.Length - 5), 1.2f, 0.8f, 1.4f]),
+            new RaporParagrafi(kimlikGizli ? "Öğrenci kimlikleri gizlidir (öğrenci numarasının ilk 3 ve son 2 hanesi görünür)." : "Kimlikli rapordur; kişisel veri içerir.", true),
+        ]));
+        return new RaporBelgesi("Dönem Değerlendirme Raporu", RaporUstBilgisi.Olustur(ders, "Dönem geneli (tüm bileşenler)"), bolumler,
+            $"{ders.Kod}_{ders.AkademikYil}_{(ders.Donem == Domain.Donem.Guz ? "Guz" : "Bahar")}_Donem_Raporu", Yatay: true,
+            AltNot: "Değerler sistemdeki dönem değerlendirmesiyle aynıdır.");
+    }
+
+    private static RaporTablosu DonemCiktiTablosu(DonemAnaliziYaniti a)
+    {
+        var sinavlar = a.Ciktilar.SelectMany(c => c.Sinavlar.Select(s => s.Sinav)).Distinct().ToList();
+        return new RaporTablosu(["ÇIKTI", "AÇIKLAMA", .. sinavlar.Select(s => s.ToUpper(Tr)), "DÖNEM BAŞARISI"],
+            a.Ciktilar.Select(c => (string[])[$"ÖÇ{c.SiraNo}", c.Aciklama,
+                .. sinavlar.Select(s => c.Sinavlar.FirstOrDefault(x => x.Sinav == s) is { } x ? $"{Yuzde(x.Basari)} ({x.SoruSayisi} soru)" : "-"),
+                Yuzde(c.DonemBasarisi)]).ToList(),
+            [1, 5, .. sinavlar.Select(_ => 1.4f), 1.4f], "Bu derste öğrenme çıktısı tanımlı değil.");
+    }
+
+    // --------------------------------------------------------------------------------------- Ders öğrenme çıktısı raporu
+
+    /// <summary>Ders öğrenme çıktısı raporu: dönem içi her sınavda ve dönem genelinde ÖÇ başarısı, eşik durumu, PÇ katkısı.</summary>
+    public static RaporBelgesi Ciktilar(Ders ders, DonemAnaliziYaniti a, CiktiEsikleri esikler)
+    {
+        var durumlar = a.Ciktilar.Select(c => new[]
+        {
+            $"ÖÇ{c.SiraNo}", c.Aciklama, Yuzde(c.DonemBasarisi),
+            c.DonemBasarisi is null ? "Ölçülmedi" : c.DonemBasarisi >= esikler.CiktiBasariEsigi ? $"Başarılı (eşik %{esikler.CiktiBasariEsigi})" : $"Hedefin altında (eşik %{esikler.CiktiBasariEsigi})",
+        }).ToList();
+        var bolumler = new List<RaporBolumu>
+        {
+            new("Dönem Başarısı ve Durum", [new RaporTablosu(["ÇIKTI", "AÇIKLAMA", "DÖNEM BAŞARISI", "DURUM"], durumlar, [1, 6, 1.4f, 2.4f], "Bu derste öğrenme çıktısı tanımlı değil.")]),
+            new("Sınavlara Göre Başarı", [DonemCiktiTablosu(a),
+                new RaporParagrafi("Dönem başarısı, çıktının ölçüldüğü sınavlardaki başarının değerlendirme planındaki ağırlıklarla birleştirilmesidir.", true)]),
+        };
+        if (a.ProgramCiktilari is { Count: > 0 } pc) bolumler.Add(new("Program Çıktılarına Katkı", [ProgramCiktisiTablosu(pc)]));
+        return new RaporBelgesi("Ders Öğrenme Çıktısı Raporu", RaporUstBilgisi.Olustur(ders, "Dönem geneli (tüm bileşenler)"), bolumler,
+            $"{ders.Kod}_{ders.AkademikYil}_{(ders.Donem == Domain.Donem.Guz ? "Guz" : "Bahar")}_Ogrenme_Ciktisi_Raporu", Yatay: true,
+            AltNot: "Değerler sistemdeki dönem değerlendirmesiyle aynıdır.");
+    }
+
+    // ------------------------------------------------------------------------------------------------- İyileştirme raporu
+
+    /// <summary>İyileştirme raporu: dersin sınavlarında kabul edilmiş öneriler ve MÜDEK sürekli iyileştirme önlemleri.</summary>
+    public static RaporBelgesi Iyilestirme(Ders ders, List<IyilestirmeOnerisi> oneriler, List<OnlemBilgisi> onlemler)
+    {
+        var bolumler = new List<RaporBolumu>
+        {
+            new("Kabul Edilmiş İyileştirme Önerileri", [OneriTablosu(oneriler, true)]),
+            new("Sürekli İyileştirme Önlemleri (MÜDEK)", [
+                new RaporTablosu(["DÖNEM", "HEDEF", "SORUN", "ALINAN ÖNLEM", "UYGULAMA", "ÖNCEKİ", "SONRAKİ", "FARK", "DURUM / ETKİ"],
+                    onlemler.Select(o => new[]
+                    {
+                        o.KaynakDonem,
+                        (o.HedefTuru switch { "OgrenmeCiktisi" => $"ÖÇ{o.HedefNo}", "ProgramCiktisi" => $"PÇ{o.HedefNo}", _ => "Genel" }) + (o.TanimDegisti ? " (tanım değişti)" : ""),
+                        o.Sorun, o.Aciklama + (o.Sorumlu is { Length: > 0 } s ? $"\nSorumlu: {s}" : ""), o.UygulamaDonemAdi,
+                        o.OncekiBasari is { } ob ? $"%{Sayi(ob)}{(o.OncekiBasariElle ? " (elle)" : "")}" : "-",
+                        o.SonrakiBasari is { } sb ? $"%{Sayi(sb)}" : o.UygulamaDersiVar ? "Henüz ölçülmedi" : "Dönem açılmadı",
+                        Isaretli(o.Fark),
+                        (o.Durum switch { "Planlandi" => "Planlandı", "Uygulandi" => "Uygulandı", _ => "Değerlendirildi" }) +
+                        (o.Etki is { } e ? $" — {e switch { "Etkili" => "Etkili", "KismenEtkili" => "Kısmen etkili", _ => "Etkisiz" }}" : "") +
+                        (o.DegerlendirmeNotu is { Length: > 0 } n ? $"\n{n}" : ""),
+                    }).ToList(), [1.3f, 1.2f, 3, 3.5f, 1.3f, 1, 1.2f, 0.8f, 2.2f], "Bu ders için kayıtlı önlem yok."),
+                new RaporParagrafi("Sonraki başarı, uygulama dönemindeki aynı kodlu dersin dönem analizinden alınmıştır; fark yüzde puanıdır.", true),
+            ]),
+        };
+        return new RaporBelgesi("İyileştirme Raporu", RaporUstBilgisi.Olustur(ders, "Dönem geneli (tüm sınavlar)"), bolumler,
+            $"{ders.Kod}_{ders.AkademikYil}_Iyilestirme_Raporu", Yatay: true);
+    }
+}

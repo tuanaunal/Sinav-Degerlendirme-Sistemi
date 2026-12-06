@@ -7,6 +7,7 @@ import {
 import Sayfa from '../../components/layout/Sayfa'
 import ProgramCiktisiBasarisi, { type ProgramCiktisiAnalizi } from '../../components/ProgramCiktisiBasarisi'
 import IyilestirmeOnerileri from './IyilestirmeOnerileri'
+import RaporIndir from '../../components/RaporIndir'
 import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
@@ -150,14 +151,16 @@ export default function SinavAnalizi() {
         </div>
         <div className="yazdirma-gizle flex gap-2">
           <button className="btn-ikincil" onClick={() => window.print()}><Printer className="h-4 w-4" /> Yazdır</button>
-          <button className="btn-birincil" title="Öğrenci kimlikleri gizli resmi form"
+          <RaporIndir yol={`/sinavlar/${sinav.data!.id}/analiz/rapor`} etiket="Sınav Raporu" dosyaAdi="Sinav_Raporu" onHata={setIndirHata} birincil
+            title="Ortak üst bilgili sınav raporu (öğrenci kimlikleri gizli)" />
+          <button className="btn-ikincil" title="Bölümün resmi Sınav Başarısı Analiz ve Değerlendirme Formu (öğrenci kimlikleri gizli)"
             onClick={() => dosyaIndir(`/sinavlar/${sinav.data!.id}/resmi-form`, 'Sinav_Basarisi_Analiz_Formu.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
-            <Download className="h-4 w-4" /> Excel İndir
+            <Download className="h-4 w-4" /> Resmi Form
           </button>
           {!a.kimlikGizli && (
             <button className="btn-ikincil" title="Örnek kâğıtları bulmak ve kendi arşiviniz için; indirme işlem kaydına yazılır"
               onClick={() => dosyaIndir(`/sinavlar/${sinav.data!.id}/resmi-form?kimlik=acik`, 'Sinav_Basarisi_Analiz_Formu_Kimlikli.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
-              <Download className="h-4 w-4" /> Kimlikli Excel
+              <Download className="h-4 w-4" /> Kimlikli Form
             </button>
           )}
         </div>
@@ -677,10 +680,10 @@ function OgrenciIncelemesi({ sinavId, ogrenciler, acikUclu, secili, setSecili }:
                 <div className="font-bold">{detay.data.adSoyad}</div>
                 <div className="text-xs text-selcuk-metin-soluk">Öğrenci No: {detay.data.ogrenciNo}{detay.data.kitapcik && !acikUclu && ` · ${detay.data.kitapcik} kitapçığı`}</div>
                 {!detay.data.kimlikGizli && detay.data.sinavaGirdi && (
-                  <button className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-selcuk-mavi hover:underline" title="Öğrenciye özel rapor (kimlikli); indirme işlem kaydına yazılır"
-                    onClick={() => { setRaporHata(null); dosyaIndir(`/sinavlar/${sinavId}/analiz/ogrenci/${secili}/rapor`, `Performans_Raporu_${detay.data!.ogrenciNo}.xlsx`).catch((e) => setRaporHata(hataMesaji(e))) }}>
-                    <Download className="h-3.5 w-3.5" /> Performans Raporu
-                  </button>
+                  <div className="mt-1.5">
+                    <RaporIndir yol={`/sinavlar/${sinavId}/analiz/ogrenci/${secili}/rapor`} etiket="Performans Raporu" dosyaAdi={`Performans_Raporu_${detay.data.ogrenciNo}`}
+                      onHata={setRaporHata} baglanti title="Öğrenciye özel rapor (kimlikli); indirme işlem kaydına yazılır" />
+                  </div>
                 )}
                 {raporHata && <div className="mt-1 text-xs text-red-600">{raporHata}</div>}
               </div>

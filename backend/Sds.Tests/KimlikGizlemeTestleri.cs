@@ -81,15 +81,16 @@ public class KimlikGizlemeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         }
 
         // Öğrenci performans raporu: kimlikli, puanlar ve çıktılar
-        var rapor = await elif.GetAsync($"/api/sinavlar/{id}/analiz/ogrenci/{sonuc.SonucId}/rapor");
+        var rapor = await elif.GetAsync($"/api/sinavlar/{id}/analiz/ogrenci/{sonuc.SonucId}/rapor?bicim=xlsx");
         Assert.True(rapor.IsSuccessStatusCode, await rapor.Content.ReadAsStringAsync());
         Assert.Contains(sonuc.OgrenciNo, rapor.Content.Headers.ContentDisposition!.FileNameStar);
         using (var wb = new XLWorkbook(await rapor.Content.ReadAsStreamAsync()))
         {
-            var ws = wb.Worksheet("Öğrenci Raporu");
-            Assert.Equal("ÖĞRENCİ PERFORMANS RAPORU", ws.Cell(5, 2).GetString());
-            Assert.Equal(sonuc.OgrenciNo, ws.Cell(9, 2).GetString());
-            Assert.Equal(25, ws.CellsUsed(c => System.Text.RegularExpressions.Regex.IsMatch(c.GetString(), @"^S\d+$")).Count());
+            var ws = wb.Worksheet("Rapor");
+            var metinler = ws.CellsUsed().Select(c => c.GetString()).ToList();
+            Assert.Contains("ÖĞRENCİ PERFORMANS RAPORU", metinler);
+            Assert.Contains(sonuc.OgrenciNo, metinler);
+            Assert.Equal(25, metinler.Count(m => System.Text.RegularExpressions.Regex.IsMatch(m, @"^S\d+$")));
         }
 
         // İndirmeler işlem kaydında

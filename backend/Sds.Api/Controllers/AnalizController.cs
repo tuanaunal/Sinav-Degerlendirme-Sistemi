@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
+using Sds.Api.Degerlendirme.Raporlama;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers;
@@ -136,12 +137,14 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk) : Controller
     }
 
     /// <summary>
-    /// Öğrenci performans raporu (Excel): öğrencinin puanları, sıralaması, soru soru cevapları ve sınıf karşılaştırması, öğrenme
-    /// çıktısı başarısı. Bireysel rapor olduğu için kimliklidir; yalnızca dersin eğitmenince indirilir ve işlem kaydına yazılır.
+    /// Öğrenci performans raporu (PDF, Word veya Excel; varsayılan PDF): öğrencinin puanları, soru soru cevapları ve sınıf
+    /// karşılaştırması, öğrenme çıktısı başarısı. Bireysel rapor olduğu için kimliklidir; yalnızca dersin eğitmenince indirilir ve
+    /// işlem kaydına yazılır.
     /// </summary>
     [HttpGet("ogrenci/{sonucId:int}/rapor")]
-    public async Task<IActionResult> OgrenciRaporu(int id, int sonucId)
+    public async Task<IActionResult> OgrenciRaporu(int id, int sonucId, string? bicim = null)
     {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
         var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         if (!await db.EgitmenMiAsync(sinav.DersId, User.KullaniciId()))
@@ -151,12 +154,33 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk) : Controller
         if (detay.Value is not { } o) return detay.Result!;
         if (!o.SinavaGirdi) return BadRequest(new { mesaj = "Öğrenci sınava girmediği için performans raporu üretilemez." });
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
-        var ders = await db.Dersler.AsNoTracking().Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == sinav.DersId);
-        var (icerik, ad) = OgrenciRaporuUretici.Uret(ders, analiz, o, sinav.MaksimumPuan);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Ogrenci(await RaporDersi(sinav.DersId), analiz, o, sinav.MaksimumPuan), b);
         await gunluk.YazAsync(IslemKategorisi.Sinav, "Öğrenci performans raporu indirildi", await SinavHedefi(sinav),
-            $"{o.OgrenciNo} {o.AdSoyad}", sinav.DersId, sinav.Id);
-        return File(icerik, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ad);
+            $"{o.OgrenciNo} {o.AdSoyad} ({RaporBicimleri.Uzanti(b).ToUpperInvariant()})", sinav.DersId, sinav.Id);
+        return File(icerik, mime, ad);
     }
+
+    /// <summary>
+    /// Sınav raporu (PDF, Word veya Excel; varsayılan PDF). Ekrandaki sınav analiziyle aynı veriden üretilir; toplu rapor olduğu
+    /// için öğrenci kimlikleri gizlidir. Değerlendirme metni kayıtlıysa o, değilse otomatik metin; yalnızca kabul edilmiş öneriler.
+    /// </summary>
+    [HttpGet("rapor")]
+    public async Task<IActionResult> SinavRaporu(int id, string? bicim = null)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
+        if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Rapor için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
+        var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
+        var oneriler = await db.IyilestirmeOnerileri.AsNoTracking()
+            .Where(o => o.SinavId == id && (o.Durum == OneriDurumu.Kabul || o.Durum == OneriDurumu.Duzenlendi)).OrderBy(o => o.Sira).ToListAsync();
+        var metin = sinav.DegerlendirmeMetni ?? ResmiFormUretici.OtomatikDegerlendirme(analiz);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Sinav(await RaporDersi(sinav.DersId), analiz, metin, oneriler), b);
+        return File(icerik, mime, ad);
+    }
+
+    private async Task<Ders> RaporDersi(int dersId) => await db.Dersler.AsNoTracking()
+        .Include(d => d.Bolum).ThenInclude(b => b.Fakulte).Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == dersId);
 
     private async Task<string> SinavHedefi(Sinav sinav)
     {

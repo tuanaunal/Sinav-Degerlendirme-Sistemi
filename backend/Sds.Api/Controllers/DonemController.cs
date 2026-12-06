@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
+using Sds.Api.Degerlendirme.Raporlama;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers;
@@ -77,6 +78,50 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk) : ControllerB
         }
         catch (InvalidOperationException e) when (e.Message == DonemAnalizServisi.AgirlikHatasi) { return BadRequest(new { mesaj = e.Message }); }
     }
+
+    /// <summary>
+    /// Dönem değerlendirme raporu (PDF, Word veya Excel; varsayılan PDF). Öğrenci kimlikleri gizlidir; kimlik=acik yalnızca dersin
+    /// eğitmenine açıktır ve işlem kaydına yazılır.
+    /// </summary>
+    [HttpGet("rapor")]
+    public async Task<IActionResult> Rapor(int id, string? bicim = null, string? kimlik = null)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        var (ders, hata) = await DersAsync(id);
+        if (hata is not null) return hata;
+        var acik = string.Equals(kimlik, "acik", StringComparison.OrdinalIgnoreCase);
+        if (acik && !await db.EgitmenMiAsync(ders!.Id, User.KullaniciId()))
+            return StatusCode(403, new { mesaj = "Kimlikli rapor yalnızca dersin öğretim elemanlarınca indirilebilir." });
+        try
+        {
+            var analiz = await DonemAnalizServisi.HesaplaAsync(db, ders!);
+            if (acik) await gunluk.YazAsync(IslemKategorisi.Ders, "Kimlikli dönem raporu indirildi", $"{ders!.Kod} {ders.Ad}", RaporBicimleri.Uzanti(b).ToUpperInvariant(), dersId: ders.Id);
+            else analiz = analiz with { Ogrenciler = new KimlikGizleyici().Gizle(analiz.Ogrenciler) };
+            var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Donem(await RaporDersi(id), analiz, !acik), b);
+            return File(icerik, mime, ad);
+        }
+        catch (InvalidOperationException e) when (e.Message == DonemAnalizServisi.AgirlikHatasi) { return BadRequest(new { mesaj = e.Message }); }
+    }
+
+    /// <summary>Ders öğrenme çıktısı raporu (PDF, Word veya Excel; varsayılan PDF). Öğrenci kimliği içermez.</summary>
+    [HttpGet("cikti-raporu")]
+    public async Task<IActionResult> CiktiRaporu(int id, string? bicim = null)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        var (ders, hata) = await DersAsync(id);
+        if (hata is not null) return hata;
+        try
+        {
+            var analiz = await DonemAnalizServisi.HesaplaAsync(db, ders!);
+            var esikler = CiktiHesabi.Esikler(await KuralServisi.DersIcinAsync(db, ders!));
+            var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Ciktilar(await RaporDersi(id), analiz, esikler), b);
+            return File(icerik, mime, ad);
+        }
+        catch (InvalidOperationException e) when (e.Message == DonemAnalizServisi.AgirlikHatasi) { return BadRequest(new { mesaj = e.Message }); }
+    }
+
+    private async Task<Domain.Ders> RaporDersi(int dersId) => await db.Dersler.AsNoTracking()
+        .Include(d => d.Bolum).ThenInclude(b => b.Fakulte).Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == dersId);
 
     private async Task<(Domain.Ders?, ActionResult?)> DersAsync(int id)
     {

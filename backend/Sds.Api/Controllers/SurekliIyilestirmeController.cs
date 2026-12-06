@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
+using Sds.Api.Degerlendirme.Raporlama;
 using Sds.Api.Domain;
 using static Sds.Api.Degerlendirme.ResmiFormUretici;
 
@@ -206,6 +207,25 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return File(ms.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"{ders.Kod}_Surekli_Iyilestirme_Kaydi.xlsx");
+    }
+
+    /// <summary>
+    /// İyileştirme raporu (PDF, Word veya Excel; varsayılan PDF): dersin sınavlarında kabul edilmiş iyileştirme önerileri ve ders
+    /// kodunun tüm dönemlerindeki sürekli iyileştirme önlemleri ile etkileri.
+    /// </summary>
+    [HttpGet("rapor")]
+    public async Task<IActionResult> Rapor(int id, string? bicim = null)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        var liste = await Listele(id);
+        if (liste.Value is not { } onlemler) return liste.Result!;
+        var ders = await db.Dersler.AsNoTracking().Include(d => d.Bolum).ThenInclude(x => x.Fakulte)
+            .Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == id);
+        var oneriler = await db.IyilestirmeOnerileri.AsNoTracking().Include(o => o.Sinav)
+            .Where(o => o.Sinav.DersId == id && (o.Durum == OneriDurumu.Kabul || o.Durum == OneriDurumu.Duzenlendi))
+            .OrderBy(o => o.Sinav.Tur).ThenBy(o => o.Sira).ToListAsync();
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Iyilestirme(ders, oneriler, onlemler), b);
+        return File(icerik, mime, ad);
     }
 
     private async Task<Ders?> GorulebilirDers(int id) =>
