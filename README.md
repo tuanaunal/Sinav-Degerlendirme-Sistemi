@@ -118,6 +118,12 @@ fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıkt
 kez sayılmaz. Yapay zekâ, onaylanmış soru metinlerinden birincil/ikincil ilişki, pay ve kısa gerekçe önerir; öğretim elemanı
 her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir.
 
+**İyileştirme önerileri:** Analiz ekranında yapay zekâ, sınavın soru ve çıktı istatistiklerine dayanarak öneri üretir (öğrenci
+kimliği gönderilmez). Her öneri gerekçe sayılarıyla (ör. "S17 B şıkkı %78,3") gelir; bu sayılar gerçek analizle karşılaştırılır,
+tutmayan veya gerekçesiz öneriler işaretlenir. Öğretim elemanı öneriyi kabul eder, düzenleyerek kabul eder, reddeder veya kendi
+önerisini yazar; yeniden üretimde karar verilmiş öneriler korunur. Kabul edilenler resmi formda "İyileştirme Önerileri" sayfasına
+girer; bölüm başkanı ve dekanlık yalnızca kabul edilenleri görür.
+
 **Kimlik gizleme ve öğrenci raporu:** Toplu raporlarda (resmi form, dönem raporu) öğrenci numarası kısmen yıldızlanır
 (213****26), ad soyad yerine takma ad ("Öğrenci 001") yazılır. Bölüm başkanı ve dekanlık analiz ekranlarında da kimlik görmez.
 Dersin öğretim elemanı kendi arşivi için kimlikli formu/raporu indirebilir; bu indirme işlem kaydına yazılır. Analiz ekranında

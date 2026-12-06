@@ -360,6 +360,79 @@ namespace Sds.Api.Data.Migrations
                     b.ToTable("IslemKayitlari");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.IyilestirmeOnerisi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Baslik")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("DayanaklarJson")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DuzenlenmisMetin")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("KararTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("KararVeren")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Metin")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<bool>("OgretimElemaniYazdi")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SinavId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Sira")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Tur")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Tutarli")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("TutarlilikNotu")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<long?>("YzCagriId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SinavId", "Sira");
+
+                    b.ToTable("IyilestirmeOnerileri");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.KitapcikSorusu", b =>
                 {
                     b.Property<int>("Id")
@@ -1397,6 +1470,17 @@ namespace Sds.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("KuralSurumu");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.IyilestirmeOnerisi", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.Sinav", "Sinav")
+                        .WithMany()
+                        .HasForeignKey("SinavId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Sinav");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.KitapcikSorusu", b =>

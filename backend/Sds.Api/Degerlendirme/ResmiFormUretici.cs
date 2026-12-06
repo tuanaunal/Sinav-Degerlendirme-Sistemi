@@ -281,6 +281,35 @@ public static class ResmiFormUretici
 
         MaddeAnaliziSayfasi(wb, analiz, ws2 => UstBilgi(ws2, baslik, "Ek", 6, dokumanNo: AnalizDokumanNo));
 
+        // Öğretim elemanının kabul ettiği (veya düzenlediği / kendi yazdığı) iyileştirme önerileri
+        var oneriler = await db.IyilestirmeOnerileri.AsNoTracking()
+            .Where(o => o.SinavId == sinav.Id && (o.Durum == OneriDurumu.Kabul || o.Durum == OneriDurumu.Duzenlendi))
+            .OrderBy(o => o.Sira).ToListAsync();
+        if (oneriler.Count > 0)
+        {
+            var wo = wb.AddWorksheet("İyileştirme Önerileri");
+            UstBilgi(wo, baslik, "Ek", 5, dokumanNo: AnalizDokumanNo);
+            Basliklar(wo, 8, 1, ["NO", "ÖNERİ", "GEREKÇE (ANALİZ VERİSİ)", "KAYNAK", "KARAR"]);
+            var or2 = 9;
+            foreach (var o in oneriler)
+            {
+                wo.Cell(or2, 1).Value = or2 - 8;
+                wo.Cell(or2, 2).Value = $"{o.Baslik}\n{o.DuzenlenmisMetin ?? o.Metin}";
+                wo.Cell(or2, 3).Value = string.Join("\n", OneriUretici.Dayanaklar(o.DayanaklarJson).Select(OneriUretici.DayanakMetni));
+                wo.Cell(or2, 4).Value = o.OgretimElemaniYazdi ? "Öğretim elemanı" : $"Yapay zekâ ({o.Model})";
+                wo.Cell(or2, 5).Value = $"{(o.Durum == OneriDurumu.Duzenlendi ? "Düzenlenerek kabul" : "Kabul")} — {o.KararVeren}";
+                wo.Range(or2, 2, or2, 5).Style.Alignment.SetWrapText();
+                wo.Row(or2).Height = Math.Max(30, 14 * Math.Ceiling(((o.DuzenlenmisMetin ?? o.Metin).Length + o.Baslik.Length) / 60.0));
+                or2++;
+            }
+            Cerceve(wo.Range(8, 1, or2 - 1, 5));
+            wo.Range(9, 1, or2 - 1, 5).Style.Alignment.SetVertical(XLAlignmentVerticalValues.Top);
+            wo.Column(1).Width = 6; wo.Column(2).Width = 60; wo.Column(3).Width = 30; wo.Column(4).Width = 18; wo.Column(5).Width = 24;
+            wo.Cell(or2 + 1, 1).Value = "Yapay zekâ önerileri öğretim elemanının onayıyla rapora girer; gerekçe sayıları analizle karşılaştırılmıştır.";
+            wo.Cell(or2 + 1, 1).Style.Font.SetItalic().Font.SetFontSize(9);
+            Sayfa(wo, XLPageOrientation.Landscape);
+        }
+
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return (ms.ToArray(), $"{ders.Kod}_{Ascii(turAdi)}_Sinav_Basarisi_Analiz_Formu.xlsx");

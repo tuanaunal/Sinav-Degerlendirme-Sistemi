@@ -25,6 +25,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<YzCagrisi> YzCagrilari => Set<YzCagrisi>();
     public DbSet<SoruDosyasi> SoruDosyalari => Set<SoruDosyasi>();
     public DbSet<SoruMetni> SoruMetinleri => Set<SoruMetni>();
+    public DbSet<IyilestirmeOnerisi> IyilestirmeOnerileri => Set<IyilestirmeOnerisi>();
     public DbSet<HarfNotuAraligi> HarfNotuAraliklari => Set<HarfNotuAraligi>();
     public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
     public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
@@ -274,6 +275,19 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.DosyaAdi).HasMaxLength(260);
             e.Property(x => x.MimeTuru).HasMaxLength(120);
             e.Property(x => x.YukleyenAdi).HasMaxLength(150);
+        });
+
+        b.Entity<IyilestirmeOnerisi>(e =>
+        {
+            e.HasIndex(x => new { x.SinavId, x.Sira });
+            e.HasOne(x => x.Sinav).WithMany().HasForeignKey(x => x.SinavId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Baslik).HasMaxLength(200);
+            e.Property(x => x.Metin).HasMaxLength(2000);
+            e.Property(x => x.DuzenlenmisMetin).HasMaxLength(2000);
+            e.Property(x => x.DayanaklarJson).HasMaxLength(4000);
+            e.Property(x => x.TutarlilikNotu).HasMaxLength(1000);
+            e.Property(x => x.Model).HasMaxLength(120);
+            e.Property(x => x.KararVeren).HasMaxLength(150);
         });
 
         b.Entity<SoruMetni>(e =>
