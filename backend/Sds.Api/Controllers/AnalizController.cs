@@ -33,27 +33,49 @@ public record SinavAnaliziYaniti(
     AnalizGenelBilgi Genel, OzetIstatistik Ozet, decimal? BasariOrani, int GecmeSiniri,
     List<DagilimAraligi> PuanDagilimi, List<SoruAnalizi> Sorular, List<CiktiAnalizi> Ciktilar,
     List<HarfSayisi> HarfDagilimi, List<OgrenciSecenegi> Ogrenciler, List<ProgramCiktisiAnalizi>? ProgramCiktilari = null,
-    MaddeAnaliziOzeti? MaddeAnalizi = null, CiktiEsikleri? Esikler = null);
+    MaddeAnaliziOzeti? MaddeAnalizi = null, CiktiEsikleri? Esikler = null, bool KimlikGizli = false,
+    List<OrnekKagit>? OrnekKagitlar = null);
+
+/// <summary>Yüksek, orta (medyana en yakın) ve düşük başarıyı temsil eden örnek kâğıt (İÖK); Duzey: Yuksek, Orta, Dusuk.</summary>
+public record OrnekKagit(string Duzey, int SonucId, string OgrenciNo, string AdSoyad, decimal Puan);
 
 public record OgrenciSorusu(int SoruNo, string? Verilen, string? DogruCevap, bool? DogruMu, decimal Puan, decimal MaksPuan);
 public record OgrenciAnalizi(
     int SonucId, string OgrenciNo, string AdSoyad, bool SinavaGirdi, char? Kitapcik,
     decimal HamPuan, decimal? DuzeltilmisPuan, string? HarfNotu, decimal Eklemeler, List<OgrenciSorusu> Sorular,
-    List<OgrenciCiktiBasarisi>? Ciktilar = null);
+    List<OgrenciCiktiBasarisi>? Ciktilar = null, bool KimlikGizli = false);
 
 /// <summary>Sınav Başarı Analiz Raporu: özet istatistikler, puan dağılımı, soru ve şık analizi, öğrenme çıktısı başarısı.</summary>
 [ApiController]
 [Route("api/sinavlar/{id:int}/analiz")]
 [Authorize(Policy = Yetki.Okuyucu)]
-public class AnalizController(SdsDbContext db) : ControllerBase
+public class AnalizController(SdsDbContext db, IslemGunlugu gunluk) : ControllerBase
 {
+    /// <summary>
+    /// Sınav analizi. Dersin eğitmeni öğrencileri kimlikleriyle görür; bölüm başkanı ve dekanlık için öğrenci kimlikleri gizlenir
+    /// (yönerge: toplu raporlarda öğrenci kimlikleri gizlenir).
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<SinavAnaliziYaniti>> Getir(int id)
     {
         var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Analiz için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
-        return await SinavAnalizServisi.HesaplaAsync(db, sinav);
+        var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
+        return await db.EgitmenMiAsync(sinav.DersId, User.KullaniciId())
+            ? analiz
+            : Gizle(analiz);
+    }
+
+    private static SinavAnaliziYaniti Gizle(SinavAnaliziYaniti a)
+    {
+        var g = new KimlikGizleyici();
+        return a with
+        {
+            Ogrenciler = g.Gizle(a.Ogrenciler),
+            OrnekKagitlar = a.OrnekKagitlar?.Select(o => o with { OgrenciNo = g.No(o.OgrenciNo), AdSoyad = g.Ad(o.OgrenciNo, o.AdSoyad) }).ToList(),
+            KimlikGizli = true,
+        };
     }
 
     /// <summary>Seçilen öğrencinin her soruya verdiği cevap ve aldığı puan (A kitapçığı sırasıyla).</summary>
@@ -84,20 +106,62 @@ public class AnalizController(SdsDbContext db) : ControllerBase
         var eslesme = await db.SoruOgrenmeCiktilari.AsNoTracking().Where(e => e.SinavId == id).ToListAsync();
         var ogrenciCiktilari = s.SinavaGirdi ? CiktiHesabi.Ogrenci(ciktilar, eslesme, sorular, s, CiktiHesabi.Esikler(kural)) : [];
 
-        return new OgrenciAnalizi(s.Id, s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad, s.SinavaGirdi, s.Kitapcik, s.HamPuan, duzeltilmis,
+        var egitmen = await db.EgitmenMiAsync(sinav.DersId, User.KullaniciId());
+        return new OgrenciAnalizi(s.Id, egitmen ? s.Ogrenci.OgrenciNo : KimlikGizleyici.MaskeliNo(s.Ogrenci.OgrenciNo),
+            egitmen ? s.Ogrenci.AdSoyad : "(kimlik gizli)", s.SinavaGirdi, s.Kitapcik, s.HamPuan, duzeltilmis,
             duzeltilmis is { } d ? HarfNotu.Bul(d * 100 / sinav.MaksimumPuan, harfler)?.Harf : null,
-            s.Eklemeler.Sum(e => e.Puan), detay, ogrenciCiktilari);
+            s.Eklemeler.Sum(e => e.Puan), detay, ogrenciCiktilari, !egitmen);
     }
 
     /// <summary>Sınav Başarısı Analiz ve Değerlendirme Formu (Analiz, Liste, İÖK Kağıt sayfaları).</summary>
+    /// <remarks>
+    /// Öğrenci kimlikleri varsayılan olarak gizlidir. <paramref name="kimlik"/>=acik ile kimlikli form yalnızca dersin eğitmenince
+    /// (kendi arşivi ve örnek kâğıtları bulmak için) indirilebilir; bu indirme işlem kaydına yazılır.
+    /// </remarks>
     [HttpGet("~/api/sinavlar/{id:int}/resmi-form")]
-    public async Task<IActionResult> ResmiForm(int id)
+    public async Task<IActionResult> ResmiForm(int id, string? kimlik = null)
     {
         var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Form için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
-        var (icerik, ad) = await ResmiFormUretici.UretAsync(db, sinav);
+        var acik = string.Equals(kimlik, "acik", StringComparison.OrdinalIgnoreCase);
+        if (acik)
+        {
+            if (!await db.EgitmenMiAsync(sinav.DersId, User.KullaniciId()))
+                return StatusCode(403, new { mesaj = "Kimlikli form yalnızca dersin öğretim elemanlarınca indirilebilir." });
+            await gunluk.YazAsync(IslemKategorisi.Sinav, "Kimlikli resmi form indirildi", await SinavHedefi(sinav), sinavId: sinav.Id, dersId: sinav.DersId);
+        }
+        var (icerik, ad) = await ResmiFormUretici.UretAsync(db, sinav, acik);
         return File(icerik, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ad);
+    }
+
+    /// <summary>
+    /// Öğrenci performans raporu (Excel): öğrencinin puanları, sıralaması, soru soru cevapları ve sınıf karşılaştırması, öğrenme
+    /// çıktısı başarısı. Bireysel rapor olduğu için kimliklidir; yalnızca dersin eğitmenince indirilir ve işlem kaydına yazılır.
+    /// </summary>
+    [HttpGet("ogrenci/{sonucId:int}/rapor")]
+    public async Task<IActionResult> OgrenciRaporu(int id, int sonucId)
+    {
+        var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
+        if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        if (!await db.EgitmenMiAsync(sinav.DersId, User.KullaniciId()))
+            return StatusCode(403, new { mesaj = "Öğrenci performans raporu yalnızca dersin öğretim elemanlarınca indirilebilir." });
+        if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Rapor için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
+        var detay = await Ogrenci(id, sonucId);
+        if (detay.Value is not { } o) return detay.Result!;
+        if (!o.SinavaGirdi) return BadRequest(new { mesaj = "Öğrenci sınava girmediği için performans raporu üretilemez." });
+        var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
+        var ders = await db.Dersler.AsNoTracking().Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == sinav.DersId);
+        var (icerik, ad) = OgrenciRaporuUretici.Uret(ders, analiz, o, sinav.MaksimumPuan);
+        await gunluk.YazAsync(IslemKategorisi.Sinav, "Öğrenci performans raporu indirildi", await SinavHedefi(sinav),
+            $"{o.OgrenciNo} {o.AdSoyad}", sinav.DersId, sinav.Id);
+        return File(icerik, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ad);
+    }
+
+    private async Task<string> SinavHedefi(Sinav sinav)
+    {
+        var d = await db.Dersler.AsNoTracking().Where(x => x.Id == sinav.DersId).Select(x => new { x.Kod, x.Ad }).FirstAsync();
+        return $"{d.Kod} {d.Ad} / {NotGecmisi.SinavTuruAdi(sinav.Tur)}";
     }
 
     /// <summary>Kayıtlı "Sınavın Değerlendirmesi" metni ve istatistiklerden üretilen öneri metni.</summary>

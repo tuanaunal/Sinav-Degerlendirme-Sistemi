@@ -349,7 +349,11 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
             var gruplar = wi.CellsUsed(c => c.GetString().StartsWith("DERSTE ")).Select(c => c.GetString()).ToList();
             Assert.Equal(3, gruplar.Count);
             Assert.Contains($"({(int)Math.Round(analiz.Ozet.EnYuksek!.Value, MidpointRounding.AwayFromZero)} Puan)", gruplar[0]);
-            Assert.True(wi.Column(2).CellsUsed(c => c.GetString().Length == 9 && c.GetString().All(char.IsDigit)).Count() >= 3);
+            // Toplu raporda kimlikler gizli: numara kısmen yıldızlı, ad yerine takma ad
+            Assert.True(wi.Column(2).CellsUsed(c => System.Text.RegularExpressions.Regex.IsMatch(c.GetString(), @"^\d{3}\*{4}\d{2}$")).Count() >= 3);
+            Assert.DoesNotContain(wi.Column(2).CellsUsed(), c => c.GetString().Length == 9 && c.GetString().All(char.IsDigit));
+            Assert.Equal("Öğrenci 001", liste.Cell(11, 3).GetString());
+            Assert.Contains("kimlikleri gizlenmiştir", liste.Cell(9, 1).GetString());
             Assert.Equal("TF-BM-SBA-02", wi.Cell(1, wi.CellsUsed(c => c.GetString() == "Doküman No").Single().Address.ColumnNumber + 1).GetString());
 
             // Soru - öğrenme çıktısı matrisi: her ilişkilendirme bir "X"

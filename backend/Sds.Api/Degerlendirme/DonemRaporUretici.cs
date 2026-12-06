@@ -9,7 +9,8 @@ public static class DonemRaporUretici
 {
     private const string FormAdi = "DÖNEM ANALİZ RAPORU";
 
-    public static (byte[] Icerik, string DosyaAdi) Uret(DonemAnaliziYaniti a)
+    /// <param name="kimlikGizli">Öğrenci kimlikleri gizlenmiş mi (rapora not düşülür)</param>
+    public static (byte[] Icerik, string DosyaAdi) Uret(DonemAnaliziYaniti a, bool kimlikGizli = false)
     {
         var g = a.Genel;
         var o = a.Ozet;
@@ -101,6 +102,12 @@ public static class DonemRaporUretici
         var wo = wb.AddWorksheet("Öğrenci Puanları");
         UstBilgi(wo, baslik, "2/4", 11, FormAdi);
         Basliklar(wo, 8, 1, ["S.N", "ÖĞR. NO", "ÖĞRENCİ ADI SOYADI", "VİZE", "FİNAL", "BÜTÜNLEME", "ETKİN SINAV", "AĞIRLIKLI ORT.", "HARF", "DURUM", "AÇIKLAMA"]);
+        if (kimlikGizli)
+        {
+            var gn = wo.Range(7, 1, 7, 11).Merge();
+            gn.Value = new KimlikGizleyici().Aciklama;
+            gn.Style.Font.SetItalic().Font.SetFontSize(8);
+        }
         var or = 9;
         foreach (var s in a.Ogrenciler)
         {

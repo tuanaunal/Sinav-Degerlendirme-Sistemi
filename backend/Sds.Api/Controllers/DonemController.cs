@@ -42,26 +42,37 @@ public record DonemAnaliziYaniti(
 [ApiController]
 [Route("api/dersler/{id:int}/donem")]
 [Authorize(Policy = Yetki.Okuyucu)]
-public class DonemController(SdsDbContext db) : ControllerBase
+public class DonemController(SdsDbContext db, IslemGunlugu gunluk) : ControllerBase
 {
+    /// <summary>Dönem analizi; bölüm başkanı ve dekanlık için öğrenci kimlikleri gizlenir.</summary>
     [HttpGet]
     public async Task<ActionResult<DonemAnaliziYaniti>> Getir(int id)
     {
         var (ders, hata) = await DersAsync(id);
         if (hata is not null) return hata;
-        try { return await DonemAnalizServisi.HesaplaAsync(db, ders!); }
+        try
+        {
+            var a = await DonemAnalizServisi.HesaplaAsync(db, ders!);
+            return await db.EgitmenMiAsync(ders!.Id, User.KullaniciId()) ? a : a with { Ogrenciler = new KimlikGizleyici().Gizle(a.Ogrenciler) };
+        }
         catch (InvalidOperationException e) when (e.Message == DonemAnalizServisi.AgirlikHatasi) { return BadRequest(new { mesaj = e.Message }); }
     }
 
+    /// <summary>Dönem raporu Excel'i; öğrenci kimlikleri gizlidir, kimlik=acik yalnızca dersin eğitmenine açıktır ve kaydedilir.</summary>
     [HttpGet("excel")]
-    public async Task<IActionResult> Excel(int id)
+    public async Task<IActionResult> Excel(int id, string? kimlik = null)
     {
         var (ders, hata) = await DersAsync(id);
         if (hata is not null) return hata;
+        var acik = string.Equals(kimlik, "acik", StringComparison.OrdinalIgnoreCase);
+        if (acik && !await db.EgitmenMiAsync(ders!.Id, User.KullaniciId()))
+            return StatusCode(403, new { mesaj = "Kimlikli rapor yalnızca dersin öğretim elemanlarınca indirilebilir." });
         try
         {
             var analiz = await DonemAnalizServisi.HesaplaAsync(db, ders!);
-            var (icerik, ad) = DonemRaporUretici.Uret(analiz);
+            if (acik) await gunluk.YazAsync(IslemKategorisi.Ders, "Kimlikli dönem raporu indirildi", $"{ders!.Kod} {ders.Ad}", dersId: ders.Id);
+            else analiz = analiz with { Ogrenciler = new KimlikGizleyici().Gizle(analiz.Ogrenciler) };
+            var (icerik, ad) = DonemRaporUretici.Uret(analiz, !acik);
             return File(icerik, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ad);
         }
         catch (InvalidOperationException e) when (e.Message == DonemAnalizServisi.AgirlikHatasi) { return BadRequest(new { mesaj = e.Message }); }

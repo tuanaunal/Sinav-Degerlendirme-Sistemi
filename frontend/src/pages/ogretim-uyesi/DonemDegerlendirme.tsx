@@ -106,7 +106,13 @@ export default function DonemDegerlendirme() {
               <span className="h-2 w-2 rounded-full" style={{ background: SINAV_RENGI[s.sinav] }} />{s.sinav}
             </Link>
           ))}
-          <button className="btn-ikincil py-1.5" onClick={indir}><Download className="h-4 w-4" /> Excel İndir</button>
+          <button className="btn-ikincil py-1.5" onClick={indir} title="Öğrenci kimlikleri gizli rapor"><Download className="h-4 w-4" /> Excel İndir</button>
+          {ders.data?.gorevim && (
+            <button className="btn-ikincil py-1.5" title="Kendi arşiviniz için kimlikli rapor; indirme işlem kaydına yazılır"
+              onClick={() => dosyaIndir(`/dersler/${dersId}/donem/excel?kimlik=acik`, 'Donem_Analiz_Raporu_Kimlikli.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
+              <Download className="h-4 w-4" /> Kimlikli Excel
+            </button>
+          )}
         </div>
       </div>
       {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}

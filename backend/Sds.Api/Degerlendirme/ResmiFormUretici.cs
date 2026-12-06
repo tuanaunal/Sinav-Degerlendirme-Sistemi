@@ -24,8 +24,10 @@ public static class ResmiFormUretici
     private const string AnalizDokumanNo = "TF-BM-SBA-01";
     private const string KagitDokumanNo = "TF-BM-SBA-02";
 
-    public static async Task<(byte[] Icerik, string DosyaAdi)> UretAsync(SdsDbContext db, Sinav sinav)
+    /// <param name="kimlikAcik">true: öğrenci numarası ve adı açık yazılır (yalnızca dersin eğitmeninin kendi arşivi için)</param>
+    public static async Task<(byte[] Icerik, string DosyaAdi)> UretAsync(SdsDbContext db, Sinav sinav, bool kimlikAcik = false)
     {
+        var gizle = new KimlikGizleyici(!kimlikAcik);
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
         var ders = await db.Dersler.AsNoTracking().Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == sinav.DersId);
         var sorular = await db.SinavSorulari.AsNoTracking().Where(q => q.SinavId == sinav.Id).OrderBy(q => q.SoruNo).ToListAsync();
@@ -192,14 +194,21 @@ public static class ResmiFormUretici
             wl.Cell(9, 5 + i).Value = q.Iptal ? "(İptal)" : $"(%{q.BasariOrani.ToString("0", Tr)})";
         }
         wl.Range(8, 5, 9, sonSutun).Style.Font.SetFontSize(8).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center).Fill.SetBackgroundColor(AltinZemin);
+        if (gizle.Aciklama is { } gizliNot)
+        {
+            var gn = wl.Range(9, 1, 9, 4).Merge();
+            gn.Value = gizliNot;
+            gn.Style.Font.SetItalic().Font.SetFontSize(7).Alignment.SetWrapText();
+            wl.Row(9).Height = 30;
+        }
         Basliklar(wl, 10, 1, ["S.N", "ÖĞR. NO", "ÖĞRENCİ ADI SOYADI", "PUAN", .. sorular.Select(q => $"S{q.SoruNo}")]);
         var lr = 11;
         var sira = 1;
         foreach (var s in girenler.Concat(sonuclar.Where(x => !x.SinavaGirdi)))
         {
             wl.Cell(lr, 1).Value = sira++;
-            wl.Cell(lr, 2).Value = s.Ogrenci.OgrenciNo;
-            wl.Cell(lr, 3).Value = s.Ogrenci.AdSoyad;
+            wl.Cell(lr, 2).Value = gizle.No(s.Ogrenci.OgrenciNo);
+            wl.Cell(lr, 3).Value = gizle.Ad(s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad);
             if (s.SinavaGirdi)
             {
                 wl.Cell(lr, 4).Value = Not(s);
@@ -248,8 +257,8 @@ public static class ResmiFormUretici
                 foreach (var s in girenler.Where(g => Tam(g) == puan).OrderBy(g => g.Ogrenci.OgrenciNo))
                 {
                     wi.Cell(k, 1).Value = n++;
-                    wi.Cell(k, 2).Value = s.Ogrenci.OgrenciNo;
-                    wi.Cell(k, 3).Value = s.Ogrenci.AdSoyad;
+                    wi.Cell(k, 2).Value = gizle.No(s.Ogrenci.OgrenciNo);
+                    wi.Cell(k, 3).Value = gizle.Ad(s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad);
                     wi.Cell(k, 4).Value = Not(s);
                     foreach (var c in s.SoruCevaplari) wi.Cell(k, 4 + c.SoruNo).Value = c.Puan;
                     k++;
@@ -258,7 +267,8 @@ public static class ResmiFormUretici
                 wi.Range(ir2 + 2, 4, Math.Max(k - 1, ir2 + 2), sonSutun).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
                 ir2 = k + 1;
             }
-            wi.Cell(ir2, 1).Value = "Bu öğrencilerin sınav kağıtları ders dosyasında iyi / orta / kötü örnek olarak arşivlenmelidir.";
+            wi.Cell(ir2, 1).Value = "Bu öğrencilerin sınav kağıtları ders dosyasında iyi / orta / kötü örnek olarak arşivlenmelidir." +
+                                    (gizle.Etkin ? " Kimlikler gizlidir; kağıtları bulmak için dersin öğretim elemanı kimlikli formu indirebilir." : "");
             wi.Cell(ir2, 1).Style.Font.SetItalic().Font.SetFontSize(9);
         }
         wi.Column(1).Width = 5; wi.Column(2).Width = 12; wi.Column(3).Width = 28; wi.Column(4).Width = 9;

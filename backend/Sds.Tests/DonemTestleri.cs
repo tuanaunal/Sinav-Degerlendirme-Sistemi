@@ -76,7 +76,13 @@ public class DonemTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         Assert.Equal(1, a.Ciktilar.Single().SiraNo);
 
         // Excel: 4 sayfa, öğrenci satırları ve harfler API ile aynı
-        var yanit = await elif.GetAsync($"/api/dersler/{dersId}/donem/excel");
+        // Varsayılan rapor kimlikleri gizler; dersin eğitmeni kimlikli raporu indirebilir
+        using (var gizli = new XLWorkbook(new MemoryStream(await elif.GetByteArrayAsync($"/api/dersler/{dersId}/donem/excel"))))
+        {
+            Assert.Equal("Öğrenci 001", gizli.Worksheet("Öğrenci Puanları").Cell(9, 3).GetString());
+            Assert.Contains("*", gizli.Worksheet("Öğrenci Puanları").Cell(9, 2).GetString());
+        }
+        var yanit = await elif.GetAsync($"/api/dersler/{dersId}/donem/excel?kimlik=acik");
         Assert.True(yanit.IsSuccessStatusCode, await yanit.Content.ReadAsStringAsync());
         Assert.Equal("9990001_2026-2027_Donem_Analiz_Raporu.xlsx", yanit.Content.Headers.ContentDisposition!.FileNameStar);
         using var wb = new XLWorkbook(await yanit.Content.ReadAsStreamAsync());

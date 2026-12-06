@@ -118,6 +118,12 @@ fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıkt
 kez sayılmaz. Yapay zekâ, onaylanmış soru metinlerinden birincil/ikincil ilişki, pay ve kısa gerekçe önerir; öğretim elemanı
 her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir.
 
+**Kimlik gizleme ve öğrenci raporu:** Toplu raporlarda (resmi form, dönem raporu) öğrenci numarası kısmen yıldızlanır
+(213****26), ad soyad yerine takma ad ("Öğrenci 001") yazılır. Bölüm başkanı ve dekanlık analiz ekranlarında da kimlik görmez.
+Dersin öğretim elemanı kendi arşivi için kimlikli formu/raporu indirebilir; bu indirme işlem kaydına yazılır. Analiz ekranında
+yüksek / orta / düşük başarıyı temsil eden örnek kâğıtlar gösterilir; öğrenci incelemesinden öğrenciye özel performans raporu
+(puanlar, soru soru cevaplar ve sınıf karşılaştırması, öğrenme çıktısı başarısı) indirilir.
+
 **Öğrenme çıktısı analizi:** Her çıktı için ölçen soru sayısı, toplam puan (paylarla), başarı oranı, ilişkili öğrenci sayısı ve
 durum (Eşiğin üstünde / Eşiğin altında / Yetersiz veri / Ölçülmedi) gösterilir; satır açılınca başarının soru soru nasıl
 hesaplandığı görülür. Öğrenme çıktısı ve program çıktısı eşikleri ile "yeterli veri" için en az öğrenci sayısı notlandırma

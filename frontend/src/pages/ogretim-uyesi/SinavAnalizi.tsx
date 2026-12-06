@@ -54,6 +54,10 @@ interface Analiz {
   esikler: { ciktiBasariEsigi: number; programCiktisiEsigi: number; minimumOgrenci: number } | null
   programCiktilari: ProgramCiktisiAnalizi[]
   maddeAnalizi: MaddeAnaliziOzeti | null
+  /** Bölüm başkanı / dekanlık görünümü: öğrenci kimlikleri gizli */
+  kimlikGizli: boolean
+  /** İÖK: yüksek, orta (medyana en yakın) ve düşük başarıyı temsil eden örnek kâğıtlar */
+  ornekKagitlar: { duzey: 'Yuksek' | 'Orta' | 'Dusuk'; sonucId: number; ogrenciNo: string; adSoyad: string; puan: number }[] | null
   harfDagilimi: { harf: string; durum: string; sayi: number }[]
   ogrenciler: { sonucId: number; ogrenciNo: string; adSoyad: string; sinavaGirdi: boolean }[]
 }
@@ -61,6 +65,7 @@ interface OgrenciAnalizi {
   ogrenciNo: string; adSoyad: string; sinavaGirdi: boolean; kitapcik: string | null
   hamPuan: number; duzeltilmisPuan: number | null; harfNotu: string | null; eklemeler: number
   sorular: { soruNo: number; verilen: string | null; dogruCevap: string | null; dogruMu: boolean | null; puan: number; maksPuan: number }[]
+  kimlikGizli: boolean
   /** Öğrencinin çıktı başarıları (ölçülen çıktılar) */
   ciktilar: { siraNo: number; aciklama: string; alinanPuan: number; toplamPuan: number; basari: number | null; basarili: boolean }[] | null
 }
@@ -79,6 +84,7 @@ export default function SinavAnalizi() {
     queryFn: async () => (await api.get<Analiz>(`/sinavlar/${sinav.data!.id}/analiz`)).data,
   })
   const [indirHata, setIndirHata] = useState<string | null>(null)
+  const [seciliOgrenci, setSeciliOgrenci] = useState<number | null>(null)
 
   const breadcrumb = [
     { etiket: 'Sınav Değerlendirme Sistemi', yol: dersKokYolu(ders.data) },
@@ -143,12 +149,20 @@ export default function SinavAnalizi() {
         </div>
         <div className="yazdirma-gizle flex gap-2">
           <button className="btn-ikincil" onClick={() => window.print()}><Printer className="h-4 w-4" /> Yazdır</button>
-          <button className="btn-birincil" onClick={() => dosyaIndir(`/sinavlar/${sinav.data!.id}/resmi-form`, 'Sinav_Basarisi_Analiz_Formu.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
+          <button className="btn-birincil" title="Öğrenci kimlikleri gizli resmi form"
+            onClick={() => dosyaIndir(`/sinavlar/${sinav.data!.id}/resmi-form`, 'Sinav_Basarisi_Analiz_Formu.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
             <Download className="h-4 w-4" /> Excel İndir
           </button>
+          {!a.kimlikGizli && (
+            <button className="btn-ikincil" title="Örnek kâğıtları bulmak ve kendi arşiviniz için; indirme işlem kaydına yazılır"
+              onClick={() => dosyaIndir(`/sinavlar/${sinav.data!.id}/resmi-form?kimlik=acik`, 'Sinav_Basarisi_Analiz_Formu_Kimlikli.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
+              <Download className="h-4 w-4" /> Kimlikli Excel
+            </button>
+          )}
         </div>
       </div>
       {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}
+      {a.kimlikGizli && <div className="mt-3"><Uyari tur="bilgi">Öğrenci kimlikleri gizlidir (numara kısmen, ad yerine takma ad). Kimlikli veriler yalnızca dersin öğretim elemanlarına açıktır.</Uyari></div>}
 
       {/* İstatistik kartları */}
       <div className={`mt-5 grid grid-cols-2 gap-3 ${acikUclu ? 'lg:grid-cols-4' : 'md:grid-cols-3 xl:grid-cols-6'}`}>
@@ -168,7 +182,7 @@ export default function SinavAnalizi() {
 
       {acikUclu ? (
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          <OgrenciIncelemesi sinavId={sinav.data.id} ogrenciler={a.ogrenciler} acikUclu />
+          <OgrenciIncelemesi sinavId={sinav.data.id} ogrenciler={a.ogrenciler} acikUclu secili={seciliOgrenci} setSecili={setSeciliOgrenci} />
           {puanDagilimi}
         </div>
       ) : (
@@ -190,7 +204,7 @@ export default function SinavAnalizi() {
             ))}
           </dl>
         </section>
-        <OgrenciIncelemesi sinavId={sinav.data.id} ogrenciler={a.ogrenciler} acikUclu={false} />
+        <OgrenciIncelemesi sinavId={sinav.data.id} ogrenciler={a.ogrenciler} acikUclu={false} secili={seciliOgrenci} setSecili={setSeciliOgrenci} />
       </div>
       )}
 
@@ -236,6 +250,29 @@ export default function SinavAnalizi() {
       )}
 
       {a.maddeAnalizi && <MaddeAnaliziBolumu sorular={a.sorular} ozet={a.maddeAnalizi} />}
+
+      {a.ornekKagitlar && a.ornekKagitlar.length > 0 && (
+        <section className="kart mt-5 p-5">
+          <h2 className="font-bold">Örnek Kâğıtlar (İyi / Orta / Kötü)</h2>
+          <p className="text-sm text-selcuk-metin-soluk">Ders dosyasında arşivlenecek, yüksek, orta (medyana en yakın) ve düşük başarıyı temsil eden kâğıtlar.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            {a.ornekKagitlar.map((o) => (
+              <div key={o.duzey} className="rounded-xl border border-slate-200 p-4">
+                <div className={`text-[11px] font-bold uppercase tracking-wide ${o.duzey === 'Yuksek' ? 'text-emerald-700' : o.duzey === 'Orta' ? 'text-amber-700' : 'text-red-700'}`}>
+                  {o.duzey === 'Yuksek' ? 'Yüksek başarı' : o.duzey === 'Orta' ? 'Orta başarı' : 'Düşük başarı'}
+                </div>
+                <div className="mt-1 font-semibold">{o.adSoyad}</div>
+                <div className="font-mono text-xs text-selcuk-metin-soluk">{o.ogrenciNo}</div>
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-2xl font-bold text-selcuk-lacivert">{puanYaz(o.puan)}</span>
+                  <button className="btn-ikincil px-2.5 py-1 text-xs"
+                    onClick={() => { setSeciliOgrenci(o.sonucId); document.getElementById('ogrenci-incelemesi')?.scrollIntoView({ behavior: 'smooth' }) }}>İncele</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {acikUclu && (
         <section className="kart mt-5 p-5">
@@ -577,11 +614,11 @@ function SikKarti({ soru }: { soru: SoruAnalizi }) {
   )
 }
 
-function OgrenciIncelemesi({ sinavId, ogrenciler, acikUclu }: {
-  sinavId: number; ogrenciler: Analiz['ogrenciler']; acikUclu: boolean
+function OgrenciIncelemesi({ sinavId, ogrenciler, acikUclu, secili, setSecili }: {
+  sinavId: number; ogrenciler: Analiz['ogrenciler']; acikUclu: boolean; secili: number | null; setSecili: (id: number) => void
 }) {
   const [arama, setArama] = useState('')
-  const [secili, setSecili] = useState<number | null>(null)
+  const [raporHata, setRaporHata] = useState<string | null>(null)
   const [acik, setAcik] = useState(false)
   const detay = useQuery({
     queryKey: ['analiz-ogrenci', sinavId, secili],
@@ -595,7 +632,7 @@ function OgrenciIncelemesi({ sinavId, ogrenciler, acikUclu }: {
   const seciliOgr = ogrenciler.find((o) => o.sonucId === secili)
 
   return (
-    <section className="kart">
+    <section className="kart" id="ogrenci-incelemesi">
       <h2 className="border-b border-slate-100 px-5 py-3.5 font-bold">Öğrenci Performans İncelemesi</h2>
       <div className="p-5">
         <div className="relative">
@@ -637,6 +674,13 @@ function OgrenciIncelemesi({ sinavId, ogrenciler, acikUclu }: {
                 <div className="text-[11px] font-bold uppercase text-emerald-700">Seçili Öğrenci</div>
                 <div className="font-bold">{detay.data.adSoyad}</div>
                 <div className="text-xs text-selcuk-metin-soluk">Öğrenci No: {detay.data.ogrenciNo}{detay.data.kitapcik && !acikUclu && ` · ${detay.data.kitapcik} kitapçığı`}</div>
+                {!detay.data.kimlikGizli && detay.data.sinavaGirdi && (
+                  <button className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-selcuk-mavi hover:underline" title="Öğrenciye özel rapor (kimlikli); indirme işlem kaydına yazılır"
+                    onClick={() => { setRaporHata(null); dosyaIndir(`/sinavlar/${sinavId}/analiz/ogrenci/${secili}/rapor`, `Performans_Raporu_${detay.data!.ogrenciNo}.xlsx`).catch((e) => setRaporHata(hataMesaji(e))) }}>
+                    <Download className="h-3.5 w-3.5" /> Performans Raporu
+                  </button>
+                )}
+                {raporHata && <div className="mt-1 text-xs text-red-600">{raporHata}</div>}
               </div>
               {detay.data.harfNotu && <span className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white">Harf Notu: {detay.data.harfNotu}</span>}
             </div>

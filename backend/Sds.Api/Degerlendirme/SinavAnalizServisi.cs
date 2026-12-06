@@ -93,7 +93,26 @@ public static class SinavAnalizServisi
 
         return new SinavAnaliziYaniti(genel, ozet, basari, gecme, dagilim, soruAnalizleri, ciktiAnalizi, harfDagilimi,
             sonuclar.Select(s => new OgrenciSecenegi(s.Id, s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad, s.SinavaGirdi)).ToList(),
-            programCiktilari, maddeOzeti, esikler);
+            programCiktilari, maddeOzeti, esikler, false, OrnekKagitlar(girenler, Yuzluk));
+    }
+
+    /// <summary>
+    /// İÖK örnek kâğıtları: en yüksek, medyana en yakın ve en düşük puanı alan öğrenciler (eşitlikte numarası küçük olan).
+    /// Resmi formun "İÖK Kağıt" sayfasıyla aynı seçim kuralı.
+    /// </summary>
+    private static List<OrnekKagit> OrnekKagitlar(List<SinavSonucu> girenler, Func<SinavSonucu, decimal> yuzluk)
+    {
+        if (girenler.Count == 0) return [];
+        var puanli = girenler.Select(g => (g, p: Math.Round(yuzluk(g), MidpointRounding.AwayFromZero))).OrderBy(x => x.g.Ogrenci.OgrenciNo).ToList();
+        var sirali = puanli.Select(x => x.p).Order().ToList();
+        var medyan = sirali.Count % 2 == 1 ? sirali[sirali.Count / 2] : (sirali[sirali.Count / 2 - 1] + sirali[sirali.Count / 2]) / 2;
+        var orta = sirali.MinBy(p => Math.Abs(p - medyan));
+        OrnekKagit Ornek(string duzey, decimal puan)
+        {
+            var x = puanli.First(y => y.p == puan);
+            return new OrnekKagit(duzey, x.g.Id, x.g.Ogrenci.OgrenciNo, x.g.Ogrenci.AdSoyad, puan);
+        }
+        return [Ornek("Yuksek", sirali[^1]), Ornek("Orta", orta), Ornek("Dusuk", sirali[0])];
     }
 
     public static decimal Yuzde(int pay, int payda) => payda == 0 ? 0 : Math.Round(pay * 100m / payda, 1);
