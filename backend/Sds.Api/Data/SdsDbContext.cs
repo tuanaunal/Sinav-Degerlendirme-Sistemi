@@ -27,6 +27,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<SoruMetni> SoruMetinleri => Set<SoruMetni>();
     public DbSet<IyilestirmeOnerisi> IyilestirmeOnerileri => Set<IyilestirmeOnerisi>();
     public DbSet<Onlem> Onlemler => Set<Onlem>();
+    public DbSet<BankaSorusu> BankaSorulari => Set<BankaSorusu>();
+    public DbSet<SoruKullanimi> SoruKullanimlari => Set<SoruKullanimi>();
     public DbSet<HarfNotuAraligi> HarfNotuAraliklari => Set<HarfNotuAraligi>();
     public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
     public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
@@ -292,6 +294,27 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.UygulamaAkademikYil).HasMaxLength(9);
             e.Property(x => x.DegerlendirmeNotu).HasMaxLength(2000);
             e.Property(x => x.OlusturanAdi).HasMaxLength(150);
+        });
+
+        b.Entity<BankaSorusu>(e =>
+        {
+            e.HasIndex(x => new { x.DersKodu, x.Parmakizi });
+            e.Property(x => x.DersKodu).HasMaxLength(20);
+            e.Property(x => x.Metin).HasMaxLength(4000);
+            e.Property(x => x.Parmakizi).HasMaxLength(64);
+            e.Property(x => x.DogruCevap).HasMaxLength(10);
+            e.Property(x => x.Konu).HasMaxLength(150);
+            e.Property(x => x.Notlar).HasMaxLength(2000);
+            e.Property(x => x.OlusturanAdi).HasMaxLength(150);
+            e.HasOne<Bolum>().WithMany().HasForeignKey(x => x.BolumId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<SoruKullanimi>(e =>
+        {
+            // Bir sınavın bir sorusu bankada en fazla bir soruya bağlanır
+            e.HasIndex(x => new { x.SinavId, x.SoruNo }).IsUnique();
+            e.HasOne(x => x.BankaSorusu).WithMany(s => s.Kullanimlar).HasForeignKey(x => x.BankaSorusuId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Sinav).WithMany().HasForeignKey(x => x.SinavId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<IyilestirmeOnerisi>(e =>

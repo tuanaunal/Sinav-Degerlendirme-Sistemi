@@ -8,6 +8,7 @@ import Sayfa from '../../components/layout/Sayfa'
 import ProgramCiktisiBasarisi, { type ProgramCiktisiAnalizi } from '../../components/ProgramCiktisiBasarisi'
 import IyilestirmeOnerileri from './IyilestirmeOnerileri'
 import RaporIndir from '../../components/RaporIndir'
+import SinavSoruBankasi from '../../components/SinavSoruBankasi'
 import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
@@ -293,6 +294,7 @@ export default function SinavAnalizi() {
       {a.ciktilar.some((c) => c.durum !== 'Olculmedi') && <ProgramCiktisiBasarisi pcler={a.programCiktilari ?? []} dersId={Number(dersId)} />}
 
       <IyilestirmeOnerileri sinavId={sinav.data.id} dersId={sinav.data.dersId} egitmen={!a.kimlikGizli} />
+      {!a.kimlikGizli && <SinavSoruBankasi sinavId={sinav.data.id} dersId={sinav.data.dersId} />}
       <DegerlendirmeBolumu sinavId={sinav.data.id} duzenleyebilir={ders.data?.gorevim === 'Sorumlu'} />
 
       <div className="yazdirma-gizle mt-6 flex justify-center">

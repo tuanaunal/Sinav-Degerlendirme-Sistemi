@@ -118,6 +118,13 @@ fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıkt
 kez sayılmaz. Yapay zekâ, onaylanmış soru metinlerinden birincil/ikincil ilişki, pay ve kısa gerekçe önerir; öğretim elemanı
 her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir.
 
+**Soru bankası:** Sınav analizi ekranında sorular ders kodunun soru bankasına eklenir. Soru metni yoksa (ör. açık uçlu) eklerken
+yazılır. Aynı metinli soru bankada varsa (numara ve noktalama farkı gözetilmez) yeni kayıt açılmaz, mevcut soruya kullanım olarak
+bağlanır; benzer metinli soru eşleştirme önerisi olarak gösterilir. Dersin soru bankası sayfasında her sorunun tüm kullanımları
+(dönem, sınav, soru no) ve her kullanımdaki başarı, güçlük ve ayırt edicilik o sınavın analizinden hesaplanarak listelenir;
+ilk kullanıma göre değişim ve uyarılar (düşük ayırt edicilik, çok kolay/zor, başarı düşüşü) gösterilir. Gizlilik: soru metni
+yalnızca o ders kodunun öğretim elemanlarına açıktır; bölüm başkanı ve dekanlık yalnızca istatistikleri görür.
+
 **Dönem arşivi ve önceki dönemlerle karşılaştırma:** Yönetici dönemleri açar, kapatır ve arşivler. Kapalı döneme yeni ders
 açılmaz; mevcut derslerde gerekçeli düzeltmeler sürer. Arşivleme, tüm sınav girişleri tamamlanmış kapalı bir dönemde yapılır ve geri
 alınamaz: o dönemin derslerine ve sınavlarına yazan her istek sunucuda tek bir filtreyle reddedilir; analizler, raporlar ve
