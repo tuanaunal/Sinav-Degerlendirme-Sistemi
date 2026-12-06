@@ -120,6 +120,8 @@ function DersKartiBileseni({ ders }: { ders: DersKarti }) {
       <h2 className="mt-3 font-bold leading-snug text-selcuk-lacivert">{ders.ad}</h2>
       <p className="mt-1 text-xs text-selcuk-metin-soluk">
         {donemAdi(ders.donem)} · {ders.sinif}. sınıf · {ogretimTuruKisa(ders.ogretimTuru)}
+        {ders.donemDurumu === 'Arsiv' && <span className="ml-1.5 rounded-full bg-selcuk-lacivert/10 px-1.5 py-0.5 text-[10px] font-semibold text-selcuk-lacivert">Arşiv · salt okunur</span>}
+        {ders.donemDurumu === 'Kapali' && <span className="ml-1.5 rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">Dönem kapalı</span>}
       </p>
       {ders.gorevim === 'Yardimci' ? (
         <p className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-800">
@@ -204,7 +206,7 @@ function YeniDersFormu({ varsayilanYil, kapat, eklendi }: { varsayilanYil: strin
 
   // Panoda seçili yılın güncel (yoksa ilk) dönemi önceden seçilir
   const varsayilanDonem = (() => {
-    const l = donemler.data ?? []
+    const l = (donemler.data ?? []).filter((x) => x.durum === 'Acik')
     const d = l.find((x) => x.guncel && x.akademikYil === varsayilanYil) ?? l.find((x) => x.akademikYil === varsayilanYil) ?? l.find((x) => x.guncel) ?? l[0]
     return d ? `${d.akademikYil}|${d.donem}` : ''
   })()
@@ -251,7 +253,9 @@ function YeniDersFormu({ varsayilanYil, kapat, eklendi }: { varsayilanYil: strin
             Akademik Dönem
             <select className={`${secimSinifi} mt-1.5`} value={secilenDonem} onChange={set('donem')} disabled={!donemler.data?.length}>
               {donemler.data?.map((d) => (
-                <option key={d.id} value={`${d.akademikYil}|${d.donem}`}>{d.ad}{d.guncel ? ' (güncel)' : ''}</option>
+                <option key={d.id} value={`${d.akademikYil}|${d.donem}`} disabled={d.durum !== 'Acik'}>
+                  {d.ad}{d.guncel ? ' (güncel)' : ''}{d.durum === 'Kapali' ? ' (kapalı)' : d.durum === 'Arsiv' ? ' (arşiv)' : ''}
+                </option>
               ))}
             </select>
           </label>

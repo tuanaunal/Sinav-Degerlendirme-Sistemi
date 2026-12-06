@@ -13,7 +13,7 @@ public record SinavOzeti(int Id, string Tur, string Format, string Durum, int Ta
 /// <summary>Gorevim: kullanıcının bu dersteki görevi ("Sorumlu" / "Yardimci"); dersin eğitmeni değilse null.</summary>
 public record DersKarti(
     int Id, string Kod, string Ad, string AkademikYil, string Donem, string OgretimTuru, int Sinif,
-    List<string> Egitmenler, List<SinavOzeti> Sinavlar, string Bolum = "", string Fakulte = "", string? Gorevim = null);
+    List<string> Egitmenler, List<SinavOzeti> Sinavlar, string Bolum = "", string Fakulte = "", string? Gorevim = null, string DonemDurumu = "Acik");
 
 public record DersEgitmeni(int Id, string TamAd, string Gorev);
 public record YardimciAtama(List<int> KullaniciIdleri);
@@ -22,7 +22,7 @@ public record YardimciAdayi(int Id, string TamAd, string? Bolum);
 public record DersDetayi(
     int Id, string Kod, string Ad, string AkademikYil, string Donem, string OgretimTuru, int Sinif,
     List<string> Egitmenler, List<SinavOzeti> Sinavlar, bool DonemDegerlendirmeAcik, string Bolum = "", string Fakulte = "",
-    bool Duzenleyebilir = true, string? Gorevim = null, List<DersEgitmeni>? Ekip = null);
+    bool Duzenleyebilir = true, string? Gorevim = null, List<DersEgitmeni>? Ekip = null, string DonemDurumu = "Acik");
 
 /// <summary>BolumId verilmezse dersi açan öğretim elemanının bölümü kullanılır.</summary>
 public record YeniDers(string Kod, string Ad, string AkademikYil, Donem Donem, OgretimTuru OgretimTuru, int Sinif, int? BolumId = null);
@@ -68,12 +68,13 @@ public class DerslerController(SdsDbContext db) : ControllerBase
             .Include(d => d.Bolum).ThenInclude(b => b.Fakulte)
             .Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici)
             .Include(d => d.Sinavlar)
+            .Include(d => d.AkademikDonem)
             .OrderBy(d => d.Donem).ThenBy(d => d.Sinif).ThenBy(d => d.Ad)
             .ToListAsync();
 
         return dersler.Select(d => new DersKarti(
             d.Id, d.Kod, d.Ad, d.AkademikYil, d.Donem.ToString(), d.OgretimTuru.ToString(), d.Sinif,
-            Egitmenler(d), Sinavlar(d), d.Bolum.Ad, d.Bolum.Fakulte.Ad, Gorevim(d))).ToList();
+            Egitmenler(d), Sinavlar(d), d.Bolum.Ad, d.Bolum.Fakulte.Ad, Gorevim(d), (d.AkademikDonem?.Durum ?? Domain.DonemDurumu.Acik).ToString())).ToList();
     }
 
     [HttpGet("{id:int}")]
@@ -86,15 +87,17 @@ public class DerslerController(SdsDbContext db) : ControllerBase
             .Include(x => x.Egitmenler).ThenInclude(e => e.Kullanici)
             .Include(x => x.Sinavlar)
             .Include(x => x.Bilesenler)
+            .Include(x => x.AkademikDonem)
             .FirstOrDefaultAsync(x => x.Id == id);
         if (d is null) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
 
+        // Arşivdeki dönemin dersi kimse tarafından düzenlenemez (salt okunur)
         return new DersDetayi(
             d.Id, d.Kod, d.Ad, d.AkademikYil, d.Donem.ToString(), d.OgretimTuru.ToString(), d.Sinif,
             Egitmenler(d), Sinavlar(d), DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler), d.Bolum.Ad, d.Bolum.Fakulte.Ad,
-            d.Egitmenler.Any(e => e.KullaniciId == User.KullaniciId()), Gorevim(d),
+            d.AkademikDonem?.Durum != Domain.DonemDurumu.Arsiv && d.Egitmenler.Any(e => e.KullaniciId == User.KullaniciId()), Gorevim(d),
             d.Egitmenler.OrderBy(e => e.Gorev).ThenBy(e => e.Kullanici.Ad)
-                .Select(e => new DersEgitmeni(e.KullaniciId, e.Kullanici.TamAd, e.Gorev.ToString())).ToList());
+                .Select(e => new DersEgitmeni(e.KullaniciId, e.Kullanici.TamAd, e.Gorev.ToString())).ToList(), (d.AkademikDonem?.Durum ?? Domain.DonemDurumu.Acik).ToString());
     }
 
     /// <summary>"Yeni Ders Ekle": dersi oluşturan öğretim üyesi otomatik olarak eğitmeni olur.</summary>
@@ -115,8 +118,11 @@ public class DerslerController(SdsDbContext db) : ControllerBase
             return BadRequest(new { mesaj = "Sınıf 1 ile 6 arasında olmalıdır." });
         if (!Enum.IsDefined(istek.Donem) || !Enum.IsDefined(istek.OgretimTuru))
             return BadRequest(new { mesaj = "Dönem veya öğretim türü geçersiz." });
-        if (!await db.AkademikDonemler.AnyAsync(d => d.AkademikYil == istek.AkademikYil && d.Donem == istek.Donem))
+        var akademikDonem = await db.AkademikDonemler.FirstOrDefaultAsync(d => d.AkademikYil == istek.AkademikYil && d.Donem == istek.Donem);
+        if (akademikDonem is null)
             return BadRequest(new { mesaj = $"{istek.AkademikYil} {(istek.Donem == Donem.Guz ? "Güz" : "Bahar")} dönemi sistemde tanımlı değil. Dönemleri sistem yöneticisi tanımlar." });
+        if (akademikDonem.Durum != Domain.DonemDurumu.Acik)
+            return BadRequest(new { mesaj = $"{TanimlarController.DonemAdi(akademikDonem)} dönemi {(akademikDonem.Durum == Domain.DonemDurumu.Arsiv ? "arşivlendi" : "kapatıldı")}; bu döneme yeni ders açılamaz." });
         var kullanici = await db.Kullanicilar.FindAsync(User.KullaniciId());
         var (bolumId, bolumHatasi) = await TanimlarController.BolumSec(db, istek.BolumId, kullanici?.BolumId);
         if (bolumHatasi is not null) return BadRequest(new { mesaj = bolumHatasi });
@@ -147,7 +153,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
         await db.Entry(ders).Collection(d => d.Egitmenler).Query().Include(e => e.Kullanici).LoadAsync();
         await db.Entry(ders).Reference(d => d.Bolum).Query().Include(b => b.Fakulte).LoadAsync();
         return new DersKarti(ders.Id, ders.Kod, ders.Ad, ders.AkademikYil, ders.Donem.ToString(),
-            ders.OgretimTuru.ToString(), ders.Sinif, Egitmenler(ders), [], ders.Bolum.Ad, ders.Bolum.Fakulte.Ad, Gorevim(ders));
+            ders.OgretimTuru.ToString(), ders.Sinif, Egitmenler(ders), [], ders.Bolum.Ad, ders.Bolum.Fakulte.Ad, Gorevim(ders), akademikDonem.Durum.ToString());
     }
 
     /// <summary>Dersi tüm sınavları, sonuçları ve öğrenme çıktılarıyla birlikte siler (yalnızca dersin eğitmeni).</summary>

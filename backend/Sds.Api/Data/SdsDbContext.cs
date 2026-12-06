@@ -178,6 +178,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
         {
             e.HasAlternateKey(x => new { x.AkademikYil, x.Donem });
             e.Property(x => x.AkademikYil).HasMaxLength(9);
+            e.Property(x => x.Durum).HasDefaultValue(DonemDurumu.Acik).HasSentinel((DonemDurumu)0);
+            e.Property(x => x.DurumuDegistiren).HasMaxLength(120);
         });
 
         b.Entity<DersEgitmen>(e =>

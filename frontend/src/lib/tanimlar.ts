@@ -22,7 +22,15 @@ export interface DonemBilgisi {
   ad: string
   guncel: boolean
   dersSayisi: number
+  /** Açık → Kapalı (yeni ders açılmaz) → Arşiv (salt okunur, geri açılmaz) */
+  durum: DonemDurumu
+  durumTarihi: string | null
+  durumuDegistiren: string | null
+  tamamlanmamisSinav: number
 }
+
+export type DonemDurumu = 'Acik' | 'Kapali' | 'Arsiv'
+export const donemDurumuAdi: Record<DonemDurumu, string> = { Acik: 'Açık', Kapali: 'Kapalı', Arsiv: 'Arşiv' }
 
 /** Fakülte, bölüm ve dönem listeleri: tüm kullanıcılar okur (formlarda seçilir), yönetici düzenler. */
 export const tanimSorgulari = {

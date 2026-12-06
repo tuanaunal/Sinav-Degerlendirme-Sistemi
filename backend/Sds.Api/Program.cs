@@ -27,6 +27,7 @@ builder.Services.AddSingleton<TokenServisi>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IslemGunlugu>();
 builder.Services.AddScoped<IslemKaydiFiltresi>();
+builder.Services.AddScoped<ArsivKorumasi>();
 // Yapay zekâ: sağlayıcıdan bağımsız katman; API anahtarları yapılandırmadan (user-secrets) okunur
 builder.Services.AddSingleton<IYzSaglayici, DenemeSaglayici>();
 builder.Services.AddSingleton<IYzSaglayici, GeminiSaglayici>();
@@ -72,7 +73,8 @@ builder.Services.AddAuthorization(o =>
 
 // Enum'lar JSON'da isimleriyle ("Guz", "Vize") gönderilip alınır
 // [Islem] ile işaretli uç noktalar başarıyla bitince işlem kaydı (audit log) yazılır
-builder.Services.AddControllers(o => o.Filters.AddService<IslemKaydiFiltresi>())
+// Arşivdeki dönemlerin dersleri salt okunurdur (işlem kaydından önce denetlenir)
+builder.Services.AddControllers(o => { o.Filters.AddService<ArsivKorumasi>(); o.Filters.AddService<IslemKaydiFiltresi>(); })
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>

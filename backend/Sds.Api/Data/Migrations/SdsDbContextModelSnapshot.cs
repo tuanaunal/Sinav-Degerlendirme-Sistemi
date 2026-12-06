@@ -38,6 +38,18 @@ namespace Sds.Api.Data.Migrations
                     b.Property<int>("Donem")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Durum")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.Property<DateTime?>("DurumTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DurumuDegistiren")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<bool>("Guncel")
                         .HasColumnType("boolean");
 

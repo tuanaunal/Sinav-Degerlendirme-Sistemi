@@ -1,18 +1,20 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, CalendarDays, GraduationCap, ListChecks, Loader2, Pencil, Plus, Star, Trash2 } from 'lucide-react'
+import { Archive, Building2, CalendarDays, GraduationCap, ListChecks, Loader2, Lock, LockOpen, Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import Modal from '../../components/Modal'
 import ProgramCiktilariPenceresi from '../../components/ProgramCiktilariPenceresi'
 import { Alan, Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
 import { bildir } from '../../lib/bildirim'
-import { tanimSorgulari, type BolumBilgisi, type DonemBilgisi, type FakulteBilgisi } from '../../lib/tanimlar'
+import { donemDurumuAdi, tanimSorgulari, type BolumBilgisi, type DonemBilgisi, type DonemDurumu, type FakulteBilgisi } from '../../lib/tanimlar'
 
 type Duzenleme =
   | { tur: 'fakulte'; id?: number; ad: string }
   | { tur: 'bolum'; id?: number; fakulteId: number; ad: string }
 
 type Silme = { yol: string; baslik: string; ad: string }
+
+type DurumDegisimi = { donem: DonemBilgisi; durum: DonemDurumu }
 
 interface Islem {
   yontem: 'post' | 'put' | 'delete'
@@ -33,6 +35,7 @@ export default function KurumVeDonemler() {
   const donemler = useQuery(tanimSorgulari.donemler)
   const [duzenleme, setDuzenleme] = useState<Duzenleme | null>(null)
   const [silme, setSilme] = useState<Silme | null>(null)
+  const [durumDegisimi, setDurumDegisimi] = useState<DurumDegisimi | null>(null)
   const [programBolumu, setProgramBolumu] = useState<BolumBilgisi | null>(null)
 
   /** Tüm ekleme/değiştirme/silme işlemleri; sunucunun mesajı bildirim olarak gösterilir. */
@@ -45,6 +48,7 @@ export default function KurumVeDonemler() {
       queryClient.invalidateQueries({ queryKey: ['dersler'] })
       setDuzenleme(null)
       setSilme(null)
+      setDurumDegisimi(null)
     },
   })
 
@@ -102,6 +106,7 @@ export default function KurumVeDonemler() {
           ekle={(akademikYil, donem) => islem.mutate({ yontem: 'post', yol: '/tanimlar/donemler', veri: { akademikYil, donem } })}
           guncelYap={(d) => islem.mutate({ yontem: 'post', yol: `/tanimlar/donemler/${d.id}/guncel` })}
           sil={(d) => setSilme({ yol: `/tanimlar/donemler/${d.id}`, baslik: 'Dönem silinsin mi?', ad: d.ad })}
+          durumDegistir={(donem, durum) => { islem.reset(); setDurumDegisimi({ donem, durum }) }}
         />
       </div>
 
@@ -155,6 +160,37 @@ export default function KurumVeDonemler() {
 
       {programBolumu && (
         <ProgramCiktilariPenceresi bolumId={programBolumu.id} bolumAdi={programBolumu.ad} kapat={() => setProgramBolumu(null)} />
+      )}
+
+      {durumDegisimi && (
+        <Modal baslik={durumDegisimi.durum === 'Arsiv' ? 'Dönem arşivlensin mi?' : durumDegisimi.durum === 'Kapali' ? 'Dönem kapatılsın mı?' : 'Dönem yeniden açılsın mı?'}
+          aciklama={durumDegisimi.donem.ad} kapat={() => setDurumDegisimi(null)}>
+          <div className="space-y-4 text-sm">
+            {durumDegisimi.durum === 'Kapali' && (
+              <p>Dönem sona erdi olarak işaretlenir: bu döneme <b>yeni ders açılamaz</b>. Mevcut derslerde sınav girişi ve gerekçeli not düzeltmeleri sürer; dönem gerekirse yeniden açılabilir.</p>
+            )}
+            {durumDegisimi.durum === 'Acik' && <p>Dönem yeniden açılır; bu döneme yeniden ders eklenebilir.</p>}
+            {durumDegisimi.durum === 'Arsiv' && (
+              <>
+                <p>Dönemdeki <b>{durumDegisimi.donem.dersSayisi} dersin</b> tüm kayıtları (sınavlar, notlar, çıktı eşleştirmeleri, öneriler, önlemler) <b>salt okunur</b> olur.
+                  Analizler, raporlar ve karşılaştırmalar okunmaya devam eder; yeni ayarlar arşivdeki sonuçları değiştirmez.</p>
+                <Uyari tur="uyari">Arşivleme geri alınamaz.</Uyari>
+                {durumDegisimi.donem.tamamlanmamisSinav > 0 && (
+                  <Uyari tur="hata">Bu dönemde girişi tamamlanmamış {durumDegisimi.donem.tamamlanmamisSinav} sınav var; arşivlemeden önce tamamlanmalı veya silinmelidir.</Uyari>
+                )}
+              </>
+            )}
+            {islem.isError && <Uyari tur="hata">{hataMesaji(islem.error)}</Uyari>}
+            <div className="flex justify-end gap-2">
+              <button className="btn-ikincil" onClick={() => setDurumDegisimi(null)}>Vazgeç</button>
+              <button className={durumDegisimi.durum === 'Arsiv' ? 'btn bg-selcuk-lacivert px-4 text-white hover:bg-selcuk-mavi' : 'btn-birincil'} disabled={islem.isPending}
+                onClick={() => islem.mutate({ yontem: 'post', yol: `/tanimlar/donemler/${durumDegisimi.donem.id}/durum`, veri: { durum: durumDegisimi.durum } })}>
+                {islem.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {durumDegisimi.durum === 'Arsiv' ? 'Arşivle' : durumDegisimi.durum === 'Kapali' ? 'Kapat' : 'Yeniden Aç'}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {silme && (
@@ -226,14 +262,22 @@ function FakulteKarti({ fakulte, duzenle, sil, bolumEkle, bolumDuzenle, bolumSil
   )
 }
 
-function Donemler({ donemler, yukleniyor, bekliyor, ekle, guncelYap, sil }: {
+const durumRozeti: Record<DonemDurumu, string> = {
+  Acik: 'bg-emerald-50 text-emerald-700',
+  Kapali: 'bg-slate-200 text-slate-700',
+  Arsiv: 'bg-selcuk-lacivert/10 text-selcuk-lacivert',
+}
+
+function Donemler({ donemler, yukleniyor, bekliyor, ekle, guncelYap, sil, durumDegistir }: {
   donemler?: DonemBilgisi[]
   yukleniyor: boolean
   bekliyor: boolean
   ekle: (akademikYil: string, donem: 'Guz' | 'Bahar') => void
   guncelYap: (d: DonemBilgisi) => void
   sil: (d: DonemBilgisi) => void
+  durumDegistir: (d: DonemBilgisi, durum: DonemDurumu) => void
 }) {
+  const kucukDugme = 'inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/10 disabled:opacity-40'
   const buYil = new Date().getMonth() >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1
   const yillar = [-1, 0, 1, 2].map((f) => `${buYil + f}-${buYil + f + 1}`)
   const [yil, setYil] = useState(yillar[2])
@@ -277,18 +321,39 @@ function Donemler({ donemler, yukleniyor, bekliyor, ekle, guncelYap, sil }: {
                       <Star className="h-3 w-3" /> Güncel
                     </span>
                   )}
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${durumRozeti[d.durum]}`}
+                    title={d.durumTarihi ? `${new Date(d.durumTarihi).toLocaleString('tr-TR')} — ${d.durumuDegistiren ?? ''}` : undefined}>
+                    {d.durum === 'Arsiv' ? <Archive className="h-3 w-3" /> : d.durum === 'Kapali' ? <Lock className="h-3 w-3" /> : null}
+                    {donemDurumuAdi[d.durum]}
+                  </span>
                 </div>
-                <div className="text-xs text-selcuk-metin-soluk">{d.dersSayisi} ders</div>
+                <div className="text-xs text-selcuk-metin-soluk">
+                  {d.dersSayisi} ders{d.tamamlanmamisSinav > 0 && d.durum !== 'Arsiv' && <> · {d.tamamlanmamisSinav} sınavın girişi sürüyor</>}
+                </div>
               </div>
-              <div className="ml-auto flex items-center gap-1">
-                {!d.guncel && (
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+                {d.durum === 'Acik' && (
+                  <button className={kucukDugme} disabled={bekliyor || d.guncel} title={d.guncel ? 'Güncel dönem kapatılamaz' : 'Yeni ders açılmasını durdur'}
+                    onClick={() => durumDegistir(d, 'Kapali')}>
+                    <Lock className="h-3.5 w-3.5" /> Kapat
+                  </button>
+                )}
+                {d.durum === 'Kapali' && (
+                  <>
+                    <button className={kucukDugme} disabled={bekliyor} onClick={() => durumDegistir(d, 'Acik')}><LockOpen className="h-3.5 w-3.5" /> Aç</button>
+                    <button className={kucukDugme} disabled={bekliyor} title="Dönemi salt okunur arşive al" onClick={() => durumDegistir(d, 'Arsiv')}>
+                      <Archive className="h-3.5 w-3.5" /> Arşivle
+                    </button>
+                  </>
+                )}
+                {!d.guncel && d.durum !== 'Arsiv' && (
                   <button className="rounded-lg px-2 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/10" disabled={bekliyor}
                     onClick={() => guncelYap(d)}>
                     Güncel yap
                   </button>
                 )}
                 <IkonDugme etiket={`${d.ad} sil`} onClick={() => sil(d)} kirmizi
-                  devreDisi={d.guncel ? 'Güncel dönem silinemez' : d.dersSayisi > 0 ? 'Dersi olan dönem silinemez' : undefined}>
+                  devreDisi={d.guncel ? 'Güncel dönem silinemez' : d.durum === 'Arsiv' ? 'Arşivlenmiş dönem silinemez' : d.dersSayisi > 0 ? 'Dersi olan dönem silinemez' : undefined}>
                   <Trash2 className="h-4 w-4" />
                 </IkonDugme>
               </div>

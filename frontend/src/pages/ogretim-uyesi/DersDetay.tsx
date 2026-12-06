@@ -9,6 +9,7 @@ import Sayfa from '../../components/layout/Sayfa'
 import Modal from '../../components/Modal'
 import DegerlendirmePlaniKarti from '../../components/DegerlendirmePlaniKarti'
 import SurekliIyilestirme from '../../components/SurekliIyilestirme'
+import DonemKarsilastirmasi from '../../components/DonemKarsilastirmasi'
 import { Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
 import { anaSayfaYolu, useAuth } from '../../auth/AuthContext'
@@ -93,7 +94,19 @@ export default function DersDetay() {
           </Uyari>
         </div>
       )}
-      {!d.duzenleyebilir && (
+      {d.donemDurumu === 'Arsiv' ? (
+        <div className="mt-4">
+          <Uyari tur="bilgi">
+            Bu ders arşivlenmiş {d.akademikYil} {d.donem === 'Guz' ? 'Güz' : 'Bahar'} dönemine aittir ve salt okunurdur: analizler, raporlar ve
+            karşılaştırmalar incelenebilir; sınav, not, eşleştirme veya önlem kayıtları değiştirilemez.
+          </Uyari>
+        </div>
+      ) : d.donemDurumu === 'Kapali' && d.duzenleyebilir ? (
+        <div className="mt-4">
+          <Uyari tur="uyari">Bu dersin dönemi kapatıldı: düzeltmeler (gerekçeli not değişiklikleri) yapılabilir; dönem arşivlendiğinde ders salt okunur olur.</Uyari>
+        </div>
+      ) : null}
+      {!d.duzenleyebilir && d.donemDurumu !== 'Arsiv' && (
         <div className="mt-4">
           <Uyari tur="bilgi">
             Bu dersi salt okunur görüntülüyorsunuz: tamamlanmış sınavların analizini ve dönem raporunu inceleyebilirsiniz.
@@ -110,6 +123,7 @@ export default function DersDetay() {
       </div>
 
       <DegerlendirmePlaniKarti dersId={d.id} />
+      <DonemKarsilastirmasi dersId={d.id} />
       <SurekliIyilestirme dersId={d.id} akademikYil={d.akademikYil} donem={d.donem} duzenleyebilir={d.duzenleyebilir} />
 
       {formatSecimi && <FormatSecimi ders={d} tur={formatSecimi} kapat={() => setFormatSecimi(null)} />}

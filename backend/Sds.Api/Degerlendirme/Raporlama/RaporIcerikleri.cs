@@ -339,4 +339,41 @@ public static class RaporIcerikleri
         return new RaporBelgesi(baslik, ust, bolumler, $"{kapsamDosya}_{r.AkademikYil}{(r.Donem is null ? "" : "_" + r.Donem)}_{(fakulteRaporu ? "Fakulte" : "Bolum")}_Raporu",
             Yatay: true, AltNot: "Öğrenci kimliği içermez. Değerler derslerin dönem değerlendirmeleriyle aynıdır.");
     }
+    // ------------------------------------------------------------------------------------------- Önceki dönemlerle karşılaştırma
+
+    /// <summary>Önceki dönemlerle karşılaştırma raporu: dönem sonuçları, sınav ortalamaları, öğrenme çıktıları ve değişiklik notları.</summary>
+    public static RaporBelgesi Karsilastirma(Ders ders, KarsilastirmaYaniti k)
+    {
+        var donemler = k.Donemler;
+        string Kisa(KarsilastirmaDonemi d) => d.DonemAdi + (d.Secili ? " (seçili)" : "") + (d.DonemDurumu == "Arsiv" ? " [arşiv]" : "");
+        var sinavAdlari = donemler.SelectMany(d => d.Sinavlar.Select(s => s.Sinav)).Distinct().ToList();
+
+        var bolumler = new List<RaporBolumu>
+        {
+            new("Dönem Sonuçları", [
+                new RaporTablosu(["DÖNEM", "ÖĞRETİM ELEMANI", "ÖĞRENCİ", "AĞIRLIKLI ORT.", "FARK", "MEDYAN", "BAŞARI", "FARK", "ORT. KATSAYI", "DEĞERLENDİRME PLANI"],
+                    donemler.Select(d => d.Degerlendirildi
+                        ? new[] { Kisa(d), string.Join(", ", d.Egitmenler), d.OgrenciSayisi!.Value.ToString(), Sayi(d.Ortalama), Isaretli(d.OrtalamaFarki),
+                            Sayi(d.Medyan), Yuzde(d.BasariOrani), Isaretli(d.BasariFarki), Sayi(d.OrtalamaKatsayi), d.Plan + (d.PlanFarkli ? " (farklı)" : "") }
+                        : new[] { Kisa(d), string.Join(", ", d.Egitmenler), "-", "Değerlendirilmedi", "-", "-", "-", "-", "-", d.Plan + (d.PlanFarkli ? " (farklı)" : "") }).ToList(),
+                    [2, 2.4f, 0.9f, 1.1f, 0.8f, 0.9f, 0.9f, 0.8f, 1, 2.4f]),
+                new RaporParagrafi("Fark: bir önceki değerlendirilmiş döneme göre (ortalamada puan, başarıda yüzde puanı).", true),
+            ]),
+            new("Sınav Ortalamaları", [new RaporTablosu(["DÖNEM", .. sinavAdlari.Select(s => $"{s.ToUpper(Tr)} ORT. / BAŞARI")],
+                donemler.Where(d => d.Degerlendirildi).Select(d => (string[])[Kisa(d), .. sinavAdlari.Select(s => d.Sinavlar.FirstOrDefault(x => x.Sinav == s) is { } x
+                    ? $"{Sayi(x.Ortalama)} / {Yuzde(x.BasariOrani)}" : "-")]).ToList(), null, "Değerlendirilmiş dönem yok.")]),
+            new("Öğrenme Çıktıları", [
+                new RaporTablosu(["ÇIKTI", "AÇIKLAMA (SEÇİLİ DÖNEM)", .. donemler.Select(d => d.DonemAdi.ToUpper(Tr))],
+                    k.Ciktilar.Select(c => (string[])[$"ÖÇ{c.SiraNo}", c.Aciklama, .. c.Degerler.Select(v =>
+                        v.Tanimsiz ? "Tanımsız" : (v.Basari is { } b ? $"%{Sayi(b)}" : "-") + (v.TanimDegisti ? " (tanım farklı)" : ""))]).ToList(),
+                    [0.8f, 4, .. donemler.Select(_ => 1.3f)], "Öğrenme çıktısı tanımlı değil."),
+                new RaporParagrafi("Çıktılar sıra numarasıyla eşlenir; değer, o dönemin dönem değerlendirmesindeki çıktı başarısıdır.", true),
+            ]),
+            new("Değişiklikler", k.Notlar.Count == 0
+                ? [new RaporParagrafi("Dönemler arasında çıktı tanımı veya değerlendirme planı değişikliği yok.")]
+                : k.Notlar.Select(n => (RaporOgesi)new RaporParagrafi("• " + n)).ToList()),
+        };
+        return new RaporBelgesi("Önceki Dönemlerle Karşılaştırma", RaporUstBilgisi.Olustur(ders, "Dönem geneli (tüm bileşenler)"), bolumler,
+            $"{ders.Kod}_Donem_Karsilastirmasi", Yatay: true, AltNot: "Öğrenci kimliği içermez. Değerler her dönemin dönem değerlendirmesiyle aynıdır.");
+    }
 }

@@ -29,6 +29,23 @@ public class AkademikDonem
     public string AkademikYil { get; set; } = "";
     public Donem Donem { get; set; }
     public bool Guncel { get; set; }
+    /// <summary>Açık → Kapalı (yeni ders açılmaz, düzeltmeler gerekçeyle yapılır) → Arşiv (tamamen salt okunur, geri açılmaz)</summary>
+    public DonemDurumu Durum { get; set; } = DonemDurumu.Acik;
+    public DateTime? DurumTarihi { get; set; }
+    public string? DurumuDegistiren { get; set; }
     public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;
     public List<Ders> Dersler { get; set; } = [];
+}
+
+/// <summary>
+/// Dönemin yaşam döngüsü. Yönerge: yönetici dönemleri "açar, kapatır, arşivler"; arşivdeki dönemler yeni ayarlardan etkilenmez.
+/// </summary>
+public enum DonemDurumu
+{
+    /// <summary>Ders açılır, sınav girilir, notlar düzenlenir.</summary>
+    Acik = 1,
+    /// <summary>Dönem sona erdi: yeni ders açılmaz; mevcut derslerde düzeltme (gerekçeli) yapılabilir. Yeniden açılabilir.</summary>
+    Kapali = 2,
+    /// <summary>Salt okunur: dersin hiçbir kaydı değiştirilemez; raporlar ve analizler okunur. Geri açılmaz.</summary>
+    Arsiv = 3,
 }

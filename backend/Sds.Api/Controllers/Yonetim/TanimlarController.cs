@@ -13,7 +13,9 @@ public record FakulteBilgisi(int Id, string Ad, List<BolumBilgisi> Bolumler);
 public record FakulteKaydi(string Ad);
 public record BolumKaydi(int FakulteId, string Ad);
 
-public record DonemBilgisi(int Id, string AkademikYil, string Donem, string Ad, bool Guncel, int DersSayisi);
+public record DonemBilgisi(int Id, string AkademikYil, string Donem, string Ad, bool Guncel, int DersSayisi,
+    string Durum = "Acik", DateTime? DurumTarihi = null, string? DurumuDegistiren = null, int TamamlanmamisSinav = 0);
+public record DonemDurumKaydi(DonemDurumu Durum);
 public record DonemKaydi(string AkademikYil, Donem Donem);
 public record ProgramCiktisiKaydi(int? Id, string Aciklama);
 
@@ -223,9 +225,48 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
             .OrderByDescending(d => d.AkademikYil).ThenByDescending(d => d.Donem).ToListAsync();
         var dersSayilari = await db.Dersler.GroupBy(d => new { d.AkademikYil, d.Donem })
             .Select(g => new { g.Key.AkademikYil, g.Key.Donem, Sayi = g.Count() }).ToListAsync();
+        var taslaklar = await db.Sinavlar.Where(s => s.Durum != SinavDurumu.Tamamlandi).GroupBy(s => new { s.Ders.AkademikYil, s.Ders.Donem })
+            .Select(g => new { g.Key.AkademikYil, g.Key.Donem, Sayi = g.Count() }).ToListAsync();
         return donemler.Select(d => new DonemBilgisi(d.Id, d.AkademikYil, d.Donem.ToString(), DonemAdi(d), d.Guncel,
-            dersSayilari.FirstOrDefault(x => x.AkademikYil == d.AkademikYil && x.Donem == d.Donem)?.Sayi ?? 0)).ToList();
+            dersSayilari.FirstOrDefault(x => x.AkademikYil == d.AkademikYil && x.Donem == d.Donem)?.Sayi ?? 0,
+            d.Durum.ToString(), d.DurumTarihi, d.DurumuDegistiren,
+            taslaklar.FirstOrDefault(x => x.AkademikYil == d.AkademikYil && x.Donem == d.Donem)?.Sayi ?? 0)).ToList();
     }
+
+    /// <summary>
+    /// Dönemi kapatır, yeniden açar veya arşivler. Açık ⇄ Kapalı serbesttir; arşivleme yalnızca kapalı, güncel olmayan ve tüm sınav
+    /// girişleri tamamlanmış dönemde yapılır ve geri alınamaz. Arşivdeki dönemin dersleri salt okunurdur.
+    /// </summary>
+    [HttpPost("donemler/{id:int}/durum")]
+    [Authorize(Policy = Yetki.Yonetici)]
+    [Islem(IslemKategorisi.Kurum, "Dönem durumu değiştirildi")]
+    public async Task<IActionResult> DurumDegistir(int id, DonemDurumKaydi istek)
+    {
+        var d = await db.AkademikDonemler.FindAsync(id);
+        if (d is null) return NotFound(new { mesaj = "Dönem bulunamadı." });
+        if (!Enum.IsDefined(istek.Durum)) return BadRequest(new { mesaj = "Durum Acik, Kapali veya Arsiv olmalıdır." });
+        if (d.Durum == istek.Durum) return BadRequest(new { mesaj = "Dönem zaten bu durumda." });
+        if (d.Durum == DonemDurumu.Arsiv) return BadRequest(new { mesaj = "Arşivlenmiş dönem yeniden açılamaz; kayıtları salt okunurdur." });
+        if (istek.Durum != DonemDurumu.Acik && d.Guncel) return BadRequest(new { mesaj = "Güncel dönem kapatılamaz veya arşivlenemez. Önce başka bir dönemi güncel yapın." });
+        if (istek.Durum == DonemDurumu.Arsiv)
+        {
+            if (d.Durum != DonemDurumu.Kapali) return BadRequest(new { mesaj = "Dönem arşivlenmeden önce kapatılmalıdır." });
+            var eksik = await db.Sinavlar.Where(s => s.Ders.AkademikYil == d.AkademikYil && s.Ders.Donem == d.Donem && s.Durum != SinavDurumu.Tamamlandi)
+                .Select(s => s.Ders.Kod + " " + s.Ders.Ad).Distinct().ToListAsync();
+            if (eksik.Count > 0)
+                return BadRequest(new { mesaj = $"Girişi tamamlanmamış sınavı olan dersler var: {string.Join(", ", eksik.Take(5))}{(eksik.Count > 5 ? $" ve {eksik.Count - 5} ders daha" : "")}. Sınavları tamamlayın veya silin." });
+        }
+        var eski = d.Durum;
+        d.Durum = istek.Durum;
+        d.DurumTarihi = DateTime.UtcNow;
+        d.DurumuDegistiren = (await db.Kullanicilar.FindAsync(User.KullaniciId()))?.TamAd;
+        await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(DonemAdi(d));
+        HttpContext.IslemAyrintisi($"{DurumAdi(eski)} → {DurumAdi(d.Durum)}");
+        return Ok(new { mesaj = $"{DonemAdi(d)} dönemi: {DurumAdi(d.Durum)}." });
+    }
+
+    public static string DurumAdi(DonemDurumu d) => d switch { DonemDurumu.Acik => "Açık", DonemDurumu.Kapali => "Kapalı", _ => "Arşiv" };
 
     [HttpPost("donemler")]
     [Authorize(Policy = Yetki.Yonetici)]
@@ -274,6 +315,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
         var d = await db.AkademikDonemler.FindAsync(id);
         if (d is null) return NotFound(new { mesaj = "Dönem bulunamadı." });
         if (d.Guncel) return BadRequest(new { mesaj = "Güncel dönem silinemez. Önce başka bir dönemi güncel yapın." });
+        if (d.Durum == DonemDurumu.Arsiv) return BadRequest(new { mesaj = "Arşivlenmiş dönem silinemez." });
         var ders = await db.Dersler.CountAsync(x => x.AkademikYil == d.AkademikYil && x.Donem == d.Donem);
         if (ders > 0) return BadRequest(new { mesaj = $"Bu dönemde {ders} ders var; dönem silinemez." });
         db.AkademikDonemler.Remove(d);

@@ -27,6 +27,8 @@ export interface DersKarti {
   fakulte: string
   /** Kullanıcının bu dersteki görevi; dersin eğitmeni değilse null */
   gorevim: EgitmenGorevi | null
+  /** Dersin dönemi: Acik, Kapali veya Arsiv (arşivde ders salt okunurdur) */
+  donemDurumu: 'Acik' | 'Kapali' | 'Arsiv'
 }
 
 export type EgitmenGorevi = 'Sorumlu' | 'Yardimci'
@@ -40,7 +42,7 @@ export interface DersDetayi extends DersKarti {
 }
 
 /** Ders sayfalarının kök bağlantısı: eğitmen için ders panosu, salt okunur görüntüleyen için birim panosu. */
-export const dersKokYolu = (d?: { duzenleyebilir: boolean }) => (d && !d.duzenleyebilir ? '/birim' : '/panom')
+export const dersKokYolu = (d?: { duzenleyebilir: boolean; gorevim?: EgitmenGorevi | null }) => (d && !d.duzenleyebilir && !d.gorevim ? '/birim' : '/panom')
 
 export const sinavTuruAdi: Record<SinavTuru, string> = { Vize: 'Vize', Final: 'Final', Butunleme: 'Bütünleme' }
 export const sinavFormatiAdi: Record<SinavFormati, string> = { CoktanSecmeli: 'Çoktan Seçmeli', AcikUclu: 'Açık Uçlu', Karma: 'Karma (Test + Klasik)' }

@@ -118,6 +118,14 @@ fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıkt
 kez sayılmaz. Yapay zekâ, onaylanmış soru metinlerinden birincil/ikincil ilişki, pay ve kısa gerekçe önerir; öğretim elemanı
 her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir.
 
+**Dönem arşivi ve önceki dönemlerle karşılaştırma:** Yönetici dönemleri açar, kapatır ve arşivler. Kapalı döneme yeni ders
+açılmaz; mevcut derslerde gerekçeli düzeltmeler sürer. Arşivleme, tüm sınav girişleri tamamlanmış kapalı bir dönemde yapılır ve geri
+alınamaz: o dönemin derslerine ve sınavlarına yazan her istek sunucuda tek bir filtreyle reddedilir; analizler, raporlar ve
+karşılaştırmalar okunmaya devam eder. Ders sayfasında aynı ders kodunun dönemleri yan yana karşılaştırılır: öğrenci sayısı, ağırlıklı
+ortalama, başarı oranı ve bir önceki döneme göre fark, sınav ortalamaları, değerlendirme planı ve öğrenme çıktısı başarıları. Tanımı
+değişen veya sonradan eklenen çıktılar ve farklı değerlendirme planları ayrıca belirtilir. Karşılaştırma PDF, Word ve Excel olarak
+indirilir.
+
 **Bölüm ve fakülte raporu, tamamlanma takibi:** Bölüm başkanı kendi bölümünün, dekanlık fakültenin tamamının veya seçtiği
 bölümün raporunu yıl ve dönem süzgeciyle görür. Her ders için değerlendirme adımları izlenir: öğretim elemanı ataması, değerlendirme
 planındaki her bileşen (sınav girişi veya not girişi), tamamlanan sınavlarda soru–çıktı eşleştirmesi ve dönem değerlendirmesi.
