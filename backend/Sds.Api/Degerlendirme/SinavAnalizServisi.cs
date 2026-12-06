@@ -68,15 +68,18 @@ public static class SinavAnalizServisi
                 dogru, yanlis, bos, siklar, q.Iptal, q.Klasik);
         }).ToList();
 
-        // Öğrenme çıktısı başarısı = ilişkili sorulardan alınan toplam puan / alınabilecek toplam puan
+        // Öğrenme çıktısı başarısı = ilişkili sorulardan alınan puanın çıktıya düşen payı / alınabilecek puanın payı.
+        // Bir soru birden fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100): aynı puan iki kez sayılmaz.
         var ciktiEslesme = await db.SoruOgrenmeCiktilari.AsNoTracking().Where(s => s.SinavId == id).ToListAsync();
         var ciktilar = await db.OgrenmeCiktilari.AsNoTracking().Where(c => c.DersId == sinav.DersId).OrderBy(c => c.SiraNo).ToListAsync();
+        var soruPuani = sorular.ToDictionary(q => q.SoruNo, q => q.Puan);
         var ciktiAnalizi = ciktilar.Select(c =>
         {
-            var no = ciktiEslesme.Where(e => e.OgrenmeCiktisiId == c.Id).Select(e => e.SoruNo).Order().ToList();
+            var paylar = ciktiEslesme.Where(e => e.OgrenmeCiktisiId == c.Id).ToDictionary(e => e.SoruNo, e => e.Pay / 100);
+            var no = paylar.Keys.Order().ToList();
             if (no.Count == 0 || girenler.Count == 0) return new CiktiAnalizi(c.SiraNo, c.Aciklama, no, null);
-            var alinan = girenler.Sum(g => g.SoruCevaplari.Where(x => no.Contains(x.SoruNo)).Sum(x => x.Puan));
-            var alinabilir = sorular.Where(q => no.Contains(q.SoruNo)).Sum(q => q.Puan) * girenler.Count;
+            var alinan = girenler.Sum(g => g.SoruCevaplari.Where(x => paylar.ContainsKey(x.SoruNo)).Sum(x => x.Puan * paylar[x.SoruNo]));
+            var alinabilir = paylar.Sum(p => soruPuani.GetValueOrDefault(p.Key) * p.Value) * girenler.Count;
             return new CiktiAnalizi(c.SiraNo, c.Aciklama, no, alinabilir == 0 ? 0 : Math.Round(alinan * 100 / alinabilir, 1));
         }).Where(c => c.Sorular.Count > 0).ToList();
 

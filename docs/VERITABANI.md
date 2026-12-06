@@ -53,7 +53,7 @@ erDiagram
 | `SoruCevaplari` | Öğrencinin her soruya verdiği cevap (A kitapçığı sırasına çevrilmiş) ve aldığı puan. |
 | `PuanEklemeleri` | Bonus ve proje / ek sınav notu eklemeleri. |
 | `EslesmeyenOptikKayitlari` | Optik dosyada olup sınıf listesinde bulunamayan kayıtlar (elle eşleştirilir veya göz ardı edilir). |
-| `SoruOgrenmeCiktisi` | Öğrenme çıktısı – soru ilişkilendirme matrisi. |
+| `SoruOgrenmeCiktilari` | Öğrenme çıktısı – soru ilişkileri: düzey (her soruda tek birincil, diğerleri ikincil), puan payı (%; bir sorunun payları toplamı 100, çıktı başarısı paylarla ağırlıklandığı için çift sayım olmaz), gerekçe ve yapay zekâ önerisinden kabul edilip edilmediği. |
 | `SoruDosyalari` | Sınavın soru dosyası (PDF/Word; sınav başına bir tane): ad, tür, içerik, yükleyen, son yapay zekâ cevap anahtarı önerisi (JSON) ve çağrı no. Sınav silinince silinir. |
 | `SoruMetinleri` | Onaylanmış soru metinleri ve seçenekleri (A kitapçığı numarasıyla). Cevap anahtarı yapay zekâ önerisinden kaydedilince yazılır. |
 | `YzAyarlari` | Yapay zekâ ayarı (tek kayıt): açık/kapalı, sağlayıcı (Deneme, Gemini, Claude), Gemini ve Claude model adları. API anahtarları burada değil, sunucu yapılandırmasındadır. |

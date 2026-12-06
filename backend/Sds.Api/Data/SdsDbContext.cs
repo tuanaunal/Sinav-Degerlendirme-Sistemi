@@ -262,6 +262,9 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.HasKey(x => new { x.SinavId, x.OgrenmeCiktisiId, x.SoruNo });
             e.HasOne(x => x.Sinav).WithMany(s => s.SoruOgrenmeCiktilari).HasForeignKey(x => x.SinavId);
             e.HasOne(x => x.OgrenmeCiktisi).WithMany().HasForeignKey(x => x.OgrenmeCiktisiId);
+            e.Property(x => x.Pay).HasPrecision(5, 2).HasDefaultValue(100m);
+            e.Property(x => x.Duzey).HasDefaultValue(CiktiDuzeyi.Birincil);
+            e.Property(x => x.Gerekce).HasMaxLength(500);
         });
 
         b.Entity<SoruDosyasi>(e =>

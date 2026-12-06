@@ -170,4 +170,18 @@ public class SoruOgrenmeCiktisi
     public OgrenmeCiktisi OgrenmeCiktisi { get; set; } = null!;
     /// <summary>A kitapçığı soru numarası</summary>
     public int SoruNo { get; set; }
+    /// <summary>Birincil: sorunun asıl ölçtüğü çıktı (her soruda bir tane); ikincil: dolaylı ölçtüğü çıktılar</summary>
+    public CiktiDuzeyi Duzey { get; set; } = CiktiDuzeyi.Birincil;
+    /// <summary>Soru puanının bu çıktıya düşen payı (%). Bir sorunun payları toplamı 100'dür; böylece çift sayım olmaz.</summary>
+    public decimal Pay { get; set; } = 100;
+    /// <summary>İlişkinin kısa gerekçesi (yapay zekâ önerisinden geldiyse onun gerekçesi; öğretim elemanı düzenleyebilir)</summary>
+    public string? Gerekce { get; set; }
+    /// <summary>İlişki yapay zekâ önerisinden kabul edildi mi</summary>
+    public bool YzOnerisi { get; set; }
+}
+
+public enum CiktiDuzeyi
+{
+    Birincil = 1,
+    Ikincil = 2,
 }

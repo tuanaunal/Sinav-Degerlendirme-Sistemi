@@ -5,6 +5,7 @@ using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
+using Sds.Api.YapayZeka;
 
 namespace Sds.Api.Controllers;
 
@@ -13,12 +14,20 @@ public record KitapcikEslestirmeBilgisi(int SoruSayisi, bool Gerekli, bool Kayde
 public record KitapcikEslestirmeKaydi(List<KitapcikSiralamasi> Kitapciklar);
 
 public record CiktiBilgisi(int Id, int SiraNo, string Aciklama, List<int> Sorular);
+/// <summary>Iliskiler: her soru–çıktı ilişkisinin düzeyi, puan payı ve gerekçesi. MetniOlanSoruSayisi: yapay zekâ önerisine girebilecek soru sayısı.</summary>
 public record CiktiDurumu(
     int SoruSayisi, bool KitapcikEslestirmeGerekli, bool KitapcikEslestirmeKaydedildi,
-    List<CiktiBilgisi> Ciktilar, int GetirilebilecekSayisi, string? GetirilecekDonem);
+    List<CiktiBilgisi> Ciktilar, int GetirilebilecekSayisi, string? GetirilecekDonem,
+    List<SoruCiktiIliskisi>? Iliskiler = null, int MetniOlanSoruSayisi = 0);
 public record YeniCikti(string Aciklama);
 public record CiktiSorulari(int CiktiId, List<int> Sorular);
-public record CiktiEslestirmeKaydi(List<CiktiSorulari> Eslestirmeler, bool Tamamla);
+/// <summary>
+/// Iliskiler verilirse (düzey, pay, gerekçe ile) kullanılır; yoksa eski biçim Eslestirmeler'den paylar eşit bölünür ve en küçük
+/// numaralı çıktı birincil olur. YzOneriCagriId, ilişkilerin yapay zekâ önerisinden geldiğini işlem kaydına yazdırır.
+/// </summary>
+public record CiktiEslestirmeKaydi(List<CiktiSorulari>? Eslestirmeler, bool Tamamla, List<SoruCiktiIliskisi>? Iliskiler = null, long? YzOneriCagriId = null);
+
+public record CiktiOneriIstegi(List<int>? Sorular = null);
 
 /// <summary>
 /// 5. adım: B, C… kitapçıklarının sorularının A kitapçığındaki karşılıkları ve
@@ -27,7 +36,7 @@ public record CiktiEslestirmeKaydi(List<CiktiSorulari> Eslestirmeler, bool Tamam
 [ApiController]
 [Route("api/sinavlar/{id:int}")]
 [Authorize(Policy = Yetki.OgretimUyesi)]
-public class OgrenmeCiktilariController(SdsDbContext db) : ControllerBase
+public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : ControllerBase
 {
     // ------------------------------------------------------------------ Kitapçık soru eşleştirme
 
@@ -187,19 +196,30 @@ public class OgrenmeCiktilariController(SdsDbContext db) : ControllerBase
         if (sinav.KitapcikSayisi > 1 && !sinav.KitapcikEslestirmeKaydedildi)
             return BadRequest(new { mesaj = "Kazanım girişi için önce kitapçık soru eşleştirmesini tamamlayıp kaydedin." });
 
-        var ciktilar = await db.OgrenmeCiktilari.Where(c => c.DersId == sinav.DersId).Select(c => c.Id).ToListAsync();
-        var eslestirmeler = istek.Eslestirmeler ?? [];
-        if (eslestirmeler.Any(e => !ciktilar.Contains(e.CiktiId))) return BadRequest(new { mesaj = "Geçersiz öğrenme çıktısı." });
-        if (eslestirmeler.SelectMany(e => e.Sorular ?? []).Any(s => s < 1 || s > sinav.SoruSayisi)) return BadRequest(new { mesaj = "Geçersiz soru numarası." });
+        var ciktilar = await db.OgrenmeCiktilari.Where(c => c.DersId == sinav.DersId).OrderBy(c => c.SiraNo).ToListAsync();
+        var iliskiler = istek.Iliskiler ?? EskiBicimden(istek.Eslestirmeler ?? [], ciktilar);
+        if (iliskiler.Any(e => ciktilar.All(c => c.Id != e.CiktiId))) return BadRequest(new { mesaj = "Geçersiz öğrenme çıktısı." });
+        if (iliskiler.Any(e => e.SoruNo < 1 || e.SoruNo > sinav.SoruSayisi)) return BadRequest(new { mesaj = "Geçersiz soru numarası." });
+        if (IliskileriDogrula(iliskiler) is { } hata) return BadRequest(new { mesaj = hata });
 
         db.SoruOgrenmeCiktilari.RemoveRange(await db.SoruOgrenmeCiktilari.Where(s => s.SinavId == id).ToListAsync());
-        foreach (var e in eslestirmeler)
-            foreach (var no in (e.Sorular ?? []).Distinct())
-                db.SoruOgrenmeCiktilari.Add(new SoruOgrenmeCiktisi { SinavId = id, OgrenmeCiktisiId = e.CiktiId, SoruNo = no });
+        foreach (var e in iliskiler)
+            db.SoruOgrenmeCiktilari.Add(new SoruOgrenmeCiktisi
+            {
+                SinavId = id, OgrenmeCiktisiId = e.CiktiId, SoruNo = e.SoruNo,
+                Duzey = e.Duzey == CiktiOnerici.Birincil ? CiktiDuzeyi.Birincil : CiktiDuzeyi.Ikincil,
+                Pay = Math.Round(e.Pay, 2),
+                Gerekce = string.IsNullOrWhiteSpace(e.Gerekce) ? null : e.Gerekce.Trim()[..Math.Min(e.Gerekce.Trim().Length, 500)],
+                YzOnerisi = e.YzOnerisi,
+            });
+        var cokluSoru = iliskiler.GroupBy(e => e.SoruNo).Count(g => g.Count() > 1);
+        HttpContext.IslemAyrintisi($"{iliskiler.Select(e => e.SoruNo).Distinct().Count()} soru, {iliskiler.Count} ilişki" +
+                                   (cokluSoru > 0 ? $"; {cokluSoru} soru birden fazla çıktıyı ölçüyor (puan payları tanımlı)" : "") +
+                                   (istek.YzOneriCagriId is { } cagri ? $"; {iliskiler.Count(e => e.YzOnerisi)} ilişki yapay zekâ önerisinden (çağrı #{cagri})" : ""));
 
         if (istek.Tamamla)
         {
-            if (!eslestirmeler.Any(e => e.Sorular?.Count > 0))
+            if (iliskiler.Count == 0)
                 return BadRequest(new { mesaj = "Analiz için en az bir öğrenme çıktısı ekleyip sorularla ilişkilendirmelisiniz." });
             sinav.TamamlananAdim = 5;
             sinav.Durum = SinavDurumu.Tamamlandi;
@@ -207,6 +227,88 @@ public class OgrenmeCiktilariController(SdsDbContext db) : ControllerBase
         sinav.GuncellemeTarihi = DateTime.UtcNow;
         await db.SaveChangesAsync();
         return await Durum(sinav);
+    }
+
+    /// <summary>
+    /// Yapay zekâ ile soru–çıktı önerisi. Onaylanmış soru metinleri (cevap anahtarı yapay zekâ önerisinden kaydedildiyse)
+    /// kullanılır; metni olmayan sorular atlanır. Öneri kaydedilmez: öğretim elemanı kabul eder, düzenler veya siler.
+    /// </summary>
+    [HttpPost("ogrenme-ciktilari/oneri")]
+    [Islem(IslemKategorisi.Sinav, "Soru–çıktı eşleştirmesi yapay zekâ ile önerildi", IslemHedefi.Sinav)]
+    public async Task<ActionResult<CiktiOnerisi>> Oner(int id, CiktiOneriIstegi istek, CancellationToken iptal)
+    {
+        var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
+        if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        var ciktilar = await db.OgrenmeCiktilari.AsNoTracking().Where(c => c.DersId == sinav.DersId).OrderBy(c => c.SiraNo)
+            .Select(c => new OneriCiktisi(c.Id, c.SiraNo, c.Aciklama)).ToListAsync(iptal);
+        if (ciktilar.Count == 0) return BadRequest(new { mesaj = "Önce dersin öğrenme çıktılarını ekleyin." });
+
+        var puanlar = await db.SinavSorulari.AsNoTracking().Where(q => q.SinavId == id).ToDictionaryAsync(q => q.SoruNo, q => q.Puan, iptal);
+        var sorular = (await db.SoruMetinleri.AsNoTracking().Where(m => m.SinavId == id).OrderBy(m => m.SoruNo).ToListAsync(iptal))
+            .Where(m => istek.Sorular is not { Count: > 0 } secili || secili.Contains(m.SoruNo))
+            .Select(m => new OneriSorusu(m.SoruNo, puanlar.GetValueOrDefault(m.SoruNo), m.Metin, SecenekMetni(m.SeceneklerJson)))
+            .ToList();
+        if (sorular.Count == 0)
+            return BadRequest(new { mesaj = "Soru metinleri yok. Öneri için cevap anahtarını soru dosyasından aktarıp kaydedin (2. adım) ya da eşleştirmeyi elle yapın." });
+
+        var ders = await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == sinav.DersId, iptal);
+        var kimlik = new Kimliksizlestirici();
+        var mesaj = CiktiOnerici.Mesaj($"Ders: {ders.Kod} {ders.Ad}. Sınav: {NotGecmisi.SinavTuruAdi(sinav.Tur)}.", ciktilar, sorular);
+        YzSonucu sonuc;
+        try
+        {
+            sonuc = await yz.CalistirAsync("Soru–çıktı eşleştirme", CiktiOnerici.Talimat, mesaj, kimlik, CiktiOnerici.Sema(),
+                ders.Id, sinav.Id, iptal, denemeYaniti: CiktiOnerici.KuralTabanli(ciktilar, sorular));
+        }
+        catch (YzHatasi e)
+        {
+            return BadRequest(new { mesaj = e.Message });
+        }
+        var (oneriler, uyarilar) = CiktiOnerici.Dogrula(sonuc.Metin, ciktilar, sorular.Select(s => s.SoruNo).ToList());
+        var metinsiz = Enumerable.Range(1, sinav.SoruSayisi).Except(sorular.Select(s => s.SoruNo)).Count();
+        if (metinsiz > 0 && istek.Sorular is not { Count: > 0 }) uyarilar.Add($"{metinsiz} sorunun metni olmadığı için öneriye girmedi.");
+        HttpContext.IslemAyrintisi($"{oneriler.Count} soru için {oneriler.Sum(o => o.Iliskiler.Count)} ilişki önerildi; model {sonuc.Model}, çağrı #{sonuc.CagriId}");
+        return new CiktiOnerisi(oneriler, uyarilar, sonuc.Model, sonuc.CagriId);
+    }
+
+    /// <summary>Her ilişkili soruda tam bir birincil çıktı ve toplamı 100 olan pozitif paylar; bir soru en fazla 3 çıktıyla ilişkili.</summary>
+    public static string? IliskileriDogrula(List<SoruCiktiIliskisi> iliskiler)
+    {
+        if (iliskiler.Any(e => e.Duzey is not (CiktiOnerici.Birincil or CiktiOnerici.Ikincil))) return "İlişki düzeyi Birincil veya Ikincil olmalıdır.";
+        foreach (var g in iliskiler.GroupBy(e => e.SoruNo).OrderBy(g => g.Key))
+        {
+            if (g.GroupBy(e => e.CiktiId).Any(x => x.Count() > 1)) return $"S{g.Key}: aynı çıktı birden fazla kez eklenmiş.";
+            if (g.Count() > CiktiOnerici.EnFazlaCikti) return $"S{g.Key}: bir soru en fazla {CiktiOnerici.EnFazlaCikti} çıktıyla ilişkilendirilebilir.";
+            if (g.Count(e => e.Duzey == CiktiOnerici.Birincil) != 1) return $"S{g.Key}: her sorunun tam bir birincil çıktısı olmalıdır.";
+            if (g.Any(e => e.Pay <= 0)) return $"S{g.Key}: puan payları sıfırdan büyük olmalıdır.";
+            if (Math.Abs(g.Sum(e => e.Pay) - 100) > 0.05m) return $"S{g.Key}: puan paylarının toplamı %100 olmalıdır (şu an %{g.Sum(e => e.Pay):0.##}).";
+        }
+        return null;
+    }
+
+    /// <summary>Eski biçim (çıktı → sorular): paylar eşit bölünür, en küçük sıra numaralı çıktı birincil olur.</summary>
+    private static List<SoruCiktiIliskisi> EskiBicimden(List<CiktiSorulari> eslestirmeler, List<OgrenmeCiktisi> ciktilar)
+    {
+        var sira = ciktilar.ToDictionary(c => c.Id, c => c.SiraNo);
+        return eslestirmeler.SelectMany(e => (e.Sorular ?? []).Distinct().Select(no => (no, e.CiktiId)))
+            .GroupBy(x => x.no)
+            .SelectMany(g =>
+            {
+                var liste = g.Select(x => x.CiktiId).Distinct().OrderBy(c => sira.GetValueOrDefault(c, int.MaxValue)).ToList();
+                var paylar = CiktiOnerici.PaylariDuzelt(liste.Select(_ => 1m).ToList(), out _);
+                return liste.Select((c, k) => new SoruCiktiIliskisi(g.Key, c, k == 0 ? CiktiOnerici.Birincil : CiktiOnerici.Ikincil, paylar[k]));
+            }).ToList();
+    }
+
+    private static string? SecenekMetni(string? json)
+    {
+        if (json is null) return null;
+        try
+        {
+            var liste = System.Text.Json.JsonSerializer.Deserialize<List<SecenekOnerisi>>(json, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+            return liste is { Count: > 0 } ? string.Join(" ", liste.Select(x => $"{x.Harf}) {x.Metin}")) : null;
+        }
+        catch (System.Text.Json.JsonException) { return null; }
     }
 
     private async Task<(List<OgrenmeCiktisi> Ciktilar, string? Donem)> GetirilecekCiktilar(int dersId)
@@ -229,9 +331,14 @@ public class OgrenmeCiktilariController(SdsDbContext db) : ControllerBase
         var (kaynak, donem) = await GetirilecekCiktilar(sinav.DersId);
         var getirilebilir = kaynak.Count(k => ciktilar.All(c => !string.Equals(c.Aciklama, k.Aciklama, StringComparison.OrdinalIgnoreCase)));
 
+        var metinli = await db.SoruMetinleri.CountAsync(m => m.SinavId == sinav.Id);
         return new CiktiDurumu(sinav.SoruSayisi, sinav.KitapcikSayisi > 1, sinav.KitapcikEslestirmeKaydedildi,
             ciktilar.Select(c => new CiktiBilgisi(c.Id, c.SiraNo, c.Aciklama,
                 eslesme.Where(e => e.OgrenmeCiktisiId == c.Id).Select(e => e.SoruNo).Order().ToList())).ToList(),
-            getirilebilir, donem);
+            getirilebilir, donem,
+            eslesme.OrderBy(e => e.SoruNo).ThenBy(e => e.Duzey)
+                .Select(e => new SoruCiktiIliskisi(e.SoruNo, e.OgrenmeCiktisiId, e.Duzey == CiktiDuzeyi.Birincil ? CiktiOnerici.Birincil : CiktiOnerici.Ikincil, e.Pay, e.Gerekce, e.YzOnerisi))
+                .ToList(),
+            metinli);
     }
 }

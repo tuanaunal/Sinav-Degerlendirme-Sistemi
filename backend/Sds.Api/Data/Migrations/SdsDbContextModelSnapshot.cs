@@ -1146,6 +1146,24 @@ namespace Sds.Api.Data.Migrations
                     b.Property<int>("SoruNo")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Duzey")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
+                    b.Property<string>("Gerekce")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal>("Pay")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasDefaultValue(100m);
+
+                    b.Property<bool>("YzOnerisi")
+                        .HasColumnType("boolean");
+
                     b.HasKey("SinavId", "OgrenmeCiktisiId", "SoruNo");
 
                     b.HasIndex("OgrenmeCiktisiId");

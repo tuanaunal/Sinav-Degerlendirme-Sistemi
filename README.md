@@ -113,6 +113,11 @@ metni kimliksizleştirilerek, PDF (görsel/denklem/tablo korunsun diye) öğreti
 olduğu gibi gönderilir. "Anahtara Aktar" yalnızca düzenleyiciyi doldurur; anahtar öğretim elemanı kaydedince kesinleşir ve işlem
 kaydına önerinin kaç soruda değiştirildiği yazılır. Deneme sağlayıcısında Word dosyası kural tabanlı yerel ayrıştırıcıyla okunur.
 
+**Soru–çıktı eşleştirmesi:** Her soru için tek birincil ve en fazla iki ikincil öğrenme çıktısı tanımlanır; bir soru birden
+fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıktı başarısı bu paylarla hesaplanır, böylece aynı puan iki
+kez sayılmaz. Yapay zekâ, onaylanmış soru metinlerinden birincil/ikincil ilişki, pay ve kısa gerekçe önerir; öğretim elemanı
+her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir.
+
 **Kural sürümleme:** Notlandırma kuralları (sınav ağırlıkları, final alt sınırı, harf aralıkları) yerinde değiştirilmez;
 yönetici yürürlük tarihi ve gerekçe belirterek yeni sürüm oluşturur. Her ders kendi döneminde yürürlükte olan sürümle
 değerlendirilir, böylece geçmiş dönemlerin sonuçları yeni kurallardan etkilenmez. Henüz yürürlüğe girmemiş sürüm silinebilir.
