@@ -26,6 +26,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<SoruDosyasi> SoruDosyalari => Set<SoruDosyasi>();
     public DbSet<SoruMetni> SoruMetinleri => Set<SoruMetni>();
     public DbSet<IyilestirmeOnerisi> IyilestirmeOnerileri => Set<IyilestirmeOnerisi>();
+    public DbSet<Onlem> Onlemler => Set<Onlem>();
     public DbSet<HarfNotuAraligi> HarfNotuAraliklari => Set<HarfNotuAraligi>();
     public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
     public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
@@ -275,6 +276,20 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.DosyaAdi).HasMaxLength(260);
             e.Property(x => x.MimeTuru).HasMaxLength(120);
             e.Property(x => x.YukleyenAdi).HasMaxLength(150);
+        });
+
+        b.Entity<Onlem>(e =>
+        {
+            e.HasIndex(x => x.DersKodu);
+            e.HasOne(x => x.KaynakDers).WithMany().HasForeignKey(x => x.KaynakDersId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.DersKodu).HasMaxLength(20);
+            e.Property(x => x.HedefAciklamasi).HasMaxLength(1000);
+            e.Property(x => x.Sorun).HasMaxLength(1000);
+            e.Property(x => x.Aciklama).HasMaxLength(2000);
+            e.Property(x => x.Sorumlu).HasMaxLength(150);
+            e.Property(x => x.UygulamaAkademikYil).HasMaxLength(9);
+            e.Property(x => x.DegerlendirmeNotu).HasMaxLength(2000);
+            e.Property(x => x.OlusturanAdi).HasMaxLength(150);
         });
 
         b.Entity<IyilestirmeOnerisi>(e =>

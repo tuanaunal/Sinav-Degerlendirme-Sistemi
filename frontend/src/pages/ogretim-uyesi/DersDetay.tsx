@@ -8,6 +8,7 @@ import {
 import Sayfa from '../../components/layout/Sayfa'
 import Modal from '../../components/Modal'
 import DegerlendirmePlaniKarti from '../../components/DegerlendirmePlaniKarti'
+import SurekliIyilestirme from '../../components/SurekliIyilestirme'
 import { Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
 import { anaSayfaYolu, useAuth } from '../../auth/AuthContext'
@@ -109,6 +110,7 @@ export default function DersDetay() {
       </div>
 
       <DegerlendirmePlaniKarti dersId={d.id} />
+      <SurekliIyilestirme dersId={d.id} akademikYil={d.akademikYil} donem={d.donem} duzenleyebilir={d.duzenleyebilir} />
 
       {formatSecimi && <FormatSecimi ders={d} tur={formatSecimi} kapat={() => setFormatSecimi(null)} />}
       {yardimciPenceresi && <YardimciSecimi ders={d} kapat={() => setYardimciPenceresi(false)} />}

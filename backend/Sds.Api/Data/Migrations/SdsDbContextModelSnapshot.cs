@@ -725,6 +725,94 @@ namespace Sds.Api.Data.Migrations
                     b.ToTable("OgrenmeCiktilari");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.Onlem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Aciklama")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("DegerlendirmeNotu")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("DersKodu")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Etki")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("GuncellemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("HedefAciklamasi")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int?>("HedefNo")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("HedefTuru")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("KaynakDersId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("KaynakOneriId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("OlusturanAdi")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("OlusturmaTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("OncekiBasari")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<bool>("OncekiBasariElle")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Sorumlu")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Sorun")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("UygulamaAkademikYil")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)");
+
+                    b.Property<int>("UygulamaDonemi")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DersKodu");
+
+                    b.HasIndex("KaynakDersId");
+
+                    b.ToTable("Onlemler");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.OptikFormAlani", b =>
                 {
                     b.Property<int>("Id")
@@ -1520,6 +1608,17 @@ namespace Sds.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Ders");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.Onlem", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.Ders", "KaynakDers")
+                        .WithMany()
+                        .HasForeignKey("KaynakDersId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("KaynakDers");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.OptikFormAlani", b =>

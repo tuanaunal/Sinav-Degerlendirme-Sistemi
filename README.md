@@ -118,6 +118,12 @@ fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıkt
 kez sayılmaz. Yapay zekâ, onaylanmış soru metinlerinden birincil/ikincil ilişki, pay ve kısa gerekçe önerir; öğretim elemanı
 her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir.
 
+**Sürekli iyileştirme (MÜDEK):** Ders sayfasında, ders kodunun tüm dönemlerindeki önlemler listelenir: görülen sorun, hedef
+(öğrenme çıktısı, program çıktısı veya genel), kararlaştırılan önlem, uygulama dönemi, önceki başarı ve uygulama dönemindeki dönem
+analizinden otomatik okunan sonraki başarı ile fark. Çıktı tanımı dönemler arasında değiştiyse belirtilir. Öğretim elemanı durumu
+(planlandı, uygulandı, değerlendirildi) ve etkiyi (etkili, kısmen etkili, etkisiz) kaydeder; kabul edilmiş iyileştirme önerileri tek
+tıkla önleme dönüştürülür. "MÜDEK Kaydı" Excel olarak indirilir; uygulanmış önlemler silinemez.
+
 **İyileştirme önerileri:** Analiz ekranında yapay zekâ, sınavın soru ve çıktı istatistiklerine dayanarak öneri üretir (öğrenci
 kimliği gönderilmez). Her öneri gerekçe sayılarıyla (ör. "S17 B şıkkı %78,3") gelir; bu sayılar gerçek analizle karşılaştırılır,
 tutmayan veya gerekçesiz öneriler işaretlenir. Öğretim elemanı öneriyi kabul eder, düzenleyerek kabul eder, reddeder veya kendi

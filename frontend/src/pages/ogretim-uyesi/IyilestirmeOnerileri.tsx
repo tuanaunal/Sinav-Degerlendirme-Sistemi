@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Bot, Check, Loader2, Pencil, Plus, Trash2, UserRound, X } from 'lucide-react'
+import { AlertTriangle, Bot, Check, Loader2, Pencil, Plus, RefreshCcw, Trash2, UserRound, X } from 'lucide-react'
+import { onlemSorgusu } from '../../lib/onlemler'
 import { Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
 import { tarihSaat } from '../../lib/bicim'
@@ -41,7 +42,7 @@ const kutu = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:
  * karşılaştırılır (tutarsız olanlar işaretlenir). Öğretim elemanı kabul eder, düzenler, reddeder veya kendi önerisini yazar.
  * Bölüm başkanı / dekanlık yalnızca kabul edilen önerileri görür.
  */
-export default function IyilestirmeOnerileri({ sinavId, egitmen }: { sinavId: number; egitmen: boolean }) {
+export default function IyilestirmeOnerileri({ sinavId, dersId, egitmen }: { sinavId: number; dersId: number; egitmen: boolean }) {
   const queryClient = useQueryClient()
   const anahtar = ['oneriler', sinavId]
   const oneriler = useQuery({ queryKey: anahtar, queryFn: async () => (await api.get<Oneri[]>(`/sinavlar/${sinavId}/oneriler`)).data })
@@ -63,13 +64,22 @@ export default function IyilestirmeOnerileri({ sinavId, egitmen }: { sinavId: nu
     mutationFn: async () => (await api.post<Oneri>(`/sinavlar/${sinavId}/oneriler`, { tur: 'Genel', ...yeni })).data,
     onSuccess: (o) => { queryClient.setQueryData<Oneri[]>(anahtar, (l) => [...(l ?? []), o]); setYeni(null) },
   })
+  const onlemler = useQuery({ ...onlemSorgusu(dersId), enabled: egitmen })
+  const onlemeDonustur = useMutation({
+    meta: { bildirim: 'Öneri önleme dönüştürüldü; ders sayfasındaki Sürekli İyileştirme bölümünde izlenir' },
+    mutationFn: async (o: Oneri) => (await api.post(`/dersler/${dersId}/onlemler`, {
+      hedefTuru: o.dayanaklar.some((d) => d.ciktiNo != null) ? 'OgrenmeCiktisi' : 'Genel', hedefNo: null, sorun: null, aciklama: null, oneriId: o.id,
+    })).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['dersler', dersId, 'onlemler'] }),
+  })
+  const onlemeDonusmus = new Set((onlemler.data ?? []).map((x) => x.kaynakOneriId).filter((x): x is number => x != null))
   const sil = useMutation({
     mutationFn: async (id: number) => api.delete(`/sinavlar/${sinavId}/oneriler/${id}`),
     onSuccess: (_, id) => queryClient.setQueryData<Oneri[]>(anahtar, (l) => l?.filter((x) => x.id !== id)),
   })
 
   const liste = oneriler.data ?? []
-  const hata = uret.error ?? karar.error ?? ekle.error ?? sil.error
+  const hata = uret.error ?? karar.error ?? ekle.error ?? sil.error ?? onlemeDonustur.error
 
   return (
     <section className="kart mt-5 p-5">
@@ -151,6 +161,9 @@ export default function IyilestirmeOnerileri({ sinavId, egitmen }: { sinavId: nu
                 )}
                 {egitmen && duzenlenen?.id !== o.id && (
                   <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+                    {(o.durum === 'Kabul' || o.durum === 'Duzenlendi') && (onlemeDonusmus.has(o.id)
+                      ? <span className="self-center text-xs font-semibold text-emerald-700">Önleme dönüştürüldü</span>
+                      : <button className="btn-mavi px-2.5 py-1 text-xs" disabled={onlemeDonustur.isPending} onClick={() => onlemeDonustur.mutate(o)}><RefreshCcw className="h-3.5 w-3.5" /> Önleme Dönüştür</button>)}
                     {o.ogretimElemaniYazdi ? (
                       <button className="btn-ikincil px-2.5 py-1 text-xs text-red-700" onClick={() => sil.mutate(o.id)}><Trash2 className="h-3.5 w-3.5" /> Sil</button>
                     ) : (

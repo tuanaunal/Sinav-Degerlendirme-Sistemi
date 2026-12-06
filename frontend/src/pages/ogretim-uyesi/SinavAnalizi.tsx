@@ -289,7 +289,7 @@ export default function SinavAnalizi() {
 
       {a.ciktilar.some((c) => c.durum !== 'Olculmedi') && <ProgramCiktisiBasarisi pcler={a.programCiktilari ?? []} dersId={Number(dersId)} />}
 
-      <IyilestirmeOnerileri sinavId={sinav.data.id} egitmen={!a.kimlikGizli} />
+      <IyilestirmeOnerileri sinavId={sinav.data.id} dersId={sinav.data.dersId} egitmen={!a.kimlikGizli} />
       <DegerlendirmeBolumu sinavId={sinav.data.id} duzenleyebilir={ders.data?.gorevim === 'Sorumlu'} />
 
       <div className="yazdirma-gizle mt-6 flex justify-center">
