@@ -23,6 +23,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<KuralSurumu> KuralSurumleri => Set<KuralSurumu>();
     public DbSet<YzAyari> YzAyarlari => Set<YzAyari>();
     public DbSet<YzCagrisi> YzCagrilari => Set<YzCagrisi>();
+    public DbSet<SoruDosyasi> SoruDosyalari => Set<SoruDosyasi>();
+    public DbSet<SoruMetni> SoruMetinleri => Set<SoruMetni>();
     public DbSet<HarfNotuAraligi> HarfNotuAraliklari => Set<HarfNotuAraligi>();
     public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
     public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
@@ -260,6 +262,23 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.HasKey(x => new { x.SinavId, x.OgrenmeCiktisiId, x.SoruNo });
             e.HasOne(x => x.Sinav).WithMany(s => s.SoruOgrenmeCiktilari).HasForeignKey(x => x.SinavId);
             e.HasOne(x => x.OgrenmeCiktisi).WithMany().HasForeignKey(x => x.OgrenmeCiktisiId);
+        });
+
+        b.Entity<SoruDosyasi>(e =>
+        {
+            e.HasIndex(x => x.SinavId).IsUnique();
+            e.HasOne(x => x.Sinav).WithMany().HasForeignKey(x => x.SinavId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.DosyaAdi).HasMaxLength(260);
+            e.Property(x => x.MimeTuru).HasMaxLength(120);
+            e.Property(x => x.YukleyenAdi).HasMaxLength(150);
+        });
+
+        b.Entity<SoruMetni>(e =>
+        {
+            e.HasIndex(x => new { x.SinavId, x.SoruNo }).IsUnique();
+            e.HasOne(x => x.Sinav).WithMany().HasForeignKey(x => x.SinavId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Metin).HasMaxLength(4000);
+            e.Property(x => x.SeceneklerJson).HasMaxLength(4000);
         });
 
         b.Entity<YzAyari>(e =>

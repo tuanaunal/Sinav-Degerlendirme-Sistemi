@@ -54,6 +54,8 @@ erDiagram
 | `PuanEklemeleri` | Bonus ve proje / ek sınav notu eklemeleri. |
 | `EslesmeyenOptikKayitlari` | Optik dosyada olup sınıf listesinde bulunamayan kayıtlar (elle eşleştirilir veya göz ardı edilir). |
 | `SoruOgrenmeCiktisi` | Öğrenme çıktısı – soru ilişkilendirme matrisi. |
+| `SoruDosyalari` | Sınavın soru dosyası (PDF/Word; sınav başına bir tane): ad, tür, içerik, yükleyen, son yapay zekâ cevap anahtarı önerisi (JSON) ve çağrı no. Sınav silinince silinir. |
+| `SoruMetinleri` | Onaylanmış soru metinleri ve seçenekleri (A kitapçığı numarasıyla). Cevap anahtarı yapay zekâ önerisinden kaydedilince yazılır. |
 | `YzAyarlari` | Yapay zekâ ayarı (tek kayıt): açık/kapalı, sağlayıcı (Deneme, Gemini, Claude), Gemini ve Claude model adları. API anahtarları burada değil, sunucu yapılandırmasındadır. |
 | `YzCagrilari` | Değiştirilemez yapay zekâ çağrı kayıtları: tarih, kullanıcı, amaç, sağlayıcı, istenen ve yanıtı üreten model/sürüm, ders/sınav, maskelenen kişisel veri sayısı, gönderilen ve alınan metin (kimliksizleştirilmiş), token sayıları, süre, başarı/hata. PostgreSQL tetikleyicisi (`yz_cagrisi_koruma`) güncellemeyi ve silmeyi reddeder. |
 | `KuralSurumleri` | Notlandırma kuralı sürümleri: sürüm no, yürürlük tarihi ve bundan türetilen akademik yıl/dönem, vize/final ağırlıkları (%40/%60), final alt sınırı (30), gerekçe, oluşturan. Ders, yürürlük dönemi kendi döneminden sonra olmayan en yeni sürümle değerlendirilir; yeni sürüm geçmiş dönemleri etkilemez ve geriye dönük oluşturulamaz. Sürüm 1 (2020-2021 Güz) eski tek ayardan taşındı. |

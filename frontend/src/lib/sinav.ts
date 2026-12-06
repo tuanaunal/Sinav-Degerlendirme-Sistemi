@@ -75,6 +75,23 @@ export interface CevapAnahtari {
   sorular: { soruNo: number; puan: number; iptal: boolean }[]
   kitapciklar: { kitapcik: string; cevaplar: string[] }[]
   optikSecenekleri: OptikSecenegi[]
+  /** Onaylanmış soru metinleri (yapay zekâ önerisinden aktarılıp kaydedilmiş) */
+  soruMetinleri: SoruMetni[] | null
+}
+
+export interface SoruMetni {
+  soruNo: number
+  metin: string
+  secenekler: { harf: string; metin: string }[] | null
+}
+
+/** Yapay zekânın soru dosyasından çıkardığı cevap anahtarı önerisi; cevap "" ise belgede bulunamamıştır. */
+export interface AnahtarOnerisi {
+  sorular: (SoruMetni & { cevap: string; puan: number | null; okunamadi: boolean; not: string | null; secenekler: { harf: string; metin: string }[] })[]
+  uyarilar: string[]
+  model: string
+  cagriId: number
+  tarih: string
 }
 
 export const sinavAnahtari = (dersId: number, tur: string) => ['sinav', dersId, tur.toLowerCase()] as const

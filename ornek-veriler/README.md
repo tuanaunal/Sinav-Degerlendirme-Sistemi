@@ -18,6 +18,7 @@ dotnet run --project araclar/Sds.OrnekVeri
 | `Optik_3304701_Vize.txt` | Vize (çoktan seçmeli, 25 soru, A/B kitapçık) | Optik okuyucu çıktısı, Windows-1254, sabit genişlik |
 | `Final_Acik_Uclu_Notlar_3304701.xlsx` | Final (açık uçlu, 10 soru × 10 puan) | `OGRENCINO, ADSOYAD, S1 … S10` |
 | `Proje_Notlari_3304701.xlsx` | Not düzenleme adımında "Proje Notları Yükle" | `OGRENCINO, ADSOYAD, SINAVNOTU` (sınav notuna eklenecek 1–5 puan) |
+| `Vize_Sorulari_3304701.docx` | Vize soru dosyası (2. adımda "Soru dosyasından ayrıştır") | Word: 25 soru, A–E şıkları, her soruda "(4 puan)", sonda "CEVAP ANAHTARI" bölümü; doğru şıklar vize A kitapçığı anahtarıyla aynıdır |
 | `OBIS_Sinif_Listesi_3304701_2026-2027_Guz_Butunleme.xlsx` | Bütünleme sınıf listesi (yalnızca hakkı olan 61 öğrenci) | OBİS sınav şablonu |
 | `Optik_3304701_Butunleme.txt` | Bütünleme (çoktan seçmeli, 25 soru, A/B kitapçık) | Optik okuyucu çıktısı |
 

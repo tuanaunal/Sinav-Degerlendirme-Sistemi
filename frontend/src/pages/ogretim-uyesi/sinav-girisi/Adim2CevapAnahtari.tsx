@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban, CheckCircle2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { Uyari } from '../../../components/form'
 import { api, hataMesaji } from '../../../lib/api'
-import { esitDagit, puanYaz, sinavAnahtari, type CevapAnahtari, type SinavBilgisi } from '../../../lib/sinav'
+import { esitDagit, puanYaz, sinavAnahtari, type AnahtarOnerisi, type CevapAnahtari, type SinavBilgisi, type SoruMetni } from '../../../lib/sinav'
+import { SoruDosyasiKarti } from './SoruDosyasiKarti'
 
 const SIKLAR = ['A', 'B', 'C', 'D', 'E']
 const harf = (i: number) => String.fromCharCode(65 + i)
@@ -30,6 +31,8 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
   const [elPuanlari, setElPuanlari] = useState<number[]>([])
   const [cevaplar, setCevaplar] = useState<string[][]>([])
   const [iptalListesi, setIptalListesi] = useState<boolean[]>([])
+  // Yapay zekâ önerisinden aktarılan soru metinleri ve çağrı (kaydedilince kesinleşir)
+  const [aktarilan, setAktarilan] = useState<{ cagriId: number; metinler: SoruMetni[]; ozet: string } | null>(null)
 
   useEffect(() => {
     if (!veri.data) return
@@ -72,6 +75,29 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
       return yeni
     })
 
+  /** Öneriyi düzenleyiciye aktarır: A kitapçığı cevapları, (hepsinde varsa) puanlar ve soru metinleri. Kaydetmez. */
+  const oneriyiAktar = (o: AnahtarOnerisi) => {
+    // Karma sınavda klasik sorular ayrı; anahtar yalnızca test sorularını kapsar
+    const n = sinav.format === 'Karma' ? soruSayisi : Math.max(soruSayisi, ...o.sorular.map((s) => s.soruNo))
+    const secilenler = o.sorular.filter((s) => s.soruNo <= n)
+    setSoruSayisi(n)
+    setCevaplar(() => {
+      const yeni = Array.from({ length: kitapcikSayisi }, (_, k) => boyutla(tumCevaplar[k] ?? [], n))
+      for (const s of secilenler) if (s.cevap) yeni[0][s.soruNo - 1] = coklu ? s.cevap : s.cevap[0]
+      return yeni
+    })
+    if (secilenler.length === n && secilenler.every((s) => s.puan)) {
+      setDinamik(false)
+      setElPuanlari(Array.from({ length: n }, (_, i) => secilenler.find((s) => s.soruNo === i + 1)!.puan!))
+      setMaks(Math.round(secilenler.reduce((t, s) => t + s.puan!, 0) * 100) / 100)
+    }
+    setAktarilan({
+      cagriId: o.cagriId,
+      metinler: secilenler.map((s) => ({ soruNo: s.soruNo, metin: s.metin, secenekler: s.secenekler })),
+      ozet: `${secilenler.filter((s) => s.cevap).length} cevap A kitapçığına aktarıldı (model ${o.model}).`,
+    })
+  }
+
   const kaydet = useMutation({
     meta: { bildirim: 'Cevap anahtarı kaydedildi' },
     mutationFn: async () =>
@@ -83,6 +109,8 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
         birdenFazlaDogruKabul: coklu,
         sorular: puanlar.map((p, i) => ({ soruNo: i + 1, puan: p, iptal: iptaller[i] })),
         kitapciklar: tumCevaplar.map((c, i) => ({ kitapcik: harf(i), cevaplar: c })),
+        soruMetinleri: aktarilan?.metinler ?? null,
+        yzOneriCagriId: aktarilan?.cagriId ?? null,
       })).data,
     onSuccess: (s) => {
       queryClient.setQueryData(sinavAnahtari(s.dersId, s.tur), s)
@@ -100,6 +128,10 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
 
   return (
     <div className="kart p-5 sm:p-6">
+      <SoruDosyasiKarti sinav={sinav} aktar={oneriyiAktar} />
+      {aktarilan && (
+        <div className="mb-4"><Uyari tur="bilgi">Yapay zekâ önerisi: {aktarilan.ozet} Cevapları kontrol edin; "Kaydet ve İleri" ile onayladığınızda anahtar kesinleşir.</Uyari></div>
+      )}
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4 border-b border-slate-100 pb-5">
         <label className="text-sm font-semibold">
           Maksimum Puan

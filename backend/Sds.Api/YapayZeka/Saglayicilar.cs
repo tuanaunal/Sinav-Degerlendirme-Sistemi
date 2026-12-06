@@ -11,7 +11,11 @@ using Sds.Api.Domain;
 namespace Sds.Api.YapayZeka;
 
 /// <summary>Sağlayıcıdan bağımsız istek: sistem talimatı, (kimliksizleştirilmiş) kullanıcı metni ve isteğe bağlı JSON şeması.</summary>
-public record YzIstegi(string Sistem, string Mesaj, JsonObject? JsonSemasi = null, int MaksimumToken = 16000);
+public record YzIstegi(string Sistem, string Mesaj, JsonObject? JsonSemasi = null, int MaksimumToken = 16000,
+    IReadOnlyList<YzEki>? Ekler = null, string? DenemeYaniti = null);
+
+/// <summary>İsteğe eklenen belge (yalnızca PDF; sağlayıcıya olduğu gibi gönderilir, maskelenemez).</summary>
+public record YzEki(string Ad, string MimeTuru, byte[] Veri);
 
 /// <summary>Yanıt metni ve yanıtı üreten modelin sağlayıcının bildirdiği adı/sürümü.</summary>
 public record YzYaniti(string Metin, string Model, int? GirdiTokeni, int? CiktiTokeni);
@@ -39,9 +43,10 @@ public class DenemeSaglayici : IYzSaglayici
 
     public Task<YzYaniti> TamamlaAsync(YzIstegi istek, string model, CancellationToken iptal = default)
     {
-        var metin = istek.JsonSemasi is { } sema
+        // Özellik, Deneme sağlayıcısının ne yanıtlayacağını (ör. kural tabanlı yerel ayrıştırma sonucu) kendisi verebilir
+        var metin = istek.DenemeYaniti ?? (istek.JsonSemasi is { } sema
             ? Ornek(sema)!.ToJsonString()
-            : $"Deneme sağlayıcısı yanıtı. Alınan metin ({istek.Mesaj.Length} karakter): {Kisalt(istek.Mesaj, 300)}";
+            : $"Deneme sağlayıcısı yanıtı. Alınan metin ({istek.Mesaj.Length} karakter): {Kisalt(istek.Mesaj, 300)}");
         return Task.FromResult(new YzYaniti(metin, ModelAdi, istek.Sistem.Length + istek.Mesaj.Length, metin.Length));
     }
 
@@ -81,7 +86,7 @@ public class ClaudeSaglayici(IConfiguration yapilandirma) : IYzSaglayici
             Model = model,
             MaxTokens = istek.MaksimumToken,
             System = istek.Sistem,
-            Messages = [new BetaUserMessageParam { Content = istek.Mesaj }],
+            Messages = [new BetaUserMessageParam { Content = Icerik(istek) }],
             // Güvenlik sınıflandırıcısı reddederse yanıt, sunucu tarafında uygun yedek modelle üretilir
             Betas = [AnthropicBeta.ServerSideFallback2026_07_01],
             Fallbacks = new Default(),
@@ -103,6 +108,16 @@ public class ClaudeSaglayici(IConfiguration yapilandirma) : IYzSaglayici
         catch (AnthropicRateLimitException e) { throw new YzHatasi("Claude istek sınırına ulaşıldı; biraz sonra tekrar deneyin.", e); }
         catch (AnthropicApiException e) { throw new YzHatasi($"Claude isteği başarısız: {e.Message}", e); }
         catch (AnthropicIOException e) { throw new YzHatasi("Claude'a bağlanılamadı.", e); }
+    }
+
+    /// <summary>PDF ekleri metinden önce belge bloğu olarak gönderilir.</summary>
+    private static List<BetaContentBlockParam> Icerik(YzIstegi istek)
+    {
+        var bloklar = new List<BetaContentBlockParam>();
+        foreach (var ek in istek.Ekler ?? [])
+            bloklar.Add(new BetaRequestDocumentBlock { Source = new BetaBase64PdfSource { Data = Convert.ToBase64String(ek.Veri) }, Title = ek.Ad });
+        bloklar.Add(new BetaTextBlockParam { Text = istek.Mesaj });
+        return bloklar;
     }
 
     private static Dictionary<string, JsonElement> Sema(JsonObject sema) =>
@@ -133,7 +148,10 @@ public class GeminiSaglayici(IConfiguration yapilandirma) : IYzSaglayici
         }
         try
         {
-            var yanit = await istemci.Models.GenerateContentAsync(model: model, contents: istek.Mesaj, config: ayar, cancellationToken: iptal);
+            var parcalar = (istek.Ekler ?? []).Select(ek => new Part { InlineData = new Blob { Data = ek.Veri, MimeType = ek.MimeTuru } }).ToList();
+            parcalar.Add(new Part { Text = istek.Mesaj });
+            var icerik = new List<Google.GenAI.Types.Content> { new() { Role = "user", Parts = parcalar } };
+            var yanit = await istemci.Models.GenerateContentAsync(model: model, contents: icerik, config: ayar, cancellationToken: iptal);
             var aday = yanit.Candidates?.FirstOrDefault();
             var metin = string.Concat(aday?.Content?.Parts?.Select(p => p.Text) ?? []);
             if (string.IsNullOrEmpty(metin))

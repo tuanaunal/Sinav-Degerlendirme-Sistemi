@@ -1057,6 +1057,84 @@ namespace Sds.Api.Data.Migrations
                     b.ToTable("SoruCevaplari");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.SoruDosyasi", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DosyaAdi")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("character varying(260)");
+
+                    b.Property<byte[]>("Icerik")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("MimeTuru")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<long?>("OneriCagriId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OneriJson")
+                        .HasColumnType("text");
+
+                    b.Property<int>("SinavId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("YuklemeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("YukleyenAdi")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SinavId")
+                        .IsUnique();
+
+                    b.ToTable("SoruDosyalari");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.SoruMetni", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Metin")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("SeceneklerJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<int>("SinavId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SoruNo")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SinavId", "SoruNo")
+                        .IsUnique();
+
+                    b.ToTable("SoruMetinleri");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.SoruOgrenmeCiktisi", b =>
                 {
                     b.Property<int>("SinavId")
@@ -1452,6 +1530,28 @@ namespace Sds.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("SinavSonucu");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.SoruDosyasi", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.Sinav", "Sinav")
+                        .WithMany()
+                        .HasForeignKey("SinavId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Sinav");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.SoruMetni", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.Sinav", "Sinav")
+                        .WithMany()
+                        .HasForeignKey("SinavId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Sinav");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.SoruOgrenmeCiktisi", b =>

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -21,13 +22,22 @@ public record SoruPuani(int SoruNo, decimal Puan, bool Iptal = false);
 public record KitapcikCevaplari(char Kitapcik, List<string> Cevaplar);
 public record OptikSecenegi(int Id, string Etiket, char? Kitapcik, string Cevaplar, bool CevapAnahtariMi);
 
+/// <summary>Onaylanmış soru metni ve seçenekleri (A kitapçığı numarasıyla).</summary>
+public record SoruMetniKaydi(int SoruNo, string Metin, List<SecenekOnerisi>? Secenekler);
+
 public record CevapAnahtari(
     int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, bool PuanlariDinamikDagit, bool BirdenFazlaDogruKabul,
-    List<SoruPuani> Sorular, List<KitapcikCevaplari> Kitapciklar, List<OptikSecenegi> OptikSecenekleri);
+    List<SoruPuani> Sorular, List<KitapcikCevaplari> Kitapciklar, List<OptikSecenegi> OptikSecenekleri,
+    List<SoruMetniKaydi>? SoruMetinleri = null);
 
+/// <summary>
+/// SoruMetinleri verilirse test sorularının metinleri bununla değiştirilir (null: mevcutlar korunur). YzOneriCagriId, anahtarın
+/// yapay zekâ önerisinden aktarıldığını belirtir; işlem kaydına önerinin kaç soruda değiştirildiği yazılır.
+/// </summary>
 public record CevapAnahtariKaydi(
     int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, bool PuanlariDinamikDagit, bool BirdenFazlaDogruKabul,
-    List<SoruPuani> Sorular, List<KitapcikCevaplari> Kitapciklar);
+    List<SoruPuani> Sorular, List<KitapcikCevaplari> Kitapciklar,
+    List<SoruMetniKaydi>? SoruMetinleri = null, long? YzOneriCagriId = null);
 
 /// <summary>
 /// Sınav girişi sihirbazı: 1. adım dosya yükleme, 2. adım cevap anahtarı. Sınav bilgisini bölüm başkanı ve dekanlık da
@@ -213,8 +223,11 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
                 : $"{(o.OgrenciNo.Length > 0 ? o.OgrenciNo : "Numarasız")} - {o.AdSoyad} ({(o.Kitapcik is null ? "Kitapçık boş" : $"{o.Kitapcik} Kitapçık")} - {turAdi})",
             o.Kitapcik, o.Cevaplar, o.CevapAnahtariMi)).ToList();
 
+        var metinler = (await db.SoruMetinleri.AsNoTracking().Where(m => m.SinavId == id).OrderBy(m => m.SoruNo).ToListAsync())
+            .Select(m => new SoruMetniKaydi(m.SoruNo, m.Metin, m.SeceneklerJson is null ? null : JsonSerializer.Deserialize<List<SecenekOnerisi>>(m.SeceneklerJson, JsonAyari)))
+            .ToList();
         return new CevapAnahtari(n, testMaksimum, sinav.KitapcikSayisi, sinav.PuanlariDinamikDagit,
-            sinav.BirdenFazlaDogruKabul, puanlar, kitapciklar, secenekler);
+            sinav.BirdenFazlaDogruKabul, puanlar, kitapciklar, secenekler, metinler);
     }
 
     [HttpPut("api/sinavlar/{id:int}/cevap-anahtari")]
@@ -269,6 +282,8 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             }
         }
 
+        await SoruMetinleriniYazAsync(id, n, istek);
+
         sinav.SoruSayisi = n + klasikler.Count;
         sinav.MaksimumPuan = istek.MaksimumPuan + klasikler.Sum(k => k.Puan);
         sinav.KitapcikSayisi = istek.KitapcikSayisi;
@@ -288,6 +303,39 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
 
         return await Bilgi(sinav, []);
     }
+
+    /// <summary>
+    /// Soru metinleri: istekte varsa test soruları için baştan yazılır; yoksa yalnızca soru sayısının dışında kalanlar silinir.
+    /// Anahtar yapay zekâ önerisinden geldiyse önerinin kaç cevabının değiştirildiği işlem kaydına yazılır.
+    /// </summary>
+    private async Task SoruMetinleriniYazAsync(int id, int n, CevapAnahtariKaydi istek)
+    {
+        var mevcut = await db.SoruMetinleri.Where(m => m.SinavId == id).ToListAsync();
+        if (istek.SoruMetinleri is { } metinler)
+        {
+            db.SoruMetinleri.RemoveRange(mevcut);
+            foreach (var m in metinler.Where(m => m.SoruNo >= 1 && m.SoruNo <= n && !string.IsNullOrWhiteSpace(m.Metin)).DistinctBy(m => m.SoruNo))
+                db.SoruMetinleri.Add(new SoruMetni
+                {
+                    SinavId = id, SoruNo = m.SoruNo, Metin = m.Metin.Trim()[..Math.Min(m.Metin.Trim().Length, 4000)],
+                    SeceneklerJson = m.Secenekler is { Count: > 0 } s ? JsonSerializer.Serialize(s, JsonAyari)[..Math.Min(JsonSerializer.Serialize(s, JsonAyari).Length, 4000)] : null,
+                });
+        }
+        else db.SoruMetinleri.RemoveRange(mevcut.Where(m => m.SoruNo > n));
+
+        if (istek.YzOneriCagriId is { } cagri
+            && await db.SoruDosyalari.AsNoTracking().FirstOrDefaultAsync(d => d.SinavId == id && d.OneriCagriId == cagri) is { OneriJson: { } json })
+        {
+            var oneri = JsonSerializer.Deserialize<AnahtarOnerisi>(json, JsonAyari)!;
+            var a = istek.Kitapciklar.FirstOrDefault(k => k.Kitapcik == 'A')?.Cevaplar ?? [];
+            var degisen = oneri.Sorular.Count(o => o.SoruNo <= n && o.SoruNo <= a.Count
+                && !string.Equals(o.Cevap, new string(a[o.SoruNo - 1].ToUpperInvariant().Distinct().Order().ToArray()), StringComparison.Ordinal));
+            HttpContext.IslemAyrintisi($"Anahtar yapay zekâ önerisinden aktarıldı (çağrı #{cagri}, model {oneri.Model}); " +
+                                       $"{degisen} soruda öğretim elemanı öneriden farklı cevap kaydetti.");
+        }
+    }
+
+    private static readonly JsonSerializerOptions JsonAyari = new(JsonSerializerDefaults.Web);
 
     /// <summary>"Sınavı Sil": sınavın tüm verilerini (dosyalar, anahtar, sonuçlar, eklemeler, çıktı eşleştirmesi) siler.</summary>
     [HttpDelete("api/sinavlar/{id:int}")]

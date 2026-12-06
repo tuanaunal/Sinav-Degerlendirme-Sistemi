@@ -107,6 +107,12 @@ dotnet user-secrets set "Yz:Gemini:ApiKey" "<anahtar>" --project backend/Sds.Api
 dotnet user-secrets set "Yz:Claude:ApiKey" "<anahtar>" --project backend/Sds.Api
 ```
 
+**Soru dosyasından cevap anahtarı:** Cevap anahtarı adımında soru dosyası (PDF veya Word) yüklenir; yapay zekâ soru
+numarası, metin, seçenek, cevap ve puanları önerir. Belgede olmayan cevap uydurulmaz, boş bırakılır ve bildirilir. Word
+metni kimliksizleştirilerek, PDF (görsel/denklem/tablo korunsun diye) öğretim elemanının kişisel veri içermediğini onaylamasıyla
+olduğu gibi gönderilir. "Anahtara Aktar" yalnızca düzenleyiciyi doldurur; anahtar öğretim elemanı kaydedince kesinleşir ve işlem
+kaydına önerinin kaç soruda değiştirildiği yazılır. Deneme sağlayıcısında Word dosyası kural tabanlı yerel ayrıştırıcıyla okunur.
+
 **Kural sürümleme:** Notlandırma kuralları (sınav ağırlıkları, final alt sınırı, harf aralıkları) yerinde değiştirilmez;
 yönetici yürürlük tarihi ve gerekçe belirterek yeni sürüm oluşturur. Her ders kendi döneminde yürürlükte olan sürümle
 değerlendirilir, böylece geçmiş dönemlerin sonuçları yeni kurallardan etkilenmez. Henüz yürürlüğe girmemiş sürüm silinebilir.

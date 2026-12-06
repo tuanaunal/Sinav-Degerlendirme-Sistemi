@@ -36,7 +36,8 @@ public class YzServisi(SdsDbContext db, IEnumerable<IYzSaglayici> saglayicilar, 
     /// yanıt geri açılarak döner. Yapay zekâ kapalıysa veya sağlayıcı hazır değilse <see cref="YzHatasi"/> fırlatır.
     /// </summary>
     public async Task<YzSonucu> CalistirAsync(string amac, string sistem, string mesaj, Kimliksizlestirici kimlik,
-        JsonObject? jsonSemasi = null, int? dersId = null, int? sinavId = null, CancellationToken iptal = default)
+        JsonObject? jsonSemasi = null, int? dersId = null, int? sinavId = null, CancellationToken iptal = default,
+        IReadOnlyList<YzEki>? ekler = null, string? denemeYaniti = null)
     {
         var ayar = await AyarAsync();
         if (!ayar.Etkin) throw new YzHatasi("Yapay zekâ özellikleri yönetici tarafından kapatılmış.");
@@ -56,14 +57,15 @@ public class YzServisi(SdsDbContext db, IEnumerable<IYzSaglayici> saglayicilar, 
             DersId = dersId,
             SinavId = sinavId,
             MaskelenenSayisi = maskelenen,
-            GonderilenMetin = Kisalt($"[Sistem]\n{maskeliSistem}\n\n[Mesaj]\n{maskeliMesaj}"),
+            GonderilenMetin = Kisalt($"[Sistem]\n{maskeliSistem}\n\n[Mesaj]\n{maskeliMesaj}" +
+                string.Concat((ekler ?? []).Select(e => $"\n\n[Ek] {e.Ad} ({e.MimeTuru}, {e.Veri.Length:N0} bayt; olduğu gibi gönderildi)"))),
         };
         await KullaniciyiYazAsync(kayit);
 
         var sure = Stopwatch.StartNew();
         try
         {
-            var yanit = await saglayici.TamamlaAsync(new YzIstegi(maskeliSistem, maskeliMesaj, jsonSemasi), model, iptal);
+            var yanit = await saglayici.TamamlaAsync(new YzIstegi(maskeliSistem, maskeliMesaj, jsonSemasi, Ekler: ekler, DenemeYaniti: denemeYaniti), model, iptal);
             kayit.Basarili = true;
             kayit.YanitModeli = yanit.Model;
             kayit.YanitMetni = Kisalt(yanit.Metin);
