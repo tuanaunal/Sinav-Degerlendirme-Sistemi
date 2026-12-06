@@ -118,6 +118,11 @@ fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıkt
 kez sayılmaz. Yapay zekâ, onaylanmış soru metinlerinden birincil/ikincil ilişki, pay ve kısa gerekçe önerir; öğretim elemanı
 her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir.
 
+**Öğrenme çıktısı analizi:** Her çıktı için ölçen soru sayısı, toplam puan (paylarla), başarı oranı, ilişkili öğrenci sayısı ve
+durum (Eşiğin üstünde / Eşiğin altında / Yetersiz veri / Ölçülmedi) gösterilir; satır açılınca başarının soru soru nasıl
+hesaplandığı görülür. Öğrenme çıktısı ve program çıktısı eşikleri ile "yeterli veri" için en az öğrenci sayısı notlandırma
+kurallarında sürümlü olarak ayarlanır. Öğrenci incelemesinde her öğrencinin çıktı başarısı yer alır.
+
 **Madde analizi:** Her soru için güçlük indeksi (p = ortalama puan / soru puanı) ve toplam puana göre üst–alt %27 gruplarla
 ayırt edicilik indeksi (D) hesaplanır; sınavın güvenirliği Cronbach alfa ile verilir. Ayırt edicilik ve güvenirlik en az 20
 öğrenciyle hesaplanır; iptal edilen sorular katılmaz. D 0,20'nin altındaki sorular incelenmek üzere işaretlenir. Açık uçlu ve

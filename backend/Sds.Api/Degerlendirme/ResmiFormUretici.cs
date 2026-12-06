@@ -123,7 +123,13 @@ public static class ResmiFormUretici
             ac.Style.Alignment.SetWrapText();
             ws.Range(ci, 6, ci, 8).Merge().Value = string.Join(", ", c.Sorular.Select(n => $"S{n}"));
             ws.Range(ci, 6, ci, 8).Style.Alignment.SetWrapText();
-            ws.Range(ci, 9, ci, 10).Merge().Value = c.BasariOrani is { } b ? $"% {b.ToString("0.#", Tr)}" : "-";
+            ws.Range(ci, 9, ci, 10).Merge().Value = c.Durum switch
+            {
+                CiktiHesabi.Olculmedi => "Ölçülmedi",
+                CiktiHesabi.YetersizVeri => c.BasariOrani is { } y ? $"% {y.ToString("0.#", Tr)} (yetersiz veri)" : "Yetersiz veri",
+                _ => c.BasariOrani is { } b ? $"% {b.ToString("0.#", Tr)}" : "-",
+            };
+            if (c.Durum == CiktiHesabi.HedefAltinda) ws.Range(ci, 9, ci, 10).Style.Fill.SetBackgroundColor(XLColor.FromHtml("#FDE2E2"));
             ws.Range(ci, 1, ci, 10).Style.Alignment.SetVertical(XLAlignmentVerticalValues.Center);
             ws.Cell(ci, 1).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
             ws.Range(ci, 9, ci, 10).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
@@ -302,15 +308,18 @@ public static class ResmiFormUretici
                 sb.Append($"\nS{q.SoruNo} sorusunda öğrencilerin büyük bölümü (%{Sayi(celdirici.Value)}) {celdirici.Key} şıkkını işaretlemiştir (cevap anahtarı: {q.DogruCevap}); sorunun ifadesi ve cevap anahtarı gözden geçirilmelidir.");
         }
 
-        var ciktilar = a.Ciktilar.Where(c => c.BasariOrani.HasValue).ToList();
+        // Yalnızca yeterli veriyle ölçülen çıktılar yorumlanır; eşik kural sürümünden gelir
+        var ciktilar = a.Ciktilar.Where(c => c.Durum is CiktiHesabi.Basarili or CiktiHesabi.HedefAltinda).ToList();
         if (ciktilar.Count > 0)
         {
             var yuksek = ciktilar.MaxBy(c => c.BasariOrani)!;
             var dusuk = ciktilar.MinBy(c => c.BasariOrani)!;
             sb.Append($"\n\nÖğrenme çıktıları arasında en yüksek başarı ÖÇ{yuksek.SiraNo} (%{Sayi(yuksek.BasariOrani)}), en düşük başarı ÖÇ{dusuk.SiraNo} (%{Sayi(dusuk.BasariOrani)}) olarak gerçekleşmiştir.");
-            var yetersiz = ciktilar.Where(c => c.BasariOrani < 50).Select(c => $"ÖÇ{c.SiraNo}").ToList();
-            if (yetersiz.Count > 0) sb.Append($" {string.Join(", ", yetersiz)} ile ilgili konuların sonraki dönemde pekiştirilmesi önerilir.");
+            var yetersiz = ciktilar.Where(c => c.Durum == CiktiHesabi.HedefAltinda).Select(c => $"ÖÇ{c.SiraNo}").ToList();
+            if (yetersiz.Count > 0) sb.Append($" {string.Join(", ", yetersiz)} %{a.Esikler?.CiktiBasariEsigi ?? 50} başarı eşiğinin altında kalmıştır; ilgili konuların sonraki dönemde pekiştirilmesi önerilir.");
         }
+        var olculmeyen = a.Ciktilar.Where(c => c.Durum is CiktiHesabi.Olculmedi or CiktiHesabi.YetersizVeri).Select(c => $"ÖÇ{c.SiraNo}").ToList();
+        if (olculmeyen.Count > 0) sb.Append($"\n{string.Join(", ", olculmeyen)} bu sınavda ölçülmemiş veya yeterli veriyle ölçülememiştir.");
         if (ProgramCiktisiHesabi.Ozet(a.ProgramCiktilari ?? []) is { } pc) sb.Append($"\n\n{pc}");
         return sb.ToString();
     }
@@ -390,7 +399,7 @@ public static class ResmiFormUretici
         ws.Range(9, 4, r - 1, 5).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
         ws.Range(8, 1, 8, 5).Style.Alignment.SetWrapText();
         ws.Row(8).Height = 28;
-        ws.Cell(r + 1, 1).Value = $"{aciklama} %{Sayi(ProgramCiktisiHesabi.Hedef)} altındaki çıktılar işaretlenmiştir.";
+        ws.Cell(r + 1, 1).Value = $"{aciklama} %{Sayi(pcler.FirstOrDefault()?.Esik ?? ProgramCiktisiHesabi.VarsayilanHedef)} altındaki çıktılar işaretlenmiştir.";
         ws.Cell(r + 1, 1).Style.Font.SetItalic().Font.SetFontSize(9);
         ws.Column(1).Width = 7; ws.Column(2).Width = 52; ws.Column(3).Width = 36; ws.Column(4).Width = 11; ws.Column(5).Width = 16;
         Sayfa(ws, XLPageOrientation.Landscape);

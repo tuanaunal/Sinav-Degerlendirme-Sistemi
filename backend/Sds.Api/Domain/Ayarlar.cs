@@ -21,6 +21,12 @@ public class KuralSurumu
     public int FinalAgirligi { get; set; } = 60;
     /// <summary>Final veya bütünlemeden alınması gereken en düşük puan; altında kalan FF alır.</summary>
     public int FinalAltSiniri { get; set; } = 30;
+    /// <summary>Öğrenme çıktısının başarılı sayılması için gereken en düşük başarı oranı (%)</summary>
+    public int CiktiBasariEsigi { get; set; } = 50;
+    /// <summary>Program çıktısının hedefe ulaşmış sayılması için gereken en düşük başarı oranı (%)</summary>
+    public int ProgramCiktisiEsigi { get; set; } = 50;
+    /// <summary>Bir çıktının başarısının yorumlanabilmesi için sınava giren en az öğrenci sayısı; altında "Yetersiz veri"</summary>
+    public int CiktiMinimumOgrenci { get; set; } = 5;
     /// <summary>Değişikliğin gerekçesi / dayanağı (ör. senato kararı)</summary>
     public string Aciklama { get; set; } = "";
     public int? OlusturanId { get; set; }

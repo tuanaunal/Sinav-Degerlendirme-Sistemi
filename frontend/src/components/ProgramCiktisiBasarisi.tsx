@@ -8,17 +8,20 @@ export interface ProgramCiktisiAnalizi {
   basariOrani: number | null
   hedefAltinda: boolean
   katkilar: { ogrenmeCiktisiNo: number; duzey: number; basari: number | null }[]
+  /** Kural sürümündeki program çıktısı eşiği (%) */
+  esik: number
 }
 
 const yuzde = (v: number) => `%${v.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`
 
 /**
  * Program çıktısı başarısı: her program çıktısına katkı veren öğrenme çıktıları (katkı düzeyi ve başarısıyla) ve
- * katkıyla ağırlıklı başarı. %50 hedefinin altındakiler işaretlenir. Sınav analizi ve dönem raporu ortak kullanır.
+ * katkıyla ağırlıklı başarı. Kural sürümündeki eşiğin altındakiler işaretlenir. Sınav analizi ve dönem raporu ortak kullanır.
  */
 export default function ProgramCiktisiBasarisi({ pcler, dersId, donem }: { pcler: ProgramCiktisiAnalizi[]; dersId: number; donem?: boolean }) {
   const olculen = pcler.filter((p) => p.basariOrani !== null)
   const altinda = olculen.filter((p) => p.hedefAltinda)
+  const esik = pcler[0]?.esik ?? 50
 
   return (
     <section className="kart mt-5 p-5">
@@ -27,7 +30,7 @@ export default function ProgramCiktisiBasarisi({ pcler, dersId, donem }: { pcler
           <h2 className="font-bold">Program Çıktısı Başarısı</h2>
           <p className="mt-0.5 max-w-3xl text-xs text-selcuk-metin-soluk">
             Katkı veren öğrenme çıktılarının {donem ? 'dönem başarılarının' : 'bu sınavdaki başarı oranlarının'} Bologna katkı düzeyiyle
-            ağırlıklı ortalaması. Hedef %50.
+            ağırlıklı ortalaması. Hedef %{esik} (notlandırma kurallarında ayarlanır).
           </p>
         </div>
         {olculen.length > 0 && (

@@ -476,6 +476,12 @@ namespace Sds.Api.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int>("CiktiBasariEsigi")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CiktiMinimumOgrenci")
+                        .HasColumnType("integer");
+
                     b.Property<int>("FinalAgirligi")
                         .HasColumnType("integer");
 
@@ -492,6 +498,9 @@ namespace Sds.Api.Data.Migrations
 
                     b.Property<DateTime>("OlusturmaTarihi")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ProgramCiktisiEsigi")
+                        .HasColumnType("integer");
 
                     b.Property<int>("SurumNo")
                         .HasColumnType("integer");

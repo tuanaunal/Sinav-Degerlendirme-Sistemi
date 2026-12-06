@@ -20,7 +20,12 @@ public record SoruAnalizi(
     int Dogru, int Yanlis, int Bos, Dictionary<string, decimal> SikOranlari, bool Iptal = false, bool Klasik = false,
     decimal? Guclik = null, decimal? AyirtEdicilik = null, List<PuanDilimi>? PuanDagilimi = null);
 
-public record CiktiAnalizi(int SiraNo, string Aciklama, List<int> Sorular, decimal? BasariOrani);
+/// <summary>
+/// Öğrenme çıktısı analizi. Durum: Olculmedi (soru yok ya da cevap yok), YetersizVeri (öğrenci sayısı eşiğin altında),
+/// Basarili veya HedefAltinda. ToplamPuan: bir öğrencinin bu çıktıdan alabileceği puan (paylarla). Detay: hesabın soru dökümü.
+/// </summary>
+public record CiktiAnalizi(int SiraNo, string Aciklama, List<int> Sorular, decimal? BasariOrani,
+    string Durum = "", decimal ToplamPuan = 0, int OgrenciSayisi = 0, List<CiktiSoruKatkisi>? Detay = null);
 public record HarfSayisi(string Harf, string Durum, int Sayi);
 public record OgrenciSecenegi(int SonucId, string OgrenciNo, string AdSoyad, bool SinavaGirdi);
 
@@ -28,12 +33,13 @@ public record SinavAnaliziYaniti(
     AnalizGenelBilgi Genel, OzetIstatistik Ozet, decimal? BasariOrani, int GecmeSiniri,
     List<DagilimAraligi> PuanDagilimi, List<SoruAnalizi> Sorular, List<CiktiAnalizi> Ciktilar,
     List<HarfSayisi> HarfDagilimi, List<OgrenciSecenegi> Ogrenciler, List<ProgramCiktisiAnalizi>? ProgramCiktilari = null,
-    MaddeAnaliziOzeti? MaddeAnalizi = null);
+    MaddeAnaliziOzeti? MaddeAnalizi = null, CiktiEsikleri? Esikler = null);
 
 public record OgrenciSorusu(int SoruNo, string? Verilen, string? DogruCevap, bool? DogruMu, decimal Puan, decimal MaksPuan);
 public record OgrenciAnalizi(
     int SonucId, string OgrenciNo, string AdSoyad, bool SinavaGirdi, char? Kitapcik,
-    decimal HamPuan, decimal? DuzeltilmisPuan, string? HarfNotu, decimal Eklemeler, List<OgrenciSorusu> Sorular);
+    decimal HamPuan, decimal? DuzeltilmisPuan, string? HarfNotu, decimal Eklemeler, List<OgrenciSorusu> Sorular,
+    List<OgrenciCiktiBasarisi>? Ciktilar = null);
 
 /// <summary>Sınav Başarı Analiz Raporu: özet istatistikler, puan dağılımı, soru ve şık analizi, öğrenme çıktısı başarısı.</summary>
 [ApiController]
@@ -72,9 +78,15 @@ public class AnalizController(SdsDbContext db) : ControllerBase
             return new OgrenciSorusu(q.SoruNo, c?.VerilenCevap?.ToString(), anahtarA.GetValueOrDefault(q.SoruNo), c?.DogruMu, c?.Puan ?? 0, q.Puan);
         }).ToList();
 
+        // Öğrenci bazlı çıktı başarısı (paylarla; eşik kural sürümünden)
+        var kural = await KuralServisi.SinavIcinAsync(db, sinav);
+        var ciktilar = await db.OgrenmeCiktilari.AsNoTracking().Where(c => c.DersId == sinav.DersId).OrderBy(c => c.SiraNo).ToListAsync();
+        var eslesme = await db.SoruOgrenmeCiktilari.AsNoTracking().Where(e => e.SinavId == id).ToListAsync();
+        var ogrenciCiktilari = s.SinavaGirdi ? CiktiHesabi.Ogrenci(ciktilar, eslesme, sorular, s, CiktiHesabi.Esikler(kural)) : [];
+
         return new OgrenciAnalizi(s.Id, s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad, s.SinavaGirdi, s.Kitapcik, s.HamPuan, duzeltilmis,
             duzeltilmis is { } d ? HarfNotu.Bul(d * 100 / sinav.MaksimumPuan, harfler)?.Harf : null,
-            s.Eklemeler.Sum(e => e.Puan), detay);
+            s.Eklemeler.Sum(e => e.Puan), detay, ogrenciCiktilari);
     }
 
     /// <summary>Sınav Başarısı Analiz ve Değerlendirme Formu (Analiz, Liste, İÖK Kağıt sayfaları).</summary>

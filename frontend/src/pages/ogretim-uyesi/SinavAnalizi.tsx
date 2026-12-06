@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -30,6 +30,12 @@ interface SoruAnalizi {
   /** Açık uçlu / klasik soruda puan dağılımı */
   puanDagilimi: { etiket: string; sayi: number }[] | null
 }
+/** Durum: Olculmedi, YetersizVeri, Basarili, HedefAltinda. Detay: başarının soru dökümü (paylarla). */
+interface CiktiAnalizi {
+  siraNo: number; aciklama: string; sorular: number[]; basariOrani: number | null
+  durum: 'Olculmedi' | 'YetersizVeri' | 'Basarili' | 'HedefAltinda'; toplamPuan: number; ogrenciSayisi: number
+  detay: { soruNo: number; duzey: string; pay: number; soruPuani: number; agirlikliPuan: number; ortalamaPuan: number; basari: number | null }[] | null
+}
 interface MaddeAnaliziOzeti {
   yeterli: boolean; ogrenciSayisi: number; minimumOgrenci: number; grupBuyuklugu: number
   ortalamaGuclik: number | null; ortalamaAyirtEdicilik: number | null; guvenirlik: number | null; guvenirlikYorumu: string | null
@@ -44,7 +50,8 @@ interface Analiz {
   gecmeSiniri: number
   puanDagilimi: { etiket: string; alt: number; ust: number; sayi: number }[]
   sorular: SoruAnalizi[]
-  ciktilar: { siraNo: number; aciklama: string; sorular: number[]; basariOrani: number | null }[]
+  ciktilar: CiktiAnalizi[]
+  esikler: { ciktiBasariEsigi: number; programCiktisiEsigi: number; minimumOgrenci: number } | null
   programCiktilari: ProgramCiktisiAnalizi[]
   maddeAnalizi: MaddeAnaliziOzeti | null
   harfDagilimi: { harf: string; durum: string; sayi: number }[]
@@ -54,6 +61,8 @@ interface OgrenciAnalizi {
   ogrenciNo: string; adSoyad: string; sinavaGirdi: boolean; kitapcik: string | null
   hamPuan: number; duzeltilmisPuan: number | null; harfNotu: string | null; eklemeler: number
   sorular: { soruNo: number; verilen: string | null; dogruCevap: string | null; dogruMu: boolean | null; puan: number; maksPuan: number }[]
+  /** Öğrencinin çıktı başarıları (ölçülen çıktılar) */
+  ciktilar: { siraNo: number; aciklama: string; alinanPuan: number; toplamPuan: number; basari: number | null; basarili: boolean }[] | null
 }
 
 const HARF_RENGI: Record<string, string> = { 'Başarılı': '#059669', 'Şartlı Geçer': '#D97706', 'Başarısız': '#DC2626' }
@@ -238,39 +247,9 @@ export default function SinavAnalizi() {
         </section>
       )}
 
-      <section className="kart mt-5 p-5">
-        <h2 className="font-bold">Öğrenme Çıktıları ve Soru Eşleşmeleri</h2>
-        {a.ciktilar.length === 0 ? (
-          <p className="mt-2 text-sm text-selcuk-metin-soluk">Bu sınav için henüz öğrenme çıktısı ilişkilendirilmedi.</p>
-        ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="text-xs text-selcuk-metin-soluk">
-                <tr className="border-b border-slate-200">
-                  <th className="py-2 pr-3">#</th><th className="py-2 pr-3">Öğrenme Çıktısı</th>
-                  <th className="py-2 pr-3">İlişkili Sorular</th><th className="w-48 py-2">Başarı Oranı</th>
-                </tr>
-              </thead>
-              <tbody>
-                {a.ciktilar.map((c) => (
-                  <tr key={c.siraNo} className="border-b border-slate-100 align-top last:border-0">
-                    <td className="py-3 pr-3 font-semibold">{c.siraNo}</td>
-                    <td className="py-3 pr-3">{c.aciklama}</td>
-                    <td className="py-3 pr-3">
-                      <div className="flex flex-wrap gap-1">
-                        {c.sorular.map((n) => <span key={n} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold">S{n}</span>)}
-                      </div>
-                    </td>
-                    <td className="py-3">{c.basariOrani === null ? '—' : <OranCubugu yuzde={c.basariOrani} />}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <CiktiBolumu ciktilar={a.ciktilar} esikler={a.esikler} />
 
-      {a.ciktilar.length > 0 && <ProgramCiktisiBasarisi pcler={a.programCiktilari ?? []} dersId={Number(dersId)} />}
+      {a.ciktilar.some((c) => c.durum !== 'Olculmedi') && <ProgramCiktisiBasarisi pcler={a.programCiktilari ?? []} dersId={Number(dersId)} />}
 
       <DegerlendirmeBolumu sinavId={sinav.data.id} duzenleyebilir={ders.data?.gorevim === 'Sorumlu'} />
 
@@ -344,6 +323,102 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
 }
 
 const sayi = (v: number | null) => (v === null ? '—' : puanYaz(v))
+
+const CIKTI_DURUMU: Record<CiktiAnalizi['durum'], { ad: string; stil: string }> = {
+  Basarili: { ad: 'Eşiğin üstünde', stil: 'bg-emerald-100 text-emerald-800' },
+  HedefAltinda: { ad: 'Eşiğin altında', stil: 'bg-red-100 text-red-700' },
+  YetersizVeri: { ad: 'Yetersiz veri', stil: 'bg-amber-100 text-amber-800' },
+  Olculmedi: { ad: 'Ölçülmedi', stil: 'bg-slate-100 text-slate-600' },
+}
+
+/**
+ * Öğrenme çıktısı analizi: ölçen soru sayısı, toplam puan, başarı, ilişkili öğrenci sayısı ve durum; satır açılınca başarının
+ * hangi sorulardan nasıl hesaplandığı (pay, soru puanı, ortalama) görünür. Eşikler notlandırma kurallarındaki sürümden gelir.
+ */
+function CiktiBolumu({ ciktilar, esikler }: { ciktilar: CiktiAnalizi[]; esikler: Analiz['esikler'] }) {
+  const [acik, setAcik] = useState<number | null>(null)
+  return (
+    <section className="kart mt-5 p-5">
+      <h2 className="font-bold">Öğrenme Çıktıları ve Soru Eşleşmeleri</h2>
+      {esikler && (
+        <p className="text-xs text-selcuk-metin-soluk">
+          Başarı eşiği %{esikler.ciktiBasariEsigi}; en az {esikler.minimumOgrenci} öğrenciyle ölçülmeyen çıktı "Yetersiz veri" sayılır (notlandırma kurallarında ayarlanır).
+          Başarı = öğrencilerin ilgili sorulardan aldığı puanın çıktıya düşen payı / alınabilecek puan. Ayrıntı için satıra tıklayın.
+        </p>
+      )}
+      {ciktilar.length === 0 ? (
+        <p className="mt-2 text-sm text-selcuk-metin-soluk">Bu dersin öğrenme çıktısı tanımlanmadı.</p>
+      ) : (
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="text-xs text-selcuk-metin-soluk">
+              <tr className="border-b border-slate-200">
+                <th className="py-2 pr-3">#</th><th className="py-2 pr-3">Öğrenme Çıktısı</th>
+                <th className="py-2 pr-3">İlişkili Sorular</th><th className="py-2 pr-3 text-right">Toplam Puan</th>
+                <th className="py-2 pr-3 text-right">Öğrenci</th><th className="w-48 py-2">Başarı Oranı</th><th className="py-2">Durum</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ciktilar.map((c) => (
+                <Fragment key={c.siraNo}>
+                  <tr className={`border-b border-slate-100 align-top last:border-0 ${c.detay?.length ? 'cursor-pointer hover:bg-slate-50' : ''}`}
+                    onClick={() => c.detay?.length && setAcik(acik === c.siraNo ? null : c.siraNo)} aria-expanded={acik === c.siraNo}>
+                    <td className="py-3 pr-3 font-semibold">{c.siraNo}</td>
+                    <td className="py-3 pr-3">{c.aciklama}</td>
+                    <td className="py-3 pr-3">
+                      <div className="flex flex-wrap gap-1">
+                        {c.sorular.length === 0 ? <span className="text-xs text-slate-400">—</span>
+                          : c.sorular.map((n) => <span key={n} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold">S{n}</span>)}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-selcuk-metin-soluk">{c.sorular.length} soru</div>
+                    </td>
+                    <td className="py-3 pr-3 text-right">{c.toplamPuan ? puanYaz(c.toplamPuan) : '—'}</td>
+                    <td className="py-3 pr-3 text-right">{c.ogrenciSayisi || '—'}</td>
+                    <td className="py-3">{c.basariOrani === null ? '—' : <OranCubugu yuzde={c.basariOrani} />}</td>
+                    <td className="py-3"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${CIKTI_DURUMU[c.durum].stil}`}>{CIKTI_DURUMU[c.durum].ad}</span></td>
+                  </tr>
+                  {acik === c.siraNo && c.detay && (
+                    <tr className="border-b border-slate-100 bg-slate-50/70">
+                      <td />
+                      <td colSpan={6} className="py-2 pr-3">
+                        <table className="w-full text-xs">
+                          <thead className="text-selcuk-metin-soluk">
+                            <tr><th className="py-1 text-left">Soru</th><th className="py-1 text-left">Düzey</th><th className="py-1 text-right">Pay</th>
+                              <th className="py-1 text-right">Soru puanı</th><th className="py-1 text-right">Çıktıya düşen</th>
+                              <th className="py-1 text-right">Ortalama alınan</th><th className="py-1 text-right">Başarı</th></tr>
+                          </thead>
+                          <tbody>
+                            {c.detay.map((d) => (
+                              <tr key={d.soruNo} className="border-t border-slate-200">
+                                <td className="py-1 font-semibold">S{d.soruNo}</td>
+                                <td className="py-1">{d.duzey === 'Birincil' ? 'Birincil' : 'İkincil'}</td>
+                                <td className="py-1 text-right">%{puanYaz(d.pay)}</td>
+                                <td className="py-1 text-right">{puanYaz(d.soruPuani)}</td>
+                                <td className="py-1 text-right">{puanYaz(d.agirlikliPuan)}</td>
+                                <td className="py-1 text-right">{puanYaz(d.ortalamaPuan)}</td>
+                                <td className="py-1 text-right">{d.basari == null ? '—' : `%${puanYaz(d.basari)}`}</td>
+                              </tr>
+                            ))}
+                            <tr className="border-t border-slate-300 font-semibold">
+                              <td className="py-1" colSpan={4}>Toplam</td>
+                              <td className="py-1 text-right">{puanYaz(c.toplamPuan)}</td>
+                              <td className="py-1 text-right">{puanYaz(Math.round(c.detay.reduce((t, d) => t + d.ortalamaPuan, 0) * 100) / 100)}</td>
+                              <td className="py-1 text-right">{c.basariOrani == null ? '—' : `%${puanYaz(c.basariOrani)}`}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
 
 const sayi2 = (x: number) => x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -588,6 +663,21 @@ function OgrenciIncelemesi({ sinavId, ogrenciler, acikUclu }: {
                     )
                   })}
                 </div>
+                {detay.data.ciktilar && detay.data.ciktilar.length > 0 && (
+                  <div className="mt-4">
+                    <div className="text-xs font-semibold text-selcuk-metin-soluk">Öğrenme çıktısı başarısı</div>
+                    <div className="mt-1 space-y-1.5">
+                      {detay.data.ciktilar.map((c) => (
+                        <div key={c.siraNo} className="flex items-center gap-2 text-sm" title={c.aciklama}>
+                          <span className="w-10 font-semibold">ÖÇ{c.siraNo}</span>
+                          <div className="flex-1">{c.basari == null ? '—' : <OranCubugu yuzde={c.basari} />}</div>
+                          <span className="w-24 text-right text-xs text-selcuk-metin-soluk">{puanYaz(c.alinanPuan)} / {puanYaz(c.toplamPuan)}</span>
+                          <span className={`w-6 text-center text-xs font-bold ${c.basarili ? 'text-emerald-700' : 'text-red-600'}`} aria-label={c.basarili ? 'eşiğin üstünde' : 'eşiğin altında'}>{c.basarili ? '✓' : '✗'}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </div>

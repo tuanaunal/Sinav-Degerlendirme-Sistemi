@@ -276,6 +276,15 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         Assert.Equal(100m, Math.Round(s17.SikOranlari.Values.Sum(), 0));
         Assert.Equal(2, analiz.Ciktilar.Count);
         Assert.All(analiz.Ciktilar, c => Assert.InRange(c.BasariOrani!.Value, 0, 100));
+        // Çıktı ayrıntısı: öğrenci sayısı, toplam puan (her soru 4 puan) ve soru dökümü; eşikler kural sürümünden (%50, %50, 5 öğrenci)
+        Assert.Equal(new CiktiEsikleri(50, 50, 5), analiz.Esikler);
+        Assert.All(analiz.Ciktilar, c =>
+        {
+            Assert.Equal(115, c.OgrenciSayisi);
+            Assert.Equal(c.Sorular.Count * 4m, c.ToplamPuan);
+            Assert.Equal(c.Sorular, c.Detay!.Select(d => d.SoruNo));
+            Assert.Equal(c.BasariOrani >= 50 ? CiktiHesabi.Basarili : CiktiHesabi.HedefAltinda, c.Durum);
+        });
 
         // Program çıktısı başarısı: Bologna katkı matrisi girilmeden hesaplanmaz; girilince katkıyla ağırlıklı ortalamadır
         Assert.Empty(analiz.ProgramCiktilari!);
@@ -303,6 +312,10 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         var detay = await elif.GetFromJsonAsync<OgrenciAnalizi>($"/api/sinavlar/{sinavId}/analiz/ogrenci/{ece.SonucId}");
         Assert.Equal(('B', 84m, 25), (detay!.Kitapcik!.Value, detay.HamPuan, detay.Sorular.Count));
         Assert.Equal(21, detay.Sorular.Count(q => q.DogruMu == true));
+        // Öğrenci bazlı çıktı başarısı: alınan / alınabilecek puan (her biri 4 puanlık sorular)
+        Assert.Equal(2, detay.Ciktilar!.Count);
+        Assert.All(detay.Ciktilar, c => Assert.Equal(Math.Round(c.AlinanPuan * 100 / c.ToplamPuan, 1), c.Basari));
+        Assert.Equal(84m, detay.Ciktilar.Sum(c => c.AlinanPuan));
 
         // Sınavın değerlendirmesi: kayıt yokken otomatik metin önerilir, S17'deki anahtar şüphesi metinde geçer
         var degerlendirme = await elif.GetFromJsonAsync<DegerlendirmeMetni>($"/api/sinavlar/{sinavId}/degerlendirme");

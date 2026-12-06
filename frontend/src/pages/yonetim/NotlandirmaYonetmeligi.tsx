@@ -32,6 +32,12 @@ interface KuralSurumu {
   olusturmaTarihi: string
   dersSayisi: number
   silinebilir: boolean
+  /** Öğrenme çıktısı başarı eşiği (%) */
+  ciktiBasariEsigi: number
+  /** Program çıktısı eşiği (%) */
+  programCiktisiEsigi: number
+  /** Çıktı başarısının yorumlanması için en az öğrenci sayısı */
+  ciktiMinimumOgrenci: number
 }
 
 const durumRozeti: Record<KuralSurumu['durum'], { ad: string; stil: string }> = {
@@ -119,7 +125,7 @@ export default function NotlandirmaYonetmeligi() {
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${durumRozeti[s.durum].stil}`}>{durumRozeti[s.durum].ad}</span>
                 <span className="flex items-center gap-1 text-sm"><CalendarClock className="h-4 w-4 text-selcuk-metin-soluk" />
                   {new Date(s.yururlukTarihi).toLocaleDateString('tr-TR')} · <b>{s.yururlukDonemi}</b> döneminden itibaren</span>
-                <span className="text-sm text-selcuk-metin-soluk">Vize %{s.vizeAgirligi} · Final %{s.finalAgirligi} · Alt sınır {s.finalAltSiniri}</span>
+                <span className="text-sm text-selcuk-metin-soluk">Vize %{s.vizeAgirligi} · Final %{s.finalAgirligi} · Alt sınır {s.finalAltSiniri} · ÖÇ eşiği %{s.ciktiBasariEsigi}</span>
                 <span className="ml-auto flex items-center gap-2 text-xs text-selcuk-metin-soluk">
                   {s.dersSayisi} ders <ChevronDown className={`h-4 w-4 transition ${acik === s.id ? 'rotate-180' : ''}`} />
                 </span>
@@ -130,6 +136,7 @@ export default function NotlandirmaYonetmeligi() {
                   <div className="space-y-2 text-sm">
                     <div><span className="text-selcuk-metin-soluk">Gerekçe / dayanak:</span> {s.aciklama}</div>
                     <div><span className="text-selcuk-metin-soluk">Oluşturan:</span> {s.olusturanAdi} · {tarihSaat(s.olusturmaTarihi)}</div>
+                    <div><span className="text-selcuk-metin-soluk">Çıktı eşikleri:</span> öğrenme çıktısı %{s.ciktiBasariEsigi}, program çıktısı %{s.programCiktisiEsigi}, en az {s.ciktiMinimumOgrenci} öğrenci</div>
                     <div><span className="text-selcuk-metin-soluk">Uygulandığı ders sayısı:</span> {s.dersSayisi}</div>
                     <div className="flex flex-wrap gap-2 pt-2">
                       <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => setTaslak(s)}><Plus className="h-4 w-4" /> Bu sürümden yeni sürüm</button>
@@ -201,6 +208,9 @@ function SurumDuzenleyici({ temel, enYeniDonem, kapat, kaydedildi }: {
   const [final, setFinal] = useState(temel.finalAgirligi)
   const [altSinir, setAltSinir] = useState(temel.finalAltSiniri)
   const [harfler, setHarfler] = useState<HarfAraligi[]>(temel.harfler)
+  const [ciktiEsigi, setCiktiEsigi] = useState(temel.ciktiBasariEsigi)
+  const [pcEsigi, setPcEsigi] = useState(temel.programCiktisiEsigi)
+  const [minOgrenci, setMinOgrenci] = useState(temel.ciktiMinimumOgrenci)
   const [tarih, setTarih] = useState(bugunMetni())
   const [gerekce, setGerekce] = useState('')
 
@@ -209,6 +219,7 @@ function SurumDuzenleyici({ temel, enYeniDonem, kapat, kaydedildi }: {
     mutationFn: async () =>
       (await api.post<KuralSurumu>('/ayarlar/notlandirma/surumler', {
         yururlukTarihi: tarih, vizeAgirligi: vize, finalAgirligi: final, finalAltSiniri: altSinir, harfler, aciklama: gerekce,
+        ciktiBasariEsigi: ciktiEsigi, programCiktisiEsigi: pcEsigi, ciktiMinimumOgrenci: minOgrenci,
       })).data,
     onSuccess: kaydedildi,
   })
@@ -221,6 +232,9 @@ function SurumDuzenleyici({ temel, enYeniDonem, kapat, kaydedildi }: {
     setVize(40)
     setFinal(60)
     setAltSinir(30)
+    setCiktiEsigi(50)
+    setPcEsigi(50)
+    setMinOgrenci(5)
     setHarfler((h) =>
       h.map((x, i) => ({
         ...x,
@@ -291,6 +305,16 @@ function SurumDuzenleyici({ temel, enYeniDonem, kapat, kaydedildi }: {
         </div>
       </div>
 
+      <div className="mt-5 rounded-xl border border-slate-200 p-4">
+        <h4 className="font-bold">Çıktı Başarı Eşikleri</h4>
+        <p className="mt-1 text-xs text-selcuk-metin-soluk">Öğrenme ve program çıktısı başarısının yorumlandığı eşikler. Eşiğin altındaki çıktılar analizde işaretlenir; en az öğrenci sayısına ulaşmayan çıktılar "Yetersiz veri" sayılır.</p>
+        <div className="mt-3 grid gap-4 sm:grid-cols-3">
+          <EsikAlani ad="Öğrenme çıktısı eşiği" birim="%" deger={ciktiEsigi} degistir={setCiktiEsigi} min={1} max={100} />
+          <EsikAlani ad="Program çıktısı eşiği" birim="%" deger={pcEsigi} degistir={setPcEsigi} min={1} max={100} />
+          <EsikAlani ad="Yeterli veri için en az öğrenci" birim="öğrenci" deger={minOgrenci} degistir={setMinOgrenci} min={1} max={200} />
+        </div>
+      </div>
+
       <div className="mt-5">
         <GerekceAlani etiket="Değişikliğin gerekçesi / dayanağı" deger={gerekce} degistir={setGerekce} ornek="Ör. Senato kararı 2027/12: final alt sınırı 35'e çıkarıldı" />
       </div>
@@ -299,11 +323,24 @@ function SurumDuzenleyici({ temel, enYeniDonem, kapat, kaydedildi }: {
       <div className="mt-5 flex flex-wrap justify-end gap-3">
         <button className="btn-ikincil" onClick={yonetmelikVarsayilanlari}><RotateCcw className="h-4 w-4" /> Yönetmelik Varsayılanları</button>
         <button className="btn-ikincil" onClick={kapat}>Vazgeç</button>
-        <button className="btn-birincil px-6" disabled={!toplamTamam || !donem || gecmis || !gerekceGecerli(gerekce) || kaydet.isPending} onClick={() => kaydet.mutate()}>
+        <button className="btn-birincil px-6" disabled={!toplamTamam || !donem || gecmis || !gerekceGecerli(gerekce) || kaydet.isPending
+          || !(ciktiEsigi >= 1 && ciktiEsigi <= 100) || !(pcEsigi >= 1 && pcEsigi <= 100) || !(minOgrenci >= 1 && minOgrenci <= 200)} onClick={() => kaydet.mutate()}>
           {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Sürümü Kaydet
         </button>
       </div>
     </section>
+  )
+}
+
+function EsikAlani({ ad, birim, deger, degistir, min, max }: { ad: string; birim: string; deger: number; degistir: (n: number) => void; min: number; max: number }) {
+  return (
+    <label className="text-sm font-semibold">
+      {ad}
+      <span className="mt-1 flex items-center gap-2">
+        <input type="number" min={min} max={max} className={sayiKutusu} value={deger} aria-label={ad} onChange={(e) => degistir(Number(e.target.value))} />
+        <span className="text-xs font-normal text-selcuk-metin-soluk">{birim}</span>
+      </span>
+    </label>
   )
 }
 

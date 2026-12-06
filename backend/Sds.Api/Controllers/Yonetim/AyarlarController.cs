@@ -18,9 +18,11 @@ public record NotlandirmaBilgisi(
 public record KuralSurumuBilgisi(
     int Id, int SurumNo, DateTime YururlukTarihi, string YururlukDonemi, string Durum, int VizeAgirligi, int FinalAgirligi,
     int FinalAltSiniri, List<HarfAraligi> Harfler, string Aciklama, string OlusturanAdi, DateTime OlusturmaTarihi,
-    int DersSayisi, bool Silinebilir);
+    int DersSayisi, bool Silinebilir, int CiktiBasariEsigi = 50, int ProgramCiktisiEsigi = 50, int CiktiMinimumOgrenci = 5);
 
-public record KuralSurumuKaydi(DateTime YururlukTarihi, int VizeAgirligi, int FinalAgirligi, int FinalAltSiniri, List<HarfAraligi> Harfler, string? Aciklama);
+/// <summary>Çıktı eşikleri verilmezse yürürlük dönemindeki önceki sürümün değerleri kullanılır.</summary>
+public record KuralSurumuKaydi(DateTime YururlukTarihi, int VizeAgirligi, int FinalAgirligi, int FinalAltSiniri, List<HarfAraligi> Harfler, string? Aciklama,
+    int? CiktiBasariEsigi = null, int? ProgramCiktisiEsigi = null, int? CiktiMinimumOgrenci = null);
 
 /// <summary>
 /// Notlandırma kuralları ve sürümleri. Okuma tüm aktif kullanıcılara açıktır (sınav girişinde gerekir). Kurallar değiştirilmez;
@@ -56,7 +58,7 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
                 var durum = Anahtar(k) > bugun ? "Gelecek" : k.Id == guncel?.Id ? "Yururlukte" : "Gecmis";
                 return new KuralSurumuBilgisi(k.Id, k.SurumNo, k.YururlukTarihi, KuralServisi.DonemAdi(k.YururlukAkademikYil, k.YururlukDonem),
                     durum, k.VizeAgirligi, k.FinalAgirligi, k.FinalAltSiniri, Harfler(k), k.Aciklama, k.OlusturanAdi, k.OlusturmaTarihi,
-                    dersSayisi, durum == "Gelecek" && k.SurumNo != 1);
+                    dersSayisi, durum == "Gelecek" && k.SurumNo != 1, k.CiktiBasariEsigi, k.ProgramCiktisiEsigi, k.CiktiMinimumOgrenci);
             }).ToList();
     }
 
@@ -87,6 +89,13 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
                                             "Geçmiş dönemlerin sonuçları değişmesin diye kurallar geriye dönük değiştirilemez." });
 
         var onceki = await KuralServisi.DonemIcinAsync(db, yil, donem);
+        var ciktiEsigi = istek.CiktiBasariEsigi ?? onceki.CiktiBasariEsigi;
+        var pcEsigi = istek.ProgramCiktisiEsigi ?? onceki.ProgramCiktisiEsigi;
+        var minOgrenci = istek.CiktiMinimumOgrenci ?? onceki.CiktiMinimumOgrenci;
+        if (ciktiEsigi is < 1 or > 100 || pcEsigi is < 1 or > 100)
+            return BadRequest(new { mesaj = "Çıktı başarı eşikleri %1 ile %100 arasında olmalıdır." });
+        if (minOgrenci is < 1 or > 200)
+            return BadRequest(new { mesaj = "Yeterli veri için en az öğrenci sayısı 1 ile 200 arasında olmalıdır." });
         var siraliHarfler = onceki.Harfler.OrderBy(h => h.Sira).ToList();
         if (HarfAraliklariniDogrula(siraliHarfler.Select(h => h.Harf).ToList(), istek.Harfler) is { } hata)
             return BadRequest(new { mesaj = hata });
@@ -101,6 +110,9 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
             VizeAgirligi = istek.VizeAgirligi,
             FinalAgirligi = istek.FinalAgirligi,
             FinalAltSiniri = istek.FinalAltSiniri,
+            CiktiBasariEsigi = ciktiEsigi,
+            ProgramCiktisiEsigi = pcEsigi,
+            CiktiMinimumOgrenci = minOgrenci,
             Aciklama = aciklama,
             OlusturanId = kullanici?.Id,
             OlusturanAdi = kullanici?.TamAd ?? "",
@@ -116,7 +128,8 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
         HttpContext.IslemAyrintisi(
             $"Sürüm {yeni.SurumNo}, yürürlük {tarih:dd.MM.yyyy} ({KuralServisi.DonemAdi(yil, donem)}); önceki sürüm {onceki.SurumNo}. " +
             $"Vize %{onceki.VizeAgirligi} → %{yeni.VizeAgirligi}; Final %{onceki.FinalAgirligi} → %{yeni.FinalAgirligi}; " +
-            $"Final alt sınırı {onceki.FinalAltSiniri} → {yeni.FinalAltSiniri}; Harf aralıkları: " +
+            $"Final alt sınırı {onceki.FinalAltSiniri} → {yeni.FinalAltSiniri}; ÖÇ eşiği %{onceki.CiktiBasariEsigi} → %{ciktiEsigi}; " +
+            $"PÇ eşiği %{onceki.ProgramCiktisiEsigi} → %{pcEsigi}; en az öğrenci {onceki.CiktiMinimumOgrenci} → {minOgrenci}; Harf aralıkları: " +
             string.Join(", ", yeni.Harfler.Select(h => $"{h.Harf} {h.AltSinir}-{h.UstSinir}")) + $" — Gerekçe: {aciklama}");
         return (await Surumler()).Single(s => s.Id == yeni.Id);
     }

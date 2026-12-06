@@ -116,10 +116,11 @@ public static class DonemAnalizServisi
             var ad = SinavAdi(sinav.Tur);
             sinavIstatistikleri.Add(new DonemSinavIstatistigi(ad, a.Genel.Format, sinav.Tarih, sinav.SoruSayisi, a.Ozet.Toplam, a.Ozet.Giren,
                 a.Ozet.Ortalama, a.Ozet.Medyan, a.Ozet.StandartSapma, a.Ozet.EnDusuk, a.Ozet.EnYuksek, a.BasariOrani));
-            foreach (var c in a.Ciktilar)
+            // Bu sınavda ölçülmeyen çıktı dönem tablosuna girmez; yetersiz veriyle ölçülen çıktının başarısı yorumlanmaz
+            foreach (var c in a.Ciktilar.Where(c => c.Durum != CiktiHesabi.Olculmedi))
             {
                 if (!ciktiBasarilari.TryGetValue(c.SiraNo, out var k)) ciktiBasarilari[c.SiraNo] = k = (c.Aciklama, []);
-                k.Basarilar.Add(new CiktiSinavBasarisi(ad, c.Sorular.Count, c.BasariOrani));
+                k.Basarilar.Add(new CiktiSinavBasarisi(ad, c.Sorular.Count, c.Durum == CiktiHesabi.YetersizVeri ? null : c.BasariOrani));
             }
         }
         var ciktilar = await db.OgrenmeCiktilari.AsNoTracking().Where(c => c.DersId == ders.Id).OrderBy(c => c.SiraNo).ToListAsync();
@@ -144,7 +145,7 @@ public static class DonemAnalizServisi
             plan.Select(b => new PlanBileseni(b.Ad, b.Tur.ToString(), b.Agirlik)).ToList(), ozelPlan,
             ayar.SurumNo, KuralServisi.DonemAdi(ayar.YururlukAkademikYil, ayar.YururlukDonem));
         var programCiktilari = await ProgramCiktisiHesabi.HesaplaAsync(db, ders.Id,
-            donemCiktilari.ToDictionary(c => c.SiraNo, c => c.DonemBasarisi));
+            donemCiktilari.ToDictionary(c => c.SiraNo, c => c.DonemBasarisi), ayar.ProgramCiktisiEsigi);
 
         return new DonemAnaliziYaniti(genel, ozet, sinavIstatistikleri, harfDagilimi, puanDagilimi, satirlar, donemCiktilari, programCiktilari);
     }

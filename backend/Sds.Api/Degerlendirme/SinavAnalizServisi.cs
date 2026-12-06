@@ -76,20 +76,11 @@ public static class SinavAnalizServisi
                 test ? null : MaddeAnalizi.PuanDagilimi(cevaplar.Select(c => c.Puan).ToList(), q.Puan));
         }).ToList();
 
-        // Öğrenme çıktısı başarısı = ilişkili sorulardan alınan puanın çıktıya düşen payı / alınabilecek puanın payı.
-        // Bir soru birden fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100): aynı puan iki kez sayılmaz.
+        // Öğrenme çıktısı başarısı (paylarla ağırlıklı; ölçülmeyen çıktılar da durumuyla döner)
         var ciktiEslesme = await db.SoruOgrenmeCiktilari.AsNoTracking().Where(s => s.SinavId == id).ToListAsync();
         var ciktilar = await db.OgrenmeCiktilari.AsNoTracking().Where(c => c.DersId == sinav.DersId).OrderBy(c => c.SiraNo).ToListAsync();
-        var soruPuani = sorular.ToDictionary(q => q.SoruNo, q => q.Puan);
-        var ciktiAnalizi = ciktilar.Select(c =>
-        {
-            var paylar = ciktiEslesme.Where(e => e.OgrenmeCiktisiId == c.Id).ToDictionary(e => e.SoruNo, e => e.Pay / 100);
-            var no = paylar.Keys.Order().ToList();
-            if (no.Count == 0 || girenler.Count == 0) return new CiktiAnalizi(c.SiraNo, c.Aciklama, no, null);
-            var alinan = girenler.Sum(g => g.SoruCevaplari.Where(x => paylar.ContainsKey(x.SoruNo)).Sum(x => x.Puan * paylar[x.SoruNo]));
-            var alinabilir = paylar.Sum(p => soruPuani.GetValueOrDefault(p.Key) * p.Value) * girenler.Count;
-            return new CiktiAnalizi(c.SiraNo, c.Aciklama, no, alinabilir == 0 ? 0 : Math.Round(alinan * 100 / alinabilir, 1));
-        }).Where(c => c.Sorular.Count > 0).ToList();
+        var esikler = CiktiHesabi.Esikler(kural);
+        var ciktiAnalizi = CiktiHesabi.Hesapla(ciktilar, ciktiEslesme, sorular, girenler, esikler);
 
         var harfDagilimi = harfler.Select(h => new HarfSayisi(h.Harf, h.Durum,
             girenler.Count(g => HarfNotu.Bul(Yuzluk(g), harfler)?.Harf == h.Harf))).ToList();
@@ -98,12 +89,11 @@ public static class SinavAnalizServisi
             sinav.Tur.ToString(), sinav.Format.ToString(), sinav.SoruSayisi, sinav.MaksimumPuan, sinav.KitapcikSayisi, sinav.Tarih);
 
         // Program çıktısı başarısı: Bologna katkı matrisiyle öğrenme çıktısı başarılarının ağırlıklı ortalaması
-        var programCiktilari = await ProgramCiktisiHesabi.HesaplaAsync(db, sinav.DersId,
-            ciktiAnalizi.ToDictionary(c => c.SiraNo, c => c.BasariOrani));
+        var programCiktilari = await ProgramCiktisiHesabi.HesaplaAsync(db, sinav.DersId, CiktiHesabi.Yorumlanabilir(ciktiAnalizi), esikler.ProgramCiktisiEsigi);
 
         return new SinavAnaliziYaniti(genel, ozet, basari, gecme, dagilim, soruAnalizleri, ciktiAnalizi, harfDagilimi,
             sonuclar.Select(s => new OgrenciSecenegi(s.Id, s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad, s.SinavaGirdi)).ToList(),
-            programCiktilari, maddeOzeti);
+            programCiktilari, maddeOzeti, esikler);
     }
 
     public static decimal Yuzde(int pay, int payda) => payda == 0 ? 0 : Math.Round(pay * 100m / payda, 1);

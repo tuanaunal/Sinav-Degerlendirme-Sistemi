@@ -8,21 +8,22 @@ public record PcKatkisi(int OgrenmeCiktisiNo, int Duzey, decimal? Basari);
 
 /// <summary>
 /// Program çıktısı başarısı: katkı veren öğrenme çıktılarının başarılarının katkı düzeyiyle ağırlıklı ortalaması.
-/// HedefAltinda: başarı hedefin (%50) altında.
+/// HedefAltinda: başarı, kural sürümündeki program çıktısı eşiğinin (Esik) altında.
 /// </summary>
-public record ProgramCiktisiAnalizi(int SiraNo, string Aciklama, decimal? BasariOrani, bool HedefAltinda, List<PcKatkisi> Katkilar);
+public record ProgramCiktisiAnalizi(int SiraNo, string Aciklama, decimal? BasariOrani, bool HedefAltinda, List<PcKatkisi> Katkilar, decimal Esik = 50);
 
 public static class ProgramCiktisiHesabi
 {
-    /// <summary>Program çıktısının ulaşılmış sayılması için gereken en düşük başarı oranı (%).</summary>
-    public const decimal Hedef = 50;
+    /// <summary>Kural sürümünde aksi belirtilmedikçe program çıktısı eşiği (%).</summary>
+    public const decimal VarsayilanHedef = 50;
 
     /// <summary>
     /// Dersin Bologna katkı matrisine göre program çıktısı başarılarını hesaplar. Yalnızca bu dersten katkı alan program
     /// çıktıları döner; katkı veren çıktıların hiçbiri ölçülmediyse başarı boştur.
     /// </summary>
     /// <param name="ciktiBasarilari">Öğrenme çıktısı sıra no → ölçülen başarı oranı (%)</param>
-    public static async Task<List<ProgramCiktisiAnalizi>> HesaplaAsync(SdsDbContext db, int dersId, IReadOnlyDictionary<int, decimal?> ciktiBasarilari)
+    public static async Task<List<ProgramCiktisiAnalizi>> HesaplaAsync(SdsDbContext db, int dersId, IReadOnlyDictionary<int, decimal?> ciktiBasarilari,
+        decimal esik = VarsayilanHedef)
     {
         var bolumId = await db.Dersler.Where(d => d.Id == dersId).Select(d => d.BolumId).FirstAsync();
         var programCiktilari = await db.ProgramCiktilari.AsNoTracking().Where(p => p.BolumId == bolumId).OrderBy(p => p.SiraNo).ToListAsync();
@@ -39,7 +40,7 @@ public static class ProgramCiktisiHesabi
             decimal? basari = olculen.Count == 0
                 ? null
                 : Math.Round(olculen.Sum(k => k.Duzey * k.Basari!.Value) / olculen.Sum(k => k.Duzey), 1);
-            sonuc.Add(new ProgramCiktisiAnalizi(p.SiraNo, p.Aciklama, basari, basari < Hedef, pk));
+            sonuc.Add(new ProgramCiktisiAnalizi(p.SiraNo, p.Aciklama, basari, basari < esik, pk, esik));
         }
         return sonuc;
     }
@@ -56,6 +57,7 @@ public static class ProgramCiktisiHesabi
             ? $"Ders, ölçülen tek program çıktısı olan PÇ{yuksek.SiraNo} için %{Y(yuksek.BasariOrani!.Value)} başarı sağlamıştır."
             : $"Program çıktıları açısından en yüksek başarı PÇ{yuksek.SiraNo} (%{Y(yuksek.BasariOrani!.Value)}), en düşük başarı PÇ{dusuk.SiraNo} (%{Y(dusuk.BasariOrani!.Value)}) çıktısındadır.";
         var altinda = olculen.Where(p => p.HedefAltinda).Select(p => $"PÇ{p.SiraNo}").ToList();
+        var Hedef = olculen[0].Esik;
         metin += altinda.Count == 0
             ? $" Ölçülen tüm program çıktılarında %{Y(Hedef)} hedefine ulaşılmıştır."
             : $" {string.Join(", ", altinda)} %{Y(Hedef)} hedefinin altında kalmıştır; bu çıktılara katkı veren konuların pekiştirilmesi önerilir.";

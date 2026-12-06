@@ -71,8 +71,12 @@ public class KuralSurumTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"{Yol}/{ikinci.Id}")).StatusCode);
 
         // Bu dönemden geçerli yeni sürüm: bu dönemin derslerine hemen uygulanır, eski sürüm "geçmiş" olur
-        var buDonem = (await (await admin.PostAsJsonAsync(Yol, new KuralSurumuKaydi(DateTime.UtcNow, 50, 50, 35, ilk.Harfler, "Dönem başı düzeltmesi")))
+        // Çıktı eşikleri de sürümlenir; geçersiz eşik reddedilir
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync(Yol, new KuralSurumuKaydi(DateTime.UtcNow, 50, 50, 35, ilk.Harfler, "Dönem başı düzeltmesi", 0))).StatusCode);
+        Assert.Equal((50, 50, 5), (ilk.CiktiBasariEsigi, ilk.ProgramCiktisiEsigi, ilk.CiktiMinimumOgrenci));
+        var buDonem = (await (await admin.PostAsJsonAsync(Yol, new KuralSurumuKaydi(DateTime.UtcNow, 50, 50, 35, ilk.Harfler, "Dönem başı düzeltmesi", 60, 55, 10)))
             .Content.ReadFromJsonAsync<KuralSurumuBilgisi>())!;
+        Assert.Equal((60, 55, 10), (buDonem.CiktiBasariEsigi, buDonem.ProgramCiktisiEsigi, buDonem.CiktiMinimumOgrenci));
         Assert.Equal(("Yururlukte", false), (buDonem.Durum, buDonem.Silinebilir));
         var liste = (await admin.GetFromJsonAsync<List<KuralSurumuBilgisi>>(Yol))!;
         Assert.Equal("Gecmis", liste.Single(s => s.SurumNo == 1).Durum);
