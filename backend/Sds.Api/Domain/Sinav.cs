@@ -29,8 +29,11 @@ public class Sinav
     public bool BirdenFazlaDogruKabul { get; set; }
     /// <summary>B, C... kitapçıklarının A kitapçığına göre soru eşleştirmesi kaydedildi mi (5. adım)</summary>
     public bool KitapcikEslestirmeKaydedildi { get; set; }
-    /// <summary>Resmi formdaki "Sınavın Değerlendirmesi" metni (öğretim üyesi yazar / düzenler)</summary>
+    /// <summary>Resmi formdaki "Sınavın Değerlendirmesi" metni (dersin sorumlu veya yardımcı öğretim elemanı yazar / düzenler)</summary>
     public string? DegerlendirmeMetni { get; set; }
+    /// <summary>Değerlendirme metnini son kaydeden (ad anlık görüntüsü) ve zamanı</summary>
+    public string? DegerlendirmeYazan { get; set; }
+    public DateTime? DegerlendirmeTarihi { get; set; }
     public string? OptikDosyaAdi { get; set; }
     /// <summary>Optik dosyanın okunduğu şablon. Şablon sonradan silinse de adı <see cref="OptikSablonAdi"/>'nda kalır.</summary>
     public int? OptikSablonId { get; set; }

@@ -196,10 +196,15 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk) : Controller
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Değerlendirme için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
-        return new DegerlendirmeMetni(sinav.DegerlendirmeMetni, ResmiFormUretici.OtomatikDegerlendirme(analiz));
+        return new DegerlendirmeMetni(sinav.DegerlendirmeMetni, ResmiFormUretici.OtomatikDegerlendirme(analiz), sinav.DegerlendirmeYazan,
+            sinav.DegerlendirmeTarihi is { } t ? DateTime.SpecifyKind(t, DateTimeKind.Utc) : null);
     }
 
-    /// <summary>Değerlendirme metnini dersin sorumlu öğretim elemanı yazar; yardımcı, bölüm başkanı ve dekanlık okur.</summary>
+    /// <summary>
+    /// Değerlendirme metnini dersin ekibi (sorumlu ve yardımcı öğretim elemanları) yazar; bölüm başkanı ve dekanlık okur. Yönerge
+    /// (yardımcı öğretim elemanı): sınav girişi ve değerlendirmesinde sorumluya yardım eder. Son kaydeden ve zamanı saklanır, her kayıt
+    /// işlem kaydına yazılır.
+    /// </summary>
     [HttpPut("~/api/sinavlar/{id:int}/degerlendirme")]
     [Authorize(Policy = Yetki.OgretimUyesi)]
     [Islem(IslemKategorisi.Sinav, "Sınav değerlendirme metni kaydedildi", IslemHedefi.Sinav)]
@@ -207,15 +212,21 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk) : Controller
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
-        if (!await db.SorumluMuAsync(sinav.DersId, User.KullaniciId())) return StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi });
         var metin = kayit.Metin?.Trim();
         if (metin?.Length > 4000) return BadRequest(new { mesaj = "Değerlendirme metni en fazla 4000 karakter olabilir." });
         var izlenen = await db.Sinavlar.FirstAsync(s => s.Id == id);
+        var onceki = izlenen.DegerlendirmeYazan;
+        var yazan = (await db.Kullanicilar.FindAsync(User.KullaniciId()))?.TamAd;
+        var gorev = await db.SorumluMuAsync(sinav.DersId, User.KullaniciId()) ? "sorumlu" : "yardımcı";
         izlenen.DegerlendirmeMetni = string.IsNullOrEmpty(metin) ? null : metin;
+        izlenen.DegerlendirmeYazan = izlenen.DegerlendirmeMetni is null ? null : yazan;
+        izlenen.DegerlendirmeTarihi = izlenen.DegerlendirmeMetni is null ? null : DateTime.UtcNow;
         await db.SaveChangesAsync();
+        HttpContext.IslemAyrintisi((izlenen.DegerlendirmeMetni is null ? "Metin temizlendi (otomatik metin kullanılacak)" : $"{metin!.Length} karakter")
+                                   + $"; kaydeden: {gorev}" + (onceki is not null && onceki != yazan ? $"; önceki yazan: {onceki}" : ""));
         return NoContent();
     }
 }
 
-public record DegerlendirmeMetni(string? Kayitli, string Otomatik);
+public record DegerlendirmeMetni(string? Kayitli, string Otomatik, string? Yazan = null, DateTime? Tarih = null);
 public record DegerlendirmeKaydi(string? Metin);

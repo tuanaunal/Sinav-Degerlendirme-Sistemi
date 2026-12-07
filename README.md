@@ -246,7 +246,7 @@ metnine ve Excel raporlarının "Program Çıktıları" sayfasına yazılır.
 sınav girişi, eşleştirme ve not düzeltmeleri kimin yaptığı, ne zaman yapıldığı ve "önce → sonra" ayrıntısıyla kaydedilir.
 Kayıtlar Yönetim → İşlem Kayıtları ekranında filtrelenip Excel'e aktarılabilir; değiştirilemez ve silinemez.
 
-**Ders ekibi:** Her dersin bir **sorumlu öğretim elemanı** vardır; sorumlu, derse **yardımcı** (ör. araştırma görevlisi) ekleyebilir. **Bölüm başkanı** Bölüm Panosu'ndaki "Ekibi düzenle" ile kendi bölümünün derslerine bir veya birden fazla öğretim elemanı atar ve sorumluyu seçer (dekanlık ekibi yalnızca görür; arşivdeki dersin ekibi değiştirilemez). Sistem yöneticisi de Yönetim → Kullanıcı İşlemleri'nden atama yapabilir. Yardımcı sınav girişinin tüm adımlarını yapar; dersi/sınavı silmek, sınavın değerlendirme metnini yazmak ve yardımcıları belirlemek sorumluya aittir.
+**Ders ekibi:** Her dersin bir **sorumlu öğretim elemanı** vardır; sorumlu, derse **yardımcı** (ör. araştırma görevlisi) ekleyebilir. **Bölüm başkanı** Bölüm Panosu'ndaki "Ekibi düzenle" ile kendi bölümünün derslerine bir veya birden fazla öğretim elemanı atar ve sorumluyu seçer (dekanlık ekibi yalnızca görür; arşivdeki dersin ekibi değiştirilemez). Sistem yöneticisi de Yönetim → Kullanıcı İşlemleri'nden atama yapabilir. Yardımcı sınav girişinin tüm adımlarını yapar ve sınavın değerlendirme metnini yazabilir (metni son kaydeden ve zamanı ekranda görünür, her kayıt işlem kaydına yazılır); dersi/sınavı silmek ve yardımcıları belirlemek sorumluya aittir.
 
 ## Geliştirme aşamaları
 

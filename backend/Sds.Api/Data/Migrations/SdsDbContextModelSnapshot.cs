@@ -1183,6 +1183,12 @@ namespace Sds.Api.Data.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
+                    b.Property<DateTime?>("DegerlendirmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DegerlendirmeYazan")
+                        .HasColumnType("text");
+
                     b.Property<int>("DersId")
                         .HasColumnType("integer");
 

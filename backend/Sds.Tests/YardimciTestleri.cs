@@ -74,10 +74,27 @@ public class YardimciTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
 
         // Sorumluya ait işlemler yardımcıya kapalı
         Assert.Equal(HttpStatusCode.Forbidden, (await mehmet.DeleteAsync($"/api/sinavlar/{sinavId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await mehmet.PutAsJsonAsync($"/api/sinavlar/{sinavId}/degerlendirme", new { metin = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await mehmet.DeleteAsync($"/api/dersler/{dersId}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await mehmet.PutAsJsonAsync($"/api/dersler/{dersId}/yardimcilar", new YardimciAtama([]))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await mehmet.GetAsync($"/api/dersler/{dersId}/yardimci-adaylari")).StatusCode);
+
+        // Değerlendirme metnini yardımcı da yazar; son kaydeden ve zamanı saklanır, işlem kaydında görevi yazılır
+        Assert.Equal(HttpStatusCode.NoContent, (await mehmet.PutAsJsonAsync($"/api/sinavlar/{sinavId}/degerlendirme", new { metin = "Yardımcının değerlendirmesi" })).StatusCode);
+        using (var db = uygulama.Veritabani())
+        {
+            var s = db.Sinavlar.Single(x => x.Id == sinavId);
+            Assert.Equal(("Yardımcının değerlendirmesi", "Dr. Öğr. Üyesi Mehmet Kaya"), (s.DegerlendirmeMetni, s.DegerlendirmeYazan));
+            Assert.NotNull(s.DegerlendirmeTarihi);
+            Assert.Contains(db.IslemKayitlari.Where(k => k.SinavId == sinavId && k.Islem == "Sınav değerlendirme metni kaydedildi").ToList(),
+                k => k.KullaniciId == MehmetId && k.Ayrinti!.Contains("kaydeden: yardımcı"));
+        }
+        Assert.Equal(HttpStatusCode.NoContent, (await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/degerlendirme", new { metin = "Sorumlunun düzeltmesi" })).StatusCode);
+        using (var db = uygulama.Veritabani())
+        {
+            Assert.Equal("Dr. Öğr. Üyesi Elif Yıldırım", db.Sinavlar.Single(x => x.Id == sinavId).DegerlendirmeYazan);
+            Assert.Contains(db.IslemKayitlari.Where(k => k.SinavId == sinavId).ToList(),
+                k => k.KullaniciId == ElifId && k.Ayrinti!.Contains("önceki yazan: Dr. Öğr. Üyesi Mehmet Kaya"));
+        }
 
         // Sorumlu sınavı silebilir ve yardımcıyı çıkarır
         Assert.Equal(HttpStatusCode.OK, (await elif.DeleteAsync($"/api/sinavlar/{sinavId}")).StatusCode);

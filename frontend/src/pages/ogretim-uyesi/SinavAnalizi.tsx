@@ -295,7 +295,7 @@ export default function SinavAnalizi() {
 
       <IyilestirmeOnerileri sinavId={sinav.data.id} dersId={sinav.data.dersId} egitmen={!a.kimlikGizli} />
       {!a.kimlikGizli && <SinavSoruBankasi sinavId={sinav.data.id} dersId={sinav.data.dersId} />}
-      <DegerlendirmeBolumu sinavId={sinav.data.id} duzenleyebilir={ders.data?.gorevim === 'Sorumlu'} />
+      <DegerlendirmeBolumu sinavId={sinav.data.id} duzenleyebilir={ders.data?.gorevim === 'Sorumlu' || ders.data?.gorevim === 'Yardimci'} />
 
       <div className="yazdirma-gizle mt-6 flex justify-center">
         <Link to={`/dersler/${dersId}`} className="btn-ikincil"><ArrowLeft className="h-4 w-4" /> Derse Geri Dön</Link>
@@ -304,7 +304,14 @@ export default function SinavAnalizi() {
   )
 }
 
-interface Degerlendirme { kayitli: string | null; otomatik: string }
+interface Degerlendirme { kayitli: string | null; otomatik: string; yazan: string | null; tarih: string | null }
+
+/** "Son kaydeden: Dr. ... · 07.12.2026 22:10" */
+function yazanMetni(d?: Degerlendirme) {
+  if (!d?.kayitli || !d.yazan) return null
+  const t = d.tarih ? new Date(d.tarih).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
+  return `Son kaydeden: ${d.yazan}${t ? ` · ${t}` : ''}`
+}
 
 /** "Sınavın Değerlendirmesi": resmi formun son bölümü. Boş bırakılırsa forma otomatik metin yazılır. */
 function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duzenleyebilir: boolean }) {
@@ -320,15 +327,15 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
   })
   const degisti = taslak !== null && taslak !== (veri.data?.kayitli ?? '')
 
-  // Yardımcı, bölüm başkanı ve dekanlık metni okur; yazmak dersin sorumlu öğretim elemanına aittir
+  // Dersin ekibi (sorumlu ve yardımcı) yazar; bölüm başkanı ve dekanlık okur
   if (!duzenleyebilir) {
     return (
       <section className="kart mt-5 p-5">
         <h2 className="font-bold">Sınavın Değerlendirmesi</h2>
         <p className="mt-0.5 text-xs text-selcuk-metin-soluk">
           {veri.data?.kayitli
-            ? 'Dersin sorumlu öğretim elemanının yazdığı değerlendirme.'
-            : 'Sorumlu öğretim elemanı henüz yazmadı; istatistiklerden üretilen metin gösteriliyor.'}
+            ? `Ders ekibinin yazdığı değerlendirme. ${yazanMetni(veri.data) ?? ''}`
+            : 'Ders ekibi henüz yazmadı; istatistiklerden üretilen metin gösteriliyor.'}
         </p>
         {veri.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(veri.error)}</Uyari></div>}
         <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{veri.data ? veri.data.kayitli ?? veri.data.otomatik : 'Yükleniyor…'}</p>
@@ -343,7 +350,9 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
           <h2 className="font-bold">Sınavın Değerlendirmesi</h2>
           <p className="mt-0.5 text-xs text-selcuk-metin-soluk">
             Sınav Başarısı Analiz ve Değerlendirme Formu'nun son bölümüne yazılır. Boş bırakılırsa istatistiklerden üretilen metin kullanılır.
+            Dersin sorumlu ve yardımcı öğretim elemanları düzenleyebilir.
           </p>
+          {yazanMetni(veri.data) && <p className="mt-0.5 text-xs font-semibold text-selcuk-metin-soluk">{yazanMetni(veri.data)}</p>}
         </div>
         <div className="yazdirma-gizle flex gap-2">
           <button className="btn-ikincil" disabled={!veri.data} onClick={() => setTaslak(veri.data!.otomatik)}>
