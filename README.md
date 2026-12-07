@@ -200,6 +200,10 @@ değerlendirilir, böylece geçmiş dönemlerin sonuçları yeni kurallardan etk
 **Not değişikliği gerekçesi:** Ham puanın elle düzeltilmesi, ham puana dönüş, bonus ekleme, ekleme silme ve kayıtlı bir
 bileşen notunun değiştirilmesi gerekçe (en az 5 karakter) olmadan yapılamaz. Her değişiklik eski ve yeni değer, gerekçe,
 kullanıcı ve tarihle değiştirilemez bir geçmişe yazılır; geçmiş not düzenleme ekranında ve Excel çıktısında görünür.
+Açık uçlu (ve karma sınavın klasik) not dosyası notlar girildikten sonra yeniden yüklenirse sistem değişen her öğrenciyi ve
+soruyu (ör. "S3: 7 → 10", "Sınava girdi → girmedi") gösterir, gerekçe ister ve her değişen soruyu geçmişe ayrı kayıt olarak
+yazar. Not düzenleme ekranındaki "Soru puanları" ile bir öğrencinin açık uçlu/klasik soru puanları tek tek, gerekçeyle
+düzeltilir; ham puan soru toplamından yeniden hesaplanır ve düzeltme öğrenme çıktısı başarısına da yansır.
 
 **Karma sınav:** Çoktan seçmeli ve açık uçlu sınavın yanında üçüncü biçim: test soruları optikten (S1…S25), klasik sorular
 Excel not şablonundan (S26…) puanlanır; öğrencinin sınav puanı ikisinin toplamıdır. Klasik soru puanları cevap anahtarından

@@ -19,6 +19,8 @@ public record NotSatirBilgisi(
 public record NotListesi(decimal MaksimumPuan, List<NotSatirBilgisi> Satirlar, OzetIstatistik Ozet);
 
 public record ManuelPuanIstegi(decimal? Puan, string? Gerekce = null);
+/// <summary>Soru no → puan (null: boş). Gerekçe zorunludur.</summary>
+public record SoruPuanlariIstegi(Dictionary<int, decimal?> Puanlar, string? Gerekce);
 /// <summary>Aciklama, bonusun gerekçesidir (zorunlu).</summary>
 public record BonusIstegi(List<int> SonucIdleri, decimal Puan, string? Aciklama);
 public record GerekceIstegi(string? Gerekce);
@@ -40,6 +42,57 @@ public class NotlarController(SdsDbContext db) : ControllerBase
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        return await Liste(sinav);
+    }
+
+    /// <summary>
+    /// Açık uçlu sınavda tüm soruların, karma sınavda klasik soruların puanını tek tek düzeltir (gerekçe zorunlu). Ham puan soru
+    /// puanlarının toplamı olarak yeniden hesaplanır; soru bazında düzeltildiği için öğrenme çıktısı başarısına da yansır. Her değişen
+    /// soru not geçmişine ayrı kayıt olarak yazılır. Çoktan seçmeli sorular optik cevaptan puanlanır; onlar için elle düzeltme kullanılır.
+    /// </summary>
+    [HttpPut("{sonucId:int}/sorular")]
+    [Islem(IslemKategorisi.Not, "Soru puanları düzeltildi", IslemHedefi.Sinav)]
+    public async Task<ActionResult<NotListesi>> SoruPuanlari(int id, int sonucId, SoruPuanlariIstegi istek)
+    {
+        var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
+        if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        if (sinav.Format == SinavFormati.CoktanSecmeli)
+            return BadRequest(new { mesaj = "Çoktan seçmeli sınavda soru puanları optik cevaplardan hesaplanır; puanı elle düzeltin." });
+        var sonuc = await db.SinavSonuclari.Include(s => s.Ogrenci).Include(s => s.SoruCevaplari)
+            .FirstOrDefaultAsync(s => s.Id == sonucId && s.SinavId == id);
+        if (sonuc is null) return NotFound(new { mesaj = "Öğrenci bulunamadı." });
+        if (!sonuc.SinavaGirdi) return BadRequest(new { mesaj = "Sınava girmeyen öğrencinin soru puanı düzeltilemez; notunu not dosyasıyla girin." });
+        var duzenlenebilir = await db.SinavSorulari.Where(q => q.SinavId == id && (sinav.Format == SinavFormati.AcikUclu || q.Klasik))
+            .ToDictionaryAsync(q => q.SoruNo);
+        if (istek.Puanlar is not { Count: > 0 }) return BadRequest(new { mesaj = "Düzeltilecek soru puanı gönderilmedi." });
+        foreach (var (no, p) in istek.Puanlar)
+        {
+            if (!duzenlenebilir.TryGetValue(no, out var q))
+                return BadRequest(new { mesaj = sinav.Format == SinavFormati.Karma ? $"S{no} klasik soru değil; test soruları optikten puanlanır." : $"Sınavda {no}. soru yok." });
+            if (p is { } v && (v < 0 || v > q.Puan)) return BadRequest(new { mesaj = $"S{no} puanı 0 ile {q.Puan:0.##} arasında olmalıdır." });
+        }
+        if (NotGecmisi.GerekceHatasi(istek.Gerekce) is { } gerekceHatasi) return BadRequest(new { mesaj = gerekceHatasi });
+
+        var once = SoruPuanDegisikligi.Al([sonuc], duzenlenebilir.Keys);
+        foreach (var (no, p) in istek.Puanlar)
+        {
+            var q = duzenlenebilir[no];
+            var c = sonuc.SoruCevaplari.FirstOrDefault(x => x.SoruNo == no);
+            if (c is null) sonuc.SoruCevaplari.Add(c = new SoruCevabi { SoruNo = no });
+            c.Puan = p ?? 0;
+            c.DogruMu = p is null ? null : p == q.Puan;
+        }
+        sonuc.HamPuan = sonuc.SoruCevaplari.Sum(x => x.Puan);
+        if (sinav.Format == SinavFormati.AcikUclu)
+            (sonuc.DogruSayisi, sonuc.YanlisSayisi, sonuc.BosSayisi) = (sonuc.SoruCevaplari.Count(x => x.DogruMu == true),
+                sonuc.SoruCevaplari.Count(x => x.DogruMu == false), sonuc.SoruCevaplari.Count(x => x.DogruMu is null));
+        var farklar = SoruPuanDegisikligi.Farklar(once, [sonuc], duzenlenebilir.Keys);
+        if (farklar.Count == 0) return BadRequest(new { mesaj = "Puanlarda değişiklik yok." });
+        var gecmis = await NotGecmisi.SinavIcinAsync(db, User, sinav, istek.Gerekce!);
+        SoruPuanDegisikligi.GecmiseYaz(gecmis, farklar, NotDegisiklikTuru.SoruPuani);
+        var satir = SoruPuanDegisikligi.Satirlar(farklar)[0];
+        HttpContext.IslemAyrintisi($"{sonuc.Ogrenci.OgrenciNo} {sonuc.Ogrenci.AdSoyad}: {string.Join(", ", satir.Sorular)} — Gerekçe: {istek.Gerekce!.Trim()}");
+        await db.SaveChangesAsync();
         return await Liste(sinav);
     }
 

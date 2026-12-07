@@ -57,15 +57,20 @@ public class NotGecmisi
     }
 
     /// <summary>Not gerçekten değiştiyse geçmişe ekler (eski ve yeni aynıysa yazmaz).</summary>
-    public void Ekle(Ogrenci ogrenci, NotDegisiklikTuru tur, decimal? eski, decimal? yeni)
+    public void Ekle(Ogrenci ogrenci, NotDegisiklikTuru tur, decimal? eski, decimal? yeni) => Ekle(ogrenci, tur, eski, yeni, null);
+
+    /// <summary>Kapsama ek bilgiyle (ör. "S3") geçmişe ekler.</summary>
+    public void Ekle(Ogrenci ogrenci, NotDegisiklikTuru tur, decimal? eski, decimal? yeni, string? kapsamEki)
     {
         if (eski == yeni) return;
+        var k = kapsamEki is null ? kapsam : $"{kapsam} {kapsamEki}";
+        if (k.Length > 60) k = k[..60];
         db.NotDegisiklikleri.Add(new NotDegisikligi
         {
             DersId = dersId,
             SinavId = sinavId,
             BilesenId = bilesenId,
-            Kapsam = kapsam,
+            Kapsam = k,
             OgrenciId = ogrenci.Id,
             OgrenciNo = ogrenci.OgrenciNo,
             AdSoyad = ogrenci.AdSoyad,

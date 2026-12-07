@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Download, FileSpreadsheet, Info, Loader2, Upload, X } from 'lucide-react'
 import { Uyari } from '../../../components/form'
+import NotDosyasiOnayPenceresi, { notDosyasiOnayi } from '../../../components/NotDosyasiOnayi'
 import { api, dosyaIndir, hataMesaji } from '../../../lib/api'
 import { esitDagit, puanYaz, sinavAnahtari, type SinavBilgisi } from '../../../lib/sinav'
 
@@ -130,9 +131,10 @@ export function AcikAdim3NotYukleme({ sinav, geri, ileri }: { sinav: SinavBilgis
 
   const yukle = useMutation({
     meta: { bildirim: 'Notlar yüklendi' },
-    mutationFn: async () => {
+    mutationFn: async (gerekce?: string) => {
       const form = new FormData()
       form.append('dosya', dosya!)
+      if (gerekce) form.append('gerekce', gerekce)
       return (await api.post<YuklemeSonucu>(`/sinavlar/${sinav.id}/acik-uclu/notlar`, form)).data
     },
     onSuccess: () => {
@@ -184,14 +186,17 @@ export function AcikAdim3NotYukleme({ sinav, geri, ileri }: { sinav: SinavBilgis
             <button className="btn-birincil mt-3 w-full py-2.5" onClick={() => input.current?.click()}><Upload className="h-4 w-4" /> Dosya Seç</button>
           )}
           {dosya && !yukle.isSuccess && (
-            <button className="btn-mavi mt-3 w-full" disabled={yukle.isPending} onClick={() => yukle.mutate()}>
+            <button className="btn-mavi mt-3 w-full" disabled={yukle.isPending} onClick={() => yukle.mutate(undefined)}>
               {yukle.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Notları Yükle
             </button>
           )}
         </div>
       </div>
 
-      {yukle.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(yukle.error)}</Uyari></div>}
+      {yukle.isError && !notDosyasiOnayi(yukle.error) && <div className="mt-4"><Uyari tur="hata">{hataMesaji(yukle.error)}</Uyari></div>}
+      {notDosyasiOnayi(yukle.error) && (
+        <NotDosyasiOnayPenceresi onay={notDosyasiOnayi(yukle.error)!} gonder={(g) => yukle.mutate(g)} bekliyor={yukle.isPending} hata={null} kapat={() => yukle.reset()} />
+      )}
       {yukle.data && (
         <div className="mt-4 space-y-2">
           <Uyari tur="basari">

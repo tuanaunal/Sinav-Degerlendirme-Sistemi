@@ -38,4 +38,8 @@ public enum NotDegisiklikTuru
     EklemeSilindi = 4,
     ProjeNotu = 5,
     BilesenNotu = 6,
+    /// <summary>Açık uçlu / klasik bir sorunun puanı not düzenleme ekranında düzeltildi</summary>
+    SoruPuani = 7,
+    /// <summary>Not dosyası notlar girildikten sonra yeniden yüklendi ve sorunun puanı değişti</summary>
+    NotDosyasi = 8,
 }

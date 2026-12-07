@@ -111,12 +111,13 @@ public class AcikUcluController(SdsDbContext db) : ControllerBase
 
     /// <summary>
     /// 3. adım: soru bazlı puanlar (S1 … Sn). Satırı tamamen boş olan veya dosyada bulunmayan öğrenci sınava girmemiş sayılır.
-    /// Her puan 0 ile o sorunun puanı arasında olmalıdır.
+    /// Her puan 0 ile o sorunun puanı arasında olmalıdır. Notlar daha önce yüklendiyse ve dosya puan değiştiriyorsa gerekçe
+    /// istenir (409 + değişiklik listesi); gerekçeyle gönderilince her değişen soru not geçmişine yazılır.
     /// </summary>
     [HttpPost("notlar")]
     [RequestSizeLimit(DosyalarController.EnBuyukBoyut)]
     [Islem(IslemKategorisi.Not, "Açık uçlu sınav notları yüklendi", IslemHedefi.Sinav)]
-    public async Task<ActionResult<NotYuklemeSonucu>> NotYukle(int id, IFormFile dosya)
+    public async Task<ActionResult<NotYuklemeSonucu>> NotYukle(int id, IFormFile dosya, [FromForm] string? gerekce = null)
     {
         var sinav = await AcikUcluSinav(id);
         if (sinav is null) return NotFound(new { mesaj = "Açık uçlu sınav bulunamadı." });
@@ -158,6 +159,9 @@ public class AcikUcluController(SdsDbContext db) : ControllerBase
         var satirlar = tablo.Satirlar.GroupBy(s => s.OgrenciNo).ToDictionary(g => g.Key, g => g.First());
         var sonuclar = await db.SinavSonuclari.Include(s => s.Ogrenci).Include(s => s.SoruCevaplari)
             .Where(s => s.SinavId == id).ToListAsync();
+        var soruNolar = sorular.Select(q => q.SoruNo).ToList();
+        var once = SoruPuanDegisikligi.Al(sonuclar, soruNolar);
+        var oncekiNotlarVar = sinav.TamamlananAdim >= 3;
 
         int giren = 0, girmeyen = 0;
         foreach (var s in sonuclar)
@@ -186,6 +190,17 @@ public class AcikUcluController(SdsDbContext db) : ControllerBase
             (s.DogruSayisi, s.YanlisSayisi, s.BosSayisi) = (tam, kismi, bos);
             s.HamPuan = s.SoruCevaplari.Sum(c => c.Puan);
             giren++;
+        }
+
+        // Notlar daha önce girildiyse değişiklikler gerekçeyle not geçmişine yazılır
+        if (oncekiNotlarVar && SoruPuanDegisikligi.Farklar(once, sonuclar, soruNolar) is { Count: > 0 } farklar)
+        {
+            if (NotGecmisi.GerekceHatasi(gerekce) is not null)
+                return Conflict(new NotDosyasiOnayi(
+                    $"Dosya {farklar.Count} öğrencinin notunu değiştiriyor. Değişikliklerin nedenini yazıp yeniden yükleyin.", true, SoruPuanDegisikligi.Satirlar(farklar)));
+            var gecmis = await NotGecmisi.SinavIcinAsync(db, User, sinav, gerekce!);
+            SoruPuanDegisikligi.GecmiseYaz(gecmis, farklar, NotDegisiklikTuru.NotDosyasi);
+            HttpContext.IslemAyrintisi($"Yeniden yükleme: {farklar.Count} öğrencinin notu değişti — Gerekçe: {gerekce!.Trim()}");
         }
 
         var listeNumaralari = sonuclar.Select(s => s.Ogrenci.OgrenciNo).ToHashSet();

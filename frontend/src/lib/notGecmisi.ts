@@ -5,7 +5,7 @@ export interface NotDegisiklik {
   kapsam: string
   ogrenciNo: string
   adSoyad: string
-  tur: 'ElleDuzeltme' | 'HamPuanaDonus' | 'BonusEklendi' | 'EklemeSilindi' | 'ProjeNotu' | 'BilesenNotu'
+  tur: 'ElleDuzeltme' | 'HamPuanaDonus' | 'BonusEklendi' | 'EklemeSilindi' | 'ProjeNotu' | 'BilesenNotu' | 'SoruPuani' | 'NotDosyasi'
   eskiPuan: number | null
   yeniPuan: number | null
   gerekce: string
@@ -19,6 +19,8 @@ export const degisiklikTuruAdi: Record<NotDegisiklik['tur'], string> = {
   EklemeSilindi: 'Ekleme silindi',
   ProjeNotu: 'Proje notu',
   BilesenNotu: 'Not değişikliği',
+  SoruPuani: 'Soru puanı düzeltildi',
+  NotDosyasi: 'Not dosyası yeniden yüklendi',
 }
 
 export const GEREKCE_EN_AZ = 5

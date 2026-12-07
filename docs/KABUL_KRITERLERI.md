@@ -47,6 +47,6 @@ Demo hesapları README'de. Önerilen akış:
 ## Notlar
 
 - Öğrenme çıktısı başarısı soru puanlarından hesaplanır. Toplam puana yapılan elle düzeltme bir soruya dağıtılamadığı için ÖÇ başarısını
-  değiştirmez; soru bazında düzeltme (açık uçlu not girişi) ise ÖÇ'ye yansır.
+  değiştirmez; not düzenleme ekranındaki "Soru puanları" ile yapılan soru bazında düzeltme ise ÖÇ'ye yansır (paket 33).
 - Yapay zekâ anahtarı tanımlanmadığında "Deneme" sağlayıcısı kural tabanlı, açıkça "yapay zekâ değil" etiketli sonuç üretir; kabul
   testleri bu sağlayıcıyla çalışır, ağa çıkmaz.

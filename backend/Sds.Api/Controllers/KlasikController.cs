@@ -118,12 +118,13 @@ public class KlasikController(SdsDbContext db) : ControllerBase
 
     /// <summary>
     /// Klasik soru puanlarını yükler. Yalnızca sınava giren (optikle eşleşmiş) öğrencilere işlenir; dosyada olmayan veya
-    /// satırı boş olan giren öğrencinin klasik puanı 0 sayılır. Her puan 0 ile sorunun puanı arasında olmalıdır.
+    /// satırı boş olan giren öğrencinin klasik puanı 0 sayılır. Her puan 0 ile sorunun puanı arasında olmalıdır. Klasik notlar
+    /// daha önce yüklendiyse ve dosya puan değiştiriyorsa gerekçe istenir (409); gerekçe her değişen soruyla not geçmişine yazılır.
     /// </summary>
     [HttpPost("notlar")]
     [RequestSizeLimit(DosyalarController.EnBuyukBoyut)]
     [Islem(IslemKategorisi.Not, "Klasik soru notları yüklendi", IslemHedefi.Sinav)]
-    public async Task<ActionResult<KlasikNotSonucu>> NotYukle(int id, IFormFile dosya)
+    public async Task<ActionResult<KlasikNotSonucu>> NotYukle(int id, IFormFile dosya, [FromForm] string? gerekce = null)
     {
         var sinav = await KarmaSinav(id);
         if (sinav is null) return NotFound(new { mesaj = "Karma sınav bulunamadı." });
@@ -166,6 +167,7 @@ public class KlasikController(SdsDbContext db) : ControllerBase
         var satirlar = tablo.Satirlar.GroupBy(s => s.OgrenciNo).ToDictionary(g => g.Key, g => g.First());
         var sonuclar = await db.SinavSonuclari.Include(s => s.Ogrenci).Include(s => s.SoruCevaplari).Where(s => s.SinavId == id).ToListAsync();
         var klasikNolar = sorular.Select(q => q.SoruNo).ToHashSet();
+        var once = SoruPuanDegisikligi.Al(sonuclar, klasikNolar);
         int puanlanan = 0, notuOlmayan = 0;
         var girmeyenler = new List<string>();
         foreach (var s in sonuclar)
@@ -188,6 +190,16 @@ public class KlasikController(SdsDbContext db) : ControllerBase
             }
             // Ham puan = test kısmı (optik) + klasik kısım
             s.HamPuan = s.SoruCevaplari.Sum(c => c.Puan);
+        }
+
+        // Klasik notlar daha önce yüklendiyse değişiklikler gerekçeyle not geçmişine yazılır
+        if (sinav.KlasikNotlarYuklendi && SoruPuanDegisikligi.Farklar(once, sonuclar, klasikNolar) is { Count: > 0 } farklar)
+        {
+            if (NotGecmisi.GerekceHatasi(gerekce) is not null)
+                return Conflict(new NotDosyasiOnayi(
+                    $"Dosya {farklar.Count} öğrencinin klasik notunu değiştiriyor. Değişikliklerin nedenini yazıp yeniden yükleyin.", true, SoruPuanDegisikligi.Satirlar(farklar)));
+            var gecmis = await NotGecmisi.SinavIcinAsync(db, User, sinav, gerekce!);
+            SoruPuanDegisikligi.GecmiseYaz(gecmis, farklar, NotDegisiklikTuru.NotDosyasi);
         }
 
         sinav.KlasikNotlarYuklendi = true;

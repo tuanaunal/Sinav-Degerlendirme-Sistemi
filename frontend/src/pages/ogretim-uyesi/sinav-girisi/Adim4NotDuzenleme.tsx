@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { ArrowUpDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, History, Loader2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react'
+import { ArrowUpDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, History, ListOrdered, Loader2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react'
 import Modal from '../../../components/Modal'
 import { Alan, Uyari } from '../../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../../lib/api'
@@ -64,6 +64,7 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
   const [siralama, setSiralama] = useState<{ alan: Siralama; artan: boolean }>({ alan: 'ogrenciNo', artan: true })
   const [secili, setSecili] = useState<Set<number>>(new Set())
   const [duzenlenen, setDuzenlenen] = useState<NotSatiri | null>(null)
+  const [soruDuzenlenen, setSoruDuzenlenen] = useState<NotSatiri | null>(null)
   const [pencere, setPencere] = useState<'proje' | 'bonus' | 'gecmis' | null>(null)
   const [silinecek, setSilinecek] = useState<{ ekleme: Ekleme; satir: NotSatiri } | null>(null)
   const [gecmisOgrenci, setGecmisOgrenci] = useState<NotSatiri | null>(null)
@@ -184,6 +185,12 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
                       <History className="h-3.5 w-3.5" />{x.degisiklikSayisi}
                     </button>
                   )}
+                  {x.sinavaGirdi && sinav.format !== 'CoktanSecmeli' && (
+                    <button onClick={() => setSoruDuzenlenen(x)} title="Soru puanlarını tek tek düzelt" aria-label={`${x.adSoyad} soru puanları`}
+                      className="mr-1.5 inline-flex items-center rounded-md px-1.5 py-1 text-selcuk-mavi hover:bg-blue-50">
+                      <ListOrdered className="h-4 w-4" />
+                    </button>
+                  )}
                   {x.sinavaGirdi ? (
                     <button onClick={() => setDuzenlenen(x)} title="Puanı elle düzelt"
                       className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-bold ${x.manuelPuan !== null ? 'bg-orange-100 text-orange-800 ring-1 ring-orange-300' : 'bg-amber-100 text-amber-900'} hover:ring-2 hover:ring-selcuk-altin`}>
@@ -234,6 +241,7 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
 
       {silOnay && <SinavSilOnayi sinav={sinav} kapat={() => setSilOnay(false)} />}
       {duzenlenen && <ManuelPuan sinav={sinav} satir={duzenlenen} maks={n.maksimumPuan} kapat={() => setDuzenlenen(null)} tamam={guncelle2} />}
+      {soruDuzenlenen && <SoruPuanlari sinav={sinav} satir={soruDuzenlenen} kapat={() => setSoruDuzenlenen(null)} tamam={guncelle2} />}
       {silinecek && <EklemeSilPenceresi sinav={sinav} {...silinecek} kapat={() => setSilinecek(null)} tamam={guncelle2} />}
       {pencere === 'gecmis' && <GecmisPenceresi sinav={sinav} kapat={() => setPencere(null)} />}
       {gecmisOgrenci && <GecmisPenceresi sinav={sinav} ogrenci={gecmisOgrenci} kapat={() => setGecmisOgrenci(null)} />}
@@ -255,6 +263,69 @@ function Ist({ etiket, deger }: { etiket: string; deger: number | string | null 
       <div className="text-xs text-selcuk-metin-soluk">{etiket}</div>
       <div className="text-xl font-bold text-selcuk-lacivert">{deger === null ? '—' : typeof deger === 'number' ? puanYaz(deger) : deger}</div>
     </div>
+  )
+}
+
+interface OgrenciSorusu { soruNo: number; verilen: string | null; dogruCevap: string | null; dogruMu: boolean | null; puan: number; maksPuan: number }
+
+/**
+ * Soru soru puan düzeltme (açık uçlu sınavda tüm sorular, karma sınavda klasik sorular). Yönerge: açık uçlu sorularda her öğrenciye
+ * soru soru puan girilir; sonradan değiştirilen not için neden yazılır. Ham puan soru toplamından yeniden hesaplanır.
+ */
+function SoruPuanlari({ sinav, satir, kapat, tamam }: { sinav: SinavBilgisi; satir: NotSatiri; kapat: () => void; tamam: (d: NotListesi) => void }) {
+  const detay = useQuery({
+    queryKey: ['notlar', sinav.id, 'ogrenci', satir.sonucId],
+    queryFn: async () => (await api.get<{ sorular: OgrenciSorusu[] }>(`/sinavlar/${sinav.id}/analiz/ogrenci/${satir.sonucId}`)).data,
+  })
+  const [degerler, setDegerler] = useState<Record<number, string>>({})
+  const [gerekce, setGerekce] = useState('')
+  const duzenlenebilir = (detay.data?.sorular ?? []).filter((q) => sinav.format === 'AcikUclu' || q.dogruCevap === null)
+  const ilk = (q: OgrenciSorusu) => (q.dogruMu === null && q.puan === 0 ? '' : String(q.puan))
+  const deger = (q: OgrenciSorusu) => degerler[q.soruNo] ?? ilk(q)
+  const degisenler = duzenlenebilir.filter((q) => deger(q) !== ilk(q))
+  const gecersiz = degisenler.some((q) => deger(q) !== '' && (Number.isNaN(Number(deger(q))) || Number(deger(q)) < 0 || Number(deger(q)) > q.maksPuan))
+  const yeniToplam = (detay.data?.sorular ?? []).reduce((t, q) => t + (duzenlenebilir.includes(q) ? Number(deger(q) || 0) : q.puan), 0)
+  const kaydet = useMutation({
+    meta: { bildirim: 'Soru puanları güncellendi' },
+    mutationFn: async () => (await api.put<NotListesi>(`/sinavlar/${sinav.id}/notlar/${satir.sonucId}/sorular`, {
+      puanlar: Object.fromEntries(degisenler.map((q) => [q.soruNo, deger(q) === '' ? null : Number(deger(q))])), gerekce,
+    })).data,
+    onSuccess: (d) => { tamam(d); kapat() },
+  })
+  return (
+    <Modal baslik="Soru Puanlarını Düzelt" aciklama={`${satir.ogrenciNo} · ${satir.adSoyad}`} kapat={kapat}>
+      <div className="space-y-4">
+        {detay.isLoading && <div className="flex justify-center p-4"><Loader2 className="h-5 w-5 animate-spin text-selcuk-mavi" /></div>}
+        {detay.isError && <Uyari tur="hata">{hataMesaji(detay.error)}</Uyari>}
+        {kaydet.isError && <Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari>}
+        {detay.data && (
+          <>
+            <p className="text-sm text-selcuk-metin-soluk">
+              {sinav.format === 'AcikUclu' ? 'Her sorunun puanını düzeltebilirsiniz.' : 'Klasik soruların puanını düzeltebilirsiniz; test soruları optik cevaptan puanlanır.'}{' '}
+              Boş bırakılan soru cevapsız sayılır. Soru bazında yapılan düzeltme öğrenme çıktısı başarısına da yansır.
+            </p>
+            <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-4">
+              {duzenlenebilir.map((q) => (
+                <label key={q.soruNo} className={`rounded-lg border p-2 text-xs font-semibold ${deger(q) !== ilk(q) ? 'border-amber-400 bg-amber-50' : 'border-slate-200'}`}>
+                  S{q.soruNo} <span className="font-normal text-selcuk-metin-soluk">/ {puanYaz(q.maksPuan)}</span>
+                  <input type="number" min={0} max={q.maksPuan} step={0.5} value={deger(q)} placeholder="boş"
+                    onChange={(e) => setDegerler((d) => ({ ...d, [q.soruNo]: e.target.value }))}
+                    className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm font-normal focus:border-selcuk-mavi focus:outline-none" />
+                </label>
+              ))}
+            </div>
+            <div className="text-sm">Ham puan: <b>{puanYaz(satir.hamPuan)}</b> → <b>{puanYaz(yeniToplam)}</b>{satir.manuelPuan !== null && <span className="text-xs text-orange-700"> (elle düzeltilmiş puan {puanYaz(satir.manuelPuan)} geçerli kalır)</span>}</div>
+            <GerekceAlani deger={gerekce} degistir={setGerekce} ornek="Ör. İtiraz üzerine 4. soru yeniden okundu" />
+            <div className="flex justify-end gap-2">
+              <button className="btn-ikincil" onClick={kapat}>Vazgeç</button>
+              <button className="btn-birincil" disabled={kaydet.isPending || degisenler.length === 0 || gecersiz || !gerekceGecerli(gerekce)} onClick={() => kaydet.mutate()}>
+                {kaydet.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Kaydet ({degisenler.length})
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </Modal>
   )
 }
 
