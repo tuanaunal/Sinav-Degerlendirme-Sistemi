@@ -42,6 +42,7 @@ public class YardimciTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
     }
 
     [Fact]
+    [Trait("Kabul", "K2")]
     public async Task Yardimci_SinavGirer_SilmeVeDegerlendirmeSorumluya()
     {
         var elif = await Elif();
@@ -85,6 +86,7 @@ public class YardimciTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
     }
 
     [Fact]
+    [Trait("Kabul", "K2")]
     public async Task Yonetici_SorumluyuSecer_DigerleriYardimciOlur()
     {
         var admin = await Admin();

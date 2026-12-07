@@ -143,6 +143,7 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     }
 
     [Fact]
+    [Trait("Kabul", "K4")]
     public void Optik_TekTukGecersizKitapcikBosSayilirVeUyarilir()
     {
         var satirlar = new[] { "A", "B", "X", "A", "B" }

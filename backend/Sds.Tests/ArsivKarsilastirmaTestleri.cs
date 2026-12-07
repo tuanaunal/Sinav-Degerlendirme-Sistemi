@@ -64,6 +64,8 @@ public class ArsivKarsilastirmaTestleri(TestUygulamasi uygulama) : IClassFixture
     }
 
     [Fact]
+    [Trait("Kabul", "K3")]
+    [Trait("Kabul", "K7")]
     public async Task DonemArsivlenir_SaltOkunur_OncekiDonemlerleKarsilastirilir()
     {
         var admin = await uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");

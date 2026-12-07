@@ -31,6 +31,7 @@ public class IyilestirmeTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
     }
 
     [Fact]
+    [Trait("Kabul", "K8")]
     public async Task Oneriler_AnalizeDayanir_TutarlilikDenetlenir_KararlarKaydedilir()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");

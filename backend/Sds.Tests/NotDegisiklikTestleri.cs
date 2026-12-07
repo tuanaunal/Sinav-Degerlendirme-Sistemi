@@ -28,6 +28,7 @@ public class NotDegisiklikTestleri(TestUygulamasi uygulama) : IClassFixture<Test
     }
 
     [Fact]
+    [Trait("Kabul", "K7")]
     public async Task SinavNotuDegisiklikleri_GerekceIster_EskiYeniDegerKullaniciVeGerekceyiSaklar()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");

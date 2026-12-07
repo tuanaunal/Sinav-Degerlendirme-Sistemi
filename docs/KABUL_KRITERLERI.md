@@ -1,0 +1,52 @@
+# Kabul Kriterleri
+
+Yönerge, 8. bölüm: *Teslimde aşağıdakiler gösterilmelidir (testlerde mümkün olduğunca gerçek öğrenci verisi yerine sentetik örnek
+veri kullanılır).* Her kriter otomatik testlerle doğrulanır ve arayüzde gösterilebilir. Testler `Kabul` etiketiyle işaretlidir:
+
+```bash
+cd backend
+dotnet test Sds.Tests --filter Kabul=K4        # tek kriter
+dotnet test Sds.Tests --filter "Kabul=K1|Kabul=K2|Kabul=K3|Kabul=K4|Kabul=K5|Kabul=K6|Kabul=K7|Kabul=K8|Kabul=K9"
+```
+
+Testler bellek içi veritabanında, sentetik öğrencilerle (ör. `999030201`, "SENTETİK ÖĞRENCİ 1") ve `ornek-veriler/` klasöründeki
+uydurma optik ve sınıf listesi dosyalarıyla çalışır; gerçek öğrenci verisi kullanılmaz.
+
+| # | Kriter | Nasıl sağlanıyor | Testler |
+|---|---|---|---|
+| K1 | Öğretim elemanı başkasının dersine, bölüm başkanı başka bölümlere erişemez. | Her uç nokta yetkiyi sunucuda denetler: eğitmen yalnızca `DersEgitmenleri`'nde olduğu derse, bölüm başkanı bölümüne, dekanlık fakültesine erişir. Yetkisiz istek 404/403 alır; birim rolleri salt okunurdur. | `DersTestleri.OgretimUyesi_YalnizcaKendiDersleriniGorur`, `BaskasininDersDetayi_404`, `RolTestleri` (3 test), `BirimRaporTestleri`, `YonetimTestleri.YetkisizOgretimUyesi_YonetimeErisemez` |
+| K2 | Yardımcı öğretim elemanı atanabilir ve yetkisi kaldırılabilir. | Sorumlu öğretim elemanı derse yardımcı ekler/çıkarır; yardımcı sınav girişini yapar, silme ve yardımcı yönetimi sorumluda kalır; çıkarılan yardımcı dersi göremez. Atamalar işlem kaydına yazılır. | `YardimciTestleri.Yardimci_SinavGirer_SilmeVeDegerlendirmeSorumluya`, `Yonetici_SorumluyuSecer_DigerleriYardimciOlur` |
+| K3 | Bologna değişiklikleri eski kayıtları bozmaz. | Öğrenme çıktıları her dönemin ders kaydına aittir; bu yılın Bologna güncellemesi geçen yılın çıktılarını ve analizlerini değiştirmez. Sınav sorusuna bağlı çıktı silinemez (açıklaması değiştirilebilir). Değişen tanım karşılaştırmada "tanım farklı" diye belirtilir. | `KabulTestleri.K3_BolognaDegisikligi_EskiDonemKayitlariniVeAnalizleriniBozmaz`, `BolognaTestleri` (2 test), `ArsivKarsilastirmaTestleri` |
+| K4 | Farklı kitapçıklar doğru puanlanır; boş, çift işaretli ve hatalı numaralı optik kayıtlar yönetilebilir. | Her kitapçık kendi anahtarıyla puanlanır ve soru eşleştirmesiyle A sırasına çevrilir; boş ve çift işaret ayrı sayılır; geçersiz kitapçık uyarılır. Hatalı numara birebir eşleşmezse tek hane farkı öneri olarak öğretim elemanı onayına sunulur. | `DegerlendirmeTestleri` (6 test), `DosyaOkumaTestleri.Optik_TekTukGecersizKitapcikBosSayilirVeUyarilir` |
+| K5 | Yapay zekânın yanlış ayrıştırdığı cevap anahtarı düzeltilebilir. | Yapay zekânın çıkardığı anahtar yalnızca öneridir; öğretim elemanı forma aktarıp istediği cevabı değiştirir ve kaydeder. Geçersiz cevap uydurulmaz, boş bırakılır. Kayıtta kaç sorunun düzeltildiği ve çağrı numarası izlenir. | `SoruDosyasiTestleri.Ayristirma_OneriUretir_AnahtarOnaylanincaKesinlesir_MetinlerVeIzKaydedilir`, `Dogrulama_GecersizCevabiUydurmazBosaltir_EksikVeTekrarlariBildirir` |
+| K6 | Bir soru birden fazla öğrenme çıktısıyla ilişkilendirilebilir. | Soru en çok 3 çıktıyla ilişkilendirilir: bir birincil, diğerleri ikincil, puan payları toplamı %100. Çıktı başarısı paylarla ağırlıklandırılır; çift sayım olmaz. | `CiktiOneriTestleri.IliskiKurallari_BirincilVePayToplamiDenetlenir`, `Oneri_KabulDuzenleSil_PuanPaylariylaCiftSayimOlmaz` |
+| K7 | Not düzeltmeleri istatistiklere doğru yansır; arşivdeki dönemler yeni ayarlardan etkilenmez. | İstatistikler saklanmaz, her istekte güncel puanlardan hesaplanır; düzeltme gerekçesiyle değiştirilemez geçmişe yazılır. Kural sürümleri yürürlük döneminden itibaren uygulanır, geriye dönük sürüm oluşturulamaz; arşivdeki dönem salt okunurdur. | `KabulTestleri.K7_NotDuzeltmesiIstatistigeYansir_ArsivYeniAyarlardanEtkilenmez`, `NotDegisiklikTestleri`, `KuralSurumTestleri`, `ArsivKarsilastirmaTestleri` |
+| K8 | Yapay zekâ önerileri gerçek sayısal analizlerle tutarlıdır. | Her öneri dayandığı sayıları (başarı, şık oranı, ÖÇ başarısı) yapılandırılmış olarak verir; sunucu bu sayıları analizle karşılaştırır (±1 puan / ±0,02). Tutmayan "Tutarsız", dayanaksız "Gerekçesiz" olarak işaretlenir ve kabul edilmeden rapora girmez. | `IyilestirmeTestleri.Oneriler_AnalizeDayanir_TutarlilikDenetlenir_KararlarKaydedilir` |
+| K9 | İndirilen raporlardaki değerler ekrandakilerle aynıdır. | Raporlar ekranın kullandığı analiz servislerinden biçimden bağımsız tek bir modelle üretilir; PDF, Word ve Excel bu modeli çizer. Testler ekran JSON'undaki değerleri indirilen dosyalarda arar. | `RaporTestleri.Raporlar_UcBicimde_OrtakUstBilgiyle_EkrandakiDegerlerle`, `BirimRaporTestleri`, `KimlikGizlemeTestleri` |
+
+## Arayüzde gösterim
+
+Demo hesapları README'de. Önerilen akış:
+
+1. **K1:** Mehmet Kaya ile girip adres çubuğuna Elif'in dersinin adresini (`/dersler/1`) yazın → "Ders bulunamadı". Ahmet Arslan
+   (bölüm başkanı) Bölüm Panosu'nda yalnızca kendi bölümünü görür; dersi açtığında düzenleme düğmeleri yoktur.
+2. **K2:** Elif ile ders sayfası → "Yardımcıları düzenle" → Mehmet'i ekleyin; Mehmet'in panosunda ders "Yardımcı öğretim elemanısınız"
+   rozetiyle görünür. Yardımcıyı çıkarınca ders kaybolur. Yönetim → İşlem Kayıtları'nda iki atama da görünür.
+3. **K3:** Ders sayfası → Bologna Bilgileri → bir çıktının açıklamasını değiştirin. Önceki dönemin dersinde eski açıklama durur;
+   ders sayfasındaki "Önceki Dönemlerle Karşılaştırma" kartında "tanım farklı" etiketi çıkar.
+4. **K4:** Sınav girişi → optik dosya yükle (örnek: `ornek-veriler/`): okunuş önizlemesinde boş/çift işaret ve geçersiz kitapçık
+   uyarıları; Veri Eşleştirme adımında numarası tek hane hatalı öğrenci "öneri" olarak onaya gelir; Adım 5'te B kitapçığı eşleştirmesi.
+5. **K5:** Sınav girişi → Soru Dosyası kartından Word dosyası (`ornek-veriler/Vize_Sorulari_3304701.docx`) → "Yapay zekâ ile ayrıştır"
+   → anahtarı aktar → bir cevabı değiştir → kaydet.
+6. **K6:** Adım 5 → Öğrenme Çıktıları matrisi: bir soruyu iki çıktıya B/İ olarak bağlayın, payları 60/40 yapın; analizde iki çıktıda da görünür.
+7. **K7:** Not Düzenleme → bir öğrencinin puanını gerekçeyle değiştirin → analiz ekranında ortalama/medyan anında değişir, not geçmişinde
+   eski/yeni değer görünür. Yönetim → Kurum ve Dönemler → eski bir dönemi kapatıp arşivleyin; o dönemin dersinde değişiklik reddedilir.
+8. **K8:** Sınav analizi → İyileştirme Önerileri → "Öneri Üret": her önerinin altında dayanak sayıları; tutmayanlar "Tutarsız" etiketiyle gelir.
+9. **K9:** Sınav analizi → "Sınav Raporu ▾" → PDF / Word / Excel: üst bilgi ve ortalama, başarı, ÖÇ değerleri ekrandakiyle aynıdır.
+
+## Notlar
+
+- Öğrenme çıktısı başarısı soru puanlarından hesaplanır. Toplam puana yapılan elle düzeltme bir soruya dağıtılamadığı için ÖÇ başarısını
+  değiştirmez; soru bazında düzeltme (açık uçlu not girişi) ise ÖÇ'ye yansır.
+- Yapay zekâ anahtarı tanımlanmadığında "Deneme" sağlayıcısı kural tabanlı, açıkça "yapay zekâ değil" etiketli sonuç üretir; kabul
+  testleri bu sağlayıcıyla çalışır, ağa çıkmaz.

@@ -77,6 +77,12 @@ Her push'ta GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)
 2. **Frontend:** ESLint ve üretim derlemesi
 3. **Docker:** imajlar derlenir, `docker compose` ile ayağa kaldırılır ve Nginx üzerinden API ile arayüzün yanıt verdiği doğrulanır
 
+## Kabul kriterleri
+
+Yönergenin 8. bölümündeki dokuz kabul kriterinin her biri otomatik testlerle doğrulanır ve `Kabul` etiketiyle çalıştırılır
+(`dotnet test Sds.Tests --filter Kabul=K4`). Kriter → çözüm → test → arayüzde gösterim eşleştirmesi:
+[docs/KABUL_KRITERLERI.md](docs/KABUL_KRITERLERI.md). Güvenlik ve kişisel veri: [docs/KVKK.md](docs/KVKK.md).
+
 ## Demo hesaplar
 
 Bu hesaplar yalnızca tanıtım ve testler için veritabanı ilk oluşturulurken eklenir; şifreleri sabittir.
@@ -219,5 +225,5 @@ Kayıtlar Yönetim → İşlem Kayıtları ekranında filtrelenip Excel'e aktar�
 
 ## Geliştirme aşamaları
 
-Proje aşama aşama geliştirilmektedir; her aşama ayrı bir commit ve `asama-XX` etiketi ile işaretlenir.
+Proje aşama aşama geliştirildi: ilk tur 14 aşama (vize), ikinci tur yönergeye göre 30 iş paketi (final); her biri ayrı commit.
 Ayrıntılar için [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md).

@@ -66,6 +66,7 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
     }
 
     [Fact]
+    [Trait("Kabul", "K9")]
     public async Task Raporlar_UcBicimde_OrtakUstBilgiyle_EkrandakiDegerlerle()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");

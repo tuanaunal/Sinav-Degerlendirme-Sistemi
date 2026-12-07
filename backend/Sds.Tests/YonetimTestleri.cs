@@ -13,6 +13,7 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
     private Task<HttpClient> Mehmet() => uygulama.GirisYapmisIstemciAsync("mehmet.kaya@selcuk.edu.tr", "mehmet.kaya20533*");
 
     [Fact]
+    [Trait("Kabul", "K1")]
     public async Task YetkisizOgretimUyesi_YonetimeErisemez()
     {
         var mehmet = await Mehmet();

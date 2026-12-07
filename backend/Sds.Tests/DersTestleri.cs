@@ -11,6 +11,7 @@ public class DersTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamas
     private Task<HttpClient> Mehmet() => uygulama.GirisYapmisIstemciAsync("mehmet.kaya@selcuk.edu.tr", "mehmet.kaya20533*");
 
     [Fact]
+    [Trait("Kabul", "K1")]
     public async Task OgretimUyesi_YalnizcaKendiDersleriniGorur()
     {
         var elif = await Elif();
@@ -21,6 +22,7 @@ public class DersTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamas
     }
 
     [Fact]
+    [Trait("Kabul", "K1")]
     public async Task BaskasininDersDetayi_404()
     {
         var elif = await Elif();

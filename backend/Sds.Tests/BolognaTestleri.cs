@@ -33,6 +33,7 @@ public class BolognaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
     }
 
     [Fact]
+    [Trait("Kabul", "K3")]
     public async Task KatkiMatrisi_KaydedilirGuncellenirVeDogrulanir()
     {
         var elif = await Elif();
@@ -121,6 +122,7 @@ public class BolognaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
     }
 
     [Fact]
+    [Trait("Kabul", "K3")]
     public async Task ProgramCiktilari_YoneticiVeBolumBaskaniDuzenler_SilinenCiktininKatkilariGider()
     {
         var yol = $"/api/tanimlar/bolumler/{BolumId}/program-ciktilari";

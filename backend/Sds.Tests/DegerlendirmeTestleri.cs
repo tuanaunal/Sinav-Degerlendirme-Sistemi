@@ -24,6 +24,7 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
     // ------------------------------------------------------------------ Saf fonksiyonlar
 
     [Fact]
+    [Trait("Kabul", "K4")]
     public void Eslestirici_YalnizcaBirebirNumarayiEslestirirTekHaneFarkiniOnerir()
     {
         List<EslestirmeOgrencisi> sinif = [new(1, "233301032", "AYŞE NAZ YALÇIN"), new(2, "233301110", "EMRE BAYRAM"), new(3, "233301103", "MERYEM YAMAN"), new(4, "233301200", "ALİ VELİ")];
@@ -39,6 +40,7 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
     }
 
     [Fact]
+    [Trait("Kabul", "K4")]
     public void Eslestirici_OkunamayanVeYanlisKodlananHaneyiOnerir()
     {
         // Hoca örneğindeki iki durum: numarada boş kalan hane ve yanlış kodlanan hane
@@ -50,6 +52,7 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
     }
 
     [Fact]
+    [Trait("Kabul", "K4")]
     public void Eslestirici_BelirsizTekHaneFarkiniEslestirmez()
     {
         // 233301005 iki öğrenciye de tek hane uzak: hangisi olduğu bilinemez
@@ -60,6 +63,7 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
     }
 
     [Fact]
+    [Trait("Kabul", "K4")]
     public void PuanHesaplayici_BosCokluIptalVeKitapcikEslestirmesi()
     {
         List<SinavSorusu> sorular = [new() { SoruNo = 1, Puan = 25 }, new() { SoruNo = 2, Puan = 25 }, new() { SoruNo = 3, Puan = 25, Iptal = true }, new() { SoruNo = 4, Puan = 25 }];
@@ -112,6 +116,7 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
     // ------------------------------------------------------------------ Tam akış (örnek vize)
 
     [Fact]
+    [Trait("Kabul", "K4")]
     public async Task TamAkis_VizePuanlariBeklenenSonuclarlaBirebirAyni()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
@@ -194,6 +199,7 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
     // ------------------------------------------------------------------ 5. adım
 
     [Fact]
+    [Trait("Kabul", "K4")]
     public async Task Adim5_KitapcikEslestirmeVeOgrenmeCiktilari_SinaviTamamlar()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");

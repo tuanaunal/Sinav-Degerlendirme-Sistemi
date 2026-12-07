@@ -63,6 +63,7 @@ public class RolTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamasi
     }
 
     [Fact]
+    [Trait("Kabul", "K1")]
     public async Task BolumBaskani_BolumundekiDersleriGorur_AmaNotGiremez()
     {
         var sinavId = await ElifinSinavi();
@@ -95,6 +96,7 @@ public class RolTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamasi
     }
 
     [Fact]
+    [Trait("Kabul", "K1")]
     public async Task Dekanlik_FakultesindekiDersleriGorur_DersAcamazNotGiremez()
     {
         var sinavId = await ElifinSinavi();
@@ -112,6 +114,7 @@ public class RolTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamasi
     }
 
     [Fact]
+    [Trait("Kabul", "K1")]
     public async Task BirimPanosu_KapsamaGoreDersleriListeler()
     {
         var baskan = await (await Baskan()).GetFromJsonAsync<BirimOzeti>("/api/birim?akademikYil=2026-2027");

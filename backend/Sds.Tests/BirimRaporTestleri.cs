@@ -78,6 +78,8 @@ public class BirimRaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     }
 
     [Fact]
+    [Trait("Kabul", "K1")]
+    [Trait("Kabul", "K9")]
     public async Task BolumRaporu_TamamlanmaTakibi_FakulteRaporu_Indirme()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");

@@ -61,6 +61,7 @@ public class CiktiOneriTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     }
 
     [Fact]
+    [Trait("Kabul", "K6")]
     public void IliskiKurallari_BirincilVePayToplamiDenetlenir()
     {
         SoruCiktiIliskisi I(int soru, int cikti, string duzey, decimal pay) => new(soru, cikti, duzey, pay);
@@ -73,6 +74,7 @@ public class CiktiOneriTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     }
 
     [Fact]
+    [Trait("Kabul", "K6")]
     public async Task Oneri_KabulDuzenleSil_PuanPaylariylaCiftSayimOlmaz()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");

@@ -19,7 +19,23 @@ Her aşama bir öncekinin üzerine eklenir. Aşama tamamlanınca commit atılır
 | 12 | Resmi Excel formu (Analiz, Liste, İÖK Kağıt) | ✅ |
 | 13 | Dönem değerlendirme ve harf notları | ✅ |
 | 14 | Dağıtım: Docker, Nginx, GitHub Actions | ✅ |
-| — | *Final teslimi:* AI destekli analiz ve değerlendirme | 🔜 |
+
+## İkinci tur: Sınav Başarısı Analiz ve Değerlendirme Sistemi Yönergesi (30 paket)
+
+Vize sunumundan sonra yönergeye göre 30 iş paketi; her paket ayrı commit. Kabul kriterlerinin eşleştirmesi: [KABUL_KRITERLERI.md](KABUL_KRITERLERI.md).
+
+| Paket | İçerik | Commit |
+|---|---|---|
+| 1–4 | Şüpheli eşleşmelerde onay, hatalı optik düzen tespiti, soru iptali, tahmin edilebilir şifrenin kaldırılması | `1bcded7`…`5831d67` |
+| 5–6 | Adlandırılmış optik şablonlar, okunuş önizlemesi | `7afafb9`, `ce676f5` |
+| 7–10 | Fakülte/bölüm/dönem, bölüm başkanı ve dekanlık, sorumlu ve yardımcı, değiştirilemez işlem kaydı | `721d548`…`aa5a8f8` |
+| 11–13 | Bologna ve ÖÇ–PÇ katkı matrisi, program çıktısı başarısı, değerlendirme planı ve bileşen notları | `ef665a6`…`4707ff7` |
+| 14–16 | Karma sınav, not değişikliği gerekçesi, kural sürümleme | `5e30fe6`…`7043271` |
+| 17–19 | Yapay zekâ altyapısı, soru dosyasından anahtar önerisi, soru–ÖÇ eşleştirme | `00115db`…`689022c` |
+| 20–23 | Madde analizi, ÖÇ analizi, kimlik gizleme ve örnek kâğıtlar, iyileştirme önerileri | `32d0058`…`b937762` |
+| 24–26 | MÜDEK sürekli iyileştirme, PDF/Word/Excel raporlar, bölüm/fakülte raporu | `d39a053`…`1017403` |
+| 27–29 | Arşiv ve karşılaştırma, soru bankası, yedekleme/çöp kutusu/KVKK | `c556b16`…`7913c5a` |
+| 30 | Kabul testleri ve belgeler | bu paket |
 
 ## Notlandırma esasları (Selçuk Üniversitesi)
 

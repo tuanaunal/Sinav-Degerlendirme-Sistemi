@@ -46,6 +46,7 @@ public class SoruDosyasiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
     }
 
     [Fact]
+    [Trait("Kabul", "K5")]
     public void Dogrulama_GecersizCevabiUydurmazBosaltir_EksikVeTekrarlariBildirir()
     {
         const string json = """
@@ -71,6 +72,7 @@ public class SoruDosyasiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
     }
 
     [Fact]
+    [Trait("Kabul", "K5")]
     public async Task Ayristirma_OneriUretir_AnahtarOnaylanincaKesinlesir_MetinlerVeIzKaydedilir()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");

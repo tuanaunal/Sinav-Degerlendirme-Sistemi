@@ -16,6 +16,7 @@ public class KuralSurumTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     private const string Yol = "/api/ayarlar/notlandirma/surumler";
 
     [Fact]
+    [Trait("Kabul", "K7")]
     public async Task YeniSurum_YalnizcaYururlukDonemindenItibarenUygulanir_GecmisDonemlerEskiKurallaKalir()
     {
         var admin = await uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");

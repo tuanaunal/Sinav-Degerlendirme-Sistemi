@@ -44,6 +44,7 @@ public class KimlikGizlemeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
     }
 
     [Fact]
+    [Trait("Kabul", "K9")]
     public async Task BirimRolleriKimlikGormez_EgitmenKimlikliRaporVeOgrenciRaporuIndirir_IndirmeKaydedilir()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
