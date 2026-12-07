@@ -118,6 +118,18 @@ fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıkt
 kez sayılmaz. Yapay zekâ, onaylanmış soru metinlerinden birincil/ikincil ilişki, pay ve kısa gerekçe önerir; öğretim elemanı
 her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir.
 
+**Yedekleme, veri kurtarma ve işlem geri alma:** Yönetim → Yedekleme ekranında veritabanının tam yedeği (pg_dump) alınır,
+indirilir veya başka bir sunucudaki kopya yüklenir; her gün otomatik yedek alınır ve son 14 otomatik yedek saklanır. "Doğrula"
+yedeği geçici bir veritabanına açar, tablo sayılarını ve sürümünü raporlar, sonra geçici veritabanını siler (canlı veriye dokunmaz).
+Geri yükleme yazılı teyit ("GERİ YÜKLE") ve gerekçe ister, önce otomatik güvenlik yedeği alır ve tek işlemde yapılır; hata olursa
+veritabanı değişmez. Silinen ders ve sınavlar 30 gün çöp kutusunda kalır ve tüm verileriyle geri alınabilir; süre dolunca kalıcı
+silinir. Yedek klasörü `Yedekleme:Klasor` ayarıyla (Docker'da `/yedekler` birimi) belirlenir.
+
+**KVKK:** Alt bilgideki "KVKK Aydınlatma Metni" sayfası işlenen kişisel verileri, amaçları, erişimi ve saklama sürelerini gösterir
+(ayrıntı: [docs/KVKK.md](docs/KVKK.md)). Yönetim → KVKK ekranında öğrencinin kişisel veri dökümü (Excel) alınır, silme talebinde
+kimliği anonimleştirilir veya saklama süresi dolan arşiv öğrencileri toplu anonimleştirilir. Numara ve ad tüm kopyalarda (sonuç,
+optik kayıt, not geçmişi) değiştirilir; puanlar istatistikler için kimliksiz kalır.
+
 **Soru bankası:** Sınav analizi ekranında sorular ders kodunun soru bankasına eklenir. Soru metni yoksa (ör. açık uçlu) eklerken
 yazılır. Aynı metinli soru bankada varsa (numara ve noktalama farkı gözetilmez) yeni kayıt açılmaz, mevcut soruya kullanım olarak
 bağlanır; benzer metinli soru eşleştirme önerisi olarak gösterilir. Dersin soru bankası sayfasında her sorunun tüm kullanımları

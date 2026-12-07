@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Sds.Api.Altyapi;
 using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Domain;
@@ -28,6 +29,10 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IslemGunlugu>();
 builder.Services.AddScoped<IslemKaydiFiltresi>();
 builder.Services.AddScoped<ArsivKorumasi>();
+// Yedekleme ve veri kurtarma; günlük otomatik yedek ve çöp kutusu temizliği
+builder.Services.AddSingleton<YedekDeposu>();
+builder.Services.AddSingleton<IYedekSaglayici, PgYedekSaglayici>();
+builder.Services.AddHostedService<SistemBakimi>();
 // Yapay zekâ: sağlayıcıdan bağımsız katman; API anahtarları yapılandırmadan (user-secrets) okunur
 builder.Services.AddSingleton<IYzSaglayici, DenemeSaglayici>();
 builder.Services.AddSingleton<IYzSaglayici, GeminiSaglayici>();

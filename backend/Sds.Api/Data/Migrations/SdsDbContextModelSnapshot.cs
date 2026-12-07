@@ -270,6 +270,13 @@ namespace Sds.Api.Data.Migrations
                     b.Property<bool>("Secmeli")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("SilenAdi")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime?>("SilinmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Sinif")
                         .HasColumnType("integer");
 
@@ -286,7 +293,8 @@ namespace Sds.Api.Data.Migrations
                     b.HasIndex("AkademikYil", "Donem");
 
                     b.HasIndex("Kod", "AkademikYil", "Donem", "OgretimTuru")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"SilinmeTarihi\" IS NULL");
 
                     b.ToTable("Dersler");
                 });
@@ -762,6 +770,9 @@ namespace Sds.Api.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<DateTime?>("AnonimlestirmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("OgrenciNo")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1154,6 +1165,13 @@ namespace Sds.Api.Data.Migrations
                     b.Property<bool>("PuanlariDinamikDagit")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("SilenAdi")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime?>("SilinmeTarihi")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("SinifListesiDosyaAdi")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
@@ -1175,7 +1193,8 @@ namespace Sds.Api.Data.Migrations
                     b.HasIndex("OptikSablonId");
 
                     b.HasIndex("DersId", "Tur")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"SilinmeTarihi\" IS NULL");
 
                     b.ToTable("Sinavlar");
                 });

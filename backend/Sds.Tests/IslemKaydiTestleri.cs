@@ -95,11 +95,11 @@ public class IslemKaydiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
 
         Assert.Equal(HttpStatusCode.OK, (await elif.DeleteAsync($"/api/sinavlar/{sinav.Id}")).StatusCode);
         var silme = Kayitlar().Last();
-        Assert.Equal(("Sınav silindi", "3301104 Ayrık Matematik / Vize", (int?)sinav.Id), (silme.Islem, silme.Hedef, silme.SinavId));
+        Assert.Equal(("Sınav çöp kutusuna taşındı", "3301104 Ayrık Matematik / Vize", (int?)sinav.Id), (silme.Islem, silme.Hedef, silme.SinavId));
 
         // Ders filtresiyle listelenir
         var sayfa = await (await Admin()).GetFromJsonAsync<IslemKaydiSayfasi>($"{Liste}?dersId={dersId}");
-        Assert.Equal(["Sınav silindi", "Sınav dosyaları yüklendi"], sayfa!.Kayitlar.Take(2).Select(k => k.Islem));
+        Assert.Equal(["Sınav çöp kutusuna taşındı", "Sınav dosyaları yüklendi"], sayfa!.Kayitlar.Take(2).Select(k => k.Islem));
     }
 
     [Fact]

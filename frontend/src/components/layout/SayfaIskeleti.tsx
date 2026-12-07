@@ -18,7 +18,8 @@ export default function SayfaIskeleti({
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-4 text-center text-xs text-selcuk-metin-soluk sm:px-6">
-          © {new Date().getFullYear()} Selçuk Üniversitesi · Teknoloji Fakültesi · Bilgisayar Mühendisliği
+          © {new Date().getFullYear()} Selçuk Üniversitesi · Teknoloji Fakültesi · Bilgisayar Mühendisliği ·{' '}
+          <a href="/kvkk" className="font-semibold text-selcuk-mavi hover:underline">KVKK Aydınlatma Metni</a>
         </div>
       </footer>
     </div>

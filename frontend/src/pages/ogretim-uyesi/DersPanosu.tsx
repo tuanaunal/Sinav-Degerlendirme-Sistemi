@@ -167,14 +167,15 @@ function DersKartiBileseni({ ders }: { ders: DersKarti }) {
 function DersSilmeOnayi({ ders, kapat }: { ders: DersKarti; kapat: () => void }) {
   const istemci = useQueryClient()
   const sil = useMutation({
-    meta: { bildirim: 'Ders silindi' },
+    meta: { bildirim: 'Ders çöp kutusuna taşındı' },
     mutationFn: () => api.delete(`/dersler/${ders.id}`),
     onSuccess: async () => { await istemci.invalidateQueries({ queryKey: ['dersler'] }); kapat() },
   })
   return (
     <Modal baslik="Dersi Sil" aciklama={`${ders.kod} — ${ders.ad} (${ders.akademikYil})`} kapat={kapat}>
       <Uyari tur="uyari">
-        Derse ait tüm sınavlar, yüklenen dosyalar, öğrenci puanları ve öğrenme çıktıları kalıcı olarak silinecek. Bu işlem geri alınamaz.
+        Ders ve tüm sınavları çöp kutusuna taşınır ve panodan kalkar. 30 gün içinde Çöp Kutusu'ndan geri alabilirsiniz; süre dolunca
+        sınavlar, dosyalar, öğrenci puanları ve öğrenme çıktıları kalıcı olarak silinir.
       </Uyari>
       {sil.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(sil.error)}</Uyari></div>}
       <div className="mt-5 flex justify-end gap-2">

@@ -22,6 +22,9 @@ public class Ders
     /// <summary>AkademikYil + Donem, tanımlı bir akademik döneme bağlıdır (yabancı anahtar).</summary>
     public AkademikDonem AkademikDonem { get; set; } = null!;
     public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;
+    /// <summary>Çöp kutusu: silinen ders bu tarihten itibaren gizlenir, süre dolana kadar geri alınabilir</summary>
+    public DateTime? SilinmeTarihi { get; set; }
+    public string? SilenAdi { get; set; }
 
     public List<DersEgitmen> Egitmenler { get; set; } = [];
     public List<OgrenmeCiktisi> OgrenmeCiktilari { get; set; } = [];
@@ -60,4 +63,6 @@ public class Ogrenci
     public int Id { get; set; }
     public string OgrenciNo { get; set; } = "";
     public string AdSoyad { get; set; } = "";
+    /// <summary>KVKK: kimliği anonimleştirildiyse tarihi (numara ve ad geri getirilemez; notlar istatistik için kalır)</summary>
+    public DateTime? AnonimlestirmeTarihi { get; set; }
 }

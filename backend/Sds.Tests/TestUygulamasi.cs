@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Sds.Api.Altyapi;
 using Sds.Api.Controllers;
 using Sds.Api.Data;
 
@@ -14,14 +15,21 @@ public class TestUygulamasi : WebApplicationFactory<Program>
 {
     private readonly string _veritabaniAdi = $"sds-test-{Guid.NewGuid()}";
 
+    /// <summary>Her test sınıfına ayrı geçici yedek klasörü</summary>
+    public string YedekKlasoru { get; } = Path.Combine(Path.GetTempPath(), $"sds-test-yedek-{Guid.NewGuid():N}");
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("Jwt:Anahtar", "test-anahtari-en-az-otuz-iki-bayt-uzunlugunda-olmali");
+        builder.UseSetting("Yedekleme:Klasor", YedekKlasoru);
         builder.ConfigureServices(s =>
         {
             s.RemoveAll<DbContextOptions<SdsDbContext>>();
             s.AddDbContext<SdsDbContext>(o => o.UseInMemoryDatabase(_veritabaniAdi));
+            // Testlerde pg_dump/pg_restore yerine sahte yedekleme sağlayıcısı
+            s.RemoveAll<IYedekSaglayici>();
+            s.AddSingleton<IYedekSaglayici, SahteYedekSaglayici>();
         });
     }
 
@@ -44,5 +52,29 @@ internal static class ServisUzantilari
     {
         foreach (var d in s.Where(d => d.ServiceType == typeof(T)).ToList())
             s.Remove(d);
+    }
+}
+
+/// <summary>Sahte yedekleme: dosyaya "SAHTE YEDEK" yazar; doğrulama ve geri yükleme çağrılarını kaydeder.</summary>
+public class SahteYedekSaglayici : IYedekSaglayici
+{
+    public List<string> GeriYuklenenler { get; } = [];
+    public string? KullanilamamaNedeni => null;
+
+    public async Task AlAsync(string hedefDosya, CancellationToken iptal = default) =>
+        await File.WriteAllTextAsync(hedefDosya, "SAHTE YEDEK " + DateTime.Now.Ticks, iptal);
+
+    public async Task<bool> GecerliMiAsync(string dosya, CancellationToken iptal = default) =>
+        (await File.ReadAllTextAsync(dosya, iptal)).StartsWith("SAHTE YEDEK");
+
+    public async Task<DogrulamaSonucu> DogrulaAsync(string dosya, CancellationToken iptal = default) =>
+        await GecerliMiAsync(dosya, iptal)
+            ? new DogrulamaSonucu(true, "SAHTE_SURUM", new() { ["Dersler"] = 3, ["Sinavlar"] = 5 }, null)
+            : new DogrulamaSonucu(false, null, [], "Geçersiz yedek");
+
+    public Task GeriYukleAsync(string dosya, CancellationToken iptal = default)
+    {
+        GeriYuklenenler.Add(Path.GetFileName(dosya));
+        return Task.CompletedTask;
     }
 }

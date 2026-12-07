@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -142,9 +143,13 @@ public class AcikUcluTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
     {
         var (elif, id) = await FinaliBaslat("3301104");
 
+        // Silme sınavı çöp kutusuna taşır (gizlenir, veriler durur); kalıcı silme tüm verileri kaldırır
         Assert.True((await elif.DeleteAsync($"/api/sinavlar/{id}")).IsSuccessStatusCode);
+        Assert.False(uygulama.Veritabani().Sinavlar.Any(s => s.Id == id));
+        Assert.True(uygulama.Veritabani().SinavSonuclari.Any(s => s.SinavId == id));
+        Assert.Equal(HttpStatusCode.NoContent, (await elif.DeleteAsync($"/api/cop-kutusu/sinavlar/{id}")).StatusCode);
         var db = uygulama.Veritabani();
-        Assert.False(db.Sinavlar.Any(s => s.Id == id));
+        Assert.False(db.Sinavlar.IgnoreQueryFilters().Any(s => s.Id == id));
         Assert.False(db.SinavSonuclari.Any(s => s.SinavId == id));
         Assert.Equal(HttpStatusCode.NotFound, (await elif.GetAsync($"/api/dersler/{DersId("3301104")}/sinavlar/final")).StatusCode);
 

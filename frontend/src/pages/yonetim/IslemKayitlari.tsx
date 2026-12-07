@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Download, Loader2, Lock, Search, XCircle } f
 import { Uyari } from '../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
 
-type Kategori = 'Oturum' | 'Kullanici' | 'Kurum' | 'Ayar' | 'Ders' | 'Sinav' | 'Not'
+type Kategori = 'Oturum' | 'Kullanici' | 'Kurum' | 'Ayar' | 'Ders' | 'Sinav' | 'Not' | 'Sistem'
 
 interface IslemKaydi {
   id: number
@@ -36,6 +36,7 @@ const kategoriler: { deger: Kategori; ad: string; renk: string }[] = [
   { deger: 'Ders', ad: 'Ders', renk: 'bg-sky-100 text-sky-800' },
   { deger: 'Sinav', ad: 'Sınav', renk: 'bg-emerald-100 text-emerald-800' },
   { deger: 'Not', ad: 'Not', renk: 'bg-rose-100 text-rose-800' },
+  { deger: 'Sistem', ad: 'Sistem', renk: 'bg-zinc-200 text-zinc-800' },
 ]
 const kategoriBilgisi = Object.fromEntries(kategoriler.map((k) => [k.deger, k])) as Record<Kategori, (typeof kategoriler)[number]>
 

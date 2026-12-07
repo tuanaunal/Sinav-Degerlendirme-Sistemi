@@ -59,11 +59,17 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     {
         if (ChangeTracker.Entries<IslemKaydi>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("İşlem kayıtları değiştirilemez veya silinemez.");
-        if (ChangeTracker.Entries<NotDegisikligi>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+        // Not geçmişinde tek istisna: KVKK anonimleştirmesi (yalnızca numara ve ad, anonim değerlere; veritabanı tetikleyicisiyle aynı kural)
+        if (ChangeTracker.Entries<NotDegisikligi>().Any(e => e.State is EntityState.Deleted
+                || e.State is EntityState.Modified && !AnonimlestirmeMi(e)))
             throw new InvalidOperationException("Not değişikliği kayıtları değiştirilemez veya silinemez.");
         if (ChangeTracker.Entries<YzCagrisi>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
             throw new InvalidOperationException("Yapay zekâ çağrı kayıtları değiştirilemez veya silinemez.");
     }
+
+    private static bool AnonimlestirmeMi(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<NotDegisikligi> e) =>
+        e.Properties.Where(p => p.IsModified).All(p => p.Metadata.Name is nameof(NotDegisikligi.OgrenciNo) or nameof(NotDegisikligi.AdSoyad))
+        && e.Entity.OgrenciNo == Degerlendirme.KvkkServisi.AnonimNo(e.Entity.OgrenciId) && e.Entity.AdSoyad == Degerlendirme.KvkkServisi.AnonimAd;
 
     protected override void ConfigureConventions(ModelConfigurationBuilder c)
     {
@@ -98,7 +104,10 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.Ad).HasMaxLength(150);
             e.Property(x => x.AkademikYil).HasMaxLength(9);
             e.Property(x => x.Akts).HasPrecision(4, 1);
-            e.HasIndex(x => new { x.Kod, x.AkademikYil, x.Donem, x.OgretimTuru }).IsUnique();
+            // Çöp kutusundaki (silinmiş) ders aynı dersin yeniden açılmasını engellemez
+            e.HasIndex(x => new { x.Kod, x.AkademikYil, x.Donem, x.OgretimTuru }).IsUnique().HasFilter("\"SilinmeTarihi\" IS NULL");
+            e.Property(x => x.SilenAdi).HasMaxLength(150);
+            e.HasQueryFilter(x => x.SilinmeTarihi == null);
             e.HasOne(x => x.Bolum).WithMany(b => b.Dersler).HasForeignKey(x => x.BolumId).OnDelete(DeleteBehavior.Restrict);
             // Ders, tanımlı bir akademik döneme (yıl + dönem) bağlıdır; dersi olan dönem silinemez
             e.HasOne(x => x.AkademikDonem).WithMany(d => d.Dersler)
@@ -208,7 +217,10 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
 
         b.Entity<Sinav>(e =>
         {
-            e.HasIndex(x => new { x.DersId, x.Tur }).IsUnique();
+            e.HasIndex(x => new { x.DersId, x.Tur }).IsUnique().HasFilter("\"SilinmeTarihi\" IS NULL");
+            e.Property(x => x.SilenAdi).HasMaxLength(150);
+            // Silinmiş sınav ve silinmiş dersin sınavları sorgularda görünmez (çöp kutusu)
+            e.HasQueryFilter(x => x.SilinmeTarihi == null && x.Ders.SilinmeTarihi == null);
             e.HasOne(x => x.Ders).WithMany(d => d.Sinavlar).HasForeignKey(x => x.DersId);
             e.Property(x => x.OptikDosyaAdi).HasMaxLength(255);
             e.Property(x => x.DegerlendirmeMetni).HasMaxLength(4000);

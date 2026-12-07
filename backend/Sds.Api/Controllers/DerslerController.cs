@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Controllers.Yonetim;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers;
@@ -156,29 +157,22 @@ public class DerslerController(SdsDbContext db) : ControllerBase
             ders.OgretimTuru.ToString(), ders.Sinif, Egitmenler(ders), [], ders.Bolum.Ad, ders.Bolum.Fakulte.Ad, Gorevim(ders), akademikDonem.Durum.ToString());
     }
 
-    /// <summary>Dersi tüm sınavları, sonuçları ve öğrenme çıktılarıyla birlikte siler (yalnızca dersin eğitmeni).</summary>
+    /// <summary>
+    /// Dersi çöp kutusuna taşır (yalnızca sorumlu öğretim elemanı): ders ve tüm sınavları gizlenir, saklama süresi içinde çöp
+    /// kutusundan geri alınabilir; süre dolunca tüm verileriyle kalıcı olarak silinir.
+    /// </summary>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = Yetki.OgretimUyesi)]
-    [Islem(IslemKategorisi.Ders, "Ders silindi", IslemHedefi.Ders)]
-    public async Task<IActionResult> Sil(int id)
+    [Islem(IslemKategorisi.Ders, "Ders çöp kutusuna taşındı", IslemHedefi.Ders)]
+    public async Task<IActionResult> Sil(int id, [FromServices] IConfiguration ayar)
     {
         var ders = await DerslerimSorgusu().FirstOrDefaultAsync(d => d.Id == id);
         if (ders is null) return NotFound(new { mesaj = "Ders bulunamadı." });
         if (!await db.SorumluMuAsync(id, User.KullaniciId())) return StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi });
-
-        var sinavIdleri = await db.Sinavlar.Where(s => s.DersId == id).Select(s => s.Id).ToListAsync();
-        db.SinavSonuclari.RemoveRange(await db.SinavSonuclari.Where(s => sinavIdleri.Contains(s.SinavId))
-            .Include(s => s.SoruCevaplari).Include(s => s.Eklemeler).ToListAsync());
-        db.OptikKayitlari.RemoveRange(await db.OptikKayitlari.Where(s => sinavIdleri.Contains(s.SinavId)).ToListAsync());
-        db.KitapcikSorulari.RemoveRange(await db.KitapcikSorulari.Where(s => sinavIdleri.Contains(s.SinavId)).ToListAsync());
-        db.SinavSorulari.RemoveRange(await db.SinavSorulari.Where(s => sinavIdleri.Contains(s.SinavId)).ToListAsync());
-        db.SoruOgrenmeCiktilari.RemoveRange(await db.SoruOgrenmeCiktilari.Where(s => sinavIdleri.Contains(s.SinavId)).ToListAsync());
-        db.Sinavlar.RemoveRange(await db.Sinavlar.Where(s => s.DersId == id).ToListAsync());
-        db.OgrenmeCiktilari.RemoveRange(await db.OgrenmeCiktilari.Where(c => c.DersId == id).ToListAsync());
-        db.DersEgitmenleri.RemoveRange(await db.DersEgitmenleri.Where(e => e.DersId == id).ToListAsync());
-        db.Dersler.Remove(ders);
+        ders.SilinmeTarihi = DateTime.UtcNow;
+        ders.SilenAdi = (await db.Kullanicilar.FindAsync(User.KullaniciId()))?.TamAd;
         await db.SaveChangesAsync();
-        return Ok(new { mesaj = "Ders silindi." });
+        return Ok(new { mesaj = $"Ders çöp kutusuna taşındı; {CopKutusu.SaklamaGun(ayar)} gün içinde geri alabilirsiniz." });
     }
 
     /// <summary>

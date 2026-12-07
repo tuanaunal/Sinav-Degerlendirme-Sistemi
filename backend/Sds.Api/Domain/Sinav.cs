@@ -40,6 +40,9 @@ public class Sinav
     public int OlusturanKullaniciId { get; set; }
     public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;
     public DateTime GuncellemeTarihi { get; set; } = DateTime.UtcNow;
+    /// <summary>Çöp kutusu: silinen sınav bu tarihten itibaren gizlenir, süre dolana kadar geri alınabilir</summary>
+    public DateTime? SilinmeTarihi { get; set; }
+    public string? SilenAdi { get; set; }
 
     public List<SinavSorusu> Sorular { get; set; } = [];
     public List<KitapcikSorusu> KitapcikSorulari { get; set; } = [];

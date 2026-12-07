@@ -441,7 +441,7 @@ function SinavSilOnayi({ sinav, kapat }: { sinav: SinavBilgisi; kapat: () => voi
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const sil = useMutation({
-    meta: { bildirim: 'Sınav silindi' },
+    meta: { bildirim: 'Sınav çöp kutusuna taşındı' },
     mutationFn: async () => api.delete(`/sinavlar/${sinav.id}`),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: sinavAnahtari(sinav.dersId, sinav.tur) })
@@ -450,10 +450,11 @@ function SinavSilOnayi({ sinav, kapat }: { sinav: SinavBilgisi; kapat: () => voi
     },
   })
   return (
-    <Modal baslik="Sınavı Sil" aciklama="Bu işlem geri alınamaz." kapat={kapat}>
+    <Modal baslik="Sınavı Sil" aciklama="30 gün içinde geri alınabilir." kapat={kapat}>
       <div className="space-y-4">
-        <Uyari tur="hata">
-          Sınava ait yüklenen dosyalar, cevap anahtarı, tüm öğrenci puanları, eklemeler ve öğrenme çıktısı eşleştirmeleri kalıcı olarak silinecek.
+        <Uyari tur="uyari">
+          Sınav çöp kutusuna taşınır ve dersten kalkar. 30 gün içinde Çöp Kutusu'ndan geri alabilirsiniz; süre dolunca yüklenen dosyalar,
+          cevap anahtarı, öğrenci puanları, eklemeler ve öğrenme çıktısı eşleştirmeleri kalıcı olarak silinir.
         </Uyari>
         {sil.isError && <Uyari tur="hata">{hataMesaji(sil.error)}</Uyari>}
         <div className="flex justify-end gap-2">

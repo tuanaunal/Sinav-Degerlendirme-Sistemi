@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Http.Json;
 using ClosedXML.Excel;
@@ -133,8 +134,11 @@ public class DonemTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         var sinavIdleri = uygulama.Veritabani().Sinavlar.Where(s => s.DersId == dersId).Select(s => s.Id).ToList();
         Assert.Equal(3, sinavIdleri.Count);
         Assert.True((await elif.DeleteAsync($"/api/dersler/{dersId}")).IsSuccessStatusCode);
+        Assert.False(uygulama.Veritabani().Dersler.Any(d => d.Id == dersId));
+        Assert.True(uygulama.Veritabani().SinavSonuclari.Any(s => sinavIdleri.Contains(s.SinavId)));
+        Assert.Equal(HttpStatusCode.NoContent, (await elif.DeleteAsync($"/api/cop-kutusu/dersler/{dersId}")).StatusCode);
         var db = uygulama.Veritabani();
-        Assert.False(db.Dersler.Any(d => d.Id == dersId));
+        Assert.False(db.Dersler.IgnoreQueryFilters().Any(d => d.Id == dersId));
         Assert.False(db.SinavSonuclari.Any(s => sinavIdleri.Contains(s.SinavId)));
         Assert.False(db.OgrenmeCiktilari.Any(c => c.DersId == dersId));
         Assert.Equal(HttpStatusCode.NotFound, (await elif.GetAsync($"/api/dersler/{dersId}")).StatusCode);

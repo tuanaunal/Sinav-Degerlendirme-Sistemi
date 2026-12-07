@@ -23,6 +23,10 @@ import YapayZekaAyarlari from './pages/yonetim/YapayZekaAyarlari'
 import OptikFormAyarlari from './pages/yonetim/OptikFormAyarlari'
 import KurumVeDonemler from './pages/yonetim/KurumVeDonemler'
 import IslemKayitlari from './pages/yonetim/IslemKayitlari'
+import Yedekleme from './pages/yonetim/Yedekleme'
+import KvkkAraclari from './pages/yonetim/KvkkAraclari'
+import CopKutusu from './pages/CopKutusu'
+import KvkkAydinlatma from './pages/KvkkAydinlatma'
 import Karsilama from './pages/Karsilama'
 
 /** Kök adres: giriş yapılmışsa rolüne göre ana sayfaya, yapılmamışsa giriş ekranına. */
@@ -40,10 +44,12 @@ export default function App() {
       <Route path="/sifremi-unuttum" element={<SifremiUnuttum />} />
       <Route path="/sifre-degistir" element={<SifreDegistir />} />
       <Route path="/sistem-durumu" element={<Karsilama />} />
+      <Route path="/kvkk" element={<KvkkAydinlatma />} />
 
       {/* Ders verenler: ders panosu ve sınav girişi */}
       <Route element={<KorumaliRota roller={dersVerenRoller} />}>
         <Route path="/panom" element={<DersPanosu />} />
+        <Route path="/cop-kutusu" element={<CopKutusu />} />
         <Route path="/dersler/:dersId/sinav/:tur/yeni" element={<SinavGirisi />} />
         <Route path="/dersler/:dersId/sinav/:tur" element={<SinavGirisi />} />
         <Route path="/dersler/:dersId/sinav/:tur/duzenle" element={<SinavGirisi />} />
@@ -71,6 +77,9 @@ export default function App() {
           <Route path="yapay-zeka" element={<YapayZekaAyarlari />} />
           <Route path="kurum" element={<KurumVeDonemler />} />
           <Route path="islem-kayitlari" element={<IslemKayitlari />} />
+          <Route path="yedekleme" element={<Yedekleme />} />
+          <Route path="cop-kutusu" element={<CopKutusu yonetim />} />
+          <Route path="kvkk" element={<KvkkAraclari />} />
         </Route>
       </Route>
 

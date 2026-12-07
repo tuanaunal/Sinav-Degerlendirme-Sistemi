@@ -35,4 +35,6 @@ public enum IslemKategorisi
     Ders = 5,
     Sinav = 6,
     Not = 7,
+    /// <summary>Yedekleme, geri yükleme, kişisel veri (KVKK) işlemleri</summary>
+    Sistem = 8,
 }

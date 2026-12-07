@@ -337,25 +337,23 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
 
     private static readonly JsonSerializerOptions JsonAyari = new(JsonSerializerDefaults.Web);
 
-    /// <summary>"Sınavı Sil": sınavın tüm verilerini (dosyalar, anahtar, sonuçlar, eklemeler, çıktı eşleştirmesi) siler.</summary>
+    /// <summary>
+    /// "Sınavı Sil": sınavı çöp kutusuna taşır (yalnızca sorumlu öğretim elemanı). Saklama süresi içinde geri alınabilir; süre dolunca
+    /// tüm verileriyle (dosyalar, anahtar, sonuçlar, eklemeler, çıktı eşleştirmesi) kalıcı olarak silinir.
+    /// </summary>
     [HttpDelete("api/sinavlar/{id:int}")]
     [Authorize(Policy = Yetki.OgretimUyesi)]
-    [Islem(IslemKategorisi.Sinav, "Sınav silindi", IslemHedefi.Sinav)]
-    public async Task<IActionResult> Sil(int id)
+    [Islem(IslemKategorisi.Sinav, "Sınav çöp kutusuna taşındı", IslemHedefi.Sinav)]
+    public async Task<IActionResult> Sil(int id, [FromServices] IConfiguration ayar)
     {
         var sinav = await ErisilebilirSinav(id);
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         if (!await db.SorumluMuAsync(sinav.DersId, User.KullaniciId())) return StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi });
-
-        db.SinavSonuclari.RemoveRange(await db.SinavSonuclari.Where(s => s.SinavId == id)
-            .Include(s => s.SoruCevaplari).Include(s => s.Eklemeler).ToListAsync());
-        db.OptikKayitlari.RemoveRange(await db.OptikKayitlari.Where(s => s.SinavId == id).ToListAsync());
-        db.KitapcikSorulari.RemoveRange(await db.KitapcikSorulari.Where(s => s.SinavId == id).ToListAsync());
-        db.SinavSorulari.RemoveRange(await db.SinavSorulari.Where(s => s.SinavId == id).ToListAsync());
-        db.SoruOgrenmeCiktilari.RemoveRange(await db.SoruOgrenmeCiktilari.Where(s => s.SinavId == id).ToListAsync());
-        db.Sinavlar.Remove(sinav);
+        var izlenen = await db.Sinavlar.FirstAsync(s => s.Id == id);
+        izlenen.SilinmeTarihi = DateTime.UtcNow;
+        izlenen.SilenAdi = (await db.Kullanicilar.FindAsync(User.KullaniciId()))?.TamAd;
         await db.SaveChangesAsync();
-        return Ok(new { mesaj = "Sınav silindi." });
+        return Ok(new { mesaj = $"Sınav çöp kutusuna taşındı; {CopKutusu.SaklamaGun(ayar)} gün içinde geri alabilirsiniz." });
     }
 
     public static string? CevapAnahtariniDogrula(CevapAnahtariKaydi k)

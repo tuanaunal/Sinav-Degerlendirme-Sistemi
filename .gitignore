@@ -26,3 +26,7 @@ appsettings.*.local.json
 
 # Claude Code yerel ayarları
 .claude/settings.local.json
+
+# Veritabanı yedekleri (yerel geliştirmede klasör belirtilirse)
+yedekler/
+*.dump
