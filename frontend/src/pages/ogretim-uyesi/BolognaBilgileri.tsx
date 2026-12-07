@@ -15,7 +15,7 @@ const sayiOku = (v: string) => (v === '' ? null : Number(v))
 
 /** Kayıtlı bilgilerden düzenlenebilir taslak (değişiklik karşılaştırması da bununla yapılır). */
 const kayittanTaslak = (b: BolognaBilgisi): BolognaKaydi => ({
-  akts: b.akts, teorikSaat: b.teorikSaat, uygulamaSaat: b.uygulamaSaat, secmeli: b.secmeli,
+  akts: b.akts, teorikSaat: b.teorikSaat, uygulamaSaat: b.uygulamaSaat, secmeli: b.secmeli, yariyil: b.yariyil, kredi: b.kredi,
   ogrenmeCiktilari: b.ogrenmeCiktilari.map((c) => ({ ...c, katkilar: { ...c.katkilar } })),
 })
 
@@ -30,6 +30,7 @@ export default function BolognaBilgileri() {
   const veri = useQuery(bolognaSorgusu(dersId))
   const [taslak, setTaslak] = useState<BolognaKaydi | null>(null)
   const [excelUyarilari, setExcelUyarilari] = useState<string[] | null>(null)
+  const [excelDegisiklikleri, setExcelDegisiklikleri] = useState<string[]>([])
   const [hata, setHata] = useState<string | null>(null)
   const dosyaInput = useRef<HTMLInputElement>(null)
 
@@ -52,12 +53,13 @@ export default function BolognaBilgileri() {
     mutationFn: async (f: File) => {
       const form = new FormData()
       form.append('dosya', f)
-      return (await api.post<{ kayit: BolognaKaydi; uyarilar: string[] }>(`/dersler/${dersId}/bologna/excel`, form)).data
+      return (await api.post<{ kayit: BolognaKaydi; uyarilar: string[]; degisiklikler: string[] | null }>(`/dersler/${dersId}/bologna/excel`, form)).data
     },
     onSuccess: (o) => {
       kaydet.reset()
       setTaslak(o.kayit)
       setExcelUyarilari(o.uyarilar)
+      setExcelDegisiklikleri(o.degisiklikler ?? [])
     },
   })
 
@@ -137,6 +139,14 @@ export default function BolognaBilgileri() {
             {excelUyarilari.length > 0 && <ul className="mt-1 list-disc pl-5">{excelUyarilari.map((u) => <li key={u}>{u}</li>)}</ul>}
           </Uyari>
         )}
+        {excelUyarilari && (
+          <div className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
+            <div className="font-semibold text-selcuk-lacivert">Kayıtlı bilgilere göre değişiklikler (eski → yeni)</div>
+            {excelDegisiklikleri.length === 0
+              ? <p className="mt-1 text-xs text-selcuk-metin-soluk">Dosyadaki bilgiler kayıtlı bilgilerle aynı.</p>
+              : <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">{excelDegisiklikleri.map((d) => <li key={d}>{d}</li>)}</ul>}
+          </div>
+        )}
         {pcler.length === 0 && (
           <Uyari tur="uyari">Bölümün program çıktıları henüz tanımlanmamış. Sistem yöneticisi veya bölüm başkanı Kurum ve Dönemler ekranından tanımlar.</Uyari>
         )}
@@ -145,7 +155,17 @@ export default function BolognaBilgileri() {
       {/* Ders bilgileri */}
       <section className="kart mt-5 p-5">
         <h2 className="font-bold">Ders Bilgileri</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-4">
+        <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <label className="text-xs font-semibold text-selcuk-metin-soluk">
+            Yarıyıl
+            <input type="number" min={1} max={12} className={`${kutu} mt-1`} disabled={!duzenle} value={taslak.yariyil ?? ''}
+              onChange={(e) => guncelle({ yariyil: sayiOku(e.target.value) })} />
+          </label>
+          <label className="text-xs font-semibold text-selcuk-metin-soluk">
+            Kredi (ulusal)
+            <input type="number" min={0} max={30} step={0.5} className={`${kutu} mt-1`} disabled={!duzenle} value={taslak.kredi ?? ''}
+              onChange={(e) => guncelle({ kredi: sayiOku(e.target.value) })} />
+          </label>
           <label className="text-xs font-semibold text-selcuk-metin-soluk">
             AKTS
             <input type="number" min={0} max={60} step={0.5} className={`${kutu} mt-1`} disabled={!duzenle} value={taslak.akts ?? ''}

@@ -16,6 +16,10 @@ public class Ders
     public Bolum Bolum { get; set; } = null!;
     // Bologna ders bilgileri
     public decimal? Akts { get; set; }
+    /// <summary>Bologna: dersin programdaki yarıyılı (1-8; tek yarıyıllar güz, çiftler bahar)</summary>
+    public int? Yariyil { get; set; }
+    /// <summary>Bologna: ulusal (yerel) kredi</summary>
+    public decimal? Kredi { get; set; }
     public int? TeorikSaat { get; set; }
     public int? UygulamaSaat { get; set; }
     public bool Secmeli { get; set; }

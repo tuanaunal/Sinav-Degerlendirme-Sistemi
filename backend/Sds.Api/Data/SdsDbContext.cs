@@ -104,6 +104,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.Ad).HasMaxLength(150);
             e.Property(x => x.AkademikYil).HasMaxLength(9);
             e.Property(x => x.Akts).HasPrecision(4, 1);
+            e.Property(x => x.Kredi).HasPrecision(4, 1);
             // Çöp kutusundaki (silinmiş) ders aynı dersin yeniden açılmasını engellemez
             e.HasIndex(x => new { x.Kod, x.AkademikYil, x.Donem, x.OgretimTuru }).IsUnique().HasFilter("\"SilinmeTarihi\" IS NULL");
             e.Property(x => x.SilenAdi).HasMaxLength(150);

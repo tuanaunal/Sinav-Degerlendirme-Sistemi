@@ -261,6 +261,10 @@ namespace Sds.Api.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<decimal?>("Kredi")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)");
+
                     b.Property<int>("OgretimTuru")
                         .HasColumnType("integer");
 
@@ -284,6 +288,9 @@ namespace Sds.Api.Data.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int?>("UygulamaSaat")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Yariyil")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");

@@ -96,7 +96,7 @@ public class BolognaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
         sayfa.Cell(3, 2).Value = "Algoritmaların karmaşıklığını analiz eder.";
         sayfa.Cell(3, 3).Value = 4;
         sayfa.Cell(3, 4).Value = "çok";
-        kitap.Worksheet("Ders Bilgileri").Cell(4, 2).Value = 6;
+        kitap.Worksheet("Ders Bilgileri").RowsUsed().Single(r => r.Cell(1).GetString() == "AKTS").Cell(2).Value = 6;
         using var akis = new MemoryStream();
         kitap.SaveAs(akis);
 

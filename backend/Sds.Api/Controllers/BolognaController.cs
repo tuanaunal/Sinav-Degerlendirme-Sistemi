@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers;
@@ -15,12 +16,13 @@ public record BolognaCiktisi(int? Id, string Aciklama, Dictionary<int, int> Katk
 
 public record BolognaBilgisi(
     int DersId, string Kod, string Ad, string Bolum, decimal? Akts, int? TeorikSaat, int? UygulamaSaat, bool Secmeli,
-    bool Duzenleyebilir, List<ProgramCiktisiBilgisi> ProgramCiktilari, List<BolognaCiktisi> OgrenmeCiktilari);
+    bool Duzenleyebilir, List<ProgramCiktisiBilgisi> ProgramCiktilari, List<BolognaCiktisi> OgrenmeCiktilari, int? Yariyil = null, decimal? Kredi = null);
 
-public record BolognaKaydi(decimal? Akts, int? TeorikSaat, int? UygulamaSaat, bool Secmeli, List<BolognaCiktisi> OgrenmeCiktilari);
+public record BolognaKaydi(decimal? Akts, int? TeorikSaat, int? UygulamaSaat, bool Secmeli, List<BolognaCiktisi> OgrenmeCiktilari,
+    int? Yariyil = null, decimal? Kredi = null);
 
 /// <summary>Excel'den okunan bilgiler: kaydedilmez, ekranda önizlenip öğretim elemanı onaylayınca kaydedilir.</summary>
-public record BolognaExcelOnizleme(BolognaKaydi Kayit, List<string> Uyarilar);
+public record BolognaExcelOnizleme(BolognaKaydi Kayit, List<string> Uyarilar, List<string>? Degisiklikler = null);
 
 /// <summary>
 /// Bologna ders bilgi paketi: AKTS, haftalık saatler, öğrenme çıktıları ve öğrenme çıktısı–program çıktısı katkı matrisi.
@@ -67,6 +69,8 @@ public class BolognaController(SdsDbContext db) : ControllerBase
         }
 
         ders.Akts = istek.Akts;
+        ders.Yariyil = istek.Yariyil;
+        ders.Kredi = istek.Kredi;
         ders.TeorikSaat = istek.TeorikSaat;
         ders.UygulamaSaat = istek.UygulamaSaat;
         ders.Secmeli = istek.Secmeli;
@@ -119,7 +123,7 @@ public class BolognaController(SdsDbContext db) : ControllerBase
         var bilgi = kitap.Worksheets.Add(BilgiSayfasi);
         (string, object?)[] satirlar =
         [
-            ("Ders Kodu", b.Kod), ("Ders Adı", b.Ad), ("Bölüm", b.Bolum), ("AKTS", b.Akts), ("Teorik (saat/hafta)", b.TeorikSaat),
+            ("Ders Kodu", b.Kod), ("Ders Adı", b.Ad), ("Bölüm", b.Bolum), ("Yarıyıl", b.Yariyil), ("Kredi (ulusal)", b.Kredi), ("AKTS", b.Akts), ("Teorik (saat/hafta)", b.TeorikSaat),
             ("Uygulama (saat/hafta)", b.UygulamaSaat), ("Türü (Zorunlu/Seçmeli)", b.Secmeli ? "Seçmeli" : "Zorunlu"),
         ];
         for (var i = 0; i < satirlar.Length; i++)
@@ -127,10 +131,11 @@ public class BolognaController(SdsDbContext db) : ControllerBase
             bilgi.Cell(i + 1, 1).Value = satirlar[i].Item1;
             bilgi.Cell(i + 1, 2).Value = satirlar[i].Item2 switch { null => "", decimal d => d, int n => n, var v => v.ToString() };
         }
+        // Not satırı tablonun hemen altına yazılır
         bilgi.Column(1).Style.Font.Bold = true;
         bilgi.Range(1, 1, 3, 2).Style.Fill.BackgroundColor = XLColor.FromHtml("#F1F5F9");
-        bilgi.Cell(9, 1).Value = "Ders kodu, adı ve bölüm bilgi amaçlıdır; yüklemede yalnızca AKTS, saatler ve tür okunur.";
-        bilgi.Cell(9, 1).Style.Font.Italic = true;
+        bilgi.Cell(satirlar.Length + 2, 1).Value = "Ders kodu, adı ve bölüm bilgi amaçlıdır; yüklemede yarıyıl, kredi, AKTS, saatler ve tür okunur.";
+        bilgi.Cell(satirlar.Length + 2, 1).Style.Font.Italic = true;
         bilgi.Columns().AdjustToContents();
 
         var cikti = kitap.Worksheets.Add(CiktiSayfasi);
@@ -197,7 +202,7 @@ public class BolognaController(SdsDbContext db) : ControllerBase
             if (!kitap.TryGetWorksheet(CiktiSayfasi, out var cikti))
                 return BadRequest(new { mesaj = $"Dosyada \"{CiktiSayfasi}\" sayfası yok. Bologna ekranından indirdiğiniz şablonu kullanın." });
 
-            decimal? akts = ders.Akts; int? teorik = ders.TeorikSaat, uygulama = ders.UygulamaSaat; var secmeli = ders.Secmeli;
+            decimal? akts = ders.Akts, kredi = ders.Kredi; int? teorik = ders.TeorikSaat, uygulama = ders.UygulamaSaat, yariyil = ders.Yariyil; var secmeli = ders.Secmeli;
             if (kitap.TryGetWorksheet(BilgiSayfasi, out var bilgi))
             {
                 foreach (var satir in bilgi.RowsUsed())
@@ -205,6 +210,8 @@ public class BolognaController(SdsDbContext db) : ControllerBase
                     var ad = satir.Cell(1).GetString().Trim().ToLowerInvariant();
                     var deger = satir.Cell(2);
                     if (ad.StartsWith("akts")) akts = Sayi(deger, "AKTS", 0, 60, uyarilar) is { } a ? a : null;
+                    else if (ad.StartsWith("yarıyıl") || ad.StartsWith("yariyil")) yariyil = (int?)Sayi(deger, "Yarıyıl", 1, 12, uyarilar);
+                    else if (ad.StartsWith("kredi")) kredi = Sayi(deger, "Kredi", 0, 30, uyarilar);
                     else if (ad.StartsWith("teorik")) teorik = (int?)Sayi(deger, "Teorik saat", 0, 40, uyarilar);
                     else if (ad.StartsWith("uygulama")) uygulama = (int?)Sayi(deger, "Uygulama saati", 0, 40, uyarilar);
                     else if (ad.StartsWith("tür")) secmeli = deger.GetString().Trim().StartsWith("Seç", StringComparison.OrdinalIgnoreCase);
@@ -246,7 +253,15 @@ public class BolognaController(SdsDbContext db) : ControllerBase
             if (liste.Count == 0) return BadRequest(new { mesaj = "Şablonda öğrenme çıktısı bulunamadı." });
             var silinecek = ders.OgrenmeCiktilari.Count(c => liste.All(l => l.Id != c.Id));
             if (silinecek > 0) uyarilar.Add($"Mevcut {silinecek} öğrenme çıktısı dosyada yok; kaydederseniz silinecek.");
-            return new BolognaExcelOnizleme(new BolognaKaydi(akts, teorik, uygulama, secmeli, liste), uyarilar);
+            var kayit = new BolognaKaydi(akts, teorik, uygulama, secmeli, liste, yariyil, kredi);
+            // Yönerge: Bologna güncellemesinde eski ve yeni bilgiler karşılaştırılır, değişiklikler onayla uygulanır
+            var mevcutVeri = await BolognaKarsilastirici.DersVerisiAsync(db, id);
+            var yeniVeri = mevcutVeri with
+            {
+                Yariyil = yariyil, Kredi = kredi, Akts = akts, Teorik = teorik, Uygulama = uygulama, Secmeli = secmeli,
+                Ciktilar = liste.Select((c, i) => new BolognaCiktiVerisi(i + 1, c.Aciklama, c.Katkilar)).ToList(),
+            };
+            return new BolognaExcelOnizleme(kayit, uyarilar, BolognaKarsilastirici.Karsilastir(mevcutVeri, yeniVeri));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -300,6 +315,6 @@ public class BolognaController(SdsDbContext db) : ControllerBase
             program.Select(p => new ProgramCiktisiBilgisi(p.Id, p.SiraNo, p.Aciklama)).ToList(),
             ciktilar.Select(c => new BolognaCiktisi(c.Id, c.Aciklama,
                 c.Katkilar.Where(k => pcSira.ContainsKey(k.ProgramCiktisiId)).ToDictionary(k => pcSira[k.ProgramCiktisiId], k => k.Duzey),
-                kullanilan.Contains(c.Id))).ToList());
+                kullanilan.Contains(c.Id))).ToList(), ders.Yariyil, ders.Kredi);
     }
 }

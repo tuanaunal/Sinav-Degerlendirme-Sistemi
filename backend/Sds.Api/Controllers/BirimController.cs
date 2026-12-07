@@ -126,6 +126,79 @@ public class BirimController(SdsDbContext db) : ControllerBase
         return Ok(new { mesaj = "Eğitmen ataması kaydedildi." });
     }
 
+    // -------------------------------------------------------------------------------- Bologna'dan Dersleri Getir
+
+    /// <summary>Bölümün ders kodlarının en son dönemdeki Bologna bilgileriyle doldurulmuş toplu aktarım şablonu.</summary>
+    [HttpGet("bologna/sablon")]
+    public async Task<IActionResult> BolognaSablonu()
+    {
+        if (await BaskanBolumuAsync() is not { } bolum) return StatusCode(403, new { mesaj = BolognaYetkiHatasi });
+        var icerik = await BolognaAktarimServisi.SablonAsync(db, bolum);
+        return File(icerik, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Bologna_Ders_Listesi_{bolum.Ad.Replace(' ', '_')}.xlsx");
+    }
+
+    /// <summary>
+    /// Bologna ders listesini önizler (kaydetmez): her ders seçilen dönemdeki kayıtla, yoksa önceki dönemdeki kayıtla karşılaştırılır.
+    /// </summary>
+    [HttpPost("bologna/onizle")]
+    [RequestSizeLimit(DosyalarController.EnBuyukBoyut)]
+    public async Task<ActionResult<AktarimOnizleme>> BolognaOnizle([FromForm] IFormFile dosya, [FromForm] string akademikYil, [FromForm] string donem,
+        [FromForm] string? ogretimTuru)
+    {
+        var (bolum, d, t, veri, hata) = await BolognaHazirlaAsync(dosya, akademikYil, donem, ogretimTuru);
+        if (hata is not null) return hata;
+        return await BolognaAktarimServisi.OnizleAsync(db, bolum!, akademikYil, d, t, veri!.Value.Dersler, veri.Value.Hatalar, veri.Value.Uyarilar);
+    }
+
+    /// <summary>Önizlemede seçilen dersleri (virgülle ayrılmış kodlar) açar veya günceller.</summary>
+    [HttpPost("bologna/uygula")]
+    [RequestSizeLimit(DosyalarController.EnBuyukBoyut)]
+    [Islem(IslemKategorisi.Ders, "Bologna'dan dersler aktarıldı")]
+    public async Task<ActionResult<AktarimSonucu>> BolognaUygula([FromForm] IFormFile dosya, [FromForm] string akademikYil, [FromForm] string donem,
+        [FromForm] string? ogretimTuru, [FromForm] string? secilenler)
+    {
+        var (bolum, d, t, veri, hata) = await BolognaHazirlaAsync(dosya, akademikYil, donem, ogretimTuru);
+        if (hata is not null) return hata;
+        var kodlar = (secilenler ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(k => k.ToUpperInvariant()).ToHashSet();
+        if (kodlar.Count == 0) return BadRequest(new { mesaj = "Aktarılacak ders seçilmedi." });
+        var sonuc = await BolognaAktarimServisi.UygulaAsync(db, bolum!, akademikYil, d, t, veri!.Value.Dersler, veri.Value.Hatalar, veri.Value.Uyarilar, kodlar);
+        HttpContext.IslemHedefAdi($"{bolum!.Ad} — {KuralServisi.DonemAdi(akademikYil, d)} ({(t == OgretimTuru.IkinciOgretim ? "İÖ" : "NÖ")})");
+        HttpContext.IslemAyrintisi($"{sonuc.Acilan} ders açıldı, {sonuc.Guncellenen} ders güncellendi" + (sonuc.Uyarilar.Count > 0 ? "; " + string.Join(" ", sonuc.Uyarilar) : ""));
+        return sonuc;
+    }
+
+    private const string BolognaYetkiHatasi = "Bologna'dan ders aktarımını bölüm başkanı yapar.";
+
+    private async Task<Bolum?> BaskanBolumuAsync()
+    {
+        var k = await db.Kullanicilar.AsNoTracking().Include(x => x.Bolum).FirstAsync(x => x.Id == User.KullaniciId());
+        return k.Rol == KullaniciRolu.BolumBaskani ? k.Bolum : null;
+    }
+
+    private async Task<(Bolum?, Donem, OgretimTuru, (List<BolognaDersVerisi> Dersler, Dictionary<string, List<string>> Hatalar, List<string> Uyarilar)?, ActionResult?)>
+        BolognaHazirlaAsync(IFormFile? dosya, string akademikYil, string donem, string? ogretimTuru)
+    {
+        ActionResult Hata(string m) => BadRequest(new { mesaj = m });
+        if (await BaskanBolumuAsync() is not { } bolum) return (null, default, default, null, StatusCode(403, new { mesaj = BolognaYetkiHatasi }));
+        if (!Enum.TryParse<Donem>(donem, true, out var d)) return (null, default, default, null, Hata("Dönem Guz veya Bahar olmalıdır."));
+        var t = OgretimTuru.NormalOgretim;
+        if (!string.IsNullOrEmpty(ogretimTuru) && !Enum.TryParse(ogretimTuru, true, out t)) return (null, default, default, null, Hata("Öğretim türü geçersiz."));
+        var ad = await db.AkademikDonemler.AsNoTracking().FirstOrDefaultAsync(x => x.AkademikYil == akademikYil && x.Donem == d);
+        if (ad is null) return (null, default, default, null, Hata($"{KuralServisi.DonemAdi(akademikYil, d)} dönemi tanımlı değil."));
+        if (ad.Durum != DonemDurumu.Acik) return (null, default, default, null, Hata($"{KuralServisi.DonemAdi(akademikYil, d)} dönemi açık değil; aktarım yalnızca açık döneme yapılır."));
+        if (dosya is null || dosya.Length == 0 || !dosya.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            return (null, default, default, null, Hata("Bologna ders listesini .xlsx olarak yükleyin."));
+        var pcler = await db.ProgramCiktilari.Where(p => p.BolumId == bolum.Id).Select(p => p.SiraNo).ToListAsync();
+        try
+        {
+            using var akis = dosya.OpenReadStream();
+            return (bolum, d, t, BolognaAktarimServisi.Oku(akis, pcler), null);
+        }
+        catch (InvalidOperationException e) { return (null, default, default, null, Hata(e.Message)); }
+        catch (Exception e) when (e is not OperationCanceledException) { return (null, default, default, null, Hata("Excel dosyası okunamadı. Aktarım ekranından indirdiğiniz şablonu kullanın.")); }
+    }
+
     /// <summary>Kullanıcının biriminde (bölüm başkanı: bölümü, dekanlık: fakültesi) olan ders; değilse 404.</summary>
     private async Task<(Ders?, Kullanici?, ActionResult?)> BirimDersiAsync(int id)
     {

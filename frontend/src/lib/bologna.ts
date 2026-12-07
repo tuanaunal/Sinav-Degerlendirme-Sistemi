@@ -23,6 +23,10 @@ export interface BolognaBilgisi {
   teorikSaat: number | null
   uygulamaSaat: number | null
   secmeli: boolean
+  /** Programdaki yarıyıl (tek: güz, çift: bahar) */
+  yariyil: number | null
+  /** Ulusal kredi */
+  kredi: number | null
   duzenleyebilir: boolean
   programCiktilari: ProgramCiktisi[]
   ogrenmeCiktilari: BolognaCiktisi[]
@@ -34,6 +38,8 @@ export interface BolognaKaydi {
   uygulamaSaat: number | null
   secmeli: boolean
   ogrenmeCiktilari: BolognaCiktisi[]
+  yariyil: number | null
+  kredi: number | null
 }
 
 export const bolognaSorgusu = (dersId: number) => ({

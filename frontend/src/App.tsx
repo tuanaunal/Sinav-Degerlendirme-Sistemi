@@ -4,6 +4,7 @@ import KorumaliRota, { YukleniyorEkrani } from './auth/KorumaliRota'
 import { birimRolleri, dersVerenRoller, okuyucuRoller } from './lib/roller'
 import BirimPanosu from './pages/birim/BirimPanosu'
 import BirimRaporu from './pages/birim/BirimRaporu'
+import BolognaAktarim from './pages/birim/BolognaAktarim'
 import SoruBankasi from './pages/ogretim-uyesi/SoruBankasi'
 import BolognaBilgileri from './pages/ogretim-uyesi/BolognaBilgileri'
 import BilesenNotGirisi from './pages/ogretim-uyesi/BilesenNotGirisi'
@@ -66,6 +67,7 @@ export default function App() {
       <Route element={<KorumaliRota roller={birimRolleri} />}>
         <Route path="/birim" element={<BirimPanosu />} />
         <Route path="/birim/rapor" element={<BirimRaporu />} />
+        <Route path="/birim/bologna" element={<BolognaAktarim />} />
       </Route>
       <Route element={<KorumaliRota yonetici />}>
         <Route path="/yonetim" element={<YonetimDuzeni />}>

@@ -82,6 +82,11 @@ export default function BirimPanosu() {
         </div>
         {o && (
           <div className="flex flex-wrap items-center gap-3">
+          {!dekanlik && (
+            <Link to="/birim/bologna" className="btn-ikincil py-2">
+              <BookOpen className="h-4 w-4" /> Bologna'dan Dersleri Getir
+            </Link>
+          )}
           <Link to="/birim/rapor" className="btn-birincil py-2">
             <ClipboardCheck className="h-4 w-4" /> {dekanlik ? 'Fakülte Raporu' : 'Bölüm Raporu'} ve Tamamlanma Takibi
           </Link>

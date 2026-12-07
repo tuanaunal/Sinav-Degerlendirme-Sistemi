@@ -210,9 +210,17 @@ sayfasında tanımlanır; plan yoksa yönetmelikteki vize/final ağırlıkları 
 (bütünleme finalin yerine geçer); ödev, proje, kısa sınav gibi bileşenlerin notları Excel şablonuyla (önce önizlenir) veya
 tabloda elle girilir. Notu girilmemiş bileşen dönem notunda 0 sayılır ve işaretlenir.
 
-**Bologna:** Her dersin AKTS, haftalık saatleri, öğrenme çıktıları ve öğrenme çıktılarının bölümün program çıktılarına
-katkı düzeyleri (1-5) ders sayfasındaki **Bologna Bilgileri** ekranında elle veya Excel şablonuyla girilir (Excel önce
-önizlenir). Program çıktılarını sistem yöneticisi veya bölüm başkanı tanımlar.
+**Bologna:** Her dersin yarıyılı, ulusal kredisi, AKTS'si, haftalık saatleri, öğrenme çıktıları ve öğrenme çıktılarının bölümün
+program çıktılarına katkı düzeyleri (1-5) ders sayfasındaki **Bologna Bilgileri** ekranında elle veya Excel şablonuyla girilir; Excel
+önce önizlenir ve kayıtlı bilgilere göre değişiklikler (eski → yeni) listelenir. Program çıktılarını sistem yöneticisi veya bölüm
+başkanı tanımlar.
+
+**Bologna'dan Dersleri Getir:** Bölüm başkanı Bölüm Panosu'ndan bölümün Bologna ders listesini toplu aktarır. İndirilen şablon
+bölümün derslerinin en son bilgileriyle doludur (Dersler, Öğrenme Çıktıları, Program Çıktıları sayfaları). Yüklenen liste seçilen açık
+dönem ve öğretim türü için karşılaştırılır: her ders **Yeni** (bu dönem yoksa önceki dönemdeki kaydına göre farklarıyla),
+**Değişen** (alan alan eski → yeni), **Aynı**, **Başka dönem** (tek yarıyıllar güz, çiftler bahar), **Hatalı** veya **Çakışma** olarak
+gösterilir. Bölüm başkanı seçtiklerini onaylayınca dersler açılır veya güncellenir; sınav sorusuyla ilişkili öğrenme çıktısı silinmez,
+geçmiş ve arşivdeki dönemlerin kayıtları değişmez. Aktarım işlem kaydına yazılır.
 Sınav analizi ve dönem raporunda her program çıktısının başarısı, katkı veren öğrenme çıktılarının başarılarının katkı
 düzeyiyle ağırlıklı ortalaması olarak hesaplanır; %50 hedefinin altında kalan çıktılar işaretlenir, otomatik değerlendirme
 metnine ve Excel raporlarının "Program Çıktıları" sayfasına yazılır.
