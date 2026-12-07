@@ -42,7 +42,7 @@ public record SifreSifirlamaSonucu(string Mesaj, string AdSoyad, string Eposta, 
 
 /// <summary>
 /// Kullanıcı ekleme (öğretim elemanı, bölüm başkanı, dekanlık), yetki verme, şifre sıfırlama ve derslere eğitmen atama. Hesap ve şifre
-/// işlemlerini yönetici tüm hesaplarda, bölüm başkanı yalnızca kendi bölümünün hesaplarında yapar (<see cref="HesapKapsami"/>);
+/// işlemlerini yönetici tüm hesaplarda, dekanlık kendi fakültesinde, bölüm başkanı yalnızca kendi bölümünün hesaplarında yapar (<see cref="HesapKapsami"/>);
 /// eğitmen atama tablosu yöneticiye aittir (bölüm başkanı kendi bölümünde Bölüm Panosu'ndan atar).
 /// </summary>
 [ApiController]
@@ -83,9 +83,9 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         if (istek.YoneticiYetkisi && !AdminMi)
             return StatusCode(403, new { mesaj = "Yönetici yetkisini yalnızca sistem yöneticisi (Admin) verebilir." });
         var kapsam = (await HesapKapsami.AlAsync(db, User))!;
-        if (!kapsam.Tum && istek.BolumId is { } ib && ib != kapsam.BolumId)
+        if (!kapsam.Tum && !kapsam.Dekanlik && istek.BolumId is { } ib && ib != kapsam.BolumId)
             return StatusCode(403, new { mesaj = "Yalnızca kendi bölümünüze hesap açabilirsiniz." });
-        var (rol, bolumId, fakulteId, rolHatasi) = await RolVeBirim(istek.Rol, kapsam.Tum ? istek.BolumId : kapsam.BolumId, istek.FakulteId, null);
+        var (rol, bolumId, fakulteId, rolHatasi) = await RolVeBirim(istek.Rol, kapsam.Tum || kapsam.Dekanlik ? istek.BolumId : kapsam.BolumId, istek.FakulteId, null, kapsam);
         if (rolHatasi is not null) return rolHatasi;
 
         var k = new Kullanici
@@ -117,10 +117,10 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
     [Islem(IslemKategorisi.Kullanici, "Kullanıcı güncellendi")]
     public async Task<ActionResult<KullaniciSatiri>> Guncelle(int id, KullaniciGuncelleme istek)
     {
-        var k = await db.Kullanicilar.Include(x => x.Dersleri).ThenInclude(de => de.Ders).FirstOrDefaultAsync(x => x.Id == id);
+        var k = await db.Kullanicilar.Include(x => x.Bolum).Include(x => x.Dersleri).ThenInclude(de => de.Ders).FirstOrDefaultAsync(x => x.Id == id);
         var kapsam = (await HesapKapsami.AlAsync(db, User))!;
         if (k is null || !kapsam.Kapsar(k)) return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
-        if (!kapsam.Tum && istek.BolumId is { } ib && ib != kapsam.BolumId)
+        if (!kapsam.Tum && !kapsam.Dekanlik && istek.BolumId is { } ib && ib != kapsam.BolumId)
             return StatusCode(403, new { mesaj = "Hesabı başka bir bölüme yalnızca sistem yöneticisi taşıyabilir." });
         if (k.Rol == KullaniciRolu.Admin)
             return BadRequest(new { mesaj = "Sistem yöneticisi hesabı bu ekrandan düzenlenemez." });
@@ -129,7 +129,7 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
             return StatusCode(403, new { mesaj = "Yönetici yetkisini yalnızca sistem yöneticisi (Admin) verebilir veya alabilir." });
         if (k.Id == User.KullaniciId() && !istek.Aktif)
             return BadRequest(new { mesaj = "Kendi hesabınızı pasif yapamazsınız." });
-        var (rol, bolumId, fakulteId, rolHatasi) = await RolVeBirim(istek.Rol, istek.BolumId, istek.FakulteId, k);
+        var (rol, bolumId, fakulteId, rolHatasi) = await RolVeBirim(istek.Rol, istek.BolumId, istek.FakulteId, k, kapsam);
         if (rolHatasi is not null) return rolHatasi;
 
         // Kayıt için önceki hâl: yalnızca değişen alanlar "önce → sonra" olarak yazılır
@@ -171,7 +171,7 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
     [Islem(IslemKategorisi.Kullanici, "Şifre sıfırlandı")]
     public async Task<ActionResult<SifreSifirlamaSonucu>> SifreSifirla(int id)
     {
-        var k = await db.Kullanicilar.FirstOrDefaultAsync(x => x.Id == id);
+        var k = await db.Kullanicilar.Include(x => x.Bolum).FirstOrDefaultAsync(x => x.Id == id);
         var kapsam = (await HesapKapsami.AlAsync(db, User))!;
         if (k is null || !kapsam.Kapsar(k)) return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
         if (k.Rol == KullaniciRolu.Admin) return BadRequest(new { mesaj = "Sistem yöneticisi hesabının şifresi bu ekrandan sıfırlanamaz." });
@@ -227,11 +227,12 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
     }
 
     /// <summary>
-    /// İstenen rolü ve birimini doğrular. Bölüm başkanı ve dekanlık rollerini yalnızca sistem yöneticisi verir veya alır.
-    /// Bir bölümün tek bir aktif başkanı olur; dekanlık hesabı ders vermez, fakülteye bağlıdır.
+    /// İstenen rolü ve birimini doğrular. Rolleri sistem yöneticisi verir veya alır; dekanlık (Dekanlık Yönetimi) kendi fakültesinde
+    /// bölüm başkanı rolünü verip alabilir, dekanlık rolüne dokunamaz. Bir bölümün tek bir aktif başkanı olur; dekanlık hesabı ders
+    /// vermez, fakülteye bağlıdır.
     /// </summary>
     private async Task<(KullaniciRolu Rol, int? BolumId, int? FakulteId, ActionResult? Hata)> RolVeBirim(
-        string? rolMetni, int? bolumId, int? fakulteId, Kullanici? mevcut)
+        string? rolMetni, int? bolumId, int? fakulteId, Kullanici? mevcut, HesapKapsami kapsam)
     {
         ActionResult Hata(string m) => BadRequest(new { mesaj = m });
         var rol = mevcut?.Rol ?? KullaniciRolu.OgretimUyesi;
@@ -239,14 +240,19 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
             return (rol, null, null, Hata("Geçersiz rol."));
         if (rol == KullaniciRolu.Admin) return (rol, null, null, Hata("Sistem yöneticisi hesabı bu ekrandan oluşturulamaz."));
         var degisti = mevcut is null ? rol != KullaniciRolu.OgretimUyesi : rol != mevcut.Rol;
-        if (degisti && !AdminMi)
-            return (rol, null, null, StatusCode(403, new { mesaj = "Bölüm başkanı ve dekanlık rollerini yalnızca sistem yöneticisi (Admin) verebilir veya alabilir." }));
+        var dekanlikAtamasi = kapsam.Dekanlik && rol != KullaniciRolu.Dekanlik && (mevcut?.Rol ?? KullaniciRolu.OgretimUyesi) != KullaniciRolu.Dekanlik;
+        if (degisti && !AdminMi && !dekanlikAtamasi)
+            return (rol, null, null, StatusCode(403, new { mesaj = kapsam.Dekanlik
+                ? "Dekanlık rolünü yalnızca sistem yöneticisi (Admin) verebilir veya alabilir."
+                : "Bölüm başkanı rolünü sistem yöneticisi veya dekanlık, dekanlık rolünü yalnızca sistem yöneticisi verebilir." }));
 
         if (rol == KullaniciRolu.Dekanlik)
         {
             var fakulte = fakulteId ?? mevcut?.FakulteId;
             if (fakulte is null || !await db.Fakulteler.AnyAsync(f => f.Id == fakulte))
                 return (rol, null, null, Hata("Dekanlık hesabı için fakülte seçilmelidir."));
+            if (kapsam.Dekanlik && fakulte != kapsam.FakulteId)
+                return (rol, null, null, StatusCode(403, new { mesaj = "Dekanlık hesabını başka fakülteye yalnızca sistem yöneticisi taşıyabilir." }));
             if (mevcut is not null && mevcut.Dersleri.Count > 0)
                 return (rol, null, null, Hata("Eğitmeni olduğu dersler varken hesap dekanlık yapılamaz. Önce eğitmen atamalarını değiştirin."));
             return (rol, null, fakulte, null);
@@ -254,6 +260,8 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
 
         var (bolum, bolumHatasi) = await TanimlarController.BolumSec(db, bolumId, mevcut?.BolumId);
         if (bolumHatasi is not null) return (rol, null, null, Hata(bolumHatasi));
+        if (kapsam.Dekanlik && !await db.Bolumler.AnyAsync(b => b.Id == bolum && b.FakulteId == kapsam.FakulteId))
+            return (rol, null, null, StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi }));
         if (rol == KullaniciRolu.BolumBaskani)
         {
             var mevcutId = mevcut?.Id ?? 0;

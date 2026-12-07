@@ -16,11 +16,12 @@ public record IslemKaydiSayfasi(int Toplam, int Sayfa, int SayfaBoyutu, List<Isl
 
 /// <summary>
 /// İşlem kayıtları (audit log): yalnızca okunur. Kayıt ekleme işlemlerin kendisinde yapılır; güncelleme veya silme
-/// uç noktası yoktur ve veritabanı da reddeder.
+/// uç noktası yoktur ve veritabanı da reddeder. Yönetici tüm kayıtları, dekanlık fakültesinin derslerine veya hesaplarına ait
+/// kayıtları görür.
 /// </summary>
 [ApiController]
 [Route("api/yonetim/islem-kayitlari")]
-[Authorize(Policy = Yetki.Yonetici)]
+[Authorize(Policy = Yetki.DekanlikYonetimi)]
 public class IslemKayitlariController(SdsDbContext db) : ControllerBase
 {
     public const int SayfaBoyutu = 50;
@@ -30,7 +31,7 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
         [FromQuery] string? kategori, [FromQuery] string? arama, [FromQuery] DateOnly? baslangic, [FromQuery] DateOnly? bitis,
         [FromQuery] bool? basarisiz, [FromQuery] int? dersId, [FromQuery] int sayfa = 1)
     {
-        var sorgu = Filtrele(kategori, arama, baslangic, bitis, basarisiz, dersId);
+        var sorgu = await FiltreleAsync(kategori, arama, baslangic, bitis, basarisiz, dersId);
         var toplam = await sorgu.CountAsync();
         sayfa = Math.Max(1, sayfa);
         var kayitlar = await sorgu.OrderByDescending(k => k.Tarih).ThenByDescending(k => k.Id)
@@ -44,7 +45,7 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
         [FromQuery] string? kategori, [FromQuery] string? arama, [FromQuery] DateOnly? baslangic, [FromQuery] DateOnly? bitis,
         [FromQuery] bool? basarisiz, [FromQuery] int? dersId)
     {
-        var kayitlar = await Filtrele(kategori, arama, baslangic, bitis, basarisiz, dersId)
+        var kayitlar = await (await FiltreleAsync(kategori, arama, baslangic, bitis, basarisiz, dersId))
             .OrderByDescending(k => k.Tarih).ThenByDescending(k => k.Id).Take(10_000).ToListAsync();
 
         using var kitap = new XLWorkbook();
@@ -75,9 +76,16 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
             $"Islem_Kayitlari_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
     }
 
-    private IQueryable<IslemKaydi> Filtrele(string? kategori, string? arama, DateOnly? baslangic, DateOnly? bitis, bool? basarisiz, int? dersId)
+    private async Task<IQueryable<IslemKaydi>> FiltreleAsync(string? kategori, string? arama, DateOnly? baslangic, DateOnly? bitis, bool? basarisiz, int? dersId)
     {
         var q = db.IslemKayitlari.AsNoTracking().AsQueryable();
+        var kapsam = (await YonetimKapsami.AlAsync(db, User))!;
+        if (!kapsam.Tum)
+        {
+            var dersler = kapsam.Dersler(db);
+            var kullanicilar = kapsam.Kullanicilar(db);
+            q = q.Where(k => (k.DersId != null && dersler.Contains(k.DersId.Value)) || (k.KullaniciId != null && kullanicilar.Contains(k.KullaniciId.Value)));
+        }
         if (Enum.TryParse<IslemKategorisi>(kategori, true, out var kat)) q = q.Where(k => k.Kategori == kat);
         if (basarisiz == true) q = q.Where(k => !k.Basarili);
         if (dersId is { } d) q = q.Where(k => k.DersId == d);
@@ -101,6 +109,7 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
         IslemKategorisi.Ayar => "Ayar",
         IslemKategorisi.Ders => "Ders",
         IslemKategorisi.Sinav => "Sınav",
+        IslemKategorisi.Sistem => "Sistem",
         _ => "Not",
     };
 

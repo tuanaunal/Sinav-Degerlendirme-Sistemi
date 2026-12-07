@@ -24,6 +24,7 @@ import YapayZekaAyarlari from './pages/yonetim/YapayZekaAyarlari'
 import OptikFormAyarlari from './pages/yonetim/OptikFormAyarlari'
 import KurumVeDonemler from './pages/yonetim/KurumVeDonemler'
 import IslemKayitlari from './pages/yonetim/IslemKayitlari'
+import HataKayitlari from './pages/yonetim/HataKayitlari'
 import Yedekleme from './pages/yonetim/Yedekleme'
 import KvkkAraclari from './pages/yonetim/KvkkAraclari'
 import CopKutusu from './pages/CopKutusu'
@@ -69,18 +70,22 @@ export default function App() {
         <Route path="/birim/rapor" element={<BirimRaporu />} />
         <Route path="/birim/bologna" element={<BolognaAktarim />} />
       </Route>
-      {/* Yönetim paneli: hesap ve şifre işlemleri bölüm başkanına da açık (kendi bölümü); diğer modüller yöneticiye */}
+      {/* Yönetim paneli: hesap ve şifre işlemleri bölüm başkanına (kendi bölümü) ve dekanlığa (kendi fakültesi) açık; kurum, dönem,
+          notlandırma, optik form, işlem ve hata kayıtları Dekanlık Yönetimine de açık; teknik modüller yöneticiye */}
       <Route element={<KorumaliRota hesapYonetimi />}>
         <Route path="/yonetim" element={<YonetimDuzeni />}>
           <Route index element={<Navigate to="sifre-sifirlama" replace />} />
           <Route path="sifre-sifirlama" element={<SifreSifirlama />} />
           <Route path="kullanicilar" element={<KullaniciIslemleri />} />
-          <Route element={<KorumaliRota yonetici />}>
+          <Route element={<KorumaliRota dekanlikYonetimi />}>
+          <Route path="kurum" element={<KurumVeDonemler />} />
           <Route path="notlandirma" element={<NotlandirmaYonetmeligi />} />
           <Route path="optik-form" element={<OptikFormAyarlari />} />
-          <Route path="yapay-zeka" element={<YapayZekaAyarlari />} />
-          <Route path="kurum" element={<KurumVeDonemler />} />
           <Route path="islem-kayitlari" element={<IslemKayitlari />} />
+          <Route path="hata-kayitlari" element={<HataKayitlari />} />
+          </Route>
+          <Route element={<KorumaliRota yonetici />}>
+          <Route path="yapay-zeka" element={<YapayZekaAyarlari />} />
           <Route path="yedekleme" element={<Yedekleme />} />
           <Route path="cop-kutusu" element={<CopKutusu yonetim />} />
           <Route path="kvkk" element={<KvkkAraclari />} />

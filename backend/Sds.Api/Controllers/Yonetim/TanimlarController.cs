@@ -21,7 +21,8 @@ public record ProgramCiktisiKaydi(int? Id, string Aciklama);
 
 /// <summary>
 /// Kurum tanımları: fakülteler, bölümler ve akademik dönemler. Listeleri tüm kullanıcılar görür (ders ve kullanıcı
-/// formlarında seçilir); ekleme, değiştirme ve silme sistem yöneticisine aittir. Kullanımdaki kayıt silinemez.
+/// formlarında seçilir). Fakülte tanımı sistem yöneticisine aittir; bölümleri (kendi fakültesinde) ve akademik dönemleri Dekanlık
+/// Yönetimi de yönetir (<see cref="Yetki.DekanlikYonetimi"/>). Kullanımdaki kayıt silinemez.
 /// </summary>
 [ApiController]
 [Route("api/tanimlar")]
@@ -91,10 +92,12 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPost("bolumler")]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Kurum, "Bölüm eklendi")]
     public async Task<IActionResult> BolumEkle(BolumKaydi istek)
     {
+        var kapsam = (await YonetimKapsami.AlAsync(db, User))!;
+        if (!kapsam.Tum && istek.FakulteId != kapsam.FakulteId) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
         if (await BolumHatasi(istek, null) is { } hata) return BadRequest(new { mesaj = hata });
         var b = new Bolum { FakulteId = istek.FakulteId, Ad = Metin.Duzelt(istek.Ad) };
         db.Bolumler.Add(b);
@@ -105,12 +108,16 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
 
     /// <summary>Bölümün adı değiştirilebilir veya başka bir fakülteye taşınabilir; dersleri ve kullanıcıları bölümle gider.</summary>
     [HttpPut("bolumler/{id:int}")]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Kurum, "Bölüm güncellendi")]
     public async Task<IActionResult> BolumGuncelle(int id, BolumKaydi istek)
     {
         var b = await db.Bolumler.FindAsync(id);
         if (b is null) return NotFound(new { mesaj = "Bölüm bulunamadı." });
+        var kapsam = (await YonetimKapsami.AlAsync(db, User))!;
+        if (!kapsam.BolumuKapsar(b)) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
+        if (!kapsam.Tum && istek.FakulteId != b.FakulteId)
+            return StatusCode(403, new { mesaj = "Bölümü başka fakülteye yalnızca sistem yöneticisi taşıyabilir." });
         if (await BolumHatasi(istek, id) is { } hata) return BadRequest(new { mesaj = hata });
         var onceFakulte = await db.Fakulteler.Where(x => x.Id == b.FakulteId).Select(x => x.Ad).FirstAsync();
         var sonraFakulte = await db.Fakulteler.Where(x => x.Id == istek.FakulteId).Select(x => x.Ad).FirstAsync();
@@ -123,12 +130,13 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
     }
 
     [HttpDelete("bolumler/{id:int}")]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Kurum, "Bölüm silindi")]
     public async Task<IActionResult> BolumSil(int id)
     {
         var b = await db.Bolumler.FindAsync(id);
         if (b is null) return NotFound(new { mesaj = "Bölüm bulunamadı." });
+        if (!(await YonetimKapsami.AlAsync(db, User))!.BolumuKapsar(b)) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
         var ders = await db.Dersler.CountAsync(d => d.BolumId == id);
         var kullanici = await db.Kullanicilar.CountAsync(k => k.BolumId == id);
         if (ders + kullanici > 0)
@@ -181,8 +189,10 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
         var yonetici = User.FindFirst(Yetki.ClaimYonetici)?.Value == "true";
         var baskan = User.IsInRole(nameof(KullaniciRolu.BolumBaskani))
                      && await db.Kullanicilar.AnyAsync(k => k.Id == User.KullaniciId() && k.BolumId == id);
-        if (!yonetici && !baskan)
-            return StatusCode(403, new { mesaj = "Program çıktılarını sistem yöneticisi veya bölüm başkanı düzenleyebilir." });
+        var dekanlik = User.IsInRole(nameof(KullaniciRolu.Dekanlik))
+                       && await db.Kullanicilar.AnyAsync(k => k.Id == User.KullaniciId() && k.FakulteId == bolum.FakulteId);
+        if (!yonetici && !baskan && !dekanlik)
+            return StatusCode(403, new { mesaj = "Program çıktılarını sistem yöneticisi, fakültenin dekanlığı veya bölüm başkanı düzenleyebilir." });
 
         istek ??= [];
         if (istek.Count > 30) return BadRequest(new { mesaj = "En fazla 30 program çıktısı girilebilir." });
@@ -238,7 +248,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
     /// girişleri tamamlanmış dönemde yapılır ve geri alınamaz. Arşivdeki dönemin dersleri salt okunurdur.
     /// </summary>
     [HttpPost("donemler/{id:int}/durum")]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Kurum, "Dönem durumu değiştirildi")]
     public async Task<IActionResult> DurumDegistir(int id, DonemDurumKaydi istek)
     {
@@ -269,7 +279,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
     public static string DurumAdi(DonemDurumu d) => d switch { DonemDurumu.Acik => "Açık", DonemDurumu.Kapali => "Kapalı", _ => "Arşiv" };
 
     [HttpPost("donemler")]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Kurum, "Akademik dönem eklendi")]
     public async Task<IActionResult> DonemEkle(DonemKaydi istek)
     {
@@ -292,7 +302,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
 
     /// <summary>Güncel dönem panoda ve yeni ders formunda önceden seçili gelir; aynı anda yalnızca bir dönem günceldir.</summary>
     [HttpPost("donemler/{id:int}/guncel")]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Kurum, "Güncel dönem değiştirildi")]
     public async Task<IActionResult> GuncelYap(int id)
     {
@@ -308,7 +318,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
     }
 
     [HttpDelete("donemler/{id:int}")]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Kurum, "Akademik dönem silindi")]
     public async Task<IActionResult> DonemSil(int id)
     {

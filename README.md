@@ -106,6 +106,16 @@ talep beklemeden şifre sıfırlar; geçici şifre bir kez gösterilir. Rol ve y
 dokunamaz. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
 okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman dersin eğitmenine aittir.
 
+**Dekanlık Yönetimi:** Dekanlık hesabı menüdeki **Dekanlık Yönetimi**'nden kendi fakültesinde bölümleri ve program
+çıktılarını, akademik dönemleri (ekleme, güncel yapma, kapatma, arşivleme), hesapları ve şifreleri yönetir, **bölüm başkanı
+atar**; optik form ve notlandırma kurallarını, fakültesine ait işlem kayıtlarını ve hata kayıtlarını görür. Dekanlık rolü,
+yönetici yetkisi, fakülte tanımı, yedekleme, yapay zekâ ayarları, KVKK ve çöp kutusu Sistem Yöneticisinde kalır.
+
+**Hata kayıtları:** Bir istek işlenirken beklenmeyen bir hata oluşursa kullanıcıya teknik ayrıntı gösterilmez; "Hata kodu: H12"
+gibi bir kodla birlikte anlaşılır bir mesaj döner ve hata (zaman, kullanıcı, işlem adresi, hata türü, teknik ayrıntı) **Hata
+Kayıtları**'na yazılır. Yönetici tüm kayıtları, dekanlık fakültesindeki hesapların hatalarını görür; kullanıcının ilettiği kodla
+kayıt aranır. Şifre, token ve form içeriği kaydedilmez.
+
 **Yapay zekâ altyapısı:** Sağlayıcıdan bağımsız katman; yönetici Deneme (anahtarsız, ağa çıkmaz), Google Gemini veya
 Anthropic Claude arasından seçer. Gönderilen metinlerde öğrenci adı, numarası ve e-postası takma adlarla değiştirilir, yanıtta
 geri açılır; her çağrı istenen ve yanıtı üreten model/sürümle değiştirilemez kayda yazılır. Yapay zekâ yalnızca öneri üretir,

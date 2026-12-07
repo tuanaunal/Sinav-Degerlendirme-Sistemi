@@ -1,18 +1,20 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Bot, Building2, DatabaseBackup, FileText, History, KeyRound, ScanLine, ShieldCheck, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, Bot, Bug, Building2, DatabaseBackup, FileText, History, KeyRound, ScanLine, ShieldCheck, Trash2, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import { useAuth } from '../../auth/AuthContext'
 import { api } from '../../lib/api'
 
-const menu = [
-  { yol: 'sifre-sifirlama', ad: 'Şifre Sıfırlama', Ikon: KeyRound, hesap: true },
-  { yol: 'kullanicilar', ad: 'Kullanıcı İşlemleri', Ikon: Users, hesap: true },
-  { yol: 'kurum', ad: 'Kurum ve Dönemler', Ikon: Building2 },
-  { yol: 'notlandirma', ad: 'Notlandırma Kuralları', Ikon: FileText },
-  { yol: 'optik-form', ad: 'Optik Form Ayarları', Ikon: ScanLine },
+/** kapsam: hesap = bölüm başkanı, dekanlık ve yönetici; dekanlik = dekanlık ve yönetici; belirtilmemişse yalnızca yönetici */
+const menu: { yol: string; ad: string; Ikon: typeof KeyRound; kapsam?: 'hesap' | 'dekanlik' }[] = [
+  { yol: 'sifre-sifirlama', ad: 'Şifre Sıfırlama', Ikon: KeyRound, kapsam: 'hesap' },
+  { yol: 'kullanicilar', ad: 'Kullanıcı İşlemleri', Ikon: Users, kapsam: 'hesap' },
+  { yol: 'kurum', ad: 'Kurum ve Dönemler', Ikon: Building2, kapsam: 'dekanlik' },
+  { yol: 'notlandirma', ad: 'Notlandırma Kuralları', Ikon: FileText, kapsam: 'dekanlik' },
+  { yol: 'optik-form', ad: 'Optik Form Ayarları', Ikon: ScanLine, kapsam: 'dekanlik' },
   { yol: 'yapay-zeka', ad: 'Yapay Zekâ', Ikon: Bot },
-  { yol: 'islem-kayitlari', ad: 'İşlem Kayıtları', Ikon: History },
+  { yol: 'islem-kayitlari', ad: 'İşlem Kayıtları', Ikon: History, kapsam: 'dekanlik' },
+  { yol: 'hata-kayitlari', ad: 'Hata Kayıtları', Ikon: Bug, kapsam: 'dekanlik' },
   { yol: 'yedekleme', ad: 'Yedekleme', Ikon: DatabaseBackup },
   { yol: 'cop-kutusu', ad: 'Çöp Kutusu', Ikon: Trash2 },
   { yol: 'kvkk', ad: 'KVKK', Ikon: ShieldCheck },
@@ -20,10 +22,10 @@ const menu = [
 
 /** Sistem Yönetimi: solda modül menüsü, sağda seçili modülün içeriği. */
 export default function YonetimDuzeni() {
-  const { kullanici, yoneticiMi } = useAuth()
+  const { kullanici, yoneticiMi, dekanlikYonetir } = useAuth()
   const adminMi = kullanici?.rol === 'Admin'
-  // Bölüm başkanı yalnızca hesap ve şifre modüllerini görür
-  const gorunen = menu.filter((m) => yoneticiMi || 'hesap' in m)
+  // Bölüm başkanı yalnızca hesap ve şifre modüllerini, dekanlık ayrıca Dekanlık Yönetimi modüllerini görür
+  const gorunen = menu.filter((m) => yoneticiMi || m.kapsam === 'hesap' || (m.kapsam === 'dekanlik' && dekanlikYonetir))
 
   const bekleyen = useQuery({
     queryKey: ['sifre-talepleri', 'bekleyen-sayisi'],
@@ -44,7 +46,7 @@ export default function YonetimDuzeni() {
             <ArrowLeft className="h-4 w-4" /> Geri Dön
           </Link>
         )}
-        <h1 className="text-2xl font-bold text-selcuk-lacivert">{yoneticiMi ? 'Sistem Yönetimi' : 'Hesap Yönetimi'}</h1>
+        <h1 className="text-2xl font-bold text-selcuk-lacivert">{yoneticiMi ? 'Sistem Yönetimi' : dekanlikYonetir ? 'Dekanlık Yönetimi' : 'Hesap Yönetimi'}</h1>
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[250px_1fr]">

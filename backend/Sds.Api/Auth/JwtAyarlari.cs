@@ -26,6 +26,11 @@ public static class Yetki
     public const string Okuyucu = "Okuyucu";
     /// <summary>Birim panosu: bölüm başkanı ve dekanlık</summary>
     public const string Birim = "Birim";
-    /// <summary>Hesap ve şifre yönetimi: yönetici (tüm hesaplar) veya bölüm başkanı (kendi bölümü)</summary>
+    /// <summary>Hesap ve şifre yönetimi: yönetici (tüm hesaplar), dekanlık (kendi fakültesi) veya bölüm başkanı (kendi bölümü)</summary>
     public const string HesapYonetimi = "HesapYonetimi";
+    /// <summary>
+    /// Dekanlık Yönetimi: yönetici veya dekanlık. Dönemler, bölümler, bölüm başkanı ataması, optik form ve notlandırma kuralları,
+    /// işlem ve hata kayıtları (dekanlık yalnızca kendi fakültesinde, bkz. <see cref="YonetimKapsami"/>).
+    /// </summary>
+    public const string DekanlikYonetimi = "DekanlikYonetimi";
 }

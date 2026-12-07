@@ -67,7 +67,7 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
     /// kurallardan etkilenmez. Harfler, katsayılar ve durumlar yönetmelikle sabittir; yalnızca aralıklar değiştirilebilir.
     /// </summary>
     [HttpPost("notlandirma/surumler")]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Ayar, "Notlandırma kuralı sürümü oluşturuldu")]
     public async Task<ActionResult<KuralSurumuBilgisi>> SurumOlustur(KuralSurumuKaydi istek)
     {
@@ -136,7 +136,7 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
 
     /// <summary>Henüz yürürlüğe girmemiş (yürürlük dönemi gelecekte olan) sürüm silinebilir; yürürlüğe girmiş sürümler kalıcıdır.</summary>
     [HttpDelete("notlandirma/surumler/{id:int}")]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Ayar, "Notlandırma kuralı sürümü silindi")]
     public async Task<IActionResult> SurumSil(int id)
     {

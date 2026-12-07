@@ -64,7 +64,11 @@ builder.Services.AddAuthorization(o =>
         .RequireClaim(Yetki.ClaimYonetici, "true"));
     o.AddPolicy(Yetki.HesapYonetimi, p => p.RequireAuthenticatedUser()
         .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true"
-                               && (c.User.HasClaim(Yetki.ClaimYonetici, "true") || c.User.IsInRole(nameof(KullaniciRolu.BolumBaskani)))));
+                               && (c.User.HasClaim(Yetki.ClaimYonetici, "true") || c.User.IsInRole(nameof(KullaniciRolu.BolumBaskani))
+                                   || c.User.IsInRole(nameof(KullaniciRolu.Dekanlik)))));
+    o.AddPolicy(Yetki.DekanlikYonetimi, p => p.RequireAuthenticatedUser()
+        .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true"
+                               && (c.User.HasClaim(Yetki.ClaimYonetici, "true") || c.User.IsInRole(nameof(KullaniciRolu.Dekanlik)))));
     o.AddPolicy(Yetki.OgretimUyesi, p => p.RequireAuthenticatedUser()
         .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
         .RequireRole(nameof(KullaniciRolu.OgretimUyesi), nameof(KullaniciRolu.BolumBaskani)));
@@ -128,8 +132,13 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors(FrontendCors);
 app.UseAuthentication();
+// Beklenmeyen hatalar hata kaydına yazılır (kullanıcı bilgisi için kimlik doğrulamadan sonra)
+app.UseMiddleware<HataYakalayici>();
 app.UseAuthorization();
 app.MapControllers();
+// Yalnızca testlerde: hata kaydı akışını denemek için bilerek hata veren uç nokta
+if (app.Environment.IsEnvironment("Testing"))
+    app.MapGet("/api/test/hata", () => { throw new InvalidOperationException("Test amaçlı hata"); }).RequireAuthorization();
 
 app.Run();
 

@@ -23,7 +23,8 @@ public class SifreTalepleriController(SdsDbContext db) : ControllerBase
     private async Task<IQueryable<SifreSifirlamaTalebi>> Talepler()
     {
         var kapsam = (await HesapKapsami.AlAsync(db, User))!;
-        return kapsam.Tum ? db.SifreSifirlamaTalepleri : db.SifreSifirlamaTalepleri.Where(t => t.Kullanici.BolumId == kapsam.BolumId && t.Kullanici.Rol != KullaniciRolu.Admin);
+        var kullanicilar = kapsam.Filtrele(db.Kullanicilar).Select(k => k.Id);
+        return kapsam.Tum ? db.SifreSifirlamaTalepleri : db.SifreSifirlamaTalepleri.Where(t => kullanicilar.Contains(t.KullaniciId));
     }
 
     [HttpGet]

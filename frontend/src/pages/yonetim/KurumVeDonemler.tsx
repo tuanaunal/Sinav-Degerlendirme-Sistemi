@@ -4,6 +4,7 @@ import { Archive, Building2, CalendarDays, GraduationCap, ListChecks, Loader2, L
 import Modal from '../../components/Modal'
 import ProgramCiktilariPenceresi from '../../components/ProgramCiktilariPenceresi'
 import { Alan, Uyari } from '../../components/form'
+import { useAuth } from '../../auth/AuthContext'
 import { api, hataMesaji } from '../../lib/api'
 import { bildir } from '../../lib/bildirim'
 import { donemDurumuAdi, tanimSorgulari, type BolumBilgisi, type DonemBilgisi, type DonemDurumu, type FakulteBilgisi } from '../../lib/tanimlar'
@@ -31,7 +32,11 @@ const secim =
  */
 export default function KurumVeDonemler() {
   const queryClient = useQueryClient()
-  const fakulteler = useQuery(tanimSorgulari.fakulteler)
+  const { kullanici, yoneticiMi } = useAuth()
+  // Dekanlık yalnızca kendi fakültesini görür ve onun bölümlerini yönetir; fakülte tanımı sistem yöneticisine aittir
+  const dekanlik = !yoneticiMi && kullanici?.rol === 'Dekanlik'
+  const tumFakulteler = useQuery(tanimSorgulari.fakulteler)
+  const fakulteler = { ...tumFakulteler, data: dekanlik ? tumFakulteler.data?.filter((f) => f.ad === kullanici?.birim) : tumFakulteler.data }
   const donemler = useQuery(tanimSorgulari.donemler)
   const [duzenleme, setDuzenleme] = useState<Duzenleme | null>(null)
   const [silme, setSilme] = useState<Silme | null>(null)
@@ -66,6 +71,14 @@ export default function KurumVeDonemler() {
           hiyerarşiye göre ayrılır. Dersler yalnızca burada tanımlanan <b>akademik dönemlerde</b> açılabilir; <b>güncel</b> dönem
           panoda ve yeni ders formunda önceden seçili gelir. Kullanımdaki kayıtlar silinemez.
         </p>
+        {dekanlik && (
+          <div className="mt-3">
+            <Uyari tur="bilgi">
+              Dekanlık olarak <b>{kullanici?.birim}</b> bölümlerini ve program çıktılarını, akademik dönemleri yönetirsiniz. Fakülte
+              ekleme ve fakülte adını değiştirme sistem yöneticisine aittir.
+            </Uyari>
+          </div>
+        )}
       </div>
 
       {islem.isError && !duzenleme && !silme && <Uyari tur="hata">{hataMesaji(islem.error)}</Uyari>}
@@ -75,16 +88,18 @@ export default function KurumVeDonemler() {
         <div className="kart p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <h3 className="flex items-center gap-2 font-bold"><Building2 className="h-5 w-5 text-selcuk-mavi" /> Fakülteler ve Bölümler</h3>
-            <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => ac({ tur: 'fakulte', ad: '' })}>
-              <Plus className="h-4 w-4" /> Fakülte Ekle
-            </button>
+            {!dekanlik && (
+              <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => ac({ tur: 'fakulte', ad: '' })}>
+                <Plus className="h-4 w-4" /> Fakülte Ekle
+              </button>
+            )}
           </div>
           {fakulteler.isLoading ? (
             <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
           ) : (
             <div className="mt-4 space-y-4">
               {fakulteler.data?.map((f) => (
-                <FakulteKarti key={f.id} fakulte={f}
+                <FakulteKarti key={f.id} fakulte={f} fakulteYonetimi={!dekanlik}
                   duzenle={() => ac({ tur: 'fakulte', id: f.id, ad: f.ad })}
                   sil={() => setSilme({ yol: `/tanimlar/fakulteler/${f.id}`, baslik: 'Fakülte silinsin mi?', ad: f.ad })}
                   bolumEkle={() => ac({ tur: 'bolum', fakulteId: f.id, ad: '' })}
@@ -137,11 +152,11 @@ export default function KurumVeDonemler() {
             {duzenleme.tur === 'bolum' && (
               <label className="block text-sm font-semibold">
                 Fakülte
-                <select className={`${secim} mt-1.5`} value={duzenleme.fakulteId}
+                <select className={`${secim} mt-1.5`} value={duzenleme.fakulteId} disabled={dekanlik}
                   onChange={(e) => setDuzenleme({ ...duzenleme, fakulteId: Number(e.target.value) })}>
                   {fakulteler.data?.map((f) => <option key={f.id} value={f.id}>{f.ad}</option>)}
                 </select>
-                {duzenleme.id && (
+                {duzenleme.id && !dekanlik && (
                   <span className="mt-1 block text-xs font-normal text-selcuk-metin-soluk">
                     Bölüm başka fakülteye taşınırsa dersleri ve öğretim elemanları da onunla birlikte taşınır.
                   </span>
@@ -212,8 +227,10 @@ export default function KurumVeDonemler() {
   )
 }
 
-function FakulteKarti({ fakulte, duzenle, sil, bolumEkle, bolumDuzenle, bolumSil, programCiktilari }: {
+function FakulteKarti({ fakulte, fakulteYonetimi, duzenle, sil, bolumEkle, bolumDuzenle, bolumSil, programCiktilari }: {
   fakulte: FakulteBilgisi
+  /** Fakülte adı değiştirme ve silme (yalnızca sistem yöneticisi) */
+  fakulteYonetimi: boolean
   duzenle: () => void
   sil: () => void
   bolumEkle: () => void
@@ -226,13 +243,15 @@ function FakulteKarti({ fakulte, duzenle, sil, bolumEkle, bolumDuzenle, bolumSil
       <div className="flex items-center gap-2 border-b border-slate-100 bg-selcuk-zemin/60 px-4 py-3">
         <Building2 className="h-4 w-4 shrink-0 text-selcuk-lacivert" />
         <span className="font-semibold text-selcuk-lacivert">{fakulte.ad}</span>
-        <div className="ml-auto flex gap-1">
-          <IkonDugme etiket={`${fakulte.ad} adını değiştir`} onClick={duzenle}><Pencil className="h-4 w-4" /></IkonDugme>
-          <IkonDugme etiket={`${fakulte.ad} sil`} onClick={sil} kirmizi
-            devreDisi={fakulte.bolumler.length > 0 ? 'Bölümü olan fakülte silinemez' : undefined}>
-            <Trash2 className="h-4 w-4" />
-          </IkonDugme>
-        </div>
+        {fakulteYonetimi && (
+          <div className="ml-auto flex gap-1">
+            <IkonDugme etiket={`${fakulte.ad} adını değiştir`} onClick={duzenle}><Pencil className="h-4 w-4" /></IkonDugme>
+            <IkonDugme etiket={`${fakulte.ad} sil`} onClick={sil} kirmizi
+              devreDisi={fakulte.bolumler.length > 0 ? 'Bölümü olan fakülte silinemez' : undefined}>
+              <Trash2 className="h-4 w-4" />
+            </IkonDugme>
+          </div>
+        )}
       </div>
       <ul className="divide-y divide-slate-100">
         {fakulte.bolumler.map((b) => (

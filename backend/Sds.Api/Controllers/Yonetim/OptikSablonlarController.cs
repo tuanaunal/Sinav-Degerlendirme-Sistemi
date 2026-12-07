@@ -42,7 +42,7 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Ayar, "Optik şablon eklendi")]
     public async Task<ActionResult<OptikSablonBilgisi>> Ekle(OptikSablonKaydi istek)
     {
@@ -58,7 +58,7 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Ayar, "Optik şablon güncellendi")]
     public async Task<ActionResult<OptikSablonBilgisi>> Guncelle(int id, OptikSablonKaydi istek)
     {
@@ -77,7 +77,7 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
 
     /// <summary>Optik dosya yüklenirken öğretim üyesine önce bu şablon seçili gelir.</summary>
     [HttpPost("{id:int}/varsayilan")]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Ayar, "Varsayılan optik şablon değiştirildi")]
     public async Task<IActionResult> VarsayilanYap(int id)
     {
@@ -95,7 +95,7 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
     /// Varsayılan şablon silinemez.
     /// </summary>
     [HttpDelete("{id:int}")]
-    [Authorize(Policy = Yetki.Yonetici)]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Ayar, "Optik şablon silindi")]
     public async Task<IActionResult> Sil(int id)
     {

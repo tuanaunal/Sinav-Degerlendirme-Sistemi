@@ -33,6 +33,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
     public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
     public DbSet<IslemKaydi> IslemKayitlari => Set<IslemKaydi>();
+    public DbSet<HataKaydi> HataKayitlari => Set<HataKaydi>();
     public DbSet<NotDegisikligi> NotDegisiklikleri => Set<NotDegisikligi>();
     public DbSet<ProgramCiktisi> ProgramCiktilari => Set<ProgramCiktisi>();
     public DbSet<CiktiKatkisi> CiktiKatkilari => Set<CiktiKatkisi>();
@@ -149,6 +150,18 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.ToTable(t => t.HasCheckConstraint("CK_BilesenNotlari_Puan", "\"Puan\" BETWEEN 0 AND 100"));
         });
 
+        b.Entity<HataKaydi>(e =>
+        {
+            e.HasIndex(x => x.Tarih);
+            e.HasIndex(x => x.KullaniciId);
+            e.Property(x => x.Yontem).HasMaxLength(10);
+            e.Property(x => x.Yol).HasMaxLength(500);
+            e.Property(x => x.KullaniciAdi).HasMaxLength(200);
+            e.Property(x => x.HataTuru).HasMaxLength(200);
+            e.Property(x => x.Mesaj).HasMaxLength(1000);
+            e.Property(x => x.Ayrinti).HasMaxLength(8000);
+            e.Property(x => x.IzKimligi).HasMaxLength(100);
+        });
         b.Entity<IslemKaydi>(e =>
         {
             e.HasIndex(x => x.Tarih);

@@ -34,8 +34,10 @@ interface AuthDegeri {
   cikisYap: () => void
   /** Admin veya yönetici yetkisi verilmiş öğretim üyesi */
   yoneticiMi: boolean
-  /** Hesap ve şifre yönetimi: yönetici (tüm hesaplar) veya bölüm başkanı (kendi bölümü) */
+  /** Hesap ve şifre yönetimi: yönetici (tüm hesaplar), dekanlık (kendi fakültesi) veya bölüm başkanı (kendi bölümü) */
   hesapYonetir: boolean
+  /** Dekanlık Yönetimi: dönemler, bölümler, bölüm başkanları, optik form, notlandırma, işlem ve hata kayıtları (yönetici veya dekanlık) */
+  dekanlikYonetir: boolean
 }
 
 const AuthContext = createContext<AuthDegeri | null>(null)
@@ -78,7 +80,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       oturumAc,
       cikisYap,
       yoneticiMi: !!kullanici && (kullanici.rol === 'Admin' || kullanici.yoneticiYetkisi),
-      hesapYonetir: !!kullanici && (kullanici.rol === 'Admin' || kullanici.yoneticiYetkisi || kullanici.rol === 'BolumBaskani'),
+      hesapYonetir: !!kullanici && (kullanici.rol === 'Admin' || kullanici.yoneticiYetkisi || kullanici.rol === 'BolumBaskani' || kullanici.rol === 'Dekanlik'),
+      dekanlikYonetir: !!kullanici && (kullanici.rol === 'Admin' || kullanici.yoneticiYetkisi || kullanici.rol === 'Dekanlik'),
     }),
     [kullanici, yukleniyor, oturumAc, cikisYap],
   )

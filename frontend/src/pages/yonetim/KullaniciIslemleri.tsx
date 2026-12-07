@@ -52,7 +52,7 @@ interface DersSatiri {
 const unvanlar = ['Prof. Dr.', 'Doç. Dr.', 'Dr. Öğr. Üyesi', 'Öğr. Gör. Dr.', 'Öğr. Gör.', 'Arş. Gör. Dr.', 'Arş. Gör.']
 
 export default function KullaniciIslemleri() {
-  const { kullanici: ben, yoneticiMi } = useAuth()
+  const { kullanici: ben, yoneticiMi, dekanlikYonetir } = useAuth()
   const [sekme, setSekme] = useState<'kullanicilar' | 'dersler'>('kullanicilar')
 
   return (
@@ -70,7 +70,15 @@ export default function KullaniciIslemleri() {
           </button>
         )}
       </div>
-      {!yoneticiMi && (
+      {!yoneticiMi && dekanlikYonetir && (
+        <div className="mt-4">
+          <Uyari tur="bilgi">
+            Dekanlık olarak <b>{ben?.birim ?? 'fakültenizin'}</b> bölümlerindeki hesapları yönetirsiniz: hesap açar, düzenler, pasif yapar,
+            şifre sıfırlar ve <b>bölüm başkanı atarsınız</b>. Dekanlık rolü ve yönetici yetkisi sistem yöneticisine aittir.
+          </Uyari>
+        </div>
+      )}
+      {!yoneticiMi && !dekanlikYonetir && (
         <div className="mt-4">
           <Uyari tur="bilgi">
             Bölüm başkanı olarak yalnızca <b>{ben?.birim ?? 'bölümünüzün'}</b> hesaplarını yönetirsiniz: öğretim elemanı hesabı açar, düzenler,
@@ -263,8 +271,12 @@ function KullaniciFormu({
   const { kullanici: ben, yoneticiMi } = useAuth()
   const queryClient = useQueryClient()
   const adminMi = ben?.rol === 'Admin'
-  const fakulteler = useQuery(tanimSorgulari.fakulteler)
+  // Dekanlık yalnızca kendi fakültesinin bölümlerini seçer ve bölüm başkanı rolünü verip alabilir
+  const dekanlikKullanicisi = !yoneticiMi && ben?.rol === 'Dekanlik'
+  const tumFakulteler = useQuery(tanimSorgulari.fakulteler)
+  const fakulteler = { ...tumFakulteler, data: dekanlikKullanicisi ? tumFakulteler.data?.filter((f) => f.ad === ben?.birim) : tumFakulteler.data }
   const bolumler = fakulteler.data?.flatMap((f) => f.bolumler) ?? []
+  const rolSecebilir = adminMi || (dekanlikKullanicisi && kayit?.rol !== 'Dekanlik')
   const secimKutusu =
     'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20 disabled:bg-slate-50'
   const [form, setForm] = useState({
@@ -350,12 +362,17 @@ function KullaniciFormu({
         <Alan etiket="Personel No" inputMode="numeric" value={form.personelNo} onChange={degistir('personelNo')} required />
         <div>
           <label className="mb-1.5 block text-sm font-semibold" htmlFor="rol">Rol</label>
-          <select id="rol" value={form.rol} onChange={degistir('rol')} disabled={!adminMi} className={secimKutusu}>
+          <select id="rol" value={form.rol} onChange={degistir('rol')} disabled={!rolSecebilir} className={secimKutusu}>
             <option value="OgretimUyesi">Öğretim Elemanı: kendi derslerine not girer</option>
             <option value="BolumBaskani">Bölüm Başkanı: ders verir, bölümünün tüm derslerini görür</option>
-            <option value="Dekanlik">Dekanlık: fakültesinin tüm derslerini görür, ders vermez</option>
+            {(adminMi || form.rol === 'Dekanlik') && <option value="Dekanlik">Dekanlık: fakültesinin tüm derslerini görür, ders vermez</option>}
           </select>
-          {!adminMi && <p className="mt-1 text-xs text-selcuk-metin-soluk">Bölüm başkanı ve dekanlık rollerini yalnızca sistem yöneticisi verebilir.</p>}
+          {!rolSecebilir && (
+            <p className="mt-1 text-xs text-selcuk-metin-soluk">
+              {dekanlikKullanicisi ? 'Dekanlık rolünü yalnızca sistem yöneticisi verebilir veya alabilir.' : 'Rolleri sistem yöneticisi verir; bölüm başkanı rolünü dekanlık da verebilir.'}
+            </p>
+          )}
+          {dekanlikKullanicisi && rolSecebilir && <p className="mt-1 text-xs text-selcuk-metin-soluk">Bir bölümün tek bir bölüm başkanı olur; önce mevcut başkanın rolünü değiştirin.</p>}
         </div>
         {dekanlik ? (
         <div>
@@ -368,13 +385,13 @@ function KullaniciFormu({
         ) : (
         <div>
           <label className="mb-1.5 block text-sm font-semibold" htmlFor="bolum">Bölüm</label>
-          {!yoneticiMi ? (
+          {!yoneticiMi && !dekanlikKullanicisi ? (
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">{ben?.birim ?? 'Bölümünüz'} <span className="text-xs text-selcuk-metin-soluk">(yalnızca kendi bölümünüz)</span></div>
           ) : (
-          <select id="bolum" value={form.bolumId} onChange={degistir('bolumId')} required={bolumler.length > 1}
+          <select id="bolum" value={form.bolumId} onChange={degistir('bolumId')} required={bolumler.length > 1 || dekanlikKullanicisi}
             className={secimKutusu}>
-            <option value="">{bolumler.length === 1 ? bolumler[0].ad : 'Bölüm seçin'}</option>
-            {bolumler.length > 1 && fakulteler.data?.map((f) => (
+            <option value="">{bolumler.length === 1 && !dekanlikKullanicisi ? bolumler[0].ad : 'Bölüm seçin'}</option>
+            {(bolumler.length > 1 || dekanlikKullanicisi) && fakulteler.data?.map((f) => (
               <optgroup key={f.id} label={f.ad}>
                 {f.bolumler.map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}
               </optgroup>

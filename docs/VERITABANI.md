@@ -31,6 +31,7 @@ erDiagram
 
 | Tablo | Açıklama |
 |---|---|
+| `HataKayitlari` | Beklenmeyen hatalar: tarih, istek yöntemi ve yolu (sorgu metni olmadan), durum kodu, kullanıcı (ad anlık görüntüsüyle), hata türü, mesaj, teknik ayrıntı (yığın izi, en fazla 8000 karakter), iz kimliği. Kullanıcıya gösterilen hata kodu `H` + kayıt numarasıdır. Şifre, token ve istek gövdesi yazılmaz. |
 | `IslemKayitlari` | Değiştirilemez işlem kayıtları (audit log): tarih, işlemi yapan (ad anlık görüntüsüyle), kategori, işlem, hedef (ders/sınav adı metin olarak; silinse de kalır), ders/sınav no, "önce → sonra" ayrıntısı, başarı durumu, IP. Yalnızca eklenir: uygulama ve PostgreSQL tetikleyicisi (`islem_kaydi_koruma`) güncellemeyi ve silmeyi reddeder. Şifreler hiçbir kayda yazılmaz. |
 | `NotDegisiklikleri` | Not değişikliği geçmişi (yönerge: eski/yeni değer, kullanıcı, tarih, gerekçe): ders, sınav veya bileşen, öğrenci (no ve ad anlık görüntüsüyle), işlem türü (elle düzeltme, ham puana dönüş, bonus, ekleme silme, proje notu, bileşen notu), eski ve yeni not, zorunlu gerekçe, kullanıcı. Sınav silinse de kalsın diye yabancı anahtar yoktur. Yalnızca eklenir: uygulama ve PostgreSQL tetikleyicisi (`not_degisikligi_koruma`) güncellemeyi ve silmeyi reddeder. Tek istisna KVKK anonimleştirmesidir: tetikleyici yalnızca `OgrenciNo` ve `AdSoyad` sütunlarının anonim değerlere (`ANON-0000123`, "Anonimleştirilmiş Öğrenci") çevrilmesine izin verir, diğer tüm sütunlar aynı kalmak zorundadır. |
 | `Fakulteler` | Fakülteler (ör. Teknoloji Fakültesi). |
