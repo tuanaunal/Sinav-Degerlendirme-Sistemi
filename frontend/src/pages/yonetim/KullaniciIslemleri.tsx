@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Pencil, Search, ShieldCheck, UserPlus, UsersRound } from 'lucide-react'
+import { KeyRound, Loader2, Pencil, Search, ShieldCheck, UserPlus, UsersRound } from 'lucide-react'
 import Modal from '../../components/Modal'
 import GeciciSifreKutusu from '../../components/GeciciSifreKutusu'
 import { Alan, Uyari } from '../../components/form'
@@ -52,6 +52,7 @@ interface DersSatiri {
 const unvanlar = ['Prof. Dr.', 'Doç. Dr.', 'Dr. Öğr. Üyesi', 'Öğr. Gör. Dr.', 'Öğr. Gör.', 'Arş. Gör. Dr.', 'Arş. Gör.']
 
 export default function KullaniciIslemleri() {
+  const { kullanici: ben, yoneticiMi } = useAuth()
   const [sekme, setSekme] = useState<'kullanicilar' | 'dersler'>('kullanicilar')
 
   return (
@@ -62,11 +63,22 @@ export default function KullaniciIslemleri() {
           className={sekme === 'kullanicilar' ? 'btn-birincil' : 'btn-ikincil'}>
           <UsersRound className="h-4 w-4" /> Kullanıcılar
         </button>
-        <button role="tab" aria-selected={sekme === 'dersler'} onClick={() => setSekme('dersler')}
-          className={sekme === 'dersler' ? 'btn-birincil' : 'btn-ikincil'}>
-          <ShieldCheck className="h-4 w-4" /> Derslere Eğitmen Atama
-        </button>
+        {yoneticiMi && (
+          <button role="tab" aria-selected={sekme === 'dersler'} onClick={() => setSekme('dersler')}
+            className={sekme === 'dersler' ? 'btn-birincil' : 'btn-ikincil'}>
+            <ShieldCheck className="h-4 w-4" /> Derslere Eğitmen Atama
+          </button>
+        )}
       </div>
+      {!yoneticiMi && (
+        <div className="mt-4">
+          <Uyari tur="bilgi">
+            Bölüm başkanı olarak yalnızca <b>{ben?.birim ?? 'bölümünüzün'}</b> hesaplarını yönetirsiniz: öğretim elemanı hesabı açar, düzenler,
+            pasif yapar ve şifre sıfırlarsınız. Rol ve yönetici yetkisi sistem yöneticisine aittir; derslere öğretim elemanı atamayı Bölüm
+            Panosu'ndaki "Ekibi düzenle" ile yaparsınız.
+          </Uyari>
+        </div>
+      )}
       <div className="mt-5">{sekme === 'kullanicilar' ? <KullaniciListesi /> : <EgitmenAtama />}</div>
     </div>
   )
@@ -76,6 +88,7 @@ function KullaniciListesi() {
   const { kullanici: ben } = useAuth()
   const [arama, setArama] = useState('')
   const [duzenlenen, setDuzenlenen] = useState<KullaniciSatiri | 'yeni' | null>(null)
+  const [sifirlanan, setSifirlanan] = useState<KullaniciSatiri | null>(null)
   const [mesaj, setMesaj] = useState<string | null>(null)
 
   const kullanicilar = useQuery({
@@ -174,9 +187,16 @@ function KullaniciListesi() {
                 </td>
                 <td className="py-3 text-right">
                   {k.rol !== 'Admin' && (
-                    <button className="btn-ikincil px-3 py-1.5" onClick={() => setDuzenlenen(k)}>
-                      <Pencil className="h-4 w-4" /> Düzenle
-                    </button>
+                    <div className="flex justify-end gap-1.5">
+                      {k.id !== ben?.id && k.aktif && (
+                        <button className="btn-ikincil px-3 py-1.5" title="Talep beklemeden yeni geçici şifre üret" onClick={() => setSifirlanan(k)}>
+                          <KeyRound className="h-4 w-4" /> Şifre
+                        </button>
+                      )}
+                      <button className="btn-ikincil px-3 py-1.5" onClick={() => setDuzenlenen(k)}>
+                        <Pencil className="h-4 w-4" /> Düzenle
+                      </button>
+                    </div>
                   )}
                 </td>
               </tr>
@@ -185,6 +205,7 @@ function KullaniciListesi() {
         </table>
       </div>
 
+      {sifirlanan && <SifreSifirlamaPenceresi kullanici={sifirlanan} kapat={() => setSifirlanan(null)} />}
       {duzenlenen && (
         <KullaniciFormu
           kayit={duzenlenen === 'yeni' ? null : duzenlenen}
@@ -199,6 +220,37 @@ function KullaniciListesi() {
   )
 }
 
+/** Talep beklemeden şifre sıfırlama: yeni geçici şifre bir kez gösterilir, kullanıcı ilk girişte değiştirir. */
+function SifreSifirlamaPenceresi({ kullanici, kapat }: { kullanici: KullaniciSatiri; kapat: () => void }) {
+  const queryClient = useQueryClient()
+  const sifirla = useMutation({
+    mutationFn: async () => (await api.post<{ geciciSifre: string; eposta: string }>(`/yonetim/kullanicilar/${kullanici.id}/sifre-sifirla`)).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['yonetim'] }),
+  })
+  return (
+    <Modal baslik="Şifreyi Sıfırla" aciklama={`${kullanici.tamAd} · ${kullanici.eposta}`} kapat={kapat}>
+      {sifirla.data ? (
+        <>
+          <GeciciSifreKutusu eposta={sifirla.data.eposta} sifre={sifirla.data.geciciSifre} />
+          <div className="mt-5 flex justify-end"><button className="btn-birincil" onClick={kapat}>Şifreyi ilettim, kapat</button></div>
+        </>
+      ) : (
+        <div className="space-y-4 text-sm">
+          <p>Kullanıcının mevcut şifresi geçersiz olur ve rastgele bir <b>geçici şifre</b> üretilir. Geçici şifre size yalnızca bir kez gösterilir;
+            kullanıcı ilk girişte kendi şifresini belirlemek zorundadır. Bekleyen şifre talebi varsa onaylanmış sayılır.</p>
+          {sifirla.isError && <Uyari tur="hata">{hataMesaji(sifirla.error)}</Uyari>}
+          <div className="flex justify-end gap-2">
+            <button className="btn-ikincil" onClick={kapat}>Vazgeç</button>
+            <button className="btn-birincil" disabled={sifirla.isPending} onClick={() => sifirla.mutate()}>
+              {sifirla.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Şifreyi Sıfırla
+            </button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
 function KullaniciFormu({
   kayit,
   kapat,
@@ -208,7 +260,7 @@ function KullaniciFormu({
   kapat: () => void
   tamamlandi: (mesaj: string) => void
 }) {
-  const { kullanici: ben } = useAuth()
+  const { kullanici: ben, yoneticiMi } = useAuth()
   const queryClient = useQueryClient()
   const adminMi = ben?.rol === 'Admin'
   const fakulteler = useQuery(tanimSorgulari.fakulteler)
@@ -316,6 +368,9 @@ function KullaniciFormu({
         ) : (
         <div>
           <label className="mb-1.5 block text-sm font-semibold" htmlFor="bolum">Bölüm</label>
+          {!yoneticiMi ? (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">{ben?.birim ?? 'Bölümünüz'} <span className="text-xs text-selcuk-metin-soluk">(yalnızca kendi bölümünüz)</span></div>
+          ) : (
           <select id="bolum" value={form.bolumId} onChange={degistir('bolumId')} required={bolumler.length > 1}
             className={secimKutusu}>
             <option value="">{bolumler.length === 1 ? bolumler[0].ad : 'Bölüm seçin'}</option>
@@ -325,6 +380,7 @@ function KullaniciFormu({
               </optgroup>
             ))}
           </select>
+          )}
         </div>
         )}
 

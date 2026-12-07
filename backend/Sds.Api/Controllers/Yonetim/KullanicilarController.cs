@@ -37,10 +37,17 @@ public record EgitmenOzeti(int Id, string TamAd, string Gorev = "Sorumlu");
 /// <summary>SorumluId verilmezse mevcut sorumlu listede kalıyorsa korunur, yoksa listenin ilki sorumlu olur; diğerleri yardımcıdır.</summary>
 public record EgitmenAtama(List<int> KullaniciIdleri, int? SorumluId = null);
 
-/// <summary>Kullanıcı ekleme (öğretim elemanı, bölüm başkanı, dekanlık), yetki verme ve derslere eğitmen atama.</summary>
+/// <summary>Yeni geçici şifre: kullanıcıya bir kez iletilir, ilk girişte değiştirilir.</summary>
+public record SifreSifirlamaSonucu(string Mesaj, string AdSoyad, string Eposta, string GeciciSifre);
+
+/// <summary>
+/// Kullanıcı ekleme (öğretim elemanı, bölüm başkanı, dekanlık), yetki verme, şifre sıfırlama ve derslere eğitmen atama. Hesap ve şifre
+/// işlemlerini yönetici tüm hesaplarda, bölüm başkanı yalnızca kendi bölümünün hesaplarında yapar (<see cref="HesapKapsami"/>);
+/// eğitmen atama tablosu yöneticiye aittir (bölüm başkanı kendi bölümünde Bölüm Panosu'ndan atar).
+/// </summary>
 [ApiController]
 [Route("api/yonetim")]
-[Authorize(Policy = Yetki.Yonetici)]
+[Authorize(Policy = Yetki.HesapYonetimi)]
 public class KullanicilarController(SdsDbContext db) : ControllerBase
 {
     /// <summary>Yönetici yetkisi verme/alma yalnızca Admin rolündedir.</summary>
@@ -49,7 +56,8 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
     [HttpGet("kullanicilar")]
     public async Task<List<KullaniciSatiri>> Listele()
     {
-        var kullanicilar = await db.Kullanicilar
+        var kapsam = (await HesapKapsami.AlAsync(db, User))!;
+        var kullanicilar = await kapsam.Filtrele(db.Kullanicilar)
             .Include(k => k.Bolum).ThenInclude(b => b!.Fakulte)
             .Include(k => k.Fakulte)
             .Include(k => k.Dersleri).ThenInclude(de => de.Ders)
@@ -74,7 +82,10 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
             return Conflict(new { mesaj = "Bu e-posta adresiyle kayıtlı bir kullanıcı zaten var." });
         if (istek.YoneticiYetkisi && !AdminMi)
             return StatusCode(403, new { mesaj = "Yönetici yetkisini yalnızca sistem yöneticisi (Admin) verebilir." });
-        var (rol, bolumId, fakulteId, rolHatasi) = await RolVeBirim(istek.Rol, istek.BolumId, istek.FakulteId, null);
+        var kapsam = (await HesapKapsami.AlAsync(db, User))!;
+        if (!kapsam.Tum && istek.BolumId is { } ib && ib != kapsam.BolumId)
+            return StatusCode(403, new { mesaj = "Yalnızca kendi bölümünüze hesap açabilirsiniz." });
+        var (rol, bolumId, fakulteId, rolHatasi) = await RolVeBirim(istek.Rol, kapsam.Tum ? istek.BolumId : kapsam.BolumId, istek.FakulteId, null);
         if (rolHatasi is not null) return rolHatasi;
 
         var k = new Kullanici
@@ -107,7 +118,10 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
     public async Task<ActionResult<KullaniciSatiri>> Guncelle(int id, KullaniciGuncelleme istek)
     {
         var k = await db.Kullanicilar.Include(x => x.Dersleri).ThenInclude(de => de.Ders).FirstOrDefaultAsync(x => x.Id == id);
-        if (k is null) return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
+        var kapsam = (await HesapKapsami.AlAsync(db, User))!;
+        if (k is null || !kapsam.Kapsar(k)) return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
+        if (!kapsam.Tum && istek.BolumId is { } ib && ib != kapsam.BolumId)
+            return StatusCode(403, new { mesaj = "Hesabı başka bir bölüme yalnızca sistem yöneticisi taşıyabilir." });
         if (k.Rol == KullaniciRolu.Admin)
             return BadRequest(new { mesaj = "Sistem yöneticisi hesabı bu ekrandan düzenlenemez." });
         if (Dogrula(istek.Ad, istek.Soyad, istek.PersonelNo) is { } hata) return BadRequest(new { mesaj = hata });
@@ -149,8 +163,38 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         return Satir(k);
     }
 
+    /// <summary>
+    /// Kullanıcının şifresini doğrudan sıfırlar (talep beklemeden): rastgele geçici şifre üretilir, yalnızca bu yanıtta döner ve
+    /// kullanıcı ilk girişte yeni şifre belirlemek zorundadır. Bekleyen şifre talebi varsa onaylanmış sayılır.
+    /// </summary>
+    [HttpPost("kullanicilar/{id:int}/sifre-sifirla")]
+    [Islem(IslemKategorisi.Kullanici, "Şifre sıfırlandı")]
+    public async Task<ActionResult<SifreSifirlamaSonucu>> SifreSifirla(int id)
+    {
+        var k = await db.Kullanicilar.FirstOrDefaultAsync(x => x.Id == id);
+        var kapsam = (await HesapKapsami.AlAsync(db, User))!;
+        if (k is null || !kapsam.Kapsar(k)) return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
+        if (k.Rol == KullaniciRolu.Admin) return BadRequest(new { mesaj = "Sistem yöneticisi hesabının şifresi bu ekrandan sıfırlanamaz." });
+        if (k.Id == User.KullaniciId()) return BadRequest(new { mesaj = "Kendi şifrenizi Şifre Değiştir ekranından değiştirin." });
+        if (!k.Aktif) return BadRequest(new { mesaj = "Pasif hesabın şifresi sıfırlanamaz; önce hesabı aktif yapın." });
+        var gecici = GeciciSifre.Uret();
+        k.SifreHash = BCrypt.Net.BCrypt.HashPassword(gecici);
+        k.SifreDegistirmeli = true;
+        foreach (var t in await db.SifreSifirlamaTalepleri.Where(t => t.KullaniciId == k.Id && t.Durum == TalepDurumu.Bekliyor).ToListAsync())
+        {
+            t.Durum = TalepDurumu.Onaylandi;
+            t.IslemTarihi = DateTime.UtcNow;
+            t.IsleyenKullaniciId = User.KullaniciId();
+        }
+        await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(k.TamAd);
+        HttpContext.IslemAyrintisi("Geçici şifre üretildi (şifre kayda yazılmaz).");
+        return new SifreSifirlamaSonucu($"{k.TamAd} kullanıcısının şifresi sıfırlandı.", k.TamAd, k.Eposta, gecici);
+    }
+
     /// <summary>Tüm dersler ve eğitmenleri (eğitmen atama tablosu için).</summary>
     [HttpGet("dersler")]
+    [Authorize(Policy = Yetki.Yonetici)]
     public async Task<List<DersSatiri>> Dersler()
     {
         var dersler = await db.Dersler
@@ -168,6 +212,7 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
 
     /// <summary>Dersin eğitmen listesini verilen öğretim üyeleriyle değiştirir.</summary>
     [HttpPut("dersler/{id:int}/egitmenler")]
+    [Authorize(Policy = Yetki.Yonetici)]
     [Islem(IslemKategorisi.Ders, "Eğitmen ataması değiştirildi", IslemHedefi.Ders)]
     public async Task<IActionResult> EgitmenAta(int id, EgitmenAtama istek)
     {

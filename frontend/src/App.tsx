@@ -69,11 +69,13 @@ export default function App() {
         <Route path="/birim/rapor" element={<BirimRaporu />} />
         <Route path="/birim/bologna" element={<BolognaAktarim />} />
       </Route>
-      <Route element={<KorumaliRota yonetici />}>
+      {/* Yönetim paneli: hesap ve şifre işlemleri bölüm başkanına da açık (kendi bölümü); diğer modüller yöneticiye */}
+      <Route element={<KorumaliRota hesapYonetimi />}>
         <Route path="/yonetim" element={<YonetimDuzeni />}>
           <Route index element={<Navigate to="sifre-sifirlama" replace />} />
           <Route path="sifre-sifirlama" element={<SifreSifirlama />} />
           <Route path="kullanicilar" element={<KullaniciIslemleri />} />
+          <Route element={<KorumaliRota yonetici />}>
           <Route path="notlandirma" element={<NotlandirmaYonetmeligi />} />
           <Route path="optik-form" element={<OptikFormAyarlari />} />
           <Route path="yapay-zeka" element={<YapayZekaAyarlari />} />
@@ -82,6 +84,7 @@ export default function App() {
           <Route path="yedekleme" element={<Yedekleme />} />
           <Route path="cop-kutusu" element={<CopKutusu yonetim />} />
           <Route path="kvkk" element={<KvkkAraclari />} />
+          </Route>
         </Route>
       </Route>
 

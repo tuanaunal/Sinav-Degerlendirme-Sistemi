@@ -10,7 +10,7 @@ function basHarfler(ad: string, soyad: string) {
 
 /** Üst barın sağındaki kullanıcı adı ve açılır menü. */
 export default function KullaniciMenusu() {
-  const { kullanici, yoneticiMi, cikisYap } = useAuth()
+  const { kullanici, yoneticiMi, hesapYonetir, cikisYap } = useAuth()
   const [acik, setAcik] = useState(false)
   const kutu = useRef<HTMLDivElement>(null)
 
@@ -82,6 +82,11 @@ export default function KullaniciMenusu() {
           {yoneticiMi && (
             <Link role="menuitem" to="/yonetim" className={menuOgesi} onClick={() => setAcik(false)}>
               <Settings className="h-4 w-4 text-selcuk-mavi" /> Yönetim Paneli
+            </Link>
+          )}
+          {!yoneticiMi && hesapYonetir && (
+            <Link role="menuitem" to="/yonetim/kullanicilar" className={menuOgesi} onClick={() => setAcik(false)}>
+              <Settings className="h-4 w-4 text-selcuk-mavi" /> Hesap Yönetimi
             </Link>
           )}
           <Link role="menuitem" to="/sifre-degistir" className={menuOgesi} onClick={() => setAcik(false)}>

@@ -16,8 +16,8 @@ function YukleniyorEkrani() {
  * - Şifresini değiştirmesi gereken kullanıcıyı şifre değiştirme ekranına gönderir.
  * - `roller` / `yonetici` verilmişse yetkisi olmayanı kendi ana sayfasına gönderir.
  */
-export default function KorumaliRota({ roller, yonetici }: { roller?: Rol[]; yonetici?: boolean }) {
-  const { kullanici, yukleniyor, yoneticiMi } = useAuth()
+export default function KorumaliRota({ roller, yonetici, hesapYonetimi }: { roller?: Rol[]; yonetici?: boolean; hesapYonetimi?: boolean }) {
+  const { kullanici, yukleniyor, yoneticiMi, hesapYonetir } = useAuth()
   const konum = useLocation()
 
   if (yukleniyor) return <YukleniyorEkrani />
@@ -25,6 +25,7 @@ export default function KorumaliRota({ roller, yonetici }: { roller?: Rol[]; yon
   if (kullanici.sifreDegistirmeli) return <Navigate to="/sifre-degistir" replace />
   if (roller && !roller.includes(kullanici.rol)) return <Navigate to={anaSayfaYolu(kullanici)} replace />
   if (yonetici && !yoneticiMi) return <Navigate to={anaSayfaYolu(kullanici)} replace />
+  if (hesapYonetimi && !hesapYonetir) return <Navigate to={anaSayfaYolu(kullanici)} replace />
 
   return <Outlet />
 }

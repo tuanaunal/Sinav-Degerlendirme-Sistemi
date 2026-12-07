@@ -6,8 +6,8 @@ import { useAuth } from '../../auth/AuthContext'
 import { api } from '../../lib/api'
 
 const menu = [
-  { yol: 'sifre-sifirlama', ad: 'Şifre Sıfırlama', Ikon: KeyRound },
-  { yol: 'kullanicilar', ad: 'Kullanıcı İşlemleri', Ikon: Users },
+  { yol: 'sifre-sifirlama', ad: 'Şifre Sıfırlama', Ikon: KeyRound, hesap: true },
+  { yol: 'kullanicilar', ad: 'Kullanıcı İşlemleri', Ikon: Users, hesap: true },
   { yol: 'kurum', ad: 'Kurum ve Dönemler', Ikon: Building2 },
   { yol: 'notlandirma', ad: 'Notlandırma Kuralları', Ikon: FileText },
   { yol: 'optik-form', ad: 'Optik Form Ayarları', Ikon: ScanLine },
@@ -20,8 +20,10 @@ const menu = [
 
 /** Sistem Yönetimi: solda modül menüsü, sağda seçili modülün içeriği. */
 export default function YonetimDuzeni() {
-  const { kullanici } = useAuth()
+  const { kullanici, yoneticiMi } = useAuth()
   const adminMi = kullanici?.rol === 'Admin'
+  // Bölüm başkanı yalnızca hesap ve şifre modüllerini görür
+  const gorunen = menu.filter((m) => yoneticiMi || 'hesap' in m)
 
   const bekleyen = useQuery({
     queryKey: ['sifre-talepleri', 'bekleyen-sayisi'],
@@ -42,13 +44,13 @@ export default function YonetimDuzeni() {
             <ArrowLeft className="h-4 w-4" /> Geri Dön
           </Link>
         )}
-        <h1 className="text-2xl font-bold text-selcuk-lacivert">Sistem Yönetimi</h1>
+        <h1 className="text-2xl font-bold text-selcuk-lacivert">{yoneticiMi ? 'Sistem Yönetimi' : 'Hesap Yönetimi'}</h1>
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[250px_1fr]">
         <nav aria-label="Yönetim menüsü" className="kart h-fit min-w-0 p-3">
           <ul className="flex gap-1 overflow-x-auto xl:flex-col">
-            {menu.map(({ yol, ad, Ikon }) => (
+            {gorunen.map(({ yol, ad, Ikon }) => (
               <li key={yol} className="shrink-0">
                 <NavLink
                   to={yol}

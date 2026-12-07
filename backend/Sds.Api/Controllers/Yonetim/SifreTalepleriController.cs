@@ -16,13 +16,20 @@ public record SifreSifirlandi(string Mesaj, string AdSoyad, string Eposta, strin
 
 [ApiController]
 [Route("api/yonetim/sifre-talepleri")]
-[Authorize(Policy = Yetki.Yonetici)]
+[Authorize(Policy = Yetki.HesapYonetimi)]
 public class SifreTalepleriController(SdsDbContext db) : ControllerBase
 {
+    /// <summary>Yönetici tüm talepleri, bölüm başkanı kendi bölümünün öğretim elemanlarının taleplerini görür.</summary>
+    private async Task<IQueryable<SifreSifirlamaTalebi>> Talepler()
+    {
+        var kapsam = (await HesapKapsami.AlAsync(db, User))!;
+        return kapsam.Tum ? db.SifreSifirlamaTalepleri : db.SifreSifirlamaTalepleri.Where(t => t.Kullanici.BolumId == kapsam.BolumId && t.Kullanici.Rol != KullaniciRolu.Admin);
+    }
+
     [HttpGet]
     public async Task<ActionResult<List<SifreTalebiSatiri>>> Listele([FromQuery] TalepDurumu durum = TalepDurumu.Bekliyor)
     {
-        var talepler = await db.SifreSifirlamaTalepleri
+        var talepler = await (await Talepler())
             .Where(t => t.Durum == durum)
             .Include(t => t.Kullanici)
             .Include(t => t.IsleyenKullanici)
@@ -37,7 +44,7 @@ public class SifreTalepleriController(SdsDbContext db) : ControllerBase
     /// <summary>Bekleyen talep sayısı (menüde rozet olarak gösterilir).</summary>
     [HttpGet("bekleyen-sayisi")]
     public async Task<int> BekleyenSayisi() =>
-        await db.SifreSifirlamaTalepleri.CountAsync(t => t.Durum == TalepDurumu.Bekliyor);
+        await (await Talepler()).CountAsync(t => t.Durum == TalepDurumu.Bekliyor);
 
     /// <summary>
     /// Onaylanınca rastgele geçici şifre üretilir ve yalnızca bu yanıtta döner; yönetici şifreyi kullanıcıya iletir.
@@ -47,7 +54,7 @@ public class SifreTalepleriController(SdsDbContext db) : ControllerBase
     [Islem(IslemKategorisi.Kullanici, "Şifre sıfırlama talebi onaylandı")]
     public async Task<IActionResult> Onayla(int id)
     {
-        var talep = await db.SifreSifirlamaTalepleri.Include(t => t.Kullanici).FirstOrDefaultAsync(t => t.Id == id);
+        var talep = await (await Talepler()).Include(t => t.Kullanici).FirstOrDefaultAsync(t => t.Id == id);
         if (talep is null) return NotFound(new { mesaj = "Talep bulunamadı." });
         if (talep.Durum != TalepDurumu.Bekliyor) return BadRequest(new { mesaj = "Bu talep daha önce işlenmiş." });
 
@@ -67,7 +74,7 @@ public class SifreTalepleriController(SdsDbContext db) : ControllerBase
     [Islem(IslemKategorisi.Kullanici, "Şifre sıfırlama talebi reddedildi")]
     public async Task<IActionResult> Reddet(int id)
     {
-        var talep = await db.SifreSifirlamaTalepleri.Include(t => t.Kullanici).FirstOrDefaultAsync(t => t.Id == id);
+        var talep = await (await Talepler()).Include(t => t.Kullanici).FirstOrDefaultAsync(t => t.Id == id);
         if (talep is null) return NotFound(new { mesaj = "Talep bulunamadı." });
         if (talep.Durum != TalepDurumu.Bekliyor) return BadRequest(new { mesaj = "Bu talep daha önce işlenmiş." });
 

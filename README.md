@@ -100,7 +100,10 @@ talebine rastgele, tek kullanımlık bir **geçici şifre** üretilir. Geçici �
 
 **Roller:** Sistem yöneticisi kullanıcıları, kurum tanımlarını ve sistem ayarlarını yönetir (ders vermez). Öğretim elemanı
 yalnızca eğitmeni olduğu derslerde sınav girer. Bölüm başkanı da ders verir; ayrıca bölümündeki tüm derslerin sonuçlarını
-**Bölüm Panosu**'ndan salt okunur görür. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
+**Bölüm Panosu**'ndan salt okunur görür. Kurumsal kimlik servisi olmadığından bölüm başkanı kendi bölümünün hesaplarını da
+yönetir (menüde **Hesap Yönetimi**): öğretim elemanı hesabı açar, düzenler, pasif yapar, şifre sıfırlama taleplerini onaylar ve
+talep beklemeden şifre sıfırlar; geçici şifre bir kez gösterilir. Rol ve yönetici yetkisi veremez, başka bölümün hesabına
+dokunamaz. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
 okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman dersin eğitmenine aittir.
 
 **Yapay zekâ altyapısı:** Sağlayıcıdan bağımsız katman; yönetici Deneme (anahtarsız, ağa çıkmaz), Google Gemini veya

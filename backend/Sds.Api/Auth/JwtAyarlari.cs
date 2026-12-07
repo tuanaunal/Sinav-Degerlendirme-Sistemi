@@ -26,4 +26,6 @@ public static class Yetki
     public const string Okuyucu = "Okuyucu";
     /// <summary>Birim panosu: bölüm başkanı ve dekanlık</summary>
     public const string Birim = "Birim";
+    /// <summary>Hesap ve şifre yönetimi: yönetici (tüm hesaplar) veya bölüm başkanı (kendi bölümü)</summary>
+    public const string HesapYonetimi = "HesapYonetimi";
 }
