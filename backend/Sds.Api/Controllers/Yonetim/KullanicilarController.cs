@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers.Yonetim;
@@ -173,35 +174,9 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         var ders = await db.Dersler.Include(d => d.Egitmenler).FirstOrDefaultAsync(d => d.Id == id);
         if (ders is null) return NotFound(new { mesaj = "Ders bulunamadı." });
 
-        var idler = (istek.KullaniciIdleri ?? []).Distinct().ToList();
-        if (idler.Count == 0) return BadRequest(new { mesaj = "Derse en az bir eğitmen atanmalıdır." });
-
-        var gecerli = await db.Kullanicilar
-            .Where(k => idler.Contains(k.Id) && (k.Rol == KullaniciRolu.OgretimUyesi || k.Rol == KullaniciRolu.BolumBaskani))
-            .Select(k => k.Id).ToListAsync();
-        if (gecerli.Count != idler.Count)
-            return BadRequest(new { mesaj = "Derslere yalnızca öğretim elemanları ve bölüm başkanları eğitmen olarak atanabilir." });
-
-        if (istek.SorumluId is { } s && !idler.Contains(s))
-            return BadRequest(new { mesaj = "Sorumlu öğretim elemanı eğitmenler arasında olmalıdır." });
-        var eskiSorumlu = ders.Egitmenler.FirstOrDefault(e => e.Gorev == EgitmenGorevi.Sorumlu)?.KullaniciId;
-        var sorumlu = istek.SorumluId ?? (eskiSorumlu is { } es && idler.Contains(es) ? es : idler[0]);
-
-        ders.Egitmenler.RemoveAll(e => !idler.Contains(e.KullaniciId));
-        foreach (var kid in idler.Where(kid => ders.Egitmenler.All(e => e.KullaniciId != kid)))
-            ders.Egitmenler.Add(new DersEgitmen { DersId = ders.Id, KullaniciId = kid, Gorev = EgitmenGorevi.Yardimci });
-        // Önce herkes yardımcı yapılır, sonra tek sorumlu atanır: veritabanındaki "tek sorumlu" kuralı ara adımda bozulmasın
-        // diye iki kayıt, ikisi tek işlemde (transaction)
-        await using var islem = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync() : null;
-        foreach (var e in ders.Egitmenler) e.Gorev = EgitmenGorevi.Yardimci;
-        await db.SaveChangesAsync();
-        ders.Egitmenler.Single(e => e.KullaniciId == sorumlu).Gorev = EgitmenGorevi.Sorumlu;
-        await db.SaveChangesAsync();
-        if (islem is not null) await islem.CommitAsync();
-
-        var adlar = await db.Kullanicilar.Where(k => idler.Contains(k.Id)).ToDictionaryAsync(k => k.Id, k => k.TamAd);
-        HttpContext.IslemAyrintisi($"Sorumlu: {adlar[sorumlu]}" +
-            (idler.Count > 1 ? $"; Yardımcı: {string.Join(", ", idler.Where(x => x != sorumlu).Select(x => adlar[x]))}" : ""));
+        var (hata, ayrinti) = await EgitmenAtamaServisi.UygulaAsync(db, ders, istek.KullaniciIdleri, istek.SorumluId);
+        if (hata is not null) return BadRequest(new { mesaj = hata });
+        HttpContext.IslemAyrintisi(ayrinti!);
 
         return Ok(new { mesaj = "Eğitmen ataması kaydedildi." });
     }

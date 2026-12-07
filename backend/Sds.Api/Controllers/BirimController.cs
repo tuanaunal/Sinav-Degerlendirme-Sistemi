@@ -15,6 +15,10 @@ public record BirimDersi(
     int Id, string Kod, string Ad, string Donem, int Sinif, string OgretimTuru, List<string> Egitmenler,
     List<BirimSinavi> Sinavlar, bool DonemDegerlendirmeAcik);
 
+public record EkipUyesi(int Id, string TamAd, string Gorev);
+public record EgitmenAdayi(int Id, string TamAd, string? Bolum, bool KendiBolumu);
+public record DersEkibi(int DersId, string Kod, string Ad, string Donem, bool Duzenleyebilir, string? Engel, List<EkipUyesi> Ekip, List<EgitmenAdayi> Adaylar);
+
 public record BirimBolumu(int Id, string Ad, string Fakulte, string? Baskan, List<BirimDersi> Dersler);
 
 public record BirimOzeti(
@@ -86,6 +90,52 @@ public class BirimController(SdsDbContext db) : ControllerBase
             bolumler.Select(b => new BirimBolumu(b.Id, b.Ad, b.Fakulte.Ad, baskanlar.FirstOrDefault(x => x.BolumId == b.Id)?.TamAd,
                 dersler.Where(d => d.BolumId == b.Id).Select(d => satirlar[d.Id]).ToList())).ToList());
     }
+    /// <summary>
+    /// Dersin öğretim elemanı ekibi ve atanabilecek öğretim elemanları. Yönerge (bölüm başkanlığı): "Derslere bir veya birden fazla
+    /// öğretim elemanı atar." Bölüm başkanı kendi bölümünün derslerinde düzenleyebilir; dekanlık salt okunur görür.
+    /// </summary>
+    [HttpGet("dersler/{id:int}/ekip")]
+    public async Task<ActionResult<DersEkibi>> Ekip(int id)
+    {
+        var (ders, k, hata) = await BirimDersiAsync(id);
+        if (hata is not null) return hata;
+        var adaylar = await db.Kullanicilar.AsNoTracking().Include(x => x.Bolum)
+            .Where(x => x.Aktif && (x.Rol == KullaniciRolu.OgretimUyesi || x.Rol == KullaniciRolu.BolumBaskani))
+            .ToListAsync();
+        return new DersEkibi(ders!.Id, ders.Kod, ders.Ad, KuralServisi.DonemAdi(ders.AkademikYil, ders.Donem),
+            k!.Rol == KullaniciRolu.BolumBaskani && ders.BolumId == k.BolumId, ders.AkademikDonem?.Durum == DonemDurumu.Arsiv ? "Dersin dönemi arşivlendi; ekip değiştirilemez." : null,
+            ders.Egitmenler.OrderBy(e => e.Gorev).ThenBy(e => e.Kullanici.Ad).Select(e => new EkipUyesi(e.KullaniciId, e.Kullanici.TamAd, e.Gorev.ToString())).ToList(),
+            adaylar.OrderByDescending(a => a.BolumId == ders.BolumId).ThenBy(a => a.Ad).ThenBy(a => a.Soyad)
+                .Select(a => new EgitmenAdayi(a.Id, a.TamAd, a.Bolum?.Ad, a.BolumId == ders.BolumId)).ToList());
+    }
+
+    /// <summary>Bölüm başkanı kendi bölümünün dersine öğretim elemanı atar veya çıkarır ve sorumluyu seçer.</summary>
+    [HttpPut("dersler/{id:int}/ekip")]
+    [Islem(IslemKategorisi.Ders, "Eğitmen ataması değiştirildi (bölüm başkanı)", IslemHedefi.Ders)]
+    public async Task<IActionResult> EkipAta(int id, Yonetim.EgitmenAtama istek)
+    {
+        var (ders, k, hata) = await BirimDersiAsync(id);
+        if (hata is not null) return hata;
+        if (k!.Rol != KullaniciRolu.BolumBaskani || ders!.BolumId != k.BolumId)
+            return StatusCode(403, new { mesaj = "Derslere öğretim elemanını yalnızca dersin bölüm başkanı atayabilir." });
+        if (ders.AkademikDonem?.Durum == DonemDurumu.Arsiv) return Conflict(new { mesaj = "Dersin dönemi arşivlendi; ekip değiştirilemez." });
+        var izlenen = await db.Dersler.Include(d => d.Egitmenler).FirstAsync(d => d.Id == id);
+        var (atamaHatasi, ayrinti) = await EgitmenAtamaServisi.UygulaAsync(db, izlenen, istek.KullaniciIdleri, istek.SorumluId);
+        if (atamaHatasi is not null) return BadRequest(new { mesaj = atamaHatasi });
+        HttpContext.IslemAyrintisi(ayrinti!);
+        return Ok(new { mesaj = "Eğitmen ataması kaydedildi." });
+    }
+
+    /// <summary>Kullanıcının biriminde (bölüm başkanı: bölümü, dekanlık: fakültesi) olan ders; değilse 404.</summary>
+    private async Task<(Ders?, Kullanici?, ActionResult?)> BirimDersiAsync(int id)
+    {
+        var (k, kapsam) = await BirimRaporServisi.KapsamAsync(db, User.KullaniciId());
+        var bolumler = kapsam.Select(b => b.Id).ToList();
+        var ders = await db.Dersler.AsNoTracking().Include(d => d.AkademikDonem).Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici)
+            .FirstOrDefaultAsync(d => d.Id == id && bolumler.Contains(d.BolumId));
+        return ders is null ? (null, null, NotFound(new { mesaj = "Ders bulunamadı veya biriminizde değil." })) : (ders, k, null);
+    }
+
     /// <summary>
     /// Bölüm / fakülte raporu ve değerlendirmelerin tamamlanma takibi. Dekanlık bolumId ile tek bölümü seçebilir; bölüm başkanı
     /// yalnızca kendi bölümünü görür. donem: Guz, Bahar veya boş (ikisi).

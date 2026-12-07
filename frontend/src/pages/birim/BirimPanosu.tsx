@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, Building2, CalendarRange, CheckCircle2, ClipboardCheck, Clock, FileSpreadsheet, GraduationCap, ListChecks, Loader2 } from 'lucide-react'
+import { BookOpen, Building2, CalendarRange, CheckCircle2, ClipboardCheck, Clock, FileSpreadsheet, GraduationCap, ListChecks, Loader2, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import ProgramCiktilariPenceresi from '../../components/ProgramCiktilariPenceresi'
+import EkipPenceresi from '../../components/EkipPenceresi'
 import { Uyari } from '../../components/form'
 import { useAuth } from '../../auth/AuthContext'
 import { api, hataMesaji } from '../../lib/api'
@@ -134,6 +135,7 @@ function Ozet({ etiket, deger, Ikon }: { etiket: string; deger: number; Ikon: ty
 
 function BolumKarti({ bolum, programDuzenle }: { bolum: BirimBolumu; programDuzenle: boolean }) {
   const [program, setProgram] = useState(false)
+  const [ekipDersi, setEkipDersi] = useState<number | null>(null)
   return (
     <section className="kart overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-100 bg-selcuk-zemin/60 px-5 py-3">
@@ -150,6 +152,7 @@ function BolumKarti({ bolum, programDuzenle }: { bolum: BirimBolumu; programDuze
         </span>
       </div>
       {program && <ProgramCiktilariPenceresi bolumId={bolum.id} bolumAdi={bolum.ad} kapat={() => setProgram(false)} />}
+      {ekipDersi !== null && <EkipPenceresi dersId={ekipDersi} kapat={() => setEkipDersi(null)} />}
       {bolum.dersler.length === 0 ? (
         <p className="px-5 py-4 text-sm text-selcuk-metin-soluk">Bu akademik yılda ders yok.</p>
       ) : (
@@ -172,7 +175,12 @@ function BolumKarti({ bolum, programDuzenle }: { bolum: BirimBolumu; programDuze
                       <span className="font-mono">{d.kod}</span> · {donemAdi(d.donem)} · {d.sinif}. sınıf · {ogretimTuruKisa(d.ogretimTuru)}
                     </div>
                   </td>
-                  <td className="px-3 py-3 text-xs">{d.egitmenler.join(', ') || <span className="text-red-600">Atanmadı</span>}</td>
+                  <td className="px-3 py-3 text-xs">
+                    {d.egitmenler.join(', ') || <span className="font-semibold text-red-600">Atanmadı</span>}
+                    <button className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-selcuk-mavi hover:underline" onClick={() => setEkipDersi(d.id)}>
+                      <Users className="h-3 w-3" /> {programDuzenle ? 'Ekibi düzenle' : 'Ekibi gör'}
+                    </button>
+                  </td>
                   {turler.map((t) => <td key={t} className="px-3 py-3"><SinavHucresi ders={d} sinav={d.sinavlar.find((s) => s.tur === t)} /></td>)}
                   <td className="px-3 py-3">
                     {d.donemDegerlendirmeAcik ? (
