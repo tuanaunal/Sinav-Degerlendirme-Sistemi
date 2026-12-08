@@ -47,7 +47,7 @@ const DURUM_ROZETI: Record<string, string> = {
   'Başarılı': 'bg-emerald-50 text-emerald-700', 'Şartlı Geçer': 'bg-amber-50 text-amber-800', 'Başarısız': 'bg-red-50 text-red-700',
 }
 const SINAV_RENGI: Record<string, string> = { Vize: '#2563EB', Final: '#7C3AED', 'Bütünleme': '#EA580C' }
-const SINAV_YOLU: Record<string, string> = { Vize: 'vize', Final: 'final', 'Bütünleme': 'butunleme' }
+const SINAV_YOLU: Record<string, string> = { Vize: 'vize', 'Ara Sınav (Vize)': 'vize', Final: 'final', 'Bütünleme': 'butunleme' }
 
 /** Dönem Analiz Raporu: vize ve final/bütünleme ağırlıklı ortalaması, harf notları ve öğrenci listesi. */
 export default function DonemDegerlendirme() {

@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 
@@ -38,6 +39,9 @@ public static partial class AnahtarAyristirici
           "not" alanında neyin okunamadığını kısaca açıkla.
         - Görsel, denklem, kod ve tabloları metin içinde mümkün olduğunca koru (denklemler için düz metin/LaTeX, kod için olduğu gibi).
         - Köşeli parantezli takma adları ([OGRENCI_1] gibi) olduğu gibi bırak.
+        - Metindeki "[Görsel 3]" gibi yer tutucular belgedeki görsellerdir; görselin kendisi sana gönderilmedi. Yer tutucuyu soru
+          metninde olduğu gibi bırak; sorunun cevabı görsele bağlıysa cevabı tahmin etme, "okunamadi" true yap ve "not" alanına
+          görselin görülemediğini yaz. "[Denklem: …]" yer tutucuları denklemin düz metin hâlidir; olduğu gibi koru.
         - Belgenin genelindeki sorunları (eksik sayfa, karışık numaralama vb.) "uyarilar" listesine Türkçe yaz.
         """;
 
@@ -78,21 +82,73 @@ public static partial class AnahtarAyristirici
         }
         """)!.AsObject();
 
-    /// <summary>Word (.docx) belgesinin paragraf metni; tablolar satır satır, hücreler " | " ile ayrılır.</summary>
-    public static string WordMetni(byte[] icerik)
+    /// <summary>
+    /// Word (.docx) belgesinin metni; tablolar satır satır, hücreler " | " ile ayrılır. Görseller "[Görsel n]", denklemler
+    /// "[Denklem: …]" (kesir, üs, alt simge ve kök korunarak düz metin) yer tutucusuyla yerinde gösterilir; görselin kendisi metne
+    /// girmez. Yönerge: görsel, denklem, kod ve tablolar mümkün olduğunca korunur; okunamayan kısımlar kullanıcıya bildirilir.
+    /// </summary>
+    public static string WordMetni(byte[] icerik) => WordMetniAyrintili(icerik).Metin;
+
+    public static (string Metin, int GorselSayisi, int DenklemSayisi) WordMetniAyrintili(byte[] icerik)
     {
         using var akis = new MemoryStream(icerik);
         using var belge = WordprocessingDocument.Open(akis, false);
         var govde = belge.MainDocumentPart?.Document?.Body ?? throw new InvalidDataException("Word belgesinin gövdesi okunamadı.");
         var sb = new StringBuilder();
+        int gorsel = 0, denklem = 0;
         foreach (var oge in govde.ChildElements)
         {
-            if (oge is W.Paragraph p) sb.AppendLine(p.InnerText);
+            if (oge is W.Paragraph p) sb.AppendLine(Metin(p));
             else if (oge is W.Table t)
                 foreach (var satir in t.Elements<W.TableRow>())
-                    sb.AppendLine(string.Join(" | ", satir.Elements<W.TableCell>().Select(h => h.InnerText.Trim())));
+                    sb.AppendLine(string.Join(" | ", satir.Elements<W.TableCell>().Select(h => Metin(h).Trim())));
+            else if (oge.LocalName == "oMathPara") sb.AppendLine(Metin(oge));
         }
-        return sb.ToString();
+        return (sb.ToString(), gorsel, denklem);
+
+        // Paragraf/hücre metni: düz metin, sekme ve satır sonları; görsel ve denklemler yer tutucuyla
+        string Metin(OpenXmlElement e)
+        {
+            var m = new StringBuilder();
+            foreach (var c in e.ChildElements) Yaz(c, m);
+            return m.ToString();
+        }
+
+        void Yaz(OpenXmlElement e, StringBuilder m)
+        {
+            switch (e)
+            {
+                case W.Text tx: m.Append(tx.Text); return;
+                case W.TabChar: m.Append('\t'); return;
+                case W.Break: m.Append('\n'); return;
+                case W.Drawing or W.Picture: m.Append($"[Görsel {++gorsel}]"); return;
+                case W.Paragraph p when e.Parent is not W.Body: m.Append(Metin(p)).Append('\n'); return;
+            }
+            if (e.LocalName == "oMath") { denklem++; m.Append($"[Denklem: {Denklem(e).Trim()}]"); return; }
+            if (e.LocalName == "object") { m.Append($"[Görsel {++gorsel}]"); return; } // eski OLE nesnesi / Denklem Düzenleyicisi
+            foreach (var c in e.ChildElements) Yaz(c, m);
+        }
+    }
+
+    /// <summary>OMML denklemini okunabilir düz metne çevirir: a/b, x^(2), x_(i), √(x); tanımadığı yapıların yalnızca metnini alır.</summary>
+    public static string Denklem(OpenXmlElement e)
+    {
+        string Alt(string ad) => e.ChildElements.FirstOrDefault(c => c.LocalName == ad) is { } c ? Denklem(c) : "";
+        static string Grup(string s) => s.Length <= 1 ? s : $"({s})";
+        return e.LocalName switch
+        {
+            "t" => e.InnerText,
+            "f" => $"{Grup(Alt("num"))}/{Grup(Alt("den"))}",
+            "sSup" => $"{Alt("e")}^{Grup(Alt("sup"))}",
+            "sSub" => $"{Alt("e")}_{Grup(Alt("sub"))}",
+            "sSubSup" => $"{Alt("e")}_{Grup(Alt("sub"))}^{Grup(Alt("sup"))}",
+            "rad" => Alt("deg") is { Length: > 0 } d ? $"√[{d}]({Alt("e")})" : $"√({Alt("e")})",
+            "d" => $"({string.Join(", ", e.ChildElements.Where(c => c.LocalName == "e").Select(Denklem))})",
+            "nary" => $"{(e.Descendants().FirstOrDefault(c => c.LocalName == "chr")?.GetAttributes().FirstOrDefault(a => a.LocalName == "val").Value ?? "∫")}" +
+                      $"{(Alt("sub") is { Length: > 0 } s ? $"_{Grup(s)}" : "")}{(Alt("sup") is { Length: > 0 } u ? $"^{Grup(u)}" : "")} {Alt("e")}",
+            "naryPr" or "fPr" or "sSupPr" or "sSubPr" or "radPr" or "dPr" or "rPr" or "ctrlPr" => "",
+            _ => string.Concat(e.ChildElements.Select(Denklem)),
+        };
     }
 
     /// <summary>
@@ -136,7 +192,10 @@ public static partial class AnahtarAyristirici
             sorular.Add(new SoruOnerisi(no, Kisalt((o["metin"]?.GetValue<string>() ?? "").Trim(), 4000), secenekler, cevap, puan,
                 o["okunamadi"]?.GetValue<bool>() ?? false, string.IsNullOrWhiteSpace(not) ? null : not.Trim()));
         }
-        sorular = sorular.OrderBy(x => x.SoruNo).ToList();
+        // Görsel yer tutucusu içeren sorular kontrol için işaretlenir (görsel yapay zekâya gönderilmedi)
+        sorular = sorular.Select(x => x.Metin.Contains("[Görsel ") || x.Secenekler.Any(c => c.Metin.Contains("[Görsel "))
+            ? x with { Okunamadi = true, Not = x.Not ?? "Soruda görsel var; görsel yapay zekâya gönderilmedi, soruyu ve cevabı kontrol edin." }
+            : x).OrderBy(x => x.SoruNo).ToList();
         if (sorular.Count == 0) uyarilar.Add("Belgede soru bulunamadı.");
         var eksik = Enumerable.Range(1, sorular.Count == 0 ? 0 : sorular.Max(x => x.SoruNo)).Except(sorular.Select(x => x.SoruNo)).ToList();
         if (eksik.Count > 0) uyarilar.Add($"Şu soru numaraları belgede bulunamadı: {string.Join(", ", eksik)}.");

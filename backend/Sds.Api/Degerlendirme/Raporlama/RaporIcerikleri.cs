@@ -13,7 +13,7 @@ public static class RaporIcerikleri
     private static string Yuzde(decimal? d) => d is null ? "-" : $"%{Sayi(d)}";
     private static string Isaretli(decimal? d) => d is null ? "-" : $"{(d > 0 ? "+" : "")}{Sayi(d)}";
 
-    public static string SinavTuruAdi(string tur) => tur switch { "Vize" => "Vize", "Final" => "Final", "Butunleme" => "Bütünleme", _ => tur };
+    public static string SinavTuruAdi(string tur) => tur switch { "Vize" => SinavAnahtari.VizeAdi, "Final" => "Final", "Butunleme" => "Bütünleme", _ => tur };
 
     private static string FormatAdi(string f) => f switch { "CoktanSecmeli" => "Çoktan seçmeli", "AcikUclu" => "Açık uçlu", "Karma" => "Karma", _ => f };
 
@@ -97,7 +97,7 @@ public static class RaporIcerikleri
         bolumler.Add(new("Sınavın Değerlendirmesi", [new RaporParagrafi(degerlendirme)]));
         bolumler.Add(new("İyileştirme Önerileri", [OneriTablosu(oneriler, false)]));
 
-        return new RaporBelgesi("Sınav Raporu", RaporUstBilgisi.Olustur(ders, tur), bolumler, $"{ders.Kod}_{Ascii(tur)}_Sinav_Raporu",
+        return new RaporBelgesi("Sınav Raporu", RaporUstBilgisi.Olustur(ders, tur), bolumler, $"{ders.Kod}_{Ascii(SinavAnahtari.DosyaAdi(tur))}_Sinav_Raporu",
             AltNot: "Toplu rapordur; öğrenci kimlikleri gizlidir. Değerler sistemdeki sınav analiziyle aynıdır.");
     }
 
@@ -157,7 +157,7 @@ public static class RaporIcerikleri
                 }).ToList(), [1, 5, 2, 1, 1, 2], "Bu sınavda öğrenme çıktısı ilişkilendirilmedi.")]),
         };
         return new RaporBelgesi("Öğrenci Performans Raporu", RaporUstBilgisi.Olustur(ders, tur), bolumler,
-            $"{ders.Kod}_{Ascii(tur)}_{o.OgrenciNo}_Performans_Raporu",
+            $"{ders.Kod}_{Ascii(SinavAnahtari.DosyaAdi(tur))}_{o.OgrenciNo}_Performans_Raporu",
             AltNot: "Bu rapor yalnızca ilgili öğrenciye ve dersin öğretim elemanına aittir; kişisel veri içerir.");
     }
 

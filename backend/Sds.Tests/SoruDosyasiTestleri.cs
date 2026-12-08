@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Controllers;
 using Sds.Api.Degerlendirme;
+using M = DocumentFormat.OpenXml.Math;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Sds.Tests;
 
@@ -43,6 +45,36 @@ public class SoruDosyasiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
         Assert.StartsWith("Yazılım geliştirme yaşam döngüsünde", sorular[0].Metin);
         Assert.Equal("Analiz", sorular[0].Secenekler.Single(x => x.Harf == "C").Metin);
         Assert.Contains(uyarilar, u => u.Contains("kural tabanlı"));
+    }
+
+    /// <summary>Word'de görseller "[Görsel n]", denklemler yapısı korunarak "[Denklem: …]" olur; görselli soru kontrol için işaretlenir.</summary>
+    [Fact]
+    public void WordGorselVeDenklemleri_YerTutucuylaKorunur_GorselliSoruIsaretlenir()
+    {
+        using var akis = new MemoryStream();
+        using (var belge = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Create(akis, DocumentFormat.OpenXml.WordprocessingDocumentType.Document))
+        {
+            var ana = belge.AddMainDocumentPart();
+            M.Run MRun(string t) => new(new M.Text(t));
+            ana.Document = new W.Document(new W.Body(
+                new W.Paragraph(new W.Run(new W.Text("1. Şekildeki devrenin eşdeğer direnci kaçtır? (4 puan)")), new W.Run(new W.Drawing())),
+                new W.Paragraph(new W.Run(new W.Text("A) 2 B) 4 C) 6 D) 8 E) 10"))),
+                new W.Paragraph(new W.Run(new W.Text("2. "), new W.Text(" ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
+                    new M.OfficeMath(new M.Fraction(new M.Numerator(MRun("1")), new M.Denominator(new M.Superscript(new M.Base(MRun("x")), new M.SuperArgument(MRun("2")))))),
+                    new W.Run(new W.Text(" ifadesinin türevi hangisidir? (4 puan)"))),
+                new W.Paragraph(new W.Run(new W.Text("A) x B) -2/x^3 C) 2x D) 1 E) 0"))),
+                new W.Paragraph(new W.Run(new W.Text("CEVAP ANAHTARI: 1-B 2-B")))));
+        }
+        var (metin, gorsel, denklem) = AnahtarAyristirici.WordMetniAyrintili(akis.ToArray());
+        Assert.Equal((1, 1), (gorsel, denklem));
+        Assert.Contains("[Görsel 1]", metin);
+        Assert.Contains("[Denklem: 1/(x^2)]", metin);
+
+        var (sorular, _) = AnahtarAyristirici.Dogrula(AnahtarAyristirici.KuralTabanli(metin));
+        Assert.True(sorular.Single(x => x.SoruNo == 1).Okunamadi);
+        Assert.Contains("görsel", sorular.Single(x => x.SoruNo == 1).Not);
+        Assert.False(sorular.Single(x => x.SoruNo == 2).Okunamadi);
+        Assert.Contains("[Denklem: 1/(x^2)]", sorular.Single(x => x.SoruNo == 2).Metin);
     }
 
     [Fact]

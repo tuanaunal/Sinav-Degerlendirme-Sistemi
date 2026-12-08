@@ -126,11 +126,15 @@ dotnet user-secrets set "Yz:Gemini:ApiKey" "<anahtar>" --project backend/Sds.Api
 dotnet user-secrets set "Yz:Claude:ApiKey" "<anahtar>" --project backend/Sds.Api
 ```
 
-**Soru dosyasından cevap anahtarı:** Cevap anahtarı adımında soru dosyası (PDF veya Word) yüklenir; yapay zekâ soru
+**Soru dosyasından cevap anahtarı:** Soru dosyası (PDF veya Word) 1. adımda optik dosya ve sınıf listesiyle birlikte ya da cevap
+anahtarı adımında yüklenir; yapay zekâ soru
 numarası, metin, seçenek, cevap ve puanları önerir. Belgede olmayan cevap uydurulmaz, boş bırakılır ve bildirilir. Word
 metni kimliksizleştirilerek, PDF (görsel/denklem/tablo korunsun diye) öğretim elemanının kişisel veri içermediğini onaylamasıyla
 olduğu gibi gönderilir. "Anahtara Aktar" yalnızca düzenleyiciyi doldurur; anahtar öğretim elemanı kaydedince kesinleşir ve işlem
-kaydına önerinin kaç soruda değiştirildiği yazılır. Deneme sağlayıcısında Word dosyası kural tabanlı yerel ayrıştırıcıyla okunur.
+kaydına önerinin kaç soruda değiştirildiği yazılır. Deneme sağlayıcısında Word dosyası kural tabanlı yerel ayrıştırıcıyla okunur. Word
+dosyasındaki görseller metne "[Görsel n]", denklemler kesir/üs/alt simge/kök korunarak "[Denklem: 1/(x^2)]" olarak girer; görseller
+yapay zekâya gönderilmediği için görsel içeren sorular "kontrol edin" notuyla işaretlenir ve kullanıcı uyarılır (görseller önemliyse
+PDF yüklenmesi önerilir). Ekranlarda ve raporlarda vize, yönergedeki adıyla "Ara Sınav (Vize)" olarak görünür.
 
 **Soru–çıktı eşleştirmesi:** Her soru için tek birincil ve en fazla iki ikincil öğrenme çıktısı tanımlanır; bir soru birden
 fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıktı başarısı bu paylarla hesaplanır, böylece aynı puan iki

@@ -56,7 +56,7 @@ public class VeriKurtarmaTestleri(TestUygulamasi uygulama) : IClassFixture<TestU
         Assert.Equal(HttpStatusCode.NotFound, (await elif.GetAsync($"/api/sinavlar/{sinavId}/analiz")).StatusCode);
         var liste = (await elif.GetFromJsonAsync<List<CopOgesi>>("/api/cop-kutusu"))!;
         var oge = liste.Single(x => x.Tur == "Sinav" && x.Id == sinavId);
-        Assert.Equal(("Vize", 30, (string?)null), (oge.Sinav, oge.KalanGun, oge.Engel));
+        Assert.Equal(("Ara Sınav (Vize)", 30, (string?)null), (oge.Sinav, oge.KalanGun, oge.Engel));
         Assert.DoesNotContain(await (await Mehmet()).GetFromJsonAsync<List<CopOgesi>>("/api/cop-kutusu") ?? [], x => x.Id == sinavId && x.Tur == "Sinav");
 
         // Yetkisiz kullanıcı geri alamaz; sorumlu geri alır

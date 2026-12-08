@@ -126,6 +126,7 @@ public class SoruDosyasiController(SdsDbContext db, YzServisi yz) : ControllerBa
                     (sinav.Format == SinavFormati.Karma ? $" (karma; test soru sayısı {sinav.TestSoruSayisi}, yalnızca test sorularının anahtarı gerekir)" : "") + ".";
         string mesaj;
         string? denemeYaniti = null;
+        var wordUyarilari = new List<string>();
         List<YzEki>? ekler = null;
         if (pdf)
         {
@@ -134,7 +135,12 @@ public class SoruDosyasiController(SdsDbContext db, YzServisi yz) : ControllerBa
         }
         else
         {
-            var metin = AnahtarAyristirici.WordMetni(d.Icerik);
+            var (metin, gorselSayisi, denklemSayisi) = AnahtarAyristirici.WordMetniAyrintili(d.Icerik);
+            if (gorselSayisi > 0)
+                wordUyarilari.Add($"Word dosyasında {gorselSayisi} görsel var; görseller yapay zekâya gönderilmez, metinde \"[Görsel n]\" olarak görünür. " +
+                                  "Görsel içeren soruların cevabını kontrol edin (görseller önemliyse dosyayı PDF olarak yükleyin).");
+            if (denklemSayisi > 0)
+                wordUyarilari.Add($"{denklemSayisi} denklem düz metne çevrildi (\"[Denklem: …]\"); karmaşık denklemleri kontrol edin.");
             mesaj = $"{bilgi}\nSoru dosyasının metni aşağıdadır; cevap anahtarını çıkar.\n\n---\n{metin}";
             // Deneme sağlayıcısı: kimliksizleştirilmiş metin üzerinde kural tabanlı yerel ayrıştırma
             denemeYaniti = AnahtarAyristirici.KuralTabanli(kimlik.Maskele(metin));
@@ -152,6 +158,7 @@ public class SoruDosyasiController(SdsDbContext db, YzServisi yz) : ControllerBa
         }
 
         var (sorular, uyarilar) = AnahtarAyristirici.Dogrula(sonuc.Metin);
+        uyarilar.InsertRange(0, wordUyarilari);
         if (pdf && (await yz.AyarAsync()).Saglayici == YzSaglayiciTuru.Deneme)
             uyarilar.Insert(0, "Deneme sağlayıcısı PDF okuyamaz; ayrıştırma için Gemini/Claude seçilmeli veya Word dosyası yüklenmelidir.");
         var oneri = new AnahtarOnerisi(sorular, uyarilar, sonuc.Model, sonuc.CagriId, DateTime.UtcNow);

@@ -91,11 +91,11 @@ public class IslemKaydiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
 
         // Sınav işlemden sonra oluştuğu halde kayıtta ders ve sınav bilgisi var
         var yukleme = Kayitlar().Last(k => k.Islem == "Sınav dosyaları yüklendi");
-        Assert.Equal((dersId, (int?)sinav.Id, "3301104 Ayrık Matematik / Vize"), (yukleme.DersId!.Value, yukleme.SinavId, yukleme.Hedef));
+        Assert.Equal((dersId, (int?)sinav.Id, "3301104 Ayrık Matematik / Ara Sınav (Vize)"), (yukleme.DersId!.Value, yukleme.SinavId, yukleme.Hedef));
 
         Assert.Equal(HttpStatusCode.OK, (await elif.DeleteAsync($"/api/sinavlar/{sinav.Id}")).StatusCode);
         var silme = Kayitlar().Last();
-        Assert.Equal(("Sınav çöp kutusuna taşındı", "3301104 Ayrık Matematik / Vize", (int?)sinav.Id), (silme.Islem, silme.Hedef, silme.SinavId));
+        Assert.Equal(("Sınav çöp kutusuna taşındı", "3301104 Ayrık Matematik / Ara Sınav (Vize)", (int?)sinav.Id), (silme.Islem, silme.Hedef, silme.SinavId));
 
         // Ders filtresiyle listelenir
         var sayfa = await (await Admin()).GetFromJsonAsync<IslemKaydiSayfasi>($"{Liste}?dersId={dersId}");

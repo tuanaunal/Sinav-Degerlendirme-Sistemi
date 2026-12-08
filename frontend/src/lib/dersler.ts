@@ -50,7 +50,9 @@ export interface DersDetayi extends DersKarti {
 /** Ders sayfalarının kök bağlantısı: eğitmen için ders panosu, salt okunur görüntüleyen için birim panosu. */
 export const dersKokYolu = (d?: { duzenleyebilir: boolean; gorevim?: EgitmenGorevi | null }) => (d && !d.duzenleyebilir && !d.gorevim ? '/birim' : '/panom')
 
-export const sinavTuruAdi: Record<SinavTuru, string> = { Vize: 'Vize', Final: 'Final', Butunleme: 'Bütünleme', Bilesen: 'Bileşen Sınavı' }
+/** Yönergedeki adlar (ara sınav = vize); dar alanlarda kısa adlar kullanılır */
+export const sinavTuruAdi: Record<SinavTuru, string> = { Vize: 'Ara Sınav (Vize)', Final: 'Final', Butunleme: 'Bütünleme', Bilesen: 'Bileşen Sınavı' }
+export const sinavTuruKisaAdi: Record<SinavTuru, string> = { Vize: 'Vize', Final: 'Final', Butunleme: 'Bütünleme', Bilesen: 'Bileşen' }
 export const sinavFormatiAdi: Record<SinavFormati, string> = { CoktanSecmeli: 'Çoktan Seçmeli', AcikUclu: 'Açık Uçlu', Karma: 'Karma (Test + Klasik)' }
 
 /** Adres çubuğunda kullanılan küçük harfli sınav türü: /dersler/5/sinav/vize */

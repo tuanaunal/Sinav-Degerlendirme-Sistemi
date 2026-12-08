@@ -312,7 +312,7 @@ public static class ResmiFormUretici
 
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
-        return (ms.ToArray(), $"{ders.Kod}_{Ascii(turAdi)}_Sinav_Basarisi_Analiz_Formu.xlsx");
+        return (ms.ToArray(), $"{ders.Kod}_{Ascii(SinavAnahtari.DosyaAdi(turAdi))}_Sinav_Basarisi_Analiz_Formu.xlsx");
     }
 
     /// <summary>

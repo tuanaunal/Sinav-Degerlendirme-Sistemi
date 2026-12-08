@@ -72,7 +72,7 @@ public class DonemTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         Assert.Equal(57.1m, a.Ozet.BasariOrani);
         Assert.Equal(7, a.HarfDagilimi.Sum(h => h.Sayi));
         Assert.Equal(7, a.PuanDagilimi.Sum(d => d.Sayi));
-        Assert.Equal(["Vize", "Final", "Bütünleme"], a.Sinavlar.Select(x => x.Sinav));
+        Assert.Equal(["Ara Sınav (Vize)", "Final", "Bütünleme"], a.Sinavlar.Select(x => x.Sinav));
         Assert.Equal((40, 60, 30), (a.Genel.VizeAgirligi, a.Genel.FinalAgirligi, a.Genel.FinalAltSiniri));
         Assert.Equal(1, a.Ciktilar.Single().SiraNo);
 
@@ -97,7 +97,7 @@ public class DonemTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         Assert.Equal("", wo.Cell(9, 6).GetString());     // 1. öğrenci bütünleme listesinde değil
         Assert.Equal("DÖNEM ANALİZ RAPORU", wb.Worksheet("Kurs Özeti").Cell(5, 2).GetString());
         var wsi = wb.Worksheet("Sınav İstatistikleri");
-        Assert.Equal(["Vize", "Final", "Bütünleme"], Enumerable.Range(9, 3).Select(r => wsi.Cell(r, 1).GetString()));
+        Assert.Equal(["Ara Sınav (Vize)", "Final", "Bütünleme"], Enumerable.Range(9, 3).Select(r => wsi.Cell(r, 1).GetString()));
     }
 
     [Fact]

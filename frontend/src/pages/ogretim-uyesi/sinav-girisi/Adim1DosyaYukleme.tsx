@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight, FileSpreadsheet, FileText, Info, Loader2, Plus, Upload, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, FileQuestion, FileSpreadsheet, FileText, Info, Loader2, Plus, Upload, X } from 'lucide-react'
 import { Uyari } from '../../../components/form'
 import { api, hataMesaji } from '../../../lib/api'
 import { sinavAnahtari, type OptikOnizleme, type SinavBilgisi, type SinifListesiOnizleme } from '../../../lib/sinav'
@@ -26,7 +26,8 @@ interface SeciliListe {
 const boyut = (b: number) => (b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`)
 
 /**
- * 1. adım: optik okuyucu dosyası (.txt) ve sınıf listesi (.xlsx) yüklenir; seçilir seçilmez okunup özetlenir.
+ * 1. adım: optik okuyucu dosyası (.txt), sınıf listesi (.xlsx) ve isteğe bağlı soru dosyası (PDF/Word) yüklenir; seçilir seçilmez
+ * okunup özetlenir. Soru dosyası 2. adımda yapay zekâyla cevap anahtarı önerisi için kullanılır (orada da yüklenebilir).
  * Açık uçlu sınavda yalnızca sınıf listesi yüklenir.
  */
 export default function Adim1DosyaYukleme({
@@ -54,6 +55,31 @@ export default function Adim1DosyaYukleme({
   const [oncekiKullan, setOncekiKullan] = useState(!!sinav?.sinifListesiDosyaAdi)
   const [formatAcik, setFormatAcik] = useState(false)
   const optikInput = useRef<HTMLInputElement>(null)
+  const soruInput = useRef<HTMLInputElement>(null)
+  // İsteğe bağlı soru dosyası: sınav kaydedildikten sonra sınava eklenir
+  const [soruDosyasi, setSoruDosyasi] = useState<File | null>(null)
+  const [soruHatasi, setSoruHatasi] = useState<string | null>(null)
+  const soruSec = (f: File) => {
+    const uzanti = f.name.toLowerCase().split('.').pop()
+    if (uzanti !== 'pdf' && uzanti !== 'docx') { setSoruHatasi('Yalnızca PDF ve Word (.docx) dosyaları desteklenir. Eski .doc dosyasını .docx olarak kaydedin.'); return }
+    if (f.size > 20 * 1024 * 1024) { setSoruHatasi('Soru dosyası en fazla 20 MB olabilir.'); return }
+    setSoruHatasi(null)
+    setSoruDosyasi(f)
+  }
+  const soruYukle = async (sinavId: number) => {
+    if (!soruDosyasi) return true
+    const form = new FormData()
+    form.append('dosya', soruDosyasi)
+    try {
+      await api.post(`/sinavlar/${sinavId}/soru-dosyasi`, form)
+      queryClient.invalidateQueries({ queryKey: ['sinav', sinavId, 'soru-dosyasi'] })
+      setSoruDosyasi(null)
+      return true
+    } catch (e) {
+      setSoruHatasi(`Sınav dosyaları kaydedildi ancak soru dosyası yüklenemedi: ${hataMesaji(e)} 2. adımda yeniden yükleyebilirsiniz.`)
+      return false
+    }
+  }
   const listeInput = useRef<HTMLInputElement>(null)
   const sablonlar = useQuery({ ...optikSablonSorgusu, enabled: !acikUclu })
   // Seçim yapılmadıysa sınavın daha önce okunduğu şablon, o da yoksa varsayılan şablon
@@ -119,15 +145,19 @@ export default function Adim1DosyaYukleme({
         if (sablonId) form.append('optikSablonId', String(sablonId))
       }
       listeler.forEach((l) => form.append('sinifListeleri', l.dosya))
-      return (await api.post<SinavBilgisi>(`/dersler/${dersId}/sinavlar/${yol}/dosyalar`, form)).data
+      const s = (await api.post<SinavBilgisi>(`/dersler/${dersId}/sinavlar/${yol}/dosyalar`, form)).data
+      const soruTamam = await soruYukle(s.id)
+      return { s, soruTamam }
     },
-    onSuccess: (s) => {
+    onSuccess: ({ s, soruTamam }) => {
       queryClient.setQueryData(sinavAnahtari(dersId, yol), s)
       queryClient.invalidateQueries({ queryKey: ['dersler'] })
       queryClient.removeQueries({ queryKey: ['cevap-anahtari', s.id] })
-      if (yeniUyarilar(s).length === 0) ileri()
+      if (yeniUyarilar(s).length === 0 && soruTamam) ileri()
     },
   })
+  // Dosyalar daha önce yüklendiyse yalnızca seçilen soru dosyası eklenir
+  const soruEkle = useMutation({ mutationFn: async (sinavId: number) => soruYukle(sinavId), onSuccess: (tamam) => tamam && ileri() })
 
   const yeniDosyalarHazir =
     (acikUclu || (!!optik?.onizleme && !optik.hata)) && listeler.length > 0 && listeler.every((l) => l.onizleme)
@@ -298,24 +328,48 @@ export default function Adim1DosyaYukleme({
           </Uyari>
         </div>
       )}
+      {/* Soru dosyası (isteğe bağlı) */}
+      {!acikUclu && (
+        <div className="mt-6 rounded-xl border-2 border-dashed border-slate-300 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-2 font-semibold">
+              <FileQuestion className="h-4 w-4" /> Soru Dosyası (PDF veya Word) <span className="text-xs font-normal text-selcuk-metin-soluk">isteğe bağlı</span>
+            </span>
+            <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => soruInput.current?.click()}>
+              <Upload className="h-4 w-4" /> {soruDosyasi ? 'Değiştir' : 'Dosya Seç'}
+            </button>
+          </div>
+          <input ref={soruInput} type="file" accept=".pdf,.docx" hidden
+            onChange={(e) => { if (e.target.files?.[0]) soruSec(e.target.files[0]); e.target.value = '' }} />
+          <p className="mt-1 text-xs text-selcuk-metin-soluk">
+            Yüklerseniz 2. adımda yapay zekâ bu dosyadan soru, seçenek, cevap ve puanları önerir; öneri siz onaylamadan kesinleşmez.
+            Dosyayı 2. adımda da yükleyebilirsiniz.
+          </p>
+          {soruDosyasi && (
+            <DosyaKarti ad={soruDosyasi.name} boyut={boyut(soruDosyasi.size)} Ikon={FileText} kaldir={() => setSoruDosyasi(null)} />
+          )}
+          {soruHatasi && <div className="mt-3"><Uyari tur="uyari">{soruHatasi}</Uyari></div>}
+        </div>
+      )}
+
       {yukle.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(yukle.error)}</Uyari></div>}
-      {yukle.data && yeniUyarilar(yukle.data).length > 0 && (
+      {yukle.data && yeniUyarilar(yukle.data.s).length > 0 && (
         <div className="mt-4 space-y-2">
           <Uyari tur="basari">Dosyalar kaydedildi. Lütfen aşağıdaki uyarıları kontrol edin.</Uyari>
-          {yeniUyarilar(yukle.data).map((u) => <Uyari key={u} tur="uyari">{u}</Uyari>)}
+          {yeniUyarilar(yukle.data.s).map((u) => <Uyari key={u} tur="uyari">{u}</Uyari>)}
         </div>
       )}
 
       <div className="mt-6 flex justify-end">
-        {yukle.data && yeniUyarilar(yukle.data).length > 0 ? (
+        {yukle.data && (yeniUyarilar(yukle.data.s).length > 0 || !yukle.data.soruTamam) ? (
           <button className="btn-birincil" onClick={ileri}>Uyarıları gördüm, devam et <ChevronRight className="h-4 w-4" /></button>
         ) : (
           <button
             className="btn-birincil"
-            disabled={!devamEdilebilir || yukle.isPending}
-            onClick={() => (oncekiKullan ? ileri() : yukle.mutate())}
+            disabled={!devamEdilebilir || yukle.isPending || soruEkle.isPending}
+            onClick={() => (oncekiKullan ? (soruDosyasi && sinav ? soruEkle.mutate(sinav.id) : ileri()) : yukle.mutate())}
           >
-            {yukle.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Yükleniyor…</> : <>İleri <ChevronRight className="h-4 w-4" /></>}
+            {yukle.isPending || soruEkle.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Yükleniyor…</> : <>İleri <ChevronRight className="h-4 w-4" /></>}
           </button>
         )}
       </div>

@@ -39,7 +39,7 @@ export default function SinavGirisi() {
   const sinav = useQuery({ ...sinavSorgusu(dersId, yol), enabled: !!tur })
   // Bileşen sınavının adı (sınav henüz oluşturulmadıysa plandan)
   const plan = useQuery({ ...planSorgusu(dersId), enabled: bilesenId !== null })
-  const sinavAdi = sinav.data?.ad || (bilesenId !== null ? plan.data?.bilesenler.find((b) => b.id === bilesenId)?.ad : tur ? sinavTuruAdi[tur] : undefined)
+  const sinavAdi = tur && tur !== 'Bilesen' ? sinavTuruAdi[tur] : sinav.data?.ad || plan.data?.bilesenler.find((b) => b.id === bilesenId)?.ad
   const [adim, setAdim] = useState<number | null>(null)
 
   const format = sinav.data?.format ?? (arama.get('format') === 'acik-uclu' ? 'AcikUclu' : arama.get('format') === 'karma' ? 'Karma' : 'CoktanSecmeli')

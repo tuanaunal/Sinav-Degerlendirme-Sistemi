@@ -8,7 +8,7 @@ import { Alan, Uyari } from '../../components/form'
 import { useAuth } from '../../auth/AuthContext'
 import { api, hataMesaji } from '../../lib/api'
 import { donemAdi, ogretimTuruKisa } from '../../lib/bicim'
-import { dersSorgulari, sinavTuruAdi, type DersKarti, type SinavTuru } from '../../lib/dersler'
+import { dersSorgulari, sinavTuruAdi, sinavTuruKisaAdi, type DersKarti, type SinavTuru } from '../../lib/dersler'
 import { tanimSorgulari } from '../../lib/tanimlar'
 
 const YIL_ANAHTARI = 'sds.akademikYil'
@@ -144,7 +144,7 @@ function DersKartiBileseni({ ders }: { ders: DersKarti }) {
                   : 'bg-slate-100 text-slate-400'
             return (
               <span key={t} className={`rounded-md px-2 py-0.5 text-xs font-semibold ${stil}`} title={`${sinavTuruAdi[t]}: ${d === 'Tamamlandi' ? 'girildi' : d === 'Taslak' ? 'devam ediyor' : 'girilmedi'}`}>
-                {sinavTuruAdi[t]}
+                {sinavTuruKisaAdi[t]}
               </span>
             )
           })}

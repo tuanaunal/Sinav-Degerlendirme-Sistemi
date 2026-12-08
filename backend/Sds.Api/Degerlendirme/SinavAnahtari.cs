@@ -25,9 +25,15 @@ public static class SinavAnahtari
     /// <summary>Ekranda ve raporlarda görünen ad: "Vize", "Final", "Bütünleme" veya bileşenin adı (ör. "Kısa Sınav 1").</summary>
     public static string Ad(Sinav s) => s.Tur == SinavTuru.Bilesen ? s.BilesenAdi ?? "Bileşen sınavı" : Ad(s.Tur);
 
+    /// <summary>Yönergedeki adıyla ara sınav; kısa ad (Vize) dosya adlarında kullanılır.</summary>
+    public const string VizeAdi = "Ara Sınav (Vize)";
+
+    /// <summary>Dosya adına uygun kısa ad: "Ara Sınav (Vize)" → "Vize", diğerlerinde harf/rakam dışı karakterler "_" olur.</summary>
+    public static string DosyaAdi(string ad) => ad == VizeAdi ? "Vize" : new string(ad.Select(c => char.IsLetterOrDigit(c) ? c : '_').ToArray());
+
     public static string Ad(SinavTuru t) => t switch
     {
-        SinavTuru.Vize => "Vize",
+        SinavTuru.Vize => VizeAdi,
         SinavTuru.Final => "Final",
         SinavTuru.Butunleme => "Bütünleme",
         _ => "Bileşen sınavı",

@@ -94,7 +94,7 @@ export default function SinavAnalizi() {
   const breadcrumb = [
     { etiket: 'Sınav Değerlendirme Sistemi', yol: dersKokYolu(ders.data) },
     { etiket: ders.data?.ad ?? 'Ders', yol: `/dersler/${dersId}` },
-    { etiket: `Analiz Raporu - ${sinav.data?.ad || (sinavTuru ? sinavTuruAdi[sinavTuru] : '')}` },
+    { etiket: `Analiz Raporu - ${sinavTuru && sinavTuru !== 'Bilesen' ? sinavTuruAdi[sinavTuru] : sinav.data?.ad ?? ''}` },
   ]
 
   if (sinav.isLoading || analiz.isLoading || ders.isLoading) {
@@ -147,7 +147,7 @@ export default function SinavAnalizi() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-selcuk-lacivert">{acikUclu ? 'Açık Uçlu Sınav Analizi' : 'Sınav Başarı Analiz Raporu'}</h1>
-          <p className="mt-1 text-sm text-selcuk-metin-soluk">{g.dersKodu} — {g.dersAdi} / {g.sinavAdi || sinavTuruAdi[g.tur]}</p>
+          <p className="mt-1 text-sm text-selcuk-metin-soluk">{g.dersKodu} — {g.dersAdi} / {g.tur !== 'Bilesen' ? sinavTuruAdi[g.tur] : g.sinavAdi}</p>
           {sinav.data.durum !== 'Tamamlandi' && (
             <p className="mt-1 text-xs text-amber-700">Sınav girişi henüz tamamlanmadı; öğrenme çıktısı analizi eksik olabilir.</p>
           )}
@@ -199,7 +199,7 @@ export default function SinavAnalizi() {
           <dl className="divide-y divide-slate-100 px-5 py-2 text-sm">
             {[
               ['Ders Adı', g.dersAdi], ['Ders Kodu', g.dersKodu], ['Dönem', `${g.akademikYil} ${g.donem}`],
-              ['Sınav Türü', g.sinavAdi || sinavTuruAdi[g.tur]], ['Sınav Formatı', sinavFormatiAdi[g.format]],
+              ['Sınav Türü', g.tur !== 'Bilesen' ? sinavTuruAdi[g.tur] : g.sinavAdi ?? ''], ['Sınav Formatı', sinavFormatiAdi[g.format]],
               ['Soru Sayısı', String(g.soruSayisi)], ['Maks. Puan', puanYaz(g.maksimumPuan)],
               ...(acikUclu ? [] : [['Kitapçık Sayısı', String(g.kitapcikSayisi)]]),
               ...(g.tarih ? [['Sınav Tarihi', new Date(g.tarih).toLocaleDateString('tr-TR')]] : []),

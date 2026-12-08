@@ -48,7 +48,7 @@ public class NotDegisiklikTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         Assert.Equal((NotDegisiklikTuru.ElleDuzeltme, ham, 90m), (Enum.Parse<NotDegisiklikTuru>(ilk.Tur), ilk.EskiPuan, ilk.YeniPuan));
         Assert.Equal("İtiraz: 5. soru yeniden okundu", ilk.Gerekce);
         Assert.Contains("Elif", ilk.KullaniciAdi);
-        Assert.Equal("Vize", ilk.Kapsam);
+        Assert.Equal("Ara Sınav (Vize)", ilk.Kapsam);
         Assert.True((DateTime.UtcNow - ilk.Tarih).TotalMinutes < 5);
 
         // Bonus: açıklama gerekçedir ve zorunludur
