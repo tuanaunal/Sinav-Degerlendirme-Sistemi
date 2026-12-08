@@ -121,7 +121,10 @@ using (var scope = app.Services.CreateScope())
         await db.Database.MigrateAsync();
     else
         await db.Database.EnsureCreatedAsync();
-    await BaslangicVerisi.UygulaAsync(db);
+    // Demo hesaplar (tahmin edilebilir şifreli) yalnızca geliştirme/test ortamında ve ayar açıkken kurulur; üretimde asla
+    var demo = app.Configuration.GetValue("Demo:Etkin", false) && !app.Environment.IsProduction();
+    await BaslangicVerisi.UygulaAsync(db, demo, app.Logger,
+        app.Configuration.GetValue<string>("IlkYonetici:Eposta") ?? "admin@selcuk.edu.tr");
 }
 
 if (app.Environment.IsDevelopment())

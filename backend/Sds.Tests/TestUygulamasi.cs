@@ -18,11 +18,15 @@ public class TestUygulamasi : WebApplicationFactory<Program>
     /// <summary>Her test sınıfına ayrı geçici yedek klasörü</summary>
     public string YedekKlasoru { get; } = Path.Combine(Path.GetTempPath(), $"sds-test-yedek-{Guid.NewGuid():N}");
 
+    /// <summary>Demo hesaplar ve dersler kurulsun mu (testlerin çoğu demo veriyle çalışır)</summary>
+    protected virtual bool DemoEtkin => true;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("Jwt:Anahtar", "test-anahtari-en-az-otuz-iki-bayt-uzunlugunda-olmali");
         builder.UseSetting("Yedekleme:Klasor", YedekKlasoru);
+        builder.UseSetting("Demo:Etkin", DemoEtkin ? "true" : "false");
         builder.ConfigureServices(s =>
         {
             s.RemoveAll<DbContextOptions<SdsDbContext>>();

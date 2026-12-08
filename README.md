@@ -85,7 +85,10 @@ Yönergenin 8. bölümündeki dokuz kabul kriterinin her biri otomatik testlerle
 
 ## Demo hesaplar
 
-Bu hesaplar yalnızca tanıtım ve testler için veritabanı ilk oluşturulurken eklenir; şifreleri sabittir.
+Bu hesaplar yalnızca tanıtım ve testler için, **geliştirme/test ortamında** ve `Demo:Etkin` ayarı açıkken (bkz.
+`appsettings.Development.json`) veritabanı ilk oluşturulurken eklenir; şifreleri sabittir. Üretim ortamında demo hesaplar ayar açık
+olsa bile asla kurulmaz: yalnızca ilk sistem yöneticisi (`IlkYonetici:Eposta`, varsayılan `admin@selcuk.edu.tr`) oluşturulur, şifresi
+rastgele üretilip **bir kez sunucu günlüğüne** yazılır ve ilk girişte değiştirilmesi zorunludur.
 Sistemin kendisi tahmin edilebilir şifre kullanmaz: yöneticinin eklediği her hesaba ve onaylanan her şifre sıfırlama
 talebine rastgele, tek kullanımlık bir **geçici şifre** üretilir. Geçici şifre yöneticiye yalnızca bir kez gösterilir
 (veritabanında yalnızca BCrypt özeti tutulur) ve kullanıcı ilk girişte kendi şifresini belirlemek zorundadır.

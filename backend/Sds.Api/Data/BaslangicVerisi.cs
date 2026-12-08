@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Sds.Api.Auth;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Data;
@@ -16,13 +17,26 @@ public static class BaslangicVerisi
     private static string DemoSifresi(string eposta, string personelNo) =>
         $"{eposta.Split('@')[0]}{personelNo}*";
 
-    public static async Task UygulaAsync(SdsDbContext db)
+    /// <summary>
+    /// Başlangıç verisi. Notlandırma kuralları, optik şablonlar ve kurum iskeleti her kurulumda eklenir. Demo hesaplar ve dersler
+    /// yalnızca demo açıkken (geliştirme/test ortamında "Demo:Etkin") eklenir; demo şifreleri tahmin edilebilir olduğu için üretim
+    /// ortamında asla kurulmaz. Yönerge: "Şifreler açık metin tutulmaz; tahmin edilebilir varsayılan şifre kullanılmaz." Demo kapalıysa
+    /// yalnızca ilk sistem yöneticisi oluşturulur: şifresi rastgele üretilir, bir kez sunucu günlüğüne yazılır ve ilk girişte
+    /// değiştirilmesi zorunludur.
+    /// </summary>
+    public static async Task UygulaAsync(SdsDbContext db, bool demo = true, ILogger? gunluk = null, string ilkYoneticiEposta = "admin@selcuk.edu.tr")
     {
         await NotlandirmaAsync(db);
         if (!await db.YzAyarlari.AnyAsync()) db.YzAyarlari.Add(new YzAyari());
         await OptikFormAsync(db);
         await KurumAsync(db);
         await db.SaveChangesAsync();
+        if (!demo)
+        {
+            await IlkYoneticiAsync(db, gunluk, ilkYoneticiEposta);
+            await db.SaveChangesAsync();
+            return;
+        }
         await KullanicilarVeDerslerAsync(db);
         await db.SaveChangesAsync();
         await BirimHesaplariAsync(db);
@@ -148,6 +162,20 @@ public static class BaslangicVerisi
                 new AkademikDonem { AkademikYil = "2025-2026", Donem = Donem.Bahar },
                 new AkademikDonem { AkademikYil = "2026-2027", Donem = Donem.Guz, Guncel = true },
                 new AkademikDonem { AkademikYil = "2026-2027", Donem = Donem.Bahar });
+    }
+
+    /// <summary>Hiç kullanıcı yoksa ilk sistem yöneticisi: rastgele geçici şifre, ilk girişte değiştirme zorunlu.</summary>
+    private static async Task IlkYoneticiAsync(SdsDbContext db, ILogger? gunluk, string eposta)
+    {
+        if (await db.Kullanicilar.AnyAsync()) return;
+        var sifre = GeciciSifre.Uret();
+        db.Kullanicilar.Add(new Kullanici
+        {
+            Ad = "Sistem", Soyad = "Yöneticisi", Eposta = eposta.Trim().ToLowerInvariant(), PersonelNo = "00000",
+            Rol = KullaniciRolu.Admin, SifreHash = BCrypt.Net.BCrypt.HashPassword(sifre), SifreDegistirmeli = true,
+        });
+        gunluk?.LogWarning("İlk sistem yöneticisi hesabı oluşturuldu: {Eposta}. Geçici şifre: {Sifre} (ilk girişte değiştirilmesi zorunludur; " +
+                           "bu şifre bir daha gösterilmez).", eposta, sifre);
     }
 
     private static async Task KullanicilarVeDerslerAsync(SdsDbContext db)
