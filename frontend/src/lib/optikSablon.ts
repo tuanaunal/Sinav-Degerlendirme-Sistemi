@@ -18,6 +18,9 @@ export interface OptikSablon {
   alanlar: OptikAlanKonumu[]
   /** Güncel sürüm (alan konumları her değiştiğinde artar) */
   surumNo: number
+  /** Boşsa ortak şablon; doluysa o fakültenin şablonu */
+  fakulteId: number | null
+  fakulteAdi: string | null
 }
 
 export const optikSablonSorgusu = {

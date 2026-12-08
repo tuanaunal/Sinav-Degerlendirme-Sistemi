@@ -15,37 +15,49 @@ public static class KuralServisi
     public static int DonemAnahtari(string akademikYil, Donem donem) =>
         int.Parse(akademikYil[..4]) * 10 + (int)donem;
 
-    public static Task<KuralSurumu> DersIcinAsync(SdsDbContext db, Ders ders) => DonemIcinAsync(db, ders.AkademikYil, ders.Donem);
+    /// <summary>Dersin dönemi ve fakültesi için yürürlükteki sürüm (fakültenin kendi sürümü, yoksa ortak sürüm).</summary>
+    public static async Task<KuralSurumu> DersIcinAsync(SdsDbContext db, Ders ders)
+    {
+        var fakulte = ders.Bolum?.FakulteId ?? await db.Bolumler.AsNoTracking().Where(b => b.Id == ders.BolumId).Select(b => (int?)b.FakulteId).FirstOrDefaultAsync();
+        return await DonemIcinAsync(db, ders.AkademikYil, ders.Donem, fakulte);
+    }
 
     public static async Task<KuralSurumu> SinavIcinAsync(SdsDbContext db, Sinav sinav)
     {
-        var ders = await db.Dersler.AsNoTracking().Where(d => d.Id == sinav.DersId).Select(d => new { d.AkademikYil, d.Donem }).FirstAsync();
-        return await DonemIcinAsync(db, ders.AkademikYil, ders.Donem);
+        var ders = await db.Dersler.IgnoreQueryFilters().AsNoTracking().Where(d => d.Id == sinav.DersId)
+            .Select(d => new { d.AkademikYil, d.Donem, d.Bolum.FakulteId }).FirstAsync();
+        return await DonemIcinAsync(db, ders.AkademikYil, ders.Donem, ders.FakulteId);
     }
 
-    /// <summary>Bugünün akademik döneminde yürürlükteki sürüm.</summary>
-    public static Task<KuralSurumu> GuncelAsync(SdsDbContext db, DateTime? tarih = null)
+    /// <summary>Bugünün akademik döneminde yürürlükteki sürüm (fakülte verilirse o fakültenin).</summary>
+    public static Task<KuralSurumu> GuncelAsync(SdsDbContext db, DateTime? tarih = null, int? fakulteId = null)
     {
         var t = tarih ?? DateTime.UtcNow;
-        return DonemIcinAsync(db, AkademikTakvim.AkademikYil(t), AkademikTakvim.Donem(t));
+        return DonemIcinAsync(db, AkademikTakvim.AkademikYil(t), AkademikTakvim.Donem(t), fakulteId);
     }
 
-    public static async Task<KuralSurumu> DonemIcinAsync(SdsDbContext db, string akademikYil, Donem donem)
+    public static async Task<KuralSurumu> DonemIcinAsync(SdsDbContext db, string akademikYil, Donem donem, int? fakulteId = null)
     {
         var surumler = await db.KuralSurumleri.AsNoTracking().Include(k => k.Harfler).ToListAsync();
         if (surumler.Count == 0) throw new InvalidOperationException("Notlandırma kuralı tanımlı değil.");
-        var anahtar = DonemAnahtari(akademikYil, donem);
-        var surum = Sec(surumler, anahtar)
-                    ?? surumler.OrderBy(k => DonemAnahtari(k.YururlukAkademikYil, k.YururlukDonem)).ThenBy(k => k.SurumNo).First();
+        var surum = Sec(surumler, DonemAnahtari(akademikYil, donem), fakulteId)
+                    ?? surumler.Where(k => k.FakulteId == null).DefaultIfEmpty(surumler[0])
+                        .OrderBy(k => DonemAnahtari(k.YururlukAkademikYil, k.YururlukDonem)).ThenBy(k => k.SurumNo).First();
         surum.Harfler = surum.Harfler.OrderBy(h => h.Sira).ToList();
         return surum;
     }
 
-    /// <summary>Dönem anahtarına göre yürürlükteki sürüm; o dönemden önce hiçbir sürüm yoksa null.</summary>
-    public static KuralSurumu? Sec(IEnumerable<KuralSurumu> surumler, int donemAnahtari) =>
-        surumler.Where(k => DonemAnahtari(k.YururlukAkademikYil, k.YururlukDonem) <= donemAnahtari)
-            .OrderByDescending(k => DonemAnahtari(k.YururlukAkademikYil, k.YururlukDonem)).ThenByDescending(k => k.SurumNo)
-            .FirstOrDefault();
+    /// <summary>
+    /// Dönem anahtarına ve fakülteye göre yürürlükteki sürüm: fakültenin o döneme kadar yürürlüğe girmiş kendi sürümü varsa en yenisi,
+    /// yoksa ortak sürümlerin en yenisi; o dönemden önce hiçbir sürüm yoksa null.
+    /// </summary>
+    public static KuralSurumu? Sec(IEnumerable<KuralSurumu> surumler, int donemAnahtari, int? fakulteId = null)
+    {
+        KuralSurumu? EnYeni(IEnumerable<KuralSurumu> k) => k.Where(x => DonemAnahtari(x.YururlukAkademikYil, x.YururlukDonem) <= donemAnahtari)
+            .OrderByDescending(x => DonemAnahtari(x.YururlukAkademikYil, x.YururlukDonem)).ThenByDescending(x => x.SurumNo).FirstOrDefault();
+        var liste = surumler as IList<KuralSurumu> ?? surumler.ToList();
+        return (fakulteId is { } f ? EnYeni(liste.Where(k => k.FakulteId == f)) : null) ?? EnYeni(liste.Where(k => k.FakulteId == null));
+    }
 
     /// <summary>Geçme sınırı: başarısız olmayan en düşük harfin alt sınırı (Selçuk: DD = 50).</summary>
     public static int GecmeSiniri(KuralSurumu k) =>

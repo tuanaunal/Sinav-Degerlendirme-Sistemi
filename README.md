@@ -220,6 +220,12 @@ klasik sorularda puan dağılımı (0, %1–25 … tam puan) gösterilir. Analiz
 yönetici yürürlük tarihi ve gerekçe belirterek yeni sürüm oluşturur. Her ders kendi döneminde yürürlükte olan sürümle
 değerlendirilir, böylece geçmiş dönemlerin sonuçları yeni kurallardan etkilenmez. Henüz yürürlüğe girmemiş sürüm silinebilir.
 
+**Çok fakülteli kullanım:** Notlandırma kuralları ve optik şablonlar **ortak** (tüm fakülteler) veya bir **fakülteye özel**
+olabilir. Ortakları sistem yöneticisi, fakülteye özel olanları yönetici veya o fakültenin dekanlığı yönetir. Ders, fakültesinin
+kendi kural sürümü varsa (yürürlük döneminden itibaren) onunla, yoksa ortak sürümle değerlendirilir. Optik dosya yüklenirken
+fakültenin varsayılan şablonu, yoksa ortak varsayılan şablon önceden seçili gelir; kullanıcılar yalnızca ortak şablonları ve kendi
+fakültelerinin şablonlarını görür.
+
 **Sürüm geçmişleri:** Cevap anahtarı her değiştiğinde tamamı sürüm olarak saklanır (kaydeden, tarih, gerekçe ve değişen sorular;
 2. adımda "Cevap anahtarı sürüm geçmişi"). Optik şablonun alan konumları her değiştiğinde yeni sürüm oluşur; sınav okunduğu sürümün
 numarasını saklar (Optik Form Ayarları → "Sürüm geçmişi"). Notlandırma kuralları yürürlük tarihli sürümlerle, öğrenme çıktıları her

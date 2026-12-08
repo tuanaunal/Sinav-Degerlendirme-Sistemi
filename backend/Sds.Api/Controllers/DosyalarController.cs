@@ -33,7 +33,7 @@ public class DosyalarController(SdsDbContext db) : ControllerBase
     public async Task<ActionResult<OptikOnizleme>> Optik(IFormFile dosya, [FromForm] int? sablonId)
     {
         if (Kontrol(dosya, ".txt", ".dat") is { } hata) return hata;
-        var sablon = await OptikSablonlarController.SablonGetir(db, sablonId);
+        var sablon = await OptikSablonlarController.SablonGetir(db, sablonId, await OptikSablonlarController.KullaniciFakultesiAsync(db, User.KullaniciId()));
         if (sablon is null) return BadRequest(new { mesaj = "Seçilen optik şablon bulunamadı." });
 
         using var ms = new MemoryStream();

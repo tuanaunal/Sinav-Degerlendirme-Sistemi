@@ -105,7 +105,8 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             return Conflict(new { mesaj = $"Bu sınav için {(sinav.Format switch { SinavFormati.AcikUclu => "açık uçlu", SinavFormati.Karma => "karma", _ => "çoktan seçmeli" })} bir giriş başlatılmış." });
 
         // Optik dosya, öğretim üyesinin seçtiği şablonla (seçmediyse varsayılanla) okunur
-        var sablon = coktanSecmeli ? await OptikSablonlarController.SablonGetir(db, optikSablonId) : null;
+        var dersFakultesi = await db.Dersler.Where(d => d.Id == dersId).Select(d => (int?)d.Bolum.FakulteId).FirstOrDefaultAsync();
+        var sablon = coktanSecmeli ? await OptikSablonlarController.SablonGetir(db, optikSablonId, dersFakultesi) : null;
         if (coktanSecmeli && sablon is null) return BadRequest(new { mesaj = "Seçilen optik şablon bulunamadı." });
 
         // Dosyaları oku

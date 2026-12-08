@@ -104,3 +104,6 @@ talebine rastgele, tek kullanımlık bir **geçici şifre** üretilir. Geçici �
 | Ad soyad | 10 | 30 |
 | Kitapçık türü | 31 | 31 |
 | Cevaplar | 32 | soru sayısı kadar |
+
+
+**Fakülte kapsamı (paket 45):** `KuralSurumleri.FakulteId` ve `OptikSablonlari.FakulteId` boşsa kayıt ortaktır (tüm fakülteler), doluysa o fakülteye özeldir. Varsayılan şablon kendi kapsamında tektir.

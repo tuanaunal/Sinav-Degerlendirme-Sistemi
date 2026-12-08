@@ -5,6 +5,8 @@ import Modal from '../../components/Modal'
 import OptikSatirGorunumu from '../../components/OptikSatirGorunumu'
 import { Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
+import { useAuth } from '../../auth/AuthContext'
+import { tanimSorgulari } from '../../lib/tanimlar'
 import {
   alanBilgisi,
   alanSirasi,
@@ -46,6 +48,11 @@ export default function OptikFormAyarlari() {
   const [dosyaSatirlari, setDosyaSatirlari] = useState<string[]>([])
   const [silinecek, setSilinecek] = useState<OptikSablon | null>(null)
   const [surumleri, setSurumleri] = useState<OptikSablon | null>(null)
+  // Çok fakülteli kullanım: ortak şablonları yönetici, fakülte şablonlarını yönetici veya o fakültenin dekanlığı düzenler
+  const { kullanici, yoneticiMi } = useAuth()
+  const fakulteler = useQuery(tanimSorgulari.fakulteler)
+  const kendiFakultem = !yoneticiMi ? fakulteler.data?.find((f) => f.ad === kullanici?.birim)?.id ?? null : null
+  const [yeniKapsam, setYeniKapsam] = useState<number | null>(null)
   const dosyaInput = useRef<HTMLInputElement>(null)
 
   const sablon = veri.data?.find((s) => s.id === secili)
@@ -72,7 +79,7 @@ export default function OptikFormAyarlari() {
     meta: { bildirim: 'Optik şablon kaydedildi' },
     mutationFn: async () =>
       secili === 'yeni'
-        ? (await api.post<OptikSablon>('/ayarlar/optik-sablonlar', taslak)).data
+        ? (await api.post<OptikSablon>('/ayarlar/optik-sablonlar', { ...taslak, fakulteId: yoneticiMi ? yeniKapsam : kendiFakultem })).data
         : (await api.put<OptikSablon>(`/ayarlar/optik-sablonlar/${secili}`, taslak)).data,
     onSuccess: async (s) => {
       await yenile()
@@ -115,6 +122,8 @@ export default function OptikFormAyarlari() {
     if (satirlar[0]) setOrnek(satirlar[0])
   }
 
+  // Dekanlık ortak şablonu ve başka fakültenin şablonunu yalnızca görür
+  const duzenleyebilir = secili === 'yeni' || yoneticiMi || (!!sablon && sablon.fakulteId !== null && sablon.fakulteId === kendiFakultem)
   const degisti = secili === 'yeni' || (!!sablon && JSON.stringify(taslakOlustur(sablon)) !== JSON.stringify(taslak))
 
   if (veri.isLoading) return <div className="kart flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
@@ -146,12 +155,15 @@ export default function OptikFormAyarlari() {
                     <span className="font-semibold text-selcuk-lacivert">{s.ad}</span>
                     {s.varsayilan && (
                       <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-selcuk-altin/20 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                        <Star className="h-3 w-3" /> Varsayılan
+                        <Star className="h-3 w-3" /> {s.fakulteId ? 'Fakülte varsayılanı' : 'Varsayılan'}
                       </span>
                     )}
                   </div>
                   <div className="mt-1 font-mono text-[11px] leading-4 text-selcuk-metin-soluk">{sablonOzeti(s)}</div>
                   <div className="mt-1 text-xs text-selcuk-metin-soluk">
+                    <span className={`mr-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${s.fakulteId ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'}`}>
+                      {s.fakulteAdi ?? 'Ortak'}
+                    </span>
                     {s.surumNo > 0 && `Sürüm ${s.surumNo} · `}{s.kullananSinavSayisi > 0 ? `${s.kullananSinavSayisi} sınavda kullanıldı` : 'Henüz kullanılmadı'}
                   </div>
                 </button>
@@ -178,7 +190,7 @@ export default function OptikFormAyarlari() {
                   <History className="h-3.5 w-3.5" /> Sürüm geçmişi{sablon.surumNo > 0 ? ` (${sablon.surumNo})` : ''}
                 </button>
               )}
-              {sablon && !sablon.varsayilan && (
+              {sablon && !sablon.varsayilan && duzenleyebilir && (
                 <div className="ml-auto flex gap-2">
                   <button className="btn-ikincil px-3 py-1.5 text-sm" disabled={varsayilanYap.isPending} onClick={() => varsayilanYap.mutate(sablon.id)}>
                     <Star className="h-4 w-4" /> Varsayılan Yap
@@ -189,6 +201,30 @@ export default function OptikFormAyarlari() {
                 </div>
               )}
             </div>
+            {sablon && !duzenleyebilir && (
+              <div className="mt-3">
+                <Uyari tur="bilgi">
+                  {sablon.fakulteId === null
+                    ? 'Bu ortak şablonu yalnızca sistem yöneticisi düzenleyebilir. Fakülteniz için farklı bir form kullanılıyorsa "Yeni Şablon" ile fakültenize özel şablon ekleyip fakülte varsayılanı yapabilirsiniz.'
+                    : 'Bu şablon başka bir fakülteye ait.'}
+                </Uyari>
+              </div>
+            )}
+            {secili === 'yeni' && (
+              <div className="mt-3 text-sm">
+                {yoneticiMi ? (
+                  <label className="text-xs font-semibold text-selcuk-metin-soluk">
+                    Kapsam
+                    <select className={`${kutu} mt-1 max-w-sm`} value={yeniKapsam ?? ''} onChange={(e) => setYeniKapsam(e.target.value ? Number(e.target.value) : null)}>
+                      <option value="">Ortak (tüm fakülteler)</option>
+                      {fakulteler.data?.map((f) => <option key={f.id} value={f.id}>{f.ad}</option>)}
+                    </select>
+                  </label>
+                ) : (
+                  <p className="text-xs text-selcuk-metin-soluk">Şablon <b>{kullanici?.birim}</b> için eklenecek; yalnızca fakültenizin derslerinde seçilebilir.</p>
+                )}
+              </div>
+            )}
             {sablon && sablon.kullananSinavSayisi > 0 && (
               <p className="mt-1 text-xs text-selcuk-metin-soluk">
                 Değişiklikler yalnızca bundan sonra yüklenecek optik dosyalarını etkiler; daha önce okunmuş sınavlar değişmez. Her değişiklik
@@ -253,7 +289,7 @@ export default function OptikFormAyarlari() {
               {secili === 'yeni' && (
                 <button className="btn-ikincil px-5" onClick={() => veri.data?.[0] && sec(veri.data[0])}>Vazgeç</button>
               )}
-              <button className="btn-birincil px-6" disabled={kaydet.isPending || !degisti || !taslak.ad.trim()} onClick={() => kaydet.mutate()}>
+              <button className="btn-birincil px-6" disabled={kaydet.isPending || !degisti || !taslak.ad.trim() || !duzenleyebilir} onClick={() => kaydet.mutate()}>
                 {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 {secili === 'yeni' ? 'Şablonu Oluştur' : 'Kaydet'}
               </button>

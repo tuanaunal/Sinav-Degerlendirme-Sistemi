@@ -10,6 +10,12 @@ public class KuralSurumu
 {
     public int Id { get; set; }
     public int SurumNo { get; set; }
+    /// <summary>
+    /// Kuralın geçerli olduğu fakülte; boşsa ortak (tüm fakülteler). Bir fakülte kendi sürümünü tanımladığı dönemden itibaren o fakültenin
+    /// dersleri bu sürümlerle, öncesinde ortak sürümlerle değerlendirilir (çok fakülteli kullanım).
+    /// </summary>
+    public int? FakulteId { get; set; }
+    public Fakulte? Fakulte { get; set; }
     /// <summary>Yürürlük tarihi (gün); akademik yıl ve dönem bu tarihten türetilir</summary>
     public DateTime YururlukTarihi { get; set; }
     /// <summary>Örn. "2027-2028"</summary>
@@ -61,7 +67,11 @@ public class OptikSablon
     public int Id { get; set; }
     public string Ad { get; set; } = "";
     public string? Aciklama { get; set; }
+    /// <summary>Kapsamındaki varsayılan şablon (ortak şablonlarda tüm sistemin, fakülte şablonlarında o fakültenin varsayılanı)</summary>
     public bool Varsayilan { get; set; }
+    /// <summary>Şablonun ait olduğu fakülte; boşsa ortak şablon (tüm fakülteler kullanır)</summary>
+    public int? FakulteId { get; set; }
+    public Fakulte? Fakulte { get; set; }
     public DateTime GuncellemeTarihi { get; set; } = DateTime.UtcNow;
     public List<OptikFormAlani> Alanlar { get; set; } = [];
 }
