@@ -30,6 +30,7 @@ public class SurumTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
     }
 
     [Fact]
+    [Trait("Kabul", "K5")]
     public async Task CevapAnahtari_HerDegisiklikteSurumlenir_OptikSablonSurumuSinavaYazilir()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");

@@ -7,6 +7,7 @@ using DocumentFormat.OpenXml.Packaging;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Controllers;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 
@@ -22,16 +23,16 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
     private static string Sayi(decimal d) => d.ToString("0.##", Tr);
 
     /// <summary>Vize ve final tamamlanmış ders (2026-2027 Güz). Vize ortalaması 70,2 (ondalık biçimini de sınamak için).</summary>
-    private async Task<(int DersId, int VizeId)> Hazirla()
+    private async Task<(int DersId, int VizeId)> Hazirla(string kod = "9990025", string ogrenciOnEki = "99025")
     {
         var db = uygulama.Veritabani();
         var elifId = db.Kullanicilar.Single(k => k.Eposta == "elif.yildirim@selcuk.edu.tr").Id;
-        var ders = new Ders { Kod = "9990025", Ad = "Rapor Test Dersi", AkademikYil = "2026-2027", Donem = Donem.Guz, Sinif = 3, BolumId = db.Bolumler.OrderBy(b => b.Id).First().Id };
+        var ders = new Ders { Kod = kod, Ad = "Rapor Test Dersi", AkademikYil = "2026-2027", Donem = Donem.Guz, Sinif = 3, BolumId = db.Bolumler.OrderBy(b => b.Id).First().Id };
         ders.Egitmenler.Add(new DersEgitmen { KullaniciId = elifId });
         var oc = new OgrenmeCiktisi { SiraNo = 1, Aciklama = "Rapor çıktısı açıklaması." };
         ders.OgrenmeCiktilari.Add(oc);
         db.Dersler.Add(ders);
-        var ogrenciler = Enumerable.Range(1, 5).Select(i => new Ogrenci { OgrenciNo = $"99025000{i}", AdSoyad = $"RAPOR ÖĞRENCİ {i}" }).ToList();
+        var ogrenciler = Enumerable.Range(1, 5).Select(i => new Ogrenci { OgrenciNo = $"{ogrenciOnEki}000{i}", AdSoyad = $"RAPOR ÖĞRENCİ {i}" }).ToList();
         Sinav Sinav(SinavTuru tur, decimal[] puanlar)
         {
             var s = new Sinav { Ders = ders, Tur = tur, Format = SinavFormati.AcikUclu, SoruSayisi = 1, MaksimumPuan = 100, Durum = SinavDurumu.Tamamlandi, TamamlananAdim = 5 };
@@ -63,6 +64,51 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
     {
         using var wb = new XLWorkbook(new MemoryStream(icerik));
         return wb.Worksheet("Rapor").CellsUsed().Select(c => c.GetString()).ToList();
+    }
+
+    /// <summary>
+    /// K9 (diğer raporlar): öğrenci performans, ders öğrenme çıktısı, iyileştirme ve dönem karşılaştırma raporlarındaki değerler de
+    /// ekrandaki (API) değerlerle aynıdır.
+    /// </summary>
+    [Fact]
+    [Trait("Kabul", "K9")]
+    public async Task OgrenciCiktiIyilestirmeVeKarsilastirmaRaporlari_EkrandakiDegerlerle()
+    {
+        var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
+        var (dersId, vizeId) = await Hazirla("9990026", "99026");
+
+        // Öğrenci performans raporu: öğrencinin puanı, harfi ve çıktı başarısı
+        var analiz = (await elif.GetFromJsonAsync<SinavAnaliziYaniti>($"/api/sinavlar/{vizeId}/analiz"))!;
+        var sonucId = analiz.Ogrenciler.Single(o => o.OgrenciNo == "990260002").SonucId;
+        var ogrenci = (await elif.GetFromJsonAsync<OgrenciAnalizi>($"/api/sinavlar/{vizeId}/analiz/ogrenci/{sonucId}"))!;
+        var ogrenciRaporu = WordMetni(await elif.GetByteArrayAsync($"/api/sinavlar/{vizeId}/analiz/ogrenci/{sonucId}/rapor?bicim=docx"));
+        Assert.Contains("990260002", ogrenciRaporu);
+        Assert.Contains($"{Sayi(ogrenci.DuzeltilmisPuan!.Value)} / 100", ogrenciRaporu);
+        Assert.Contains(ogrenci.HarfNotu!, ogrenciRaporu);
+        Assert.Contains($"%{Sayi(ogrenci.Ciktilar!.Single().Basari!.Value)}", ogrenciRaporu);
+        Assert.Contains(Sayi(analiz.Ozet.Ortalama!.Value), ogrenciRaporu);
+
+        // Ders öğrenme çıktısı raporu: dönem başarıları (Word ve Excel)
+        var donem = (await elif.GetFromJsonAsync<DonemAnaliziYaniti>($"/api/dersler/{dersId}/donem"))!;
+        var ciktiBasarisi = $"%{Sayi(donem.Ciktilar.Single().DonemBasarisi!.Value)}";
+        Assert.Contains(ciktiBasarisi, WordMetni(await elif.GetByteArrayAsync($"/api/dersler/{dersId}/donem/cikti-raporu?bicim=docx")));
+        Assert.Contains(ciktiBasarisi, ExcelMetinleri(await elif.GetByteArrayAsync($"/api/dersler/{dersId}/donem/cikti-raporu?bicim=xlsx")));
+
+        // İyileştirme raporu: kaydedilen önlem (MÜDEK) ve kabul edilen yapay zekâ önerisi
+        (await elif.PostAsJsonAsync($"/api/dersler/{dersId}/onlemler",
+            new OnlemKaydi("OgrenmeCiktisi", 1, "ÖÇ1 rapor testinde düşük kaldı", "Ek uygulama saati planlandı"))).EnsureSuccessStatusCode();
+        var oneriler = (await (await elif.PostAsync($"/api/sinavlar/{vizeId}/oneriler/uret", null)).Content.ReadFromJsonAsync<List<OneriBilgisi>>())!;
+        (await elif.PutAsJsonAsync($"/api/sinavlar/{vizeId}/oneriler/{oneriler[0].Id}", new OneriKarari("Kabul", null))).EnsureSuccessStatusCode();
+        var iyilestirme = WordMetni(await elif.GetByteArrayAsync($"/api/dersler/{dersId}/onlemler/rapor?bicim=docx"));
+        Assert.Contains("Ek uygulama saati planlandı", iyilestirme);
+        Assert.Contains(oneriler[0].Baslik, iyilestirme);
+
+        // Dönem karşılaştırma raporu: seçili dönemin ortalaması ve başarı oranı
+        var k = (await elif.GetFromJsonAsync<KarsilastirmaYaniti>($"/api/dersler/{dersId}/karsilastirma"))!;
+        var secili = k.Donemler.Single(d => d.Secili);
+        var karsilastirma = WordMetni(await elif.GetByteArrayAsync($"/api/dersler/{dersId}/karsilastirma/rapor?bicim=docx"));
+        Assert.Contains(Sayi(secili.Ortalama!.Value), karsilastirma);
+        Assert.Contains($"%{Sayi(secili.BasariOrani!.Value)}", karsilastirma);
     }
 
     [Fact]
