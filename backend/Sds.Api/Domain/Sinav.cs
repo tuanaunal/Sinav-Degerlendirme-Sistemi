@@ -7,6 +7,13 @@ public class Sinav
     public int DersId { get; set; }
     public Ders Ders { get; set; } = null!;
     public SinavTuru Tur { get; set; }
+    /// <summary>
+    /// Bileşen sınavında (<see cref="SinavTuru.Bilesen"/>) değerlendirme planındaki bileşen; sınavın notu bu bileşenin notu olur.
+    /// Ad, bileşen adının anlık görüntüsüdür (bileşen yeniden adlandırılınca güncellenir, silinse de sınavda kalır).
+    /// </summary>
+    public int? BilesenId { get; set; }
+    public DegerlendirmeBileseni? Bilesen { get; set; }
+    public string? BilesenAdi { get; set; }
     public SinavFormati Format { get; set; }
     public SinavDurumu Durum { get; set; } = SinavDurumu.Taslak;
     /// <summary>Sihirbazda en son tamamlanan adım (0-5)</summary>

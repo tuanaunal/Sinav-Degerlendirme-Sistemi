@@ -122,7 +122,7 @@ public class SoruDosyasiController(SdsDbContext db, YzServisi yz) : ControllerBa
         }
 
         var pdf = d.MimeTuru == PdfTuru;
-        var bilgi = $"Ders: {ders.Kod} {ders.Ad}. Sınav: {NotGecmisi.SinavTuruAdi(sinav.Tur)}" +
+        var bilgi = $"Ders: {ders.Kod} {ders.Ad}. Sınav: {SinavAnahtari.Ad(sinav)}" +
                     (sinav.Format == SinavFormati.Karma ? $" (karma; test soru sayısı {sinav.TestSoruSayisi}, yalnızca test sorularının anahtarı gerekir)" : "") + ".";
         string mesaj;
         string? denemeYaniti = null;

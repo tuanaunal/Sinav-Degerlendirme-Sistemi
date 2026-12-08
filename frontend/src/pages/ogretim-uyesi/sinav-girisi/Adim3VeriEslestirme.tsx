@@ -77,7 +77,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
     meta: { bildirim: 'Eşleştirme kaydedildi' },
     mutationFn: async () => api.post(`/sinavlar/${sinav.id}/eslestirme/tamamla`),
     onSuccess: () => {
-      queryClient.setQueryData(sinavAnahtari(sinav.dersId, sinav.tur), { ...sinav, tamamlananAdim: Math.max(sinav.tamamlananAdim, 3) })
+      queryClient.setQueryData(sinavAnahtari(sinav.dersId, sinav.yol), { ...sinav, tamamlananAdim: Math.max(sinav.tamamlananAdim, 3) })
       queryClient.invalidateQueries({ queryKey: ['notlar', sinav.id] })
       queryClient.invalidateQueries({ queryKey: ['dersler'] })
       ileri()

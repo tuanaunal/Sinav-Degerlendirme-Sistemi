@@ -86,7 +86,8 @@ public static class SinavAnalizServisi
             girenler.Count(g => HarfNotu.Bul(Yuzluk(g), harfler)?.Harf == h.Harf))).ToList();
 
         var genel = new AnalizGenelBilgi(ders.Kod, ders.Ad, ders.AkademikYil, ders.Donem == Donem.Guz ? "Güz" : "Bahar",
-            sinav.Tur.ToString(), sinav.Format.ToString(), sinav.SoruSayisi, sinav.MaksimumPuan, sinav.KitapcikSayisi, sinav.Tarih);
+            sinav.Tur.ToString(), sinav.Format.ToString(), sinav.SoruSayisi, sinav.MaksimumPuan, sinav.KitapcikSayisi, sinav.Tarih,
+            SinavAnahtari.Ad(sinav), SinavAnahtari.Yol(sinav));
 
         // Program çıktısı başarısı: Bologna katkı matrisiyle öğrenme çıktısı başarılarının ağırlıklı ortalaması
         var programCiktilari = await ProgramCiktisiHesabi.HesaplaAsync(db, sinav.DersId, CiktiHesabi.Yorumlanabilir(ciktiAnalizi), esikler.ProgramCiktisiEsigi);

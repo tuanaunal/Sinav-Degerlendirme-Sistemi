@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  BarChart3, ChartColumn, ChevronDown, ClipboardCheck, FilePenLine, GraduationCap, ListChecks, Loader2,
-  BookMarked, Database, Layers, Lock, PencilLine, Play, Plus, RotateCcw, UserPlus,
+  BarChart3, ChartColumn, ChevronDown, ClipboardCheck, GraduationCap, Loader2,
+  BookMarked, Database, Lock, PencilLine, Play, Plus, RotateCcw, UserPlus,
 } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import Modal from '../../components/Modal'
 import DegerlendirmePlaniKarti from '../../components/DegerlendirmePlaniKarti'
+import SinavFormatSecimi from '../../components/SinavFormatSecimi'
 import SurekliIyilestirme from '../../components/SurekliIyilestirme'
 import DonemKarsilastirmasi from '../../components/DonemKarsilastirmasi'
 import { Uyari } from '../../components/form'
@@ -17,13 +18,14 @@ import { donemAdi, ogretimTuruKisa } from '../../lib/bicim'
 import {
   dersKokYolu,
   dersSorgulari, sinavFormatiAdi, sinavTuruAdi, sinavTuruYolu,
-  type DersDetayi, type SinavFormati, type SinavOzeti, type SinavTuru,
+  type DersDetayi, type SinavOzeti, type SinavTuru,
 } from '../../lib/dersler'
 
 const kartGorunumu: Record<SinavTuru, { Ikon: typeof ClipboardCheck; zemin: string; renk: string }> = {
   Vize: { Ikon: ClipboardCheck, zemin: 'bg-blue-50', renk: 'text-selcuk-mavi' },
   Final: { Ikon: GraduationCap, zemin: 'bg-emerald-50', renk: 'text-emerald-700' },
   Butunleme: { Ikon: RotateCcw, zemin: 'bg-orange-50', renk: 'text-orange-600' },
+  Bilesen: { Ikon: ClipboardCheck, zemin: 'bg-amber-50', renk: 'text-amber-700' },
 }
 
 /** Bir dersin içi: vize, final, bütünleme ve dönem değerlendirme kartları. */
@@ -126,11 +128,11 @@ export default function DersDetay() {
         <DonemKarti ders={d} />
       </div>
 
-      <DegerlendirmePlaniKarti dersId={d.id} />
+      <DegerlendirmePlaniKarti dersId={d.id} sinavGirebilir={d.duzenleyebilir} />
       <DonemKarsilastirmasi dersId={d.id} />
       <SurekliIyilestirme dersId={d.id} akademikYil={d.akademikYil} donem={d.donem} duzenleyebilir={d.duzenleyebilir} />
 
-      {formatSecimi && <FormatSecimi ders={d} tur={formatSecimi} kapat={() => setFormatSecimi(null)} />}
+      {formatSecimi && <SinavFormatSecimi dersId={d.id} yol={sinavTuruYolu(formatSecimi)} ad={sinavTuruAdi[formatSecimi]} kapat={() => setFormatSecimi(null)} />}
       {yardimciPenceresi && <YardimciSecimi ders={d} kapat={() => setYardimciPenceresi(false)} />}
     </Sayfa>
   )
@@ -248,42 +250,6 @@ function DonemKarti({ ders }: { ders: DersDetayi }) {
     <div aria-disabled className="flex cursor-not-allowed flex-col items-center rounded-xl border border-slate-200 bg-slate-50 px-5 pb-5 pt-7 text-center">
       {icerik}
     </div>
-  )
-}
-
-/** "Vize için sınav giriş türü seçin": çoktan seçmeli veya açık uçlu. */
-function FormatSecimi({ ders, tur, kapat }: { ders: DersDetayi; tur: SinavTuru; kapat: () => void }) {
-  const navigate = useNavigate()
-  const secenekler: { format: SinavFormati; Ikon: typeof ListChecks; aciklama: string }[] = [
-    { format: 'CoktanSecmeli', Ikon: ListChecks, aciklama: 'Optik ve cevap anahtarı ile otomatik puanlama yapın.' },
-    { format: 'AcikUclu', Ikon: FilePenLine, aciklama: 'Açık uçlu değerlendirme için soru bazlı puanları girin.' },
-    { format: 'Karma', Ikon: Layers, aciklama: 'Test soruları optikten, klasik sorular Excel ile puanlanır; sınav puanı ikisinin toplamıdır.' },
-  ]
-  return (
-    <Modal
-      baslik={`${sinavTuruAdi[tur]} için sınav giriş türü seçin`}
-      aciklama="Devam etmeden önce hangi sınav türü ile ilerleyeceğinizi belirleyin."
-      kapat={kapat}
-    >
-      <div className="space-y-3">
-        {secenekler.map(({ format, Ikon, aciklama }) => (
-          <button
-            key={format}
-            type="button"
-            onClick={() => navigate(`/dersler/${ders.id}/sinav/${sinavTuruYolu(tur)}/yeni?format=${format === 'CoktanSecmeli' ? 'coktan-secmeli' : format === 'Karma' ? 'karma' : 'acik-uclu'}`)}
-            className="flex w-full items-start gap-4 rounded-xl border border-slate-200 p-4 text-left transition-colors hover:border-selcuk-altin hover:bg-amber-50/50 focus:outline-none focus:ring-2 focus:ring-selcuk-altin"
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-selcuk-mavi-acik text-selcuk-mavi">
-              <Ikon className="h-5 w-5" />
-            </span>
-            <span>
-              <span className="block font-semibold">{sinavFormatiAdi[format]}</span>
-              <span className="block text-sm text-selcuk-metin-soluk">{aciklama}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-    </Modal>
   )
 }
 

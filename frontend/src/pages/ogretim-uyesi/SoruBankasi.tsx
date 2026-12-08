@@ -141,7 +141,7 @@ export default function SoruBankasi() {
                                   <tr key={k.sinavId} className="border-t border-slate-200">
                                     <td className="py-1">{k.donem}</td>
                                     <td>{k.erisilebilir
-                                      ? <Link className="text-selcuk-mavi hover:underline" to={`/dersler/${k.dersId}/sinav/${sinavTuruYolu(sinavYolu[k.sinav] ?? 'Vize')}/analiz`}>{k.sinav}</Link>
+                                      ? <Link className="text-selcuk-mavi hover:underline" to={`/dersler/${k.dersId}/sinav/${k.yol || sinavTuruYolu(sinavYolu[k.sinav] ?? 'Vize')}/analiz`}>{k.sinav}</Link>
                                       : k.sinav}</td>
                                     <td>S{k.soruNo}</td>
                                     <td>{k.ogrenciSayisi ?? '—'}</td>

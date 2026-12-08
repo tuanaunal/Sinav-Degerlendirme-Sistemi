@@ -113,7 +113,7 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
         yzOneriCagriId: aktarilan?.cagriId ?? null,
       })).data,
     onSuccess: (s) => {
-      queryClient.setQueryData(sinavAnahtari(s.dersId, s.tur), s)
+      queryClient.setQueryData(sinavAnahtari(s.dersId, s.yol), s)
       queryClient.invalidateQueries({ queryKey: ['cevap-anahtari', s.id] })
       ileri()
     },

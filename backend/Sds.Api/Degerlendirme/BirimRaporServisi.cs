@@ -54,7 +54,7 @@ public static class BirimRaporServisi
         var kalemler = new List<TamamlanmaKalemi> { new("Öğretim elemanı", d.Egitmenler.Count > 0, d.Egitmenler.Count > 0 ? null : "Atanmadı") };
         var tamam = d.Sinavlar.Where(s => s.Durum == SinavDurumu.Tamamlandi).ToList();
         string GirisDurumu(SinavTuru tur) =>
-            d.Sinavlar.FirstOrDefault(s => s.Tur == tur) is { } s ? (s.Durum == SinavDurumu.Tamamlandi ? "" : $"giriş {s.TamamlananAdim}/5 adımda") : "girilmedi";
+            d.Sinavlar.FirstOrDefault(s => s.Tur == tur && s.BilesenId == null) is { } s ? (s.Durum == SinavDurumu.Tamamlandi ? "" : $"giriş {s.TamamlananAdim}/5 adımda") : "girilmedi";
 
         var plan = d.Bilesenler.OrderBy(b => b.SiraNo).ToList();
         if (plan.Count == 0) plan = [new DegerlendirmeBileseni { Tur = BilesenTuru.Vize, Ad = "Vize" }, new DegerlendirmeBileseni { Tur = BilesenTuru.Final, Ad = "Final" }];
@@ -69,11 +69,16 @@ public static class BirimRaporServisi
                     kalemler.Add(new($"{b.Ad} sınavı", finalTamam, finalTamam ? null : GirisDurumu(SinavTuru.Final)));
                     break;
                 default:
-                    kalemler.Add(new($"{b.Ad} notları", b.Notlar.Count > 0, b.Notlar.Count > 0 ? null : "girilmedi"));
+                    // Bileşenin sınavı varsa sınavın tamamlanması, yoksa Excel'den not girilmesi beklenir
+                    if (d.Sinavlar.FirstOrDefault(s => s.BilesenId == b.Id && b.Id != 0) is { } bs)
+                        kalemler.Add(new($"{b.Ad} sınavı", bs.Durum == SinavDurumu.Tamamlandi,
+                            bs.Durum == SinavDurumu.Tamamlandi ? null : $"giriş {bs.TamamlananAdim}/5 adımda"));
+                    else
+                        kalemler.Add(new($"{b.Ad} notları", b.Notlar.Count > 0, b.Notlar.Count > 0 ? null : "girilmedi"));
                     break;
             }
 
-        var eslesmesiz = tamam.Where(s => !eslesmeliSinavlar.Contains(s.Id)).Select(s => DonemAnalizServisi.SinavAdi(s.Tur)).ToList();
+        var eslesmesiz = tamam.Where(s => !eslesmeliSinavlar.Contains(s.Id)).Select(s => DonemAnalizServisi.SinavAdi(s)).ToList();
         kalemler.Add(new("Soru–çıktı eşleştirmesi", tamam.Count > 0 && eslesmesiz.Count == 0,
             tamam.Count == 0 ? "tamamlanan sınav yok" : eslesmesiz.Count > 0 ? $"eksik: {string.Join(", ", eslesmesiz)}" : null));
         var acik = DerslerController.DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler);

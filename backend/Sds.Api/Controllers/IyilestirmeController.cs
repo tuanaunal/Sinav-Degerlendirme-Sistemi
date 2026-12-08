@@ -54,7 +54,7 @@ public class IyilestirmeController(SdsDbContext db, YzServisi yz) : ControllerBa
 
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
         var ders = await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == sinav.DersId, iptal);
-        var ozet = OneriUretici.VeriOzeti($"Ders: {ders.Kod} {ders.Ad}. Sınav: {NotGecmisi.SinavTuruAdi(sinav.Tur)} ({sinav.Format}).", analiz);
+        var ozet = OneriUretici.VeriOzeti($"Ders: {ders.Kod} {ders.Ad}. Sınav: {SinavAnahtari.Ad(sinav)} ({sinav.Format}).", analiz);
         YzSonucu sonuc;
         try
         {

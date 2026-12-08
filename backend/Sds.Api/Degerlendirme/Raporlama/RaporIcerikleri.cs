@@ -50,7 +50,7 @@ public static class RaporIcerikleri
     /// </summary>
     public static RaporBelgesi Sinav(Ders ders, SinavAnaliziYaniti a, string degerlendirme, List<IyilestirmeOnerisi> oneriler)
     {
-        var tur = SinavTuruAdi(a.Genel.Tur);
+        var tur = a.Genel.SinavAdi is { Length: > 0 } sa ? sa : SinavTuruAdi(a.Genel.Tur);
         var esik = a.Esikler?.CiktiBasariEsigi ?? 50;
         var bolumler = new List<RaporBolumu>
         {
@@ -105,7 +105,7 @@ public static class RaporIcerikleri
         sinavSutunu ? ["SINAV", "ÖNERİ", "GEREKÇE (ANALİZ VERİSİ)", "KAYNAK"] : ["NO", "ÖNERİ", "GEREKÇE (ANALİZ VERİSİ)", "KAYNAK"],
         oneriler.Select((o, i) => new[]
         {
-            sinavSutunu ? SinavTuruAdi(o.Sinav?.Tur.ToString() ?? "") : (i + 1).ToString(), $"{o.Baslik}\n{o.DuzenlenmisMetin ?? o.Metin}",
+            sinavSutunu ? (o.Sinav is null ? "" : SinavAnahtari.Ad(o.Sinav)) : (i + 1).ToString(), $"{o.Baslik}\n{o.DuzenlenmisMetin ?? o.Metin}",
             string.Join("\n", OneriUretici.Dayanaklar(o.DayanaklarJson).Select(OneriUretici.DayanakMetni)),
             (o.OgretimElemaniYazdi ? "Öğretim elemanı" : $"Yapay zekâ ({o.Model})") + (o.Durum == OneriDurumu.Duzenlendi ? ", düzenlenerek kabul" : ""),
         }).ToList(), [1, 5, 3, 1.6f], "Kabul edilmiş iyileştirme önerisi yok.");
@@ -115,7 +115,7 @@ public static class RaporIcerikleri
     /// <summary>Öğrenci performans raporu: bireysel rapordur, kimliklidir (yalnızca dersin öğretim elemanı indirir).</summary>
     public static RaporBelgesi Ogrenci(Ders ders, SinavAnaliziYaniti analiz, OgrenciAnalizi o, decimal maksimumPuan)
     {
-        var tur = SinavTuruAdi(analiz.Genel.Tur);
+        var tur = analiz.Genel.SinavAdi is { Length: > 0 } sa ? sa : SinavTuruAdi(analiz.Genel.Tur);
         var yuzluk = o.DuzeltilmisPuan is { } dp && maksimumPuan > 0 ? dp * 100 / maksimumPuan : 0;
         var sinif = analiz.Sorular.ToDictionary(q => q.SoruNo);
         var esik = analiz.Esikler?.CiktiBasariEsigi ?? 50;

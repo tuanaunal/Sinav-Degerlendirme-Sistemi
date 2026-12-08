@@ -23,6 +23,10 @@ export interface SinavBilgisi {
   /** Karma sınavda klasik soru sayısı (test sorularından sonra numaralanır) */
   klasikSoruSayisi: number
   klasikNotlarYuklendi: boolean
+  /** Adres anahtarı ("vize", "bilesen-12") ve görünen ad (Vize, Kısa Sınav 1…) */
+  yol: string
+  ad: string
+  bilesenId: number | null
 }
 
 export interface OptikOnizleme {

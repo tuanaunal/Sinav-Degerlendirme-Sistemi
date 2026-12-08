@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Auth;
@@ -112,22 +113,26 @@ public class IslemKaydiFiltresi(SdsDbContext db, IslemGunlugu gunluk) : IAsyncAc
     private async Task<(int? DersId, int? SinavId, string? Hedef)> HedefiCoz(ActionExecutingContext b, IslemHedefi hedef)
     {
         int? Deger(string ad) => b.RouteData.Values.TryGetValue(ad, out var v) && int.TryParse(v?.ToString(), out var i) ? i : null;
-        string TurAdi(SinavTuru t) => t switch { SinavTuru.Vize => "Vize", SinavTuru.Final => "Final", _ => "Bütünleme" };
 
         switch (hedef)
         {
             case IslemHedefi.Sinav when Deger("id") is { } sid:
                 var s = await db.Sinavlar.AsNoTracking().Include(x => x.Ders).FirstOrDefaultAsync(x => x.Id == sid);
-                return s is null ? (null, sid, null) : (s.DersId, s.Id, $"{s.Ders.Kod} {s.Ders.Ad} / {TurAdi(s.Tur)}");
+                return s is null ? (null, sid, null) : (s.DersId, s.Id, $"{s.Ders.Kod} {s.Ders.Ad} / {SinavAnahtari.Ad(s)}");
             case IslemHedefi.Ders when (Deger("dersId") ?? Deger("id")) is { } did:
                 var d = await db.Dersler.AsNoTracking().FirstOrDefaultAsync(x => x.Id == did);
                 return d is null ? (did, null, null) : (d.Id, null, $"{d.Kod} {d.Ad} ({d.AkademikYil})");
             case IslemHedefi.DersSinavi when Deger("dersId") is { } dsid:
                 var ders = await db.Dersler.AsNoTracking().FirstOrDefaultAsync(x => x.Id == dsid);
                 var turMetni = b.RouteData.Values.TryGetValue("tur", out var t) ? t?.ToString() : null;
-                if (ders is null || !Enum.TryParse<SinavTuru>(turMetni, true, out var tur)) return (dsid, null, null);
-                var sinav = await db.Sinavlar.AsNoTracking().FirstOrDefaultAsync(x => x.DersId == dsid && x.Tur == tur);
-                return (ders.Id, sinav?.Id, $"{ders.Kod} {ders.Ad} / {TurAdi(tur)}");
+                if (ders is null || SinavAnahtari.Coz(turMetni) is not { } anahtar) return (dsid, null, null);
+                var sinav = anahtar.BilesenId is { } bid
+                    ? await db.Sinavlar.AsNoTracking().FirstOrDefaultAsync(x => x.DersId == dsid && x.BilesenId == bid)
+                    : await db.Sinavlar.AsNoTracking().FirstOrDefaultAsync(x => x.DersId == dsid && x.Tur == anahtar.Tur && x.BilesenId == null);
+                var sinavAdi = sinav is not null ? SinavAnahtari.Ad(sinav)
+                    : anahtar.BilesenId is { } b2 ? (await db.DegerlendirmeBilesenleri.AsNoTracking().Where(x => x.Id == b2).Select(x => x.Ad).FirstOrDefaultAsync()) ?? "Bileşen sınavı"
+                    : SinavAnahtari.Ad(anahtar.Tur);
+                return (ders.Id, sinav?.Id, $"{ders.Kod} {ders.Ad} / {sinavAdi}");
             default:
                 return (null, null, null);
         }

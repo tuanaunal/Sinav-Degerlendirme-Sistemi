@@ -227,6 +227,12 @@ sayfasında tanımlanır; plan yoksa yönetmelikteki vize/final ağırlıkları 
 (bütünleme finalin yerine geçer); ödev, proje, kısa sınav gibi bileşenlerin notları Excel şablonuyla (önce önizlenir) veya
 tabloda elle girilir. Notu girilmemiş bileşen dönem notunda 0 sayılır ve işaretlenir.
 
+**Bileşen sınavları:** Kısa sınav, ödev, proje, uygulama gibi bir bileşen sınavla değerlendiriliyorsa plan kartındaki **Sınav
+girişi yap** ile vize ve finaldeki aynı adımlardan geçer (çoktan seçmeli, açık uçlu veya karma; cevap anahtarı, eşleştirme, not
+düzenleme, öğrenme çıktıları, analiz ve raporlar). Sınavın 100'lük notu o bileşenin notu olarak dönem notuna geçer; sınava
+girmeyen öğrenci "Girmedi" olarak işaretlenir. Bir bileşenin notu ya Excel'den ya sınavdan gelir, ikisi birlikte kullanılmaz;
+sınavı olan bileşen plandan çıkarılamaz, yeniden adlandırılırsa sınavın adı da değişir.
+
 **Bologna:** Her dersin yarıyılı, ulusal kredisi, AKTS'si, haftalık saatleri, öğrenme çıktıları ve öğrenme çıktılarının bölümün
 program çıktılarına katkı düzeyleri (1-5) ders sayfasındaki **Bologna Bilgileri** ekranında elle veya Excel şablonuyla girilir; Excel
 önce önizlenir ve kayıtlı bilgilere göre değişiklikler (eski → yeni) listelenir. Program çıktılarını sistem yöneticisi veya bölüm

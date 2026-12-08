@@ -32,12 +32,15 @@ const boyut = (b: number) => (b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : 
 export default function Adim1DosyaYukleme({
   dersId,
   tur,
+  yol,
   format,
   sinav,
   ileri,
 }: {
   dersId: number
   tur: SinavTuru
+  /** Adres anahtarı: "vize", "final", "butunleme" veya "bilesen-12" */
+  yol: string
   format: SinavFormati
   sinav: SinavBilgisi | null
   ileri: () => void
@@ -116,10 +119,10 @@ export default function Adim1DosyaYukleme({
         if (sablonId) form.append('optikSablonId', String(sablonId))
       }
       listeler.forEach((l) => form.append('sinifListeleri', l.dosya))
-      return (await api.post<SinavBilgisi>(`/dersler/${dersId}/sinavlar/${tur.toLowerCase()}/dosyalar`, form)).data
+      return (await api.post<SinavBilgisi>(`/dersler/${dersId}/sinavlar/${yol}/dosyalar`, form)).data
     },
     onSuccess: (s) => {
-      queryClient.setQueryData(sinavAnahtari(dersId, tur), s)
+      queryClient.setQueryData(sinavAnahtari(dersId, yol), s)
       queryClient.invalidateQueries({ queryKey: ['dersler'] })
       queryClient.removeQueries({ queryKey: ['cevap-anahtari', s.id] })
       if (yeniUyarilar(s).length === 0) ileri()
@@ -283,7 +286,7 @@ export default function Adim1DosyaYukleme({
           hamSatirlar={optik.hamSatirlar ?? []}
           alanlar={secilenSablon.alanlar}
           soruSayisi={optik.onizleme.tahminiSoruSayisi}
-          beklenenTur={tur === 'Vize' ? '1' : tur === 'Final' ? '2' : '3'}
+          beklenenTur={tur === 'Vize' ? '1' : tur === 'Final' ? '2' : tur === 'Butunleme' ? '3' : ''}
         />
       )}
 

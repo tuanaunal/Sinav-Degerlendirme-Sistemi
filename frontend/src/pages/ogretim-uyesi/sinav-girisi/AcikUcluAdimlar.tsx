@@ -47,7 +47,7 @@ export function AcikAdim2SoruSayisi({ sinav, geri, ileri }: { sinav: SinavBilgis
         sorular: puanlar.map((p, i) => ({ soruNo: i + 1, puan: p })),
       })).data,
     onSuccess: (s) => {
-      queryClient.setQueryData(sinavAnahtari(s.dersId, s.tur), s)
+      queryClient.setQueryData(sinavAnahtari(s.dersId, s.yol), s)
       queryClient.invalidateQueries({ queryKey: ['soru-ayarlari', s.id] })
       ileri()
     },
@@ -138,7 +138,7 @@ export function AcikAdim3NotYukleme({ sinav, geri, ileri }: { sinav: SinavBilgis
       return (await api.post<YuklemeSonucu>(`/sinavlar/${sinav.id}/acik-uclu/notlar`, form)).data
     },
     onSuccess: () => {
-      queryClient.setQueryData(sinavAnahtari(sinav.dersId, sinav.tur), { ...sinav, tamamlananAdim: Math.max(sinav.tamamlananAdim, 3) })
+      queryClient.setQueryData(sinavAnahtari(sinav.dersId, sinav.yol), { ...sinav, tamamlananAdim: Math.max(sinav.tamamlananAdim, 3) })
       queryClient.invalidateQueries({ queryKey: ['notlar', sinav.id] })
       queryClient.invalidateQueries({ queryKey: ['dersler'] })
     },

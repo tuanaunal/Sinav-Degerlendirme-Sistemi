@@ -80,7 +80,7 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
   const tamamla = useMutation({
     mutationFn: async () => api.post(`/sinavlar/${sinav.id}/notlar/tamamla`),
     onSuccess: () => {
-      queryClient.setQueryData(sinavAnahtari(sinav.dersId, sinav.tur), { ...sinav, tamamlananAdim: Math.max(sinav.tamamlananAdim, 4) })
+      queryClient.setQueryData(sinavAnahtari(sinav.dersId, sinav.yol), { ...sinav, tamamlananAdim: Math.max(sinav.tamamlananAdim, 4) })
       queryClient.invalidateQueries({ queryKey: ['dersler'] })
       ileri()
     },
@@ -515,7 +515,7 @@ function SinavSilOnayi({ sinav, kapat }: { sinav: SinavBilgisi; kapat: () => voi
     meta: { bildirim: 'Sınav çöp kutusuna taşındı' },
     mutationFn: async () => api.delete(`/sinavlar/${sinav.id}`),
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: sinavAnahtari(sinav.dersId, sinav.tur) })
+      queryClient.removeQueries({ queryKey: sinavAnahtari(sinav.dersId, sinav.yol) })
       queryClient.invalidateQueries({ queryKey: ['dersler'] })
       navigate(`/dersler/${sinav.dersId}`)
     },

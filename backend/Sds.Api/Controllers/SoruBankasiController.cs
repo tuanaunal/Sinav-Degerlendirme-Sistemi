@@ -14,7 +14,7 @@ namespace Sds.Api.Controllers;
 
 /// <summary>Bankadaki sorunun bir sınavdaki kullanımı ve o sınavın analizinden gelen istatistikleri.</summary>
 public record KullanimBilgisi(int SinavId, int DersId, string Donem, string Sinav, int SoruNo, int? OgrenciSayisi, decimal? Basari,
-    decimal? Guclik, decimal? AyirtEdicilik, bool Iptal, bool Erisilebilir);
+    decimal? Guclik, decimal? AyirtEdicilik, bool Iptal, bool Erisilebilir, string Yol = "");
 
 /// <summary>
 /// Bankadaki soru. Metin, seçenekler ve doğru cevap yalnızca dersin öğretim elemanlarına gösterilir (diğerlerine null).
@@ -159,7 +159,7 @@ public partial class SoruBankasiController(SdsDbContext db) : ControllerBase
             sonuc.Add(new SinavBankaSorusu(q.SoruNo, q.Puan, q.Klasik, q.Iptal, metin, anahtar.GetValueOrDefault(q.SoruNo),
                 a is null || a.Iptal ? null : a.BasariOrani, a?.Guclik, a?.AyirtEdicilik, bagli is null ? null : await BilgiAsync(bagli, true), oneri));
         }
-        return new SinavBankaDurumu(sinavId, ders!.Kod, DonemAnalizServisi.SinavAdi(sinav!.Tur), KuralServisi.DonemAdi(ders.AkademikYil, ders.Donem), sonuc);
+        return new SinavBankaDurumu(sinavId, ders!.Kod, DonemAnalizServisi.SinavAdi(sinav!), KuralServisi.DonemAdi(ders.AkademikYil, ders.Donem), sonuc);
     }
 
     /// <summary>
@@ -287,8 +287,8 @@ public partial class SoruBankasiController(SdsDbContext db) : ControllerBase
             var a = await AnalizAsync(sinav);
             var q = a?.Sorular.FirstOrDefault(x => x.SoruNo == k.SoruNo);
             kullanimlar.Add(new KullanimBilgisi(sinav.Id, sinav.DersId, KuralServisi.DonemAdi(sinav.Ders.AkademikYil, sinav.Ders.Donem),
-                DonemAnalizServisi.SinavAdi(sinav.Tur), k.SoruNo, a?.Ozet.Giren, q is null || q.Iptal ? null : q.BasariOrani, q?.Guclik, q?.AyirtEdicilik,
-                q?.Iptal ?? false, erisilebilir.Contains(sinav.DersId)));
+                DonemAnalizServisi.SinavAdi(sinav), k.SoruNo, a?.Ozet.Giren, q is null || q.Iptal ? null : q.BasariOrani, q?.Guclik, q?.AyirtEdicilik,
+                q?.Iptal ?? false, erisilebilir.Contains(sinav.DersId), SinavAnahtari.Yol(sinav)));
         }
         kullanimlar = kullanimlar.OrderBy(x => sinavlar.First(y => y.Id == x.SinavId) is var y
             ? KuralServisi.DonemAnahtari(y.Ders.AkademikYil, y.Ders.Donem) * 10 + (int)y.Tur : 0).ToList();

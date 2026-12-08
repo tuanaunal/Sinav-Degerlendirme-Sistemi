@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Bot, Check, CheckCircle2, ChevronLeft, Download, Info, ListOrdered, Loader2, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { Uyari } from '../../../components/form'
 import { api, hataMesaji } from '../../../lib/api'
-import { sinavTuruYolu } from '../../../lib/dersler'
 import { sinavAnahtari, type SinavBilgisi } from '../../../lib/sinav'
 
 interface KitapcikEslestirme {
@@ -238,9 +237,9 @@ function OgrenmeCiktilari({ sinav, geri }: { sinav: SinavBilgisi; geri: () => vo
       queryClient.setQueryData(anahtar, d)
       setIliskiler(d.iliskiler ?? [])
       if (tamamla) {
-        queryClient.setQueryData(sinavAnahtari(sinav.dersId, sinav.tur), { ...sinav, tamamlananAdim: 5, durum: 'Tamamlandi' })
+        queryClient.setQueryData(sinavAnahtari(sinav.dersId, sinav.yol), { ...sinav, tamamlananAdim: 5, durum: 'Tamamlandi' })
         queryClient.invalidateQueries({ queryKey: ['dersler'] })
-        navigate(`/dersler/${sinav.dersId}/sinav/${sinavTuruYolu(sinav.tur)}/analiz`)
+        navigate(`/dersler/${sinav.dersId}/sinav/${sinav.yol}/analiz`)
       }
     },
   })

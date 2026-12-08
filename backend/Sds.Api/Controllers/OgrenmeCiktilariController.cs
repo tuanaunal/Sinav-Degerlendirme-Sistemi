@@ -253,7 +253,7 @@ public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : Control
 
         var ders = await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == sinav.DersId, iptal);
         var kimlik = new Kimliksizlestirici();
-        var mesaj = CiktiOnerici.Mesaj($"Ders: {ders.Kod} {ders.Ad}. Sınav: {NotGecmisi.SinavTuruAdi(sinav.Tur)}.", ciktilar, sorular);
+        var mesaj = CiktiOnerici.Mesaj($"Ders: {ders.Kod} {ders.Ad}. Sınav: {SinavAnahtari.Ad(sinav)}.", ciktilar, sorular);
         YzSonucu sonuc;
         try
         {

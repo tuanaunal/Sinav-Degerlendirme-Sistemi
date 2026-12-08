@@ -21,19 +21,24 @@ public static class DonemAnalizServisi
         if (ayar.VizeAgirligi + ayar.FinalAgirligi != 100 && !await db.DegerlendirmeBilesenleri.AnyAsync(b => b.DersId == ders.Id))
             throw new InvalidOperationException(AgirlikHatasi);
         var harfler = ayar.Harfler;
-        var sinavlar = await db.Sinavlar.AsNoTracking().Where(s => s.DersId == ders.Id && s.TamamlananAdim >= 4).OrderBy(s => s.Tur).ToListAsync();
+        var sinavlar = await db.Sinavlar.AsNoTracking().Where(s => s.DersId == ders.Id && s.TamamlananAdim >= 4)
+            .OrderBy(s => s.Tur).ThenBy(s => s.BilesenAdi).ToListAsync();
         var ogretimUyeleri = (await db.DersEgitmenleri.AsNoTracking().Include(e => e.Kullanici).Where(e => e.DersId == ders.Id).ToListAsync())
             .Select(e => e.Kullanici.TamAd).Order().ToList();
 
         // Öğrencinin her sınavdaki 100'lük puanı (girmediyse null)
+        // Vize, final ve bütünleme türe göre; bileşen sınavları (kısa sınav, ödev, proje…) bileşene göre tutulur
         var puanlar = new Dictionary<SinavTuru, Dictionary<int, decimal?>>();
+        var bilesenSinavPuanlari = new Dictionary<int, Dictionary<int, decimal?>>();
         var ogrenciler = new Dictionary<int, Ogrenci>();
         foreach (var sinav in sinavlar)
         {
             var sonuclar = await db.SinavSonuclari.AsNoTracking().Include(s => s.Ogrenci).Include(s => s.Eklemeler)
                 .Where(s => s.SinavId == sinav.Id).ToListAsync();
-            puanlar[sinav.Tur] = sonuclar.ToDictionary(s => s.OgrenciId,
+            var sinavPuanlari = sonuclar.ToDictionary(s => s.OgrenciId,
                 s => s.SinavaGirdi ? Math.Round(s.DuzeltilmisPuan(sinav.MaksimumPuan) * 100 / sinav.MaksimumPuan, 2) : (decimal?)null);
+            if (sinav.Tur == SinavTuru.Bilesen) { if (sinav.BilesenId is { } bid) bilesenSinavPuanlari[bid] = sinavPuanlari; }
+            else puanlar[sinav.Tur] = sinavPuanlari;
             foreach (var s in sonuclar) ogrenciler.TryAdd(s.OgrenciId, s.Ogrenci);
         }
         decimal? Puan(SinavTuru tur, int ogrenciId) => puanlar.GetValueOrDefault(tur)?.GetValueOrDefault(ogrenciId);
@@ -51,8 +56,10 @@ public static class DonemAnalizServisi
         var digerIdler = plan.Where(b => !b.SinavBileseni).Select(b => b.Id).ToList();
         var bilesenNotlari = await db.BilesenNotlari.AsNoTracking().Include(n => n.Ogrenci).Where(n => digerIdler.Contains(n.BilesenId)).ToListAsync();
         foreach (var n in bilesenNotlari) ogrenciler.TryAdd(n.OgrenciId, n.Ogrenci);
-        decimal? BilesenPuani(int bilesenId, int ogrenciId) =>
-            bilesenNotlari.FirstOrDefault(n => n.BilesenId == bilesenId && n.OgrenciId == ogrenciId)?.Puan;
+        // Bileşenin sınavı girildiyse (not düzenleme adımına kadar) not sınavdan, girilmediyse Excel'den girilen nottan gelir
+        decimal? BilesenPuani(int bilesenId, int ogrenciId) => bilesenSinavPuanlari.TryGetValue(bilesenId, out var sp)
+            ? sp.GetValueOrDefault(ogrenciId)
+            : bilesenNotlari.FirstOrDefault(n => n.BilesenId == bilesenId && n.OgrenciId == ogrenciId)?.Puan;
         var vizeVar = plan.Any(b => b.Tur == BilesenTuru.Vize);
 
         var ff = harfler.Last();
@@ -71,7 +78,10 @@ public static class DonemAnalizServisi
                 _ => BilesenPuani(b.Id, o.Id),
             })).ToList();
             var agirlikli = Math.Round(plan.Zip(bilesenPuanlari).Sum(x => (x.Second.Puan ?? 0) * x.First.Agirlik) / 100, 2, MidpointRounding.AwayFromZero);
-            var eksik = plan.Zip(bilesenPuanlari).Where(x => !x.First.SinavBileseni && x.Second.Puan is null).Select(x => x.First.Ad).ToList();
+            var eksikler = plan.Zip(bilesenPuanlari).Where(x => !x.First.SinavBileseni && x.Second.Puan is null).Select(x => x.First).ToList();
+            // Bileşen sınavına girmeyen öğrenci "girmedi", notu hiç girilmeyen bileşen "notu girilmemiş" olarak yazılır
+            var girmedi = eksikler.Where(b => bilesenSinavPuanlari.TryGetValue(b.Id, out var sp) && sp.ContainsKey(o.Id)).Select(b => b.Ad).ToList();
+            var eksik = eksikler.Select(b => b.Ad).Except(girmedi).ToList();
 
             HarfNotuAraligi harf;
             string? aciklama = null;
@@ -87,6 +97,11 @@ public static class DonemAnalizServisi
             }
             else harf = HarfNotu.Bul(agirlikli, harfler) ?? ff;
             if (vize is null && vizeVar) aciklama = aciklama is null ? "Vizeye girmedi" : $"Vizeye girmedi; {char.ToLower(aciklama[0])}{aciklama[1..]}";
+            if (girmedi.Count > 0)
+            {
+                var metin = $"Girmedi: {string.Join(", ", girmedi)}";
+                aciklama = aciklama is null ? metin : $"{aciklama}; {metin}";
+            }
             if (eksik.Count > 0)
             {
                 var notYok = $"Notu girilmemiş: {string.Join(", ", eksik)}";
@@ -113,9 +128,9 @@ public static class DonemAnalizServisi
         foreach (var sinav in sinavlar)
         {
             var a = await SinavAnalizServisi.HesaplaAsync(db, sinav);
-            var ad = SinavAdi(sinav.Tur);
+            var ad = SinavAdi(sinav);
             sinavIstatistikleri.Add(new DonemSinavIstatistigi(ad, a.Genel.Format, sinav.Tarih, sinav.SoruSayisi, a.Ozet.Toplam, a.Ozet.Giren,
-                a.Ozet.Ortalama, a.Ozet.Medyan, a.Ozet.StandartSapma, a.Ozet.EnDusuk, a.Ozet.EnYuksek, a.BasariOrani));
+                a.Ozet.Ortalama, a.Ozet.Medyan, a.Ozet.StandartSapma, a.Ozet.EnDusuk, a.Ozet.EnYuksek, a.BasariOrani, SinavAnahtari.Yol(sinav)));
             // Bu sınavda ölçülmeyen çıktı dönem tablosuna girmez; yetersiz veriyle ölçülen çıktının başarısı yorumlanmaz
             foreach (var c in a.Ciktilar.Where(c => c.Durum != CiktiHesabi.Olculmedi))
             {
@@ -150,5 +165,5 @@ public static class DonemAnalizServisi
         return new DonemAnaliziYaniti(genel, ozet, sinavIstatistikleri, harfDagilimi, puanDagilimi, satirlar, donemCiktilari, programCiktilari);
     }
 
-    public static string SinavAdi(SinavTuru tur) => tur switch { SinavTuru.Vize => "Vize", SinavTuru.Final => "Final", _ => "Bütünleme" };
+    public static string SinavAdi(Sinav sinav) => SinavAnahtari.Ad(sinav);
 }

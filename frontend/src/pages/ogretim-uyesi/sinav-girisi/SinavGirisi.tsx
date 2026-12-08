@@ -5,7 +5,8 @@ import { ChevronLeft, Construction, Loader2 } from 'lucide-react'
 import Sayfa from '../../../components/layout/Sayfa'
 import { Uyari } from '../../../components/form'
 import { hataMesaji } from '../../../lib/api'
-import { dersSorgulari, sinavTuruAdi, yoldanSinavTuru } from '../../../lib/dersler'
+import { dersSorgulari, sinavTuruAdi, yoldanBilesenId, yoldanSinavTuru } from '../../../lib/dersler'
+import { planSorgusu } from '../../../lib/plan'
 import { sinavSorgusu } from '../../../lib/sinav'
 import AdimGostergesi from './AdimGostergesi'
 import Adim1DosyaYukleme from './Adim1DosyaYukleme'
@@ -31,9 +32,14 @@ export default function SinavGirisi() {
   const [arama] = useSearchParams()
   const dersId = Number(dersParam)
   const tur = yoldanSinavTuru(turParam)
+  const yol = turParam ?? 'vize'
+  const bilesenId = yoldanBilesenId(turParam)
 
   const ders = useQuery(dersSorgulari.detay(dersId))
-  const sinav = useQuery({ ...sinavSorgusu(dersId, tur ?? 'vize'), enabled: !!tur })
+  const sinav = useQuery({ ...sinavSorgusu(dersId, yol), enabled: !!tur })
+  // Bileşen sınavının adı (sınav henüz oluşturulmadıysa plandan)
+  const plan = useQuery({ ...planSorgusu(dersId), enabled: bilesenId !== null })
+  const sinavAdi = sinav.data?.ad || (bilesenId !== null ? plan.data?.bilesenler.find((b) => b.id === bilesenId)?.ad : tur ? sinavTuruAdi[tur] : undefined)
   const [adim, setAdim] = useState<number | null>(null)
 
   const format = sinav.data?.format ?? (arama.get('format') === 'acik-uclu' ? 'AcikUclu' : arama.get('format') === 'karma' ? 'Karma' : 'CoktanSecmeli')
@@ -48,7 +54,7 @@ export default function SinavGirisi() {
   const breadcrumb = [
     { etiket: 'Sınav Değerlendirme Sistemi', yol: '/panom' },
     { etiket: ders.data?.ad ?? 'Ders', yol: `/dersler/${dersId}` },
-    { etiket: tur ? sinavTuruAdi[tur] : 'Sınav' },
+    { etiket: sinavAdi ?? 'Sınav' },
     { etiket: sinav.data ? 'Sınav Girişi' : format === 'AcikUclu' ? 'Yeni Açık Uçlu Sınav Girişi' : format === 'Karma' ? 'Yeni Karma Sınav Girişi' : 'Yeni Sınav Girişi' },
   ]
 
@@ -71,7 +77,7 @@ export default function SinavGirisi() {
 
       <div className="mt-6">
         {adim === 1 ? (
-          <Adim1DosyaYukleme dersId={dersId} tur={tur} format={format} sinav={sinav.data ?? null} ileri={() => setAdim(2)} />
+          <Adim1DosyaYukleme dersId={dersId} tur={tur} yol={yol} format={format} sinav={sinav.data ?? null} ileri={() => setAdim(2)} />
         ) : adim === 2 && sinav.data ? (
           format === 'AcikUclu'
             ? <AcikAdim2SoruSayisi sinav={sinav.data} geri={() => setAdim(1)} ileri={() => setAdim(3)} />

@@ -223,6 +223,6 @@ public class AcikUcluController(SdsDbContext db) : ControllerBase
         var mevcut = await db.SinavSonuclari.CountAsync(x => x.SinavId == s.Id);
         return new SinavBilgisi(s.Id, s.DersId, s.Tur.ToString(), s.Format.ToString(), s.Durum.ToString(), s.TamamlananAdim,
             s.SoruSayisi, s.MaksimumPuan, s.KitapcikSayisi, s.PuanlariDinamikDagit, s.BirdenFazlaDogruKabul,
-            s.OptikDosyaAdi, s.SinifListesiDosyaAdi, mevcut, 0, []);
+            s.OptikDosyaAdi, s.SinifListesiDosyaAdi, mevcut, 0, [], Yol: SinavAnahtari.Yol(s), Ad: SinavAnahtari.Ad(s), BilesenId: s.BilesenId);
     }
 }

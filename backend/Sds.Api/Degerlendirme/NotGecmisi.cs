@@ -43,7 +43,7 @@ public class NotGecmisi
     }
 
     public static async Task<NotGecmisi> SinavIcinAsync(SdsDbContext db, ClaimsPrincipal kullanici, Sinav sinav, string gerekce) =>
-        await OlusturAsync(db, kullanici, sinav.DersId, sinav.Id, null, SinavTuruAdi(sinav.Tur), gerekce);
+        await OlusturAsync(db, kullanici, sinav.DersId, sinav.Id, null, SinavAnahtari.Ad(sinav), gerekce);
 
     public static async Task<NotGecmisi> BilesenIcinAsync(SdsDbContext db, ClaimsPrincipal kullanici, DegerlendirmeBileseni bilesen, string gerekce) =>
         await OlusturAsync(db, kullanici, bilesen.DersId, null, bilesen.Id, bilesen.Ad, gerekce);
@@ -83,10 +83,5 @@ public class NotGecmisi
         });
     }
 
-    public static string SinavTuruAdi(SinavTuru tur) => tur switch
-    {
-        SinavTuru.Vize => "Vize",
-        SinavTuru.Final => "Final",
-        _ => "Bütünleme",
-    };
+    public static string SinavTuruAdi(Sinav sinav) => SinavAnahtari.Ad(sinav);
 }

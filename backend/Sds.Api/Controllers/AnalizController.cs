@@ -11,7 +11,7 @@ namespace Sds.Api.Controllers;
 
 public record AnalizGenelBilgi(
     string DersKodu, string DersAdi, string AkademikYil, string Donem, string Tur, string Format,
-    int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, DateOnly? Tarih);
+    int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, DateOnly? Tarih, string SinavAdi = "", string Yol = "");
 
 public record DagilimAraligi(string Etiket, int Alt, int Ust, int Sayi);
 
@@ -185,7 +185,7 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk) : Controller
     private async Task<string> SinavHedefi(Sinav sinav)
     {
         var d = await db.Dersler.AsNoTracking().Where(x => x.Id == sinav.DersId).Select(x => new { x.Kod, x.Ad }).FirstAsync();
-        return $"{d.Kod} {d.Ad} / {NotGecmisi.SinavTuruAdi(sinav.Tur)}";
+        return $"{d.Kod} {d.Ad} / {SinavAnahtari.Ad(sinav)}";
     }
 
     /// <summary>Kayıtlı "Sınavın Değerlendirmesi" metni ve istatistiklerden üretilen öneri metni.</summary>

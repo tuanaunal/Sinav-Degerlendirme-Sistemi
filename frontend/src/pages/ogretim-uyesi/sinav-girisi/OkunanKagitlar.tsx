@@ -11,7 +11,8 @@ function kagitSorunlari(s: OptikSatir, beklenenTur: string): string[] {
   if (s.ogrenciNo.length === 0) sorunlar.push('Numara boş')
   else if (!/^\d+$/.test(s.ogrenciNo)) sorunlar.push('Numarada okunamayan hane')
   if (!s.kitapcik) sorunlar.push('Kitapçık boş/geçersiz')
-  if (s.sinavTuru && s.sinavTuru !== beklenenTur) sorunlar.push(`Sınav türü ${s.sinavTuru}`)
+  // Bileşen sınavlarında (beklenen tür boş) optikteki sınav türü kodu denetlenmez
+  if (beklenenTur && s.sinavTuru && s.sinavTuru !== beklenenTur) sorunlar.push(`Sınav türü ${s.sinavTuru}`)
   if (s.adSoyad.trim().length === 0) sorunlar.push('Ad boş')
   return sorunlar
 }

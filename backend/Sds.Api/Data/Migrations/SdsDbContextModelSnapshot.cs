@@ -1176,6 +1176,13 @@ namespace Sds.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BilesenAdi")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("BilesenId")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("BirdenFazlaDogruKabul")
                         .HasColumnType("boolean");
 
@@ -1262,11 +1269,15 @@ namespace Sds.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BilesenId")
+                        .IsUnique()
+                        .HasFilter("\"SilinmeTarihi\" IS NULL AND \"BilesenId\" IS NOT NULL");
+
                     b.HasIndex("OptikSablonId");
 
                     b.HasIndex("DersId", "Tur")
                         .IsUnique()
-                        .HasFilter("\"SilinmeTarihi\" IS NULL");
+                        .HasFilter("\"SilinmeTarihi\" IS NULL AND \"BilesenId\" IS NULL");
 
                     b.ToTable("Sinavlar");
                 });
@@ -1891,6 +1902,11 @@ namespace Sds.Api.Data.Migrations
 
             modelBuilder.Entity("Sds.Api.Domain.Sinav", b =>
                 {
+                    b.HasOne("Sds.Api.Domain.DegerlendirmeBileseni", "Bilesen")
+                        .WithMany()
+                        .HasForeignKey("BilesenId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Sds.Api.Domain.Ders", "Ders")
                         .WithMany("Sinavlar")
                         .HasForeignKey("DersId")
@@ -1901,6 +1917,8 @@ namespace Sds.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("OptikSablonId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Bilesen");
 
                     b.Navigation("Ders");
 

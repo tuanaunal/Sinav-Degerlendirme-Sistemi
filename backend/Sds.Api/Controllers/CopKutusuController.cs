@@ -42,7 +42,7 @@ public class CopKutusuController(SdsDbContext db, IConfiguration ayar) : Control
                 KalanGun(d.SilinmeTarihi.Value, gun), await DersEngeliAsync(d)));
         foreach (var s in silinenSinavlar)
             liste.Add(new CopOgesi("Sinav", s.Id, s.DersId, s.Ders.Kod, s.Ders.Ad, KuralServisi.DonemAdi(s.Ders.AkademikYil, s.Ders.Donem),
-                DonemAnalizServisi.SinavAdi(s.Tur), s.SilinmeTarihi!.Value, s.SilenAdi, KalanGun(s.SilinmeTarihi.Value, gun), await SinavEngeliAsync(s)));
+                DonemAnalizServisi.SinavAdi(s), s.SilinmeTarihi!.Value, s.SilenAdi, KalanGun(s.SilinmeTarihi.Value, gun), await SinavEngeliAsync(s)));
         return liste.OrderByDescending(x => x.SilinmeTarihi).ToList();
     }
 
@@ -70,7 +70,7 @@ public class CopKutusuController(SdsDbContext db, IConfiguration ayar) : Control
         s.SilinmeTarihi = null;
         s.SilenAdi = null;
         await db.SaveChangesAsync();
-        return Ok(new { mesaj = $"{s.Ders.Kod} {DonemAnalizServisi.SinavAdi(s.Tur)} sınavı geri alındı." });
+        return Ok(new { mesaj = $"{s.Ders.Kod} {DonemAnalizServisi.SinavAdi(s)} sınavı geri alındı." });
     }
 
     /// <summary>Kaydı saklama süresini beklemeden kalıcı olarak siler (geri alınamaz).</summary>
@@ -89,7 +89,7 @@ public class CopKutusuController(SdsDbContext db, IConfiguration ayar) : Control
         {
             var s = await db.Sinavlar.IgnoreQueryFilters().Include(x => x.Ders).FirstOrDefaultAsync(x => x.Id == id && x.SilinmeTarihi != null);
             if (s is null || !await YetkiliMiAsync(s.DersId)) return NotFound(new { mesaj = "Çöp kutusunda böyle bir sınav yok." });
-            HttpContext.IslemHedefAdi($"{s.Ders.Kod} {s.Ders.Ad} / {DonemAnalizServisi.SinavAdi(s.Tur)}");
+            HttpContext.IslemHedefAdi($"{s.Ders.Kod} {s.Ders.Ad} / {DonemAnalizServisi.SinavAdi(s)}");
             await CopKutusu.SinavKaliciSilAsync(db, id);
         }
         else return NotFound(new { mesaj = "Tür dersler veya sinavlar olmalıdır." });
@@ -114,8 +114,18 @@ public class CopKutusuController(SdsDbContext db, IConfiguration ayar) : Control
     private async Task<string?> SinavEngeliAsync(Sinav s)
     {
         if (Arsivde(s.Ders)) return "Dersin dönemi arşivlendiği için geri alınamaz.";
-        if (await db.Sinavlar.AnyAsync(x => x.DersId == s.DersId && x.Tur == s.Tur))
-            return $"Derste yeni bir {DonemAnalizServisi.SinavAdi(s.Tur)} sınavı girilmiş; önce onu silin.";
+        if (s.Tur == SinavTuru.Bilesen)
+        {
+            if (s.BilesenId is not { } bid || !await db.DegerlendirmeBilesenleri.AnyAsync(b => b.Id == bid))
+                return $"{DonemAnalizServisi.SinavAdi(s)} bileşeni değerlendirme planından çıkarılmış; sınav geri alınamaz.";
+            if (await db.Sinavlar.AnyAsync(x => x.BilesenId == bid))
+                return $"{DonemAnalizServisi.SinavAdi(s)} için yeni bir sınav girilmiş; önce onu silin.";
+            if (await db.BilesenNotlari.AnyAsync(n => n.BilesenId == bid))
+                return $"{DonemAnalizServisi.SinavAdi(s)} için Excel'den not girilmiş; önce o notları silin.";
+            return null;
+        }
+        if (await db.Sinavlar.AnyAsync(x => x.DersId == s.DersId && x.Tur == s.Tur && x.BilesenId == null))
+            return $"Derste yeni bir {DonemAnalizServisi.SinavAdi(s)} sınavı girilmiş; önce onu silin.";
         return null;
     }
 }

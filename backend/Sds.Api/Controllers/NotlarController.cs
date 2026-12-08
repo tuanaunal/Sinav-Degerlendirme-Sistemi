@@ -276,7 +276,7 @@ public class NotlarController(SdsDbContext db) : ControllerBase
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         var ders = await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == sinav.DersId);
         var liste = await Liste(sinav);
-        var turAdi = sinav.Tur switch { SinavTuru.Vize => "Vize", SinavTuru.Final => "Final", _ => "Butunleme" };
+        var turAdi = ResmiFormUretici.Ascii(SinavAnahtari.Ad(sinav)).Replace(' ', '_');
 
         using var wb = new ClosedXML.Excel.XLWorkbook();
         var ws = wb.AddWorksheet("SinavSonuclari");

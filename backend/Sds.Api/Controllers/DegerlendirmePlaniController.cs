@@ -10,7 +10,12 @@ using Sds.Api.Dosyalar;
 
 namespace Sds.Api.Controllers;
 
-public record BilesenBilgisi(int Id, string Tur, string Ad, int Agirlik, int SiraNo, bool SinavBileseni, int NotSayisi);
+/// <summary>
+/// SinavYolu/SinavDurumu: sınav dışı bileşenin (kısa sınav, ödev, proje…) sınav girişi varsa adres anahtarı ("bilesen-12") ve durumu;
+/// sınavı olan bileşenin notu sınavdan gelir, Excel'den girilmez.
+/// </summary>
+public record BilesenBilgisi(int Id, string Tur, string Ad, int Agirlik, int SiraNo, bool SinavBileseni, int NotSayisi,
+    string? SinavYolu = null, string? SinavDurumu = null, int SinavAdimi = 0, string? SinavFormati = null);
 
 /// <summary>OzelPlan false ise ders yönetmelikteki vize/final ağırlıklarıyla değerlendirilir (Bilesenler bu varsayılanı gösterir).</summary>
 public record DegerlendirmePlani(bool OzelPlan, bool Duzenleyebilir, bool NotGirebilir, int OgrenciSayisi, List<BilesenBilgisi> Bilesenler);
@@ -18,7 +23,9 @@ public record DegerlendirmePlani(bool OzelPlan, bool Duzenleyebilir, bool NotGir
 public record BilesenKaydi(int? Id, BilesenTuru Tur, string Ad, int Agirlik);
 
 public record BilesenNotSatiri(string OgrenciNo, string AdSoyad, decimal? Puan);
-public record BilesenNotlari(int BilesenId, string Ad, int Agirlik, List<BilesenNotSatiri> Ogrenciler, List<NotDegisiklikBilgisi>? Degisiklikler = null);
+/// <summary>SinavYolu doluysa bileşenin notu sınav girişinden gelir; bu ekrandan not girilmez.</summary>
+public record BilesenNotlari(int BilesenId, string Ad, int Agirlik, List<BilesenNotSatiri> Ogrenciler, List<NotDegisiklikBilgisi>? Degisiklikler = null,
+    string? SinavYolu = null);
 /// <summary>Kaydedilecek notlar; mevcut bir not değişiyor veya siliniyorsa gerekçe zorunludur.</summary>
 public record BilesenNotKaydi(List<BilesenNotSatiri> Notlar, string? Gerekce = null);
 
@@ -27,7 +34,8 @@ public record NotOnizlemeSatiri(string OgrenciNo, string AdSoyad, decimal? Eski,
 public record NotOnizleme(List<NotOnizlemeSatiri> Satirlar, List<string> Uyarilar);
 
 /// <summary>
-/// Dersin değerlendirme planı (bileşenler ve ağırlıkları) ve sınav dışı bileşen notları. Planı sorumlu öğretim elemanı
+/// Dersin değerlendirme planı (bileşenler ve ağırlıkları) ve sınav dışı bileşen notları. Sınav dışı bir bileşenin notu ya Excel'den
+/// girilir ya da bileşen için sınav girişi yapılır (<see cref="SinavAnahtari"/>); ikisi birlikte kullanılmaz. Planı sorumlu öğretim elemanı
 /// belirler; notları dersin eğitmenleri (yardımcılar dahil) girer. Dersi gören herkes okur.
 /// </summary>
 [ApiController]
@@ -69,6 +77,17 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
 
         var silinecek = mevcut.Where(m => istek.All(g => g.Id != m.Id)).ToList();
         var silinenNot = silinecek.Sum(b => b.Notlar.Count);
+        // Sınav girişi olan bileşen plandan çıkarılamaz ve vize/finale dönüştürülemez (sınavın notu bu bileşene bağlıdır)
+        var sinavlilar = await db.Sinavlar.Where(s => s.DersId == id && s.BilesenId != null).ToListAsync();
+        foreach (var s in sinavlilar)
+        {
+            var b = mevcut.FirstOrDefault(m => m.Id == s.BilesenId);
+            if (b is null) continue;
+            if (silinecek.Contains(b))
+                return BadRequest(new { mesaj = $"{b.Ad} bileşeninin sınav girişi var; plandan çıkarmak için önce sınavı silin." });
+            if (istek.First(g => g.Id == b.Id).Tur is BilesenTuru.Vize or BilesenTuru.Final)
+                return BadRequest(new { mesaj = $"{b.Ad} bileşeninin sınav girişi var; vize veya finale dönüştürülemez." });
+        }
         // (Ders, ad) benzersiz: önce geçici adlar, sonra gerçek adlar; ikisi tek işlemde
         await using var islem = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync() : null;
         db.DegerlendirmeBilesenleri.RemoveRange(silinecek);
@@ -85,6 +104,9 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
             b.Agirlik = g.Agirlik;
             b.SiraNo = i + 1;
         }
+        // Bileşen yeniden adlandırıldıysa sınavındaki ad da güncellenir
+        foreach (var s in sinavlilar)
+            if (mevcut.FirstOrDefault(m => m.Id == s.BilesenId) is { } yeni) s.BilesenAdi = yeni.Ad;
         await db.SaveChangesAsync();
         if (islem is not null) await islem.CommitAsync();
 
@@ -117,6 +139,7 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         if (!await db.EgitmenMiAsync(id, User.KullaniciId())) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
         var b = await DigerBilesen(id, bilesenId);
         if (b is null) return NotFound(new { mesaj = "Bu bileşenin notu ayrıca girilmez veya bileşen bulunamadı." });
+        if (await SinavYoluAsync(b) is not null) return Conflict(new { mesaj = SinavliBilesenHatasi(b) });
         istek ??= [];
         foreach (var s in istek)
         {
@@ -210,6 +233,7 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         if (!await db.EgitmenMiAsync(id, User.KullaniciId())) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
         var b = await DigerBilesen(id, bilesenId);
         if (b is null) return NotFound(new { mesaj = "Bu bileşenin notu ayrıca girilmez veya bileşen bulunamadı." });
+        if (await SinavYoluAsync(b) is not null) return Conflict(new { mesaj = SinavliBilesenHatasi(b) });
         if (dosya is null || dosya.Length == 0 || !dosya.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
             return BadRequest(new { mesaj = "Not şablonunu .xlsx olarak yükleyin." });
 
@@ -253,6 +277,13 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
 
     private static string Dosya(string ad) => new(ad.Select(c => char.IsLetterOrDigit(c) && c < 128 ? c : '_').ToArray());
 
+    private static string SinavliBilesenHatasi(DegerlendirmeBileseni b) =>
+        $"{b.Ad} bileşeninin sınav girişi var; notu sınavdan gelir. Not değişikliğini sınavın not düzenleme adımında yapın.";
+
+    /// <summary>Bileşenin (silinmemiş) sınavının adres anahtarı; sınavı yoksa null.</summary>
+    private async Task<string?> SinavYoluAsync(DegerlendirmeBileseni b) =>
+        await db.Sinavlar.AnyAsync(s => s.BilesenId == b.Id) ? $"{SinavAnahtari.BilesenOnEki}{b.Id}" : null;
+
     private async Task<DegerlendirmeBileseni?> DigerBilesen(int dersId, int bilesenId)
     {
         var b = await db.DegerlendirmeBilesenleri.AsNoTracking().FirstOrDefaultAsync(x => x.Id == bilesenId && x.DersId == dersId);
@@ -268,7 +299,8 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         var hepsi = sinavOgrencileri.Concat(notlar.Select(n => n.Ogrenci)).GroupBy(o => o.Id).Select(g => g.First());
         var gecmis = await NotlarController.GecmisListesi(db.NotDegisiklikleri.Where(d => d.BilesenId == b.Id));
         return new BilesenNotlari(b.Id, b.Ad, b.Agirlik, hepsi.OrderBy(o => o.OgrenciNo)
-            .Select(o => new BilesenNotSatiri(o.OgrenciNo, o.AdSoyad, notlar.FirstOrDefault(n => n.OgrenciId == o.Id)?.Puan)).ToList(), gecmis);
+            .Select(o => new BilesenNotSatiri(o.OgrenciNo, o.AdSoyad, notlar.FirstOrDefault(n => n.OgrenciId == o.Id)?.Puan)).ToList(), gecmis,
+            await SinavYoluAsync(b));
     }
 
     private static string? Dogrula(List<BilesenKaydi> istek, List<DegerlendirmeBileseni> mevcut)
@@ -307,7 +339,12 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
                 new(0, nameof(BilesenTuru.Final), "Final", ayar.FinalAgirligi, 2, true, 0),
             ]);
         }
+        var sinavlar = await db.Sinavlar.AsNoTracking().Where(s => s.DersId == dersId && s.BilesenId != null).ToListAsync();
         return new DegerlendirmePlani(true, sorumlu, egitmen, ogrenciSayisi, bilesenler.Select(b =>
-            new BilesenBilgisi(b.Id, b.Tur.ToString(), b.Ad, b.Agirlik, b.SiraNo, b.Tur is BilesenTuru.Vize or BilesenTuru.Final, b.Sayi)).ToList());
+        {
+            var s = sinavlar.FirstOrDefault(x => x.BilesenId == b.Id);
+            return new BilesenBilgisi(b.Id, b.Tur.ToString(), b.Ad, b.Agirlik, b.SiraNo, b.Tur is BilesenTuru.Vize or BilesenTuru.Final, b.Sayi,
+                s is null ? null : SinavAnahtari.Yol(s), s?.Durum.ToString(), s?.TamamlananAdim ?? 0, s?.Format.ToString());
+        }).ToList());
     }
 }

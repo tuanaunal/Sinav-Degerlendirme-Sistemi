@@ -105,7 +105,7 @@ public static class KvkkServisi
         foreach (var s in sonuclar)
         {
             s1.Cell(r, 1).Value = s.Sinav.Ders.Kod; s1.Cell(r, 2).Value = s.Sinav.Ders.Ad; s1.Cell(r, 3).Value = s.Sinav.Ders.AkademikYil;
-            s1.Cell(r, 4).Value = s.Sinav.Ders.Donem == Donem.Guz ? "Güz" : "Bahar"; s1.Cell(r, 5).Value = DonemAnalizServisi.SinavAdi(s.Sinav.Tur);
+            s1.Cell(r, 4).Value = s.Sinav.Ders.Donem == Donem.Guz ? "Güz" : "Bahar"; s1.Cell(r, 5).Value = DonemAnalizServisi.SinavAdi(s.Sinav);
             s1.Cell(r, 6).Value = s.SinavaGirdi ? "Evet" : "Hayır"; s1.Cell(r, 7).Value = s.HamPuan; s1.Cell(r, 8).Value = s.Eklemeler.Sum(e => e.Puan);
             s1.Cell(r, 9).Value = s.SinavaGirdi ? s.DuzeltilmisPuan(s.Sinav.MaksimumPuan) : 0; s1.Cell(r, 10).Value = s.Sinav.MaksimumPuan;
             r++;

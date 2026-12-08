@@ -37,7 +37,7 @@ public static class ResmiFormUretici
 
         decimal Not(SinavSonucu s) => Math.Round(s.DuzeltilmisPuan(sinav.MaksimumPuan) * 100 / sinav.MaksimumPuan, 2);
         var girenler = sonuclar.Where(s => s.SinavaGirdi).ToList();
-        var turAdi = sinav.Tur switch { SinavTuru.Vize => "Vize", SinavTuru.Final => "Final", _ => "Bütünleme" };
+        var turAdi = SinavAnahtari.Ad(sinav);
         var ogretimTuru = ders.OgretimTuru == OgretimTuru.NormalOgretim ? "NÖ" : "İÖ";
         var baslik = $"{ders.Ad.ToUpper(Tr)} ({ogretimTuru}) DERSİ";
 

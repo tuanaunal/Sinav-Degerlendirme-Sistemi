@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ClipboardList, Loader2, PencilLine, Plus, Save, Trash2 } from 'lucide-react'
+import { ClipboardList, FileCheck2, Loader2, PencilLine, Plus, Save, Trash2 } from 'lucide-react'
+import SinavFormatSecimi from './SinavFormatSecimi'
 import Modal from './Modal'
 import { Uyari } from './form'
 import { api, hataMesaji } from '../lib/api'
@@ -11,12 +12,15 @@ const kutu =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20'
 
 /**
- * Ders sayfasındaki değerlendirme planı: bileşenler ve ağırlıkları. Sınav dışı bileşenlerin not giriş sayfasına bağlantı
- * verir; sorumlu öğretim elemanı planı düzenler. Plan yoksa yönetmelikteki vize/final ağırlıkları gösterilir.
+ * Ders sayfasındaki değerlendirme planı: bileşenler ve ağırlıkları. Sınav dışı bileşenin (kısa sınav, ödev, proje…) notu ya Excel'den
+ * girilir ya da bileşen için sınav girişi yapılır (optik/açık uçlu/karma; notu bileşenin notu olur). Sorumlu öğretim elemanı
+ * planı düzenler. Plan yoksa yönetmelikteki vize/final ağırlıkları gösterilir.
+ * sinavGirebilir: kullanıcı dersin eğitmeni ve dönem arşivde değil.
  */
-export default function DegerlendirmePlaniKarti({ dersId }: { dersId: number }) {
+export default function DegerlendirmePlaniKarti({ dersId, sinavGirebilir = false }: { dersId: number; sinavGirebilir?: boolean }) {
   const plan = useQuery(planSorgusu(dersId))
   const [duzenle, setDuzenle] = useState(false)
+  const [sinavSecimi, setSinavSecimi] = useState<Bilesen | null>(null)
   const p = plan.data
 
   return (
@@ -55,13 +59,34 @@ export default function DegerlendirmePlaniKarti({ dersId }: { dersId: number }) 
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{b.ad}</div>
                   <div className="text-xs text-selcuk-metin-soluk">
-                    {b.sinavBileseni ? 'Notu sınav girişinden gelir' : `${bilesenTuruAdi[b.tur]} · ${b.notSayisi}/${p.ogrenciSayisi} not girildi`}
+                    {b.sinavBileseni ? 'Notu sınav girişinden gelir'
+                      : b.sinavYolu ? `${bilesenTuruAdi[b.tur]} · sınav ${b.sinavDurumu === 'Tamamlandi' ? 'tamamlandı' : `girişi ${b.sinavAdimi}/5 adımda`}`
+                      : `${bilesenTuruAdi[b.tur]} · ${b.notSayisi}/${p.ogrenciSayisi} not girildi`}
                   </div>
                 </div>
                 {!b.sinavBileseni && (
-                  <Link to={`/dersler/${dersId}/bilesen/${b.id}`} className="shrink-0 text-xs font-semibold text-selcuk-mavi hover:underline">
-                    {p.notGirebilir ? 'Notları gir' : 'Notlar'}
-                  </Link>
+                  <div className="flex shrink-0 flex-col items-end gap-0.5 text-xs font-semibold">
+                    {b.sinavYolu ? (
+                      <>
+                        <Link to={`/dersler/${dersId}/sinav/${b.sinavYolu}`} className="text-selcuk-mavi hover:underline">
+                          {sinavGirebilir ? 'Sınav girişi' : 'Sınav'}
+                        </Link>
+                        {b.sinavAdimi >= 4 && <Link to={`/dersler/${dersId}/sinav/${b.sinavYolu}/analiz`} className="text-selcuk-mavi hover:underline">Analiz</Link>}
+                      </>
+                    ) : (
+                      <>
+                        <Link to={`/dersler/${dersId}/bilesen/${b.id}`} className="text-selcuk-mavi hover:underline">
+                          {p.notGirebilir ? 'Notları gir' : 'Notlar'}
+                        </Link>
+                        {sinavGirebilir && b.notSayisi === 0 && (
+                          <button className="inline-flex items-center gap-1 text-selcuk-mavi hover:underline" onClick={() => setSinavSecimi(b)}
+                            title="Optik, açık uçlu veya karma sınav girişi yapın; sınav notu bu bileşenin notu olur">
+                            <FileCheck2 className="h-3.5 w-3.5" /> Sınav girişi yap
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
                 )}
               </li>
             ))}
@@ -70,6 +95,7 @@ export default function DegerlendirmePlaniKarti({ dersId }: { dersId: number }) 
       )}
 
       {duzenle && p && <PlanDuzenleyici dersId={dersId} plan={p} kapat={() => setDuzenle(false)} />}
+      {sinavSecimi && <SinavFormatSecimi dersId={dersId} yol={`bilesen-${sinavSecimi.id}`} ad={sinavSecimi.ad} kapat={() => setSinavSecimi(null)} />}
     </section>
   )
 }
@@ -141,6 +167,7 @@ function PlanDuzenleyici({ dersId, plan, kapat }: { dersId: number; plan: Degerl
         </div>
         <p className="text-xs text-selcuk-metin-soluk">
           Planda tam bir final ve en fazla bir vize bulunur; diğer sınavlar için Kısa Sınav türünü kullanın. Bütünleme finalin yerine geçer.
+          Kısa sınav, ödev, proje gibi bileşenlerin notu Excel'den girilebilir ya da plan kaydedildikten sonra bileşen için sınav girişi yapılabilir.
         </p>
         <div className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-3">
           {plan.ozelPlan ? (

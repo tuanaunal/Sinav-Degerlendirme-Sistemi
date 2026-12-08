@@ -23,6 +23,11 @@ export interface Bilesen {
   /** Notu sınav girişinden gelir (vize, final) */
   sinavBileseni: boolean
   notSayisi: number
+  /** Sınav dışı bileşenin sınav girişi varsa adres anahtarı ("bilesen-12"), durumu ve tamamlanan adımı; notu sınavdan gelir */
+  sinavYolu: string | null
+  sinavDurumu: 'Taslak' | 'Tamamlandi' | null
+  sinavAdimi: number
+  sinavFormati: string | null
 }
 
 export interface DegerlendirmePlani {
@@ -47,6 +52,8 @@ export interface BilesenNotlari {
   ogrenciler: BilesenNotSatiri[]
   /** Kayıtlı notlarda yapılan gerekçeli değişiklikler (yeniden eskiye) */
   degisiklikler: NotDegisiklik[] | null
+  /** Doluysa bileşenin notu sınav girişinden gelir; bu ekrandan not girilmez */
+  sinavYolu?: string | null
 }
 
 export interface NotOnizlemeSatiri {

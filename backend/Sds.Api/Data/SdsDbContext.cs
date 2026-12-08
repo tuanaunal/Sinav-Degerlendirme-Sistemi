@@ -231,7 +231,11 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
 
         b.Entity<Sinav>(e =>
         {
-            e.HasIndex(x => new { x.DersId, x.Tur }).IsUnique().HasFilter("\"SilinmeTarihi\" IS NULL");
+            e.HasIndex(x => new { x.DersId, x.Tur }).IsUnique().HasFilter("\"SilinmeTarihi\" IS NULL AND \"BilesenId\" IS NULL");
+            // Bir bileşenin tek bir (silinmemiş) sınavı olur
+            e.HasIndex(x => x.BilesenId).IsUnique().HasFilter("\"SilinmeTarihi\" IS NULL AND \"BilesenId\" IS NOT NULL");
+            e.HasOne(x => x.Bilesen).WithMany().HasForeignKey(x => x.BilesenId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(x => x.BilesenAdi).HasMaxLength(100);
             e.Property(x => x.SilenAdi).HasMaxLength(150);
             // Silinmiş sınav ve silinmiş dersin sınavları sorgularda görünmez (çöp kutusu)
             e.HasQueryFilter(x => x.SilinmeTarihi == null && x.Ders.SilinmeTarihi == null);

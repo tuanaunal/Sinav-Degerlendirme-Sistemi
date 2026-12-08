@@ -18,7 +18,7 @@ interface DonemOgrencisi {
   bilesenler: { ad: string; puan: number | null }[] | null
 }
 interface SinavIstatistigi {
-  sinav: string; format: string; toplam: number; giren: number; ortalama: number | null; medyan: number | null
+  sinav: string; yol?: string; format: string; toplam: number; giren: number; ortalama: number | null; medyan: number | null
   standartSapma: number | null; enDusuk: number | null; enYuksek: number | null; basariOrani: number | null
 }
 interface DonemAnalizi {
@@ -102,7 +102,7 @@ export default function DonemDegerlendirme() {
         </div>
         <div className="yazdirma-gizle flex flex-wrap items-center gap-2">
           {a.sinavlar.map((s) => (
-            <Link key={s.sinav} to={`/dersler/${dersId}/sinav/${SINAV_YOLU[s.sinav]}/analiz`} title={`${s.sinav} analiz raporu`}
+            <Link key={s.sinav} to={`/dersler/${dersId}/sinav/${s.yol || SINAV_YOLU[s.sinav]}/analiz`} title={`${s.sinav} analiz raporu`}
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold hover:bg-slate-50">
               <span className="h-2 w-2 rounded-full" style={{ background: SINAV_RENGI[s.sinav] }} />{s.sinav}
             </Link>

@@ -1,6 +1,7 @@
 import { api } from './api'
 
-export type SinavTuru = 'Vize' | 'Final' | 'Butunleme'
+/** Bilesen: değerlendirme planındaki kısa sınav, ödev, proje gibi bir bileşenin sınavı */
+export type SinavTuru = 'Vize' | 'Final' | 'Butunleme' | 'Bilesen'
 export type SinavFormati = 'CoktanSecmeli' | 'AcikUclu' | 'Karma'
 export type SinavDurumu = 'Taslak' | 'Tamamlandi'
 
@@ -11,6 +12,11 @@ export interface SinavOzeti {
   durum: SinavDurumu
   tamamlananAdim: number
   guncellemeTarihi: string
+  /** Adres anahtarı: "vize", "final", "butunleme" veya "bilesen-12" */
+  yol: string
+  /** Görünen ad: Vize, Final, Bütünleme veya bileşenin adı (ör. Kısa Sınav 1) */
+  ad: string
+  bilesenId: number | null
 }
 
 export interface DersKarti {
@@ -44,13 +50,16 @@ export interface DersDetayi extends DersKarti {
 /** Ders sayfalarının kök bağlantısı: eğitmen için ders panosu, salt okunur görüntüleyen için birim panosu. */
 export const dersKokYolu = (d?: { duzenleyebilir: boolean; gorevim?: EgitmenGorevi | null }) => (d && !d.duzenleyebilir && !d.gorevim ? '/birim' : '/panom')
 
-export const sinavTuruAdi: Record<SinavTuru, string> = { Vize: 'Vize', Final: 'Final', Butunleme: 'Bütünleme' }
+export const sinavTuruAdi: Record<SinavTuru, string> = { Vize: 'Vize', Final: 'Final', Butunleme: 'Bütünleme', Bilesen: 'Bileşen Sınavı' }
 export const sinavFormatiAdi: Record<SinavFormati, string> = { CoktanSecmeli: 'Çoktan Seçmeli', AcikUclu: 'Açık Uçlu', Karma: 'Karma (Test + Klasik)' }
 
 /** Adres çubuğunda kullanılan küçük harfli sınav türü: /dersler/5/sinav/vize */
-export const sinavTuruYolu = (t: SinavTuru) => t.toLowerCase() as 'vize' | 'final' | 'butunleme'
+export const sinavTuruYolu = (t: SinavTuru) => t.toLowerCase()
+/** "bilesen-12" gibi bileşen sınavı anahtarı Bilesen türüne çözülür */
 export const yoldanSinavTuru = (s?: string): SinavTuru | null =>
-  s === 'vize' ? 'Vize' : s === 'final' ? 'Final' : s === 'butunleme' ? 'Butunleme' : null
+  s === 'vize' ? 'Vize' : s === 'final' ? 'Final' : s === 'butunleme' ? 'Butunleme' : s && /^bilesen-\d+$/.test(s) ? 'Bilesen' : null
+/** Bileşen sınavı anahtarındaki bileşen numarası */
+export const yoldanBilesenId = (s?: string): number | null => (s && /^bilesen-(\d+)$/.exec(s) ? Number(s.slice(8)) : null)
 
 export const dersSorgulari = {
   yillar: () => ({

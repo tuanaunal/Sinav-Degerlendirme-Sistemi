@@ -24,7 +24,7 @@ public record DonemOzeti(
 
 public record DonemSinavIstatistigi(
     string Sinav, string Format, DateOnly? Tarih, int SoruSayisi, int Toplam, int Giren,
-    decimal? Ortalama, decimal? Medyan, decimal? StandartSapma, decimal? EnDusuk, decimal? EnYuksek, decimal? BasariOrani);
+    decimal? Ortalama, decimal? Medyan, decimal? StandartSapma, decimal? EnDusuk, decimal? EnYuksek, decimal? BasariOrani, string Yol = "");
 
 /// <summary>Bir öğrencinin dönem sonucu. Etkin sınav: bütünlemeye girdiyse bütünleme, girmediyse final.</summary>
 public record DonemOgrencisi(

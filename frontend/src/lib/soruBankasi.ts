@@ -5,6 +5,8 @@ export interface KullanimBilgisi {
   dersId: number
   donem: string
   sinav: string
+  /** Sınavın adres anahtarı ("vize", "bilesen-12") */
+  yol?: string
   soruNo: number
   ogrenciSayisi: number | null
   basari: number | null

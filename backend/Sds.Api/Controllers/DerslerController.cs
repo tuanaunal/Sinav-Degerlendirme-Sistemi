@@ -9,7 +9,9 @@ using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers;
 
-public record SinavOzeti(int Id, string Tur, string Format, string Durum, int TamamlananAdim, DateTime GuncellemeTarihi);
+/// <summary>Yol: adres anahtarı ("vize" veya "bilesen-12"); Ad: görünen ad; BilesenId: bileşen sınavında plan bileşeni.</summary>
+public record SinavOzeti(int Id, string Tur, string Format, string Durum, int TamamlananAdim, DateTime GuncellemeTarihi,
+    string Yol = "", string Ad = "", int? BilesenId = null);
 
 /// <summary>Gorevim: kullanıcının bu dersteki görevi ("Sorumlu" / "Yardimci"); dersin eğitmeni değilse null.</summary>
 public record DersKarti(
@@ -240,7 +242,8 @@ public class DerslerController(SdsDbContext db) : ControllerBase
     }
 
     private static List<SinavOzeti> Sinavlar(Ders d) => d.Sinavlar
-        .OrderBy(s => s.Tur)
-        .Select(s => new SinavOzeti(s.Id, s.Tur.ToString(), s.Format.ToString(), s.Durum.ToString(), s.TamamlananAdim, s.GuncellemeTarihi))
+        .OrderBy(s => s.Tur).ThenBy(s => s.BilesenAdi)
+        .Select(s => new SinavOzeti(s.Id, s.Tur.ToString(), s.Format.ToString(), s.Durum.ToString(), s.TamamlananAdim, s.GuncellemeTarihi,
+            SinavAnahtari.Yol(s), SinavAnahtari.Ad(s), s.BilesenId))
         .ToList();
 }

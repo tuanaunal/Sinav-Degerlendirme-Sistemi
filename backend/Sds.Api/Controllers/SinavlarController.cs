@@ -15,7 +15,8 @@ public record SinavBilgisi(
     int Id, int DersId, string Tur, string Format, string Durum, int TamamlananAdim,
     int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, bool PuanlariDinamikDagit, bool BirdenFazlaDogruKabul,
     string? OptikDosyaAdi, string? SinifListesiDosyaAdi, int SinifMevcudu, int OptikKagitSayisi, List<string> Uyarilar,
-    int? OptikSablonId = null, string? OptikSablonAdi = null, int KlasikSoruSayisi = 0, bool KlasikNotlarYuklendi = false);
+    int? OptikSablonId = null, string? OptikSablonAdi = null, int KlasikSoruSayisi = 0, bool KlasikNotlarYuklendi = false,
+    string Yol = "", string Ad = "", int? BilesenId = null);
 
 /// <summary>Iptal: soru iptal edildi, herkese tam puan verilir (SoruNo A kitapçığına göredir).</summary>
 public record SoruPuani(int SoruNo, decimal Puan, bool Iptal = false);
@@ -49,16 +50,21 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
 {
     private const string Siklar = "ABCDE";
 
+    /// <summary>tur: "vize", "final", "butunleme" veya bileşen sınavı için "bilesen-{bileşen no}" (<see cref="SinavAnahtari"/>).</summary>
     [HttpGet("api/dersler/{dersId:int}/sinavlar/{tur}")]
     public async Task<ActionResult<SinavBilgisi>> Getir(int dersId, string tur)
     {
-        if (!Enum.TryParse<SinavTuru>(tur, true, out var sinavTuru)) return NotFound(new { mesaj = "Geçersiz sınav türü." });
+        if (SinavAnahtari.Coz(tur) is not { } anahtar) return NotFound(new { mesaj = "Geçersiz sınav türü." });
         var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
         if (!await gorulebilir.AnyAsync(d => d.Id == dersId)) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
 
-        var sinav = await db.Sinavlar.FirstOrDefaultAsync(s => s.DersId == dersId && s.Tur == sinavTuru);
+        var sinav = await SinavBul(dersId, anahtar);
         return sinav is null ? NotFound(new { mesaj = "Bu sınav için henüz giriş yapılmamış." }) : await Bilgi(sinav, []);
     }
+
+    private Task<Sinav?> SinavBul(int dersId, (SinavTuru Tur, int? BilesenId) anahtar) => anahtar.BilesenId is { } bid
+        ? db.Sinavlar.FirstOrDefaultAsync(s => s.DersId == dersId && s.BilesenId == bid)
+        : db.Sinavlar.FirstOrDefaultAsync(s => s.DersId == dersId && s.Tur == anahtar.Tur && s.BilesenId == null);
 
     /// <summary>
     /// 1. adım: optik dosyası ve sınıf listesi (en fazla iki şube listesi) yüklenir. Sınav yoksa oluşturulur,
@@ -72,8 +78,20 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         int dersId, string tur, [FromForm] SinavFormati format, IFormFile? optik, [FromForm] List<IFormFile>? sinifListeleri,
         [FromForm] int? optikSablonId)
     {
-        if (!Enum.TryParse<SinavTuru>(tur, true, out var sinavTuru)) return NotFound(new { mesaj = "Geçersiz sınav türü." });
+        if (SinavAnahtari.Coz(tur) is not { } anahtar) return NotFound(new { mesaj = "Geçersiz sınav türü." });
+        var sinavTuru = anahtar.Tur;
         if (!await DersErisimiVar(dersId)) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
+        // Bileşen sınavı: bileşen bu dersin planında, notu sınav dışından gelen bir bileşen olmalı ve Excel'den notu girilmemiş olmalı
+        DegerlendirmeBileseni? bilesen = null;
+        if (anahtar.BilesenId is { } bid)
+        {
+            bilesen = await db.DegerlendirmeBilesenleri.FirstOrDefaultAsync(b => b.Id == bid && b.DersId == dersId);
+            if (bilesen is null) return NotFound(new { mesaj = "Değerlendirme planında bu bileşen bulunamadı." });
+            if (bilesen.SinavBileseni) return BadRequest(new { mesaj = "Vize ve final için sınav girişi kendi kartından yapılır." });
+            var notSayisi = await db.BilesenNotlari.CountAsync(n => n.BilesenId == bid);
+            if (notSayisi > 0 && !await db.Sinavlar.AnyAsync(s => s.BilesenId == bid))
+                return Conflict(new { mesaj = $"{bilesen.Ad} için Excel'den {notSayisi} not girilmiş. Sınav girişi yapmak için önce bu notları silin; ikisi birlikte kullanılamaz." });
+        }
         if (!Enum.IsDefined(format)) return BadRequest(new { mesaj = "Geçersiz sınav formatı." });
         // Çoktan seçmeli ve karma sınavda optik dosyası okunur; açık uçluda yalnızca sınıf listesi
         var coktanSecmeli = format != SinavFormati.AcikUclu;
@@ -82,7 +100,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         if (sinifListeleri is null || sinifListeleri.Count == 0) return BadRequest(new { mesaj = "Sınıf listesi (.xlsx) yüklenmedi." });
         if (sinifListeleri.Count > 2) return BadRequest(new { mesaj = "En fazla iki sınıf listesi yüklenebilir." });
 
-        var sinav = await db.Sinavlar.FirstOrDefaultAsync(s => s.DersId == dersId && s.Tur == sinavTuru);
+        var sinav = await SinavBul(dersId, anahtar);
         if (sinav is not null && sinav.Format != format)
             return Conflict(new { mesaj = $"Bu sınav için {(sinav.Format switch { SinavFormati.AcikUclu => "açık uçlu", SinavFormati.Karma => "karma", _ => "çoktan seçmeli" })} bir giriş başlatılmış." });
 
@@ -119,9 +137,10 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             return BadRequest(new { mesaj = e.Message });
         }
 
+        // Optik formdaki sınav türü kodu (1 vize, 2 final, 3 bütünleme) bileşen sınavlarında denetlenmez
         var beklenenTurKodu = sinavTuru switch { SinavTuru.Vize => '1', SinavTuru.Final => '2', _ => '3' };
         var farkliTur = optikSonuc?.Ogrenciler.Count(o => o.SinavTuru is { } t && t != beklenenTurKodu) ?? 0;
-        if (optikSonuc is not null && farkliTur > optikSonuc.Ogrenciler.Count() / 2)
+        if (bilesen is null && optikSonuc is not null && farkliTur > optikSonuc.Ogrenciler.Count() / 2)
             uyarilar.Add($"Optik dosyasındaki kağıtların çoğunda sınav türü {beklenenTurKodu} değil; doğru dosyayı yüklediğinizden emin olun.");
 
         // Tüm değişiklikler tek SaveChanges ile atomik olarak kaydedilir
@@ -130,7 +149,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             sinav = new Sinav
             {
                 DersId = dersId, Tur = sinavTuru, Format = format, OlusturanKullaniciId = User.KullaniciId(),
-                Tarih = DateOnly.FromDateTime(DateTime.Now),
+                Tarih = DateOnly.FromDateTime(DateTime.Now), BilesenId = bilesen?.Id, BilesenAdi = bilesen?.Ad,
             };
             db.Sinavlar.Add(sinav);
         }
@@ -215,7 +234,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
 
         var kayitlar = await db.OptikKayitlari.Where(o => o.SinavId == id)
             .OrderByDescending(o => o.CevapAnahtariMi).ThenBy(o => o.SatirNo).ToListAsync();
-        var turAdi = sinav.Tur switch { SinavTuru.Vize => "Vize", SinavTuru.Final => "Final", _ => "Bütünleme" };
+        var turAdi = SinavAnahtari.Ad(sinav);
         var secenekler = kayitlar.Select(o => new OptikSecenegi(
             o.Id,
             o.CevapAnahtariMi
@@ -422,6 +441,6 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         return new SinavBilgisi(s.Id, s.DersId, s.Tur.ToString(), s.Format.ToString(), s.Durum.ToString(), s.TamamlananAdim,
             s.SoruSayisi, s.MaksimumPuan, s.KitapcikSayisi, s.PuanlariDinamikDagit, s.BirdenFazlaDogruKabul,
             s.OptikDosyaAdi, s.SinifListesiDosyaAdi, mevcut, kagit, uyarilar, s.OptikSablonId, s.OptikSablonAdi,
-            s.KlasikSoruSayisi, s.KlasikNotlarYuklendi);
+            s.KlasikSoruSayisi, s.KlasikNotlarYuklendi, SinavAnahtari.Yol(s), SinavAnahtari.Ad(s), s.BilesenId);
     }
 }

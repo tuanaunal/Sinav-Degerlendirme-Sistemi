@@ -49,7 +49,7 @@ export function KlasikAyarKarti({ sinav, ileri }: { sinav: SinavBilgisi; ileri: 
     mutationFn: async () => (await api.put<KlasikAyarlari>(`/sinavlar/${sinav.id}/klasik/ayarlar`, { puanlar: puanlar!.map((p) => Number(p.replace(',', '.'))) })).data,
     onSuccess: async (a) => {
       queryClient.setQueryData(ayarSorgusu(sinav.id).queryKey, a)
-      await queryClient.invalidateQueries({ queryKey: sinavAnahtari(sinav.dersId, sinav.tur) })
+      await queryClient.invalidateQueries({ queryKey: sinavAnahtari(sinav.dersId, sinav.yol) })
       ileri()
     },
   })
@@ -128,7 +128,7 @@ export function KlasikNotKarti({ sinav }: { sinav: SinavBilgisi }) {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['sinav', sinav.id, 'klasik'] })
       await queryClient.invalidateQueries({ queryKey: ['notlar', sinav.id] })
-      await queryClient.invalidateQueries({ queryKey: sinavAnahtari(sinav.dersId, sinav.tur) })
+      await queryClient.invalidateQueries({ queryKey: sinavAnahtari(sinav.dersId, sinav.yol) })
     },
   })
 

@@ -34,6 +34,8 @@ public enum SinavTuru
     Vize = 1,
     Final = 2,
     Butunleme = 3,
+    /// <summary>Değerlendirme planındaki sınav dışı bir bileşenin (kısa sınav, ödev, proje, uygulama…) sınavı; bkz. <see cref="Sinav.BilesenId"/></summary>
+    Bilesen = 4,
 }
 
 public enum SinavFormati

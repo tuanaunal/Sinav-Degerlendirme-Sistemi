@@ -47,7 +47,9 @@ export default function BilesenNotGirisi() {
     if (notlar.data && taslak === null) setTaslak(taslakOlustur(notlar.data))
   }, [notlar.data, taslak])
 
-  const notGirebilir = !!plan.data?.notGirebilir
+  // Bileşenin sınav girişi varsa notu sınavdan gelir; bu ekran salt okunurdur
+  const sinavYolu = notlar.data?.sinavYolu ?? null
+  const notGirebilir = !!plan.data?.notGirebilir && !sinavYolu
   const l = notlar.data
 
   const degisenler = useMemo(() => {
@@ -158,7 +160,12 @@ export default function BilesenNotGirisi() {
       </div>
 
       <div className="mt-4 space-y-3">
-        {!notGirebilir && <Uyari tur="bilgi">Notları salt okunur görüntülüyorsunuz; not girişi dersin eğitmenlerine aittir.</Uyari>}
+        {sinavYolu ? (
+          <Uyari tur="bilgi">
+            Bu bileşen için sınav girişi yapıldı; notlar sınavdan gelir.{' '}
+            <Link className="font-semibold underline" to={`/dersler/${dersId}/sinav/${sinavYolu}`}>Sınav girişine git</Link>
+          </Uyari>
+        ) : !notGirebilir && <Uyari tur="bilgi">Notları salt okunur görüntülüyorsunuz; not girişi dersin eğitmenlerine aittir.</Uyari>}
         {hata && <Uyari tur="hata">{hata}</Uyari>}
         {excelOku.isError && <Uyari tur="hata">{hataMesaji(excelOku.error)}</Uyari>}
         {kaydet.isError && <Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari>}
