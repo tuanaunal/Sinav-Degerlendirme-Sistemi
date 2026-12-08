@@ -27,7 +27,11 @@ public record CiktiSorulari(int CiktiId, List<int> Sorular);
 /// </summary>
 public record CiktiEslestirmeKaydi(List<CiktiSorulari>? Eslestirmeler, bool Tamamla, List<SoruCiktiIliskisi>? Iliskiler = null, long? YzOneriCagriId = null);
 
-public record CiktiOneriIstegi(List<int>? Sorular = null);
+/// <summary>
+/// Sorular: yalnızca bu sorular için öneri (boşsa tümü). KisiselVeriYokOnayi: metni kaydedilmemiş sorular PDF soru dosyasından okunacaksa
+/// dosya olduğu gibi gönderilir; öğretim elemanı dosyanın öğrenci kişisel verisi içermediğini onaylamalıdır.
+/// </summary>
+public record CiktiOneriIstegi(List<int>? Sorular = null, bool KisiselVeriYokOnayi = false);
 
 /// <summary>
 /// 5. adım: B, C… kitapçıklarının sorularının A kitapçığındaki karşılıkları ve
@@ -230,8 +234,10 @@ public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : Control
     }
 
     /// <summary>
-    /// Yapay zekâ ile soru–çıktı önerisi. Onaylanmış soru metinleri (cevap anahtarı yapay zekâ önerisinden kaydedildiyse)
-    /// kullanılır; metni olmayan sorular atlanır. Öneri kaydedilmez: öğretim elemanı kabul eder, düzenler veya siler.
+    /// Yapay zekâ ile soru–çıktı önerisi. Onaylanmış soru metinleri (cevap anahtarı soru dosyasından aktarıldıysa) kullanılır. Metni
+    /// kaydedilmemiş sorular (elle girilen anahtar, açık uçlu ve karma sınavın klasik soruları) yüklenmiş soru dosyasından okunur:
+    /// Word metni kimliksizleştirilip soru soru ayrılır, ayrılamayanlar için metnin tamamı verilir; PDF, kişisel veri içermediği
+    /// onaylanırsa olduğu gibi eklenir. Öneri kaydedilmez: öğretim elemanı kabul eder, düzenler veya siler.
     /// </summary>
     [HttpPost("ogrenme-ciktilari/oneri")]
     [Islem(IslemKategorisi.Sinav, "Soru–çıktı eşleştirmesi yapay zekâ ile önerildi", IslemHedefi.Sinav)]
@@ -244,29 +250,70 @@ public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : Control
         if (ciktilar.Count == 0) return BadRequest(new { mesaj = "Önce dersin öğrenme çıktılarını ekleyin." });
 
         var puanlar = await db.SinavSorulari.AsNoTracking().Where(q => q.SinavId == id).ToDictionaryAsync(q => q.SoruNo, q => q.Puan, iptal);
+        bool Secili(int no) => istek.Sorular is not { Count: > 0 } secili || secili.Contains(no);
         var sorular = (await db.SoruMetinleri.AsNoTracking().Where(m => m.SinavId == id).OrderBy(m => m.SoruNo).ToListAsync(iptal))
-            .Where(m => istek.Sorular is not { Count: > 0 } secili || secili.Contains(m.SoruNo))
+            .Where(m => Secili(m.SoruNo))
             .Select(m => new OneriSorusu(m.SoruNo, puanlar.GetValueOrDefault(m.SoruNo), m.Metin, SecenekMetni(m.SeceneklerJson)))
             .ToList();
+
+        // Metni kaydedilmemiş sorular soru dosyasından okunur
+        var eksikNolar = puanlar.Keys.Where(Secili).Except(sorular.Select(s => s.SoruNo)).Order().ToList();
+        var dosya = eksikNolar.Count > 0 ? await db.SoruDosyalari.AsNoTracking().FirstOrDefaultAsync(d => d.SinavId == id, iptal) : null;
+        var kimlik = new Kimliksizlestirici();
+        List<YzEki>? ekler = null;
+        string? dosyaBolumu = null;
+        var dosyaUyarilari = new List<string>();
+        if (dosya is not null)
+        {
+            if (dosya.MimeTuru == "application/pdf")
+            {
+                if (!istek.KisiselVeriYokOnayi)
+                    return BadRequest(new { mesaj = $"{eksikNolar.Count} sorunun metni kayıtlı değil; öneri için PDF soru dosyası ({dosya.DosyaAdi}) olduğu gibi gönderilecek. " +
+                                                    "Dosyanın öğrenci kişisel verisi içermediğini onaylayın.", onayGerekli = true });
+                ekler = [new YzEki(dosya.DosyaAdi, dosya.MimeTuru, dosya.Icerik)];
+                sorular.AddRange(eksikNolar.Select(no => new OneriSorusu(no, puanlar[no], "(metin ekteki soru dosyasında; soru numarasına göre bulun)", null)));
+                dosyaUyarilari.Add($"{eksikNolar.Count} sorunun metni soru dosyasından (PDF) okundu.");
+                if ((await yz.AyarAsync()).Saglayici == YzSaglayiciTuru.Deneme)
+                    dosyaUyarilari.Add("Deneme sağlayıcısı PDF okuyamaz; bu sorular için öneri yapılamaz (Gemini/Claude seçin veya Word dosyası yükleyin).");
+            }
+            else
+            {
+                var (metin, _, _) = AnahtarAyristirici.WordMetniAyrintili(dosya.Icerik);
+                var (ayrilan, _) = AnahtarAyristirici.Dogrula(AnahtarAyristirici.KuralTabanli(metin));
+                var bulunan = ayrilan.Where(a => eksikNolar.Contains(a.SoruNo) && a.Metin.Length > 0).ToList();
+                sorular.AddRange(bulunan.Select(a => new OneriSorusu(a.SoruNo, puanlar[a.SoruNo], a.Metin,
+                    a.Secenekler.Count == 0 ? null : string.Join(" ", a.Secenekler.Select(c => $"{c.Harf}) {c.Metin}")))));
+                var kalan = eksikNolar.Except(bulunan.Select(b => b.SoruNo)).ToList();
+                if (kalan.Count > 0)
+                {
+                    // Soru soru ayrılamayan sorular için metnin tamamı verilir (kimliksizleştirilerek gönderilir)
+                    sorular.AddRange(kalan.Select(no => new OneriSorusu(no, puanlar[no], "(metin aşağıdaki soru dosyası metninde; soru numarasına göre bulun)", null)));
+                    dosyaBolumu = $"\n\nSoru dosyasının metni ({dosya.DosyaAdi}):\n---\n{(metin.Length > 30000 ? metin[..30000] : metin)}";
+                }
+                dosyaUyarilari.Add($"{eksikNolar.Count} sorunun metni soru dosyasından (Word) okundu.");
+            }
+        }
+        sorular = sorular.OrderBy(s => s.SoruNo).ToList();
         if (sorular.Count == 0)
-            return BadRequest(new { mesaj = "Soru metinleri yok. Öneri için cevap anahtarını soru dosyasından aktarıp kaydedin (2. adım) ya da eşleştirmeyi elle yapın." });
+            return BadRequest(new { mesaj = "Soru metinleri yok. Öneri için soru dosyasını (PDF veya Word) yükleyin ya da eşleştirmeyi elle yapın." });
 
         var ders = await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == sinav.DersId, iptal);
-        var kimlik = new Kimliksizlestirici();
-        var mesaj = CiktiOnerici.Mesaj($"Ders: {ders.Kod} {ders.Ad}. Sınav: {SinavAnahtari.Ad(sinav)}.", ciktilar, sorular);
+        var mesaj = CiktiOnerici.Mesaj($"Ders: {ders.Kod} {ders.Ad}. Sınav: {SinavAnahtari.Ad(sinav)}.", ciktilar, sorular) + dosyaBolumu;
         YzSonucu sonuc;
         try
         {
             sonuc = await yz.CalistirAsync("Soru–çıktı eşleştirme", CiktiOnerici.Talimat, mesaj, kimlik, CiktiOnerici.Sema(),
-                ders.Id, sinav.Id, iptal, denemeYaniti: CiktiOnerici.KuralTabanli(ciktilar, sorular));
+                ders.Id, sinav.Id, iptal, ekler, denemeYaniti: CiktiOnerici.KuralTabanli(ciktilar, sorular));
         }
         catch (YzHatasi e)
         {
             return BadRequest(new { mesaj = e.Message });
         }
         var (oneriler, uyarilar) = CiktiOnerici.Dogrula(sonuc.Metin, ciktilar, sorular.Select(s => s.SoruNo).ToList());
+        uyarilar.InsertRange(0, dosyaUyarilari);
         var metinsiz = Enumerable.Range(1, sinav.SoruSayisi).Except(sorular.Select(s => s.SoruNo)).Count();
-        if (metinsiz > 0 && istek.Sorular is not { Count: > 0 }) uyarilar.Add($"{metinsiz} sorunun metni olmadığı için öneriye girmedi.");
+        if (metinsiz > 0 && istek.Sorular is not { Count: > 0 })
+            uyarilar.Add($"{metinsiz} sorunun metni olmadığı için öneriye girmedi" + (dosya is null ? "; soru dosyası yüklerseniz bu sorular da önerilir." : "."));
         HttpContext.IslemAyrintisi($"{oneriler.Count} soru için {oneriler.Sum(o => o.Iliskiler.Count)} ilişki önerildi; model {sonuc.Model}, çağrı #{sonuc.CagriId}");
         return new CiktiOnerisi(oneriler, uyarilar, sonuc.Model, sonuc.CagriId);
     }

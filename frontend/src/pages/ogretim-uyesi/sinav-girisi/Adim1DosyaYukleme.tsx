@@ -329,28 +329,27 @@ export default function Adim1DosyaYukleme({
         </div>
       )}
       {/* Soru dosyası (isteğe bağlı) */}
-      {!acikUclu && (
-        <div className="mt-6 rounded-xl border-2 border-dashed border-slate-300 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-2 font-semibold">
-              <FileQuestion className="h-4 w-4" /> Soru Dosyası (PDF veya Word) <span className="text-xs font-normal text-selcuk-metin-soluk">isteğe bağlı</span>
-            </span>
-            <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => soruInput.current?.click()}>
-              <Upload className="h-4 w-4" /> {soruDosyasi ? 'Değiştir' : 'Dosya Seç'}
-            </button>
-          </div>
-          <input ref={soruInput} type="file" accept=".pdf,.docx" hidden
-            onChange={(e) => { if (e.target.files?.[0]) soruSec(e.target.files[0]); e.target.value = '' }} />
-          <p className="mt-1 text-xs text-selcuk-metin-soluk">
-            Yüklerseniz 2. adımda yapay zekâ bu dosyadan soru, seçenek, cevap ve puanları önerir; öneri siz onaylamadan kesinleşmez.
-            Dosyayı 2. adımda da yükleyebilirsiniz.
-          </p>
-          {soruDosyasi && (
-            <DosyaKarti ad={soruDosyasi.name} boyut={boyut(soruDosyasi.size)} Ikon={FileText} kaldir={() => setSoruDosyasi(null)} />
-          )}
-          {soruHatasi && <div className="mt-3"><Uyari tur="uyari">{soruHatasi}</Uyari></div>}
+      <div className="mt-6 rounded-xl border-2 border-dashed border-slate-300 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2 font-semibold">
+            <FileQuestion className="h-4 w-4" /> Soru Dosyası (PDF veya Word) <span className="text-xs font-normal text-selcuk-metin-soluk">isteğe bağlı</span>
+          </span>
+          <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => soruInput.current?.click()}>
+            <Upload className="h-4 w-4" /> {soruDosyasi ? 'Değiştir' : 'Dosya Seç'}
+          </button>
         </div>
-      )}
+        <input ref={soruInput} type="file" accept=".pdf,.docx" hidden
+          onChange={(e) => { if (e.target.files?.[0]) soruSec(e.target.files[0]); e.target.value = '' }} />
+        <p className="mt-1 text-xs text-selcuk-metin-soluk">
+          {acikUclu
+            ? 'Yüklerseniz öğrenme çıktıları adımında yapay zekâ soruları bu dosyadan okuyarak soru–çıktı eşleştirmesi önerir; öneri siz onaylamadan uygulanmaz.'
+            : 'Yüklerseniz 2. adımda yapay zekâ bu dosyadan soru, seçenek, cevap ve puanları önerir; soru–çıktı önerisinde de kullanılır. Öneriler siz onaylamadan kesinleşmez. Dosyayı 2. adımda da yükleyebilirsiniz.'}
+        </p>
+        {soruDosyasi && (
+          <DosyaKarti ad={soruDosyasi.name} boyut={boyut(soruDosyasi.size)} Ikon={FileText} kaldir={() => setSoruDosyasi(null)} />
+        )}
+        {soruHatasi && <div className="mt-3"><Uyari tur="uyari">{soruHatasi}</Uyari></div>}
+      </div>
 
       {yukle.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(yukle.error)}</Uyari></div>}
       {yukle.data && yeniUyarilar(yukle.data.s).length > 0 && (

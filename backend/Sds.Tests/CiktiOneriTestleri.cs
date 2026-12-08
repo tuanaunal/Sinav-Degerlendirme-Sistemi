@@ -137,6 +137,55 @@ public class CiktiOneriTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     }
 
     /// <summary>Örnek vize: anahtar soru dosyasından (soru metinleriyle) kaydedilir, eşleştirme ve not düzenleme tamamlanır.</summary>
+    /// <summary>
+    /// Soru metni kaydedilmemiş sorular (açık uçlu sınav, elle girilen anahtar) yüklenmiş soru dosyasından okunur; Word metni soru soru
+    /// ayrılır. PDF ise kişisel veri onayı olmadan gönderilmez.
+    /// </summary>
+    [Fact]
+    [Trait("Kabul", "K6")]
+    public async Task AcikUcluSinav_SoruMetniYoksaSoruDosyasindanOnerilir_PdfOnaysizGonderilmez()
+    {
+        var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
+        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+        var form = new MultipartFormDataContent { { new StringContent("AcikUclu"), "format" } };
+        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"))), "sinifListeleri", "liste.xlsx");
+        var yukle = await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/final/dosyalar", form);
+        Assert.True(yukle.IsSuccessStatusCode, await yukle.Content.ReadAsStringAsync());
+        var id = (await yukle.Content.ReadFromJsonAsync<SinavBilgisi>())!.Id;
+        (await elif.PutAsJsonAsync($"/api/sinavlar/{id}/acik-uclu/soru-ayarlari", new SoruAyarlari(25, 100, true, []))).EnsureSuccessStatusCode();
+        var yol = $"/api/sinavlar/{id}/ogrenme-ciktilari";
+        (await elif.PostAsync($"{yol}/getir", null)).EnsureSuccessStatusCode();
+
+        // Soru dosyası yokken öneri yapılamaz ve neden söylenir
+        var yok = await elif.PostAsJsonAsync($"{yol}/oneri", new CiktiOneriIstegi());
+        Assert.Equal(HttpStatusCode.BadRequest, yok.StatusCode);
+        Assert.Contains("soru dosyasını", await yok.Content.ReadAsStringAsync());
+
+        // Açık uçlu sınava soru dosyası yüklenebilir (cevap anahtarı ayrıştırılmaz)
+        var word = new MultipartFormDataContent { { Icerik(File.ReadAllBytes(Path.Combine(Ornek, "Vize_Sorulari_3304701.docx"))), "dosya", "Sorular.docx" } };
+        (await elif.PostAsync($"/api/sinavlar/{id}/soru-dosyasi", word)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PostAsJsonAsync($"/api/sinavlar/{id}/soru-dosyasi/ayristir", new AyristirmaIstegi(true))).StatusCode);
+
+        // Öneri Word dosyasından soru soru okunan metinlerle yapılır
+        var yanit = await elif.PostAsJsonAsync($"{yol}/oneri", new CiktiOneriIstegi());
+        Assert.True(yanit.IsSuccessStatusCode, await yanit.Content.ReadAsStringAsync());
+        var oneri = (await yanit.Content.ReadFromJsonAsync<CiktiOnerisi>())!;
+        Assert.True(oneri.Oneriler.Count >= 10, $"{oneri.Oneriler.Count} öneri");
+        Assert.Contains(oneri.Uyarilar, u => u.Contains("25 sorunun metni soru dosyasından (Word) okundu"));
+        Assert.Contains("Yazılım geliştirme yaşam döngüsünde", uygulama.Veritabani().YzCagrilari.OrderByDescending(c => c.Id).First().GonderilenMetin);
+
+        // PDF soru dosyası: onaysız gönderilmez, onay istenir
+        var pdf = new MultipartFormDataContent { { Icerik("%PDF-1.4 deneme"u8.ToArray()), "dosya", "Sorular.pdf" } };
+        (await elif.PostAsync($"/api/sinavlar/{id}/soru-dosyasi", pdf)).EnsureSuccessStatusCode();
+        var cagriSayisi = uygulama.Veritabani().YzCagrilari.Count();
+        var onaysiz = await elif.PostAsJsonAsync($"{yol}/oneri", new CiktiOneriIstegi());
+        Assert.Equal(HttpStatusCode.BadRequest, onaysiz.StatusCode);
+        Assert.Contains("onayGerekli", await onaysiz.Content.ReadAsStringAsync());
+        Assert.Equal(cagriSayisi, uygulama.Veritabani().YzCagrilari.Count()); // yapay zekâya hiçbir şey gönderilmedi
+        var onayli = (await (await elif.PostAsJsonAsync($"{yol}/oneri", new CiktiOneriIstegi(null, true))).Content.ReadFromJsonAsync<CiktiOnerisi>())!;
+        Assert.Contains(onayli.Uyarilar, u => u.Contains("Deneme sağlayıcısı PDF okuyamaz"));
+    }
+
     private async Task<int> NotDuzenlemeTamamSinav(HttpClient istemci)
     {
         var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;

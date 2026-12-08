@@ -43,7 +43,6 @@ public class SoruDosyasiController(SdsDbContext db, YzServisi yz) : ControllerBa
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
-        if (sinav.Format == SinavFormati.AcikUclu) return BadRequest(new { mesaj = "Açık uçlu sınavda cevap anahtarı ayrıştırılmaz." });
         if (dosya is null || dosya.Length == 0) return BadRequest(new { mesaj = "Bir PDF veya Word (.docx) dosyası seçin." });
         if (dosya.Length > EnBuyukBoyut) return BadRequest(new { mesaj = "Soru dosyası en fazla 20 MB olabilir." });
         var uzanti = Path.GetExtension(dosya.FileName).ToLowerInvariant();
@@ -110,6 +109,8 @@ public class SoruDosyasiController(SdsDbContext db, YzServisi yz) : ControllerBa
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         var d = await db.SoruDosyalari.FirstOrDefaultAsync(x => x.SinavId == id, iptal);
         if (d is null) return BadRequest(new { mesaj = "Önce soru dosyasını yükleyin." });
+        if (sinav.Format == SinavFormati.AcikUclu)
+            return BadRequest(new { mesaj = "Açık uçlu sınavda cevap anahtarı ayrıştırılmaz; soru dosyası soru–çıktı önerisinde kullanılır." });
         if (!istek.KisiselVeriYokOnayi)
             return BadRequest(new { mesaj = "Dosyanın öğrenci kişisel verisi içermediğini onaylayın; onaysız kişisel veri yapay zekâya aktarılmaz." });
 

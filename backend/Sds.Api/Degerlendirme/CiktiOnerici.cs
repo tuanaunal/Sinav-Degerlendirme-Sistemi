@@ -38,6 +38,8 @@ public static partial class CiktiOnerici
         - "gerekce" alanına sorunun o çıktıyı neden ölçtüğünü bir cümleyle Türkçe yaz.
         - Yalnızca listede verilen çıktı numaralarını (ciktiNo) kullan; yeni çıktı uydurma.
         - Bir soru hiçbir çıktıyla makul biçimde ilişkilendirilemiyorsa "iliskiler" listesini boş bırak ve "uyarilar"a yaz.
+        - Metni verilmeyen bir soru ekteki veya mesajdaki soru dosyasında numarasıyla aranır; dosyada bulamadığın soru için öneri
+          yapma ve "uyarilar"a yaz.
         """;
 
     public static JsonObject Sema() => JsonNode.Parse("""

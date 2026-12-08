@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { isAxiosError } from 'axios'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Bot, Check, CheckCircle2, ChevronLeft, Download, Info, ListOrdered, Loader2, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
+import { BookOpen, Bot, Check, CheckCircle2, ChevronLeft, Download, Info, ListOrdered, Loader2, Plus, RotateCcw, Save, Trash2, Upload, X } from 'lucide-react'
 import { Uyari } from '../../../components/form'
 import { api, hataMesaji } from '../../../lib/api'
 import { sinavAnahtari, type SinavBilgisi } from '../../../lib/sinav'
@@ -219,10 +220,29 @@ function OgrenmeCiktilari({ sinav, geri }: { sinav: SinavBilgisi; geri: () => vo
     },
   })
 
-  const oner = useMutation({
-    mutationFn: async () => (await api.post<CiktiOnerisi>(`/sinavlar/${sinav.id}/ogrenme-ciktilari/oneri`, {})).data,
-    onSuccess: setOneri,
+  // Metni kaydedilmemiş sorular yüklenmiş soru dosyasından okunur; PDF için kişisel veri onayı istenir
+  const soruDosyasi = useQuery({
+    queryKey: ['sinav', sinav.id, 'soru-dosyasi'],
+    queryFn: async () => ((await api.get<{ dosyaAdi: string } | ''>(`/sinavlar/${sinav.id}/soru-dosyasi`)).data || null),
   })
+  const [pdfOnayi, setPdfOnayi] = useState(false)
+  const oner = useMutation({
+    mutationFn: async (onay: boolean) =>
+      (await api.post<CiktiOnerisi>(`/sinavlar/${sinav.id}/ogrenme-ciktilari/oneri`, { kisiselVeriYokOnayi: onay })).data,
+    onSuccess: (o) => { setOneri(o); setPdfOnayi(false) },
+  })
+  const onayGerekli = isAxiosError(oner.error) && (oner.error.response?.data as { onayGerekli?: boolean })?.onayGerekli === true
+  const soruInput = useRef<HTMLInputElement>(null)
+  const soruYukle = useMutation({
+    meta: { bildirim: 'Soru dosyası yüklendi' },
+    mutationFn: async (f: File) => {
+      const form = new FormData()
+      form.append('dosya', f)
+      return (await api.post(`/sinavlar/${sinav.id}/soru-dosyasi`, form)).data
+    },
+    onSuccess: () => { oner.reset(); return queryClient.invalidateQueries({ queryKey: ['sinav', sinav.id, 'soru-dosyasi'] }) },
+  })
+  const oneriYapilabilir = !!veri.data && (veri.data.metniOlanSoruSayisi > 0 || !!soruDosyasi.data)
 
   const kaydet = useMutation({
     meta: { bildirim: 'Sınav kaydedildi' },
@@ -317,18 +337,44 @@ function OgrenmeCiktilari({ sinav, geri }: { sinav: SinavBilgisi; geri: () => vo
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-bold text-selcuk-lacivert"><Bot className="h-5 w-5 text-indigo-600" /> Yapay Zekâ Önerisi</h2>
                 <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">
-                  Soru metinlerine göre her soru için birincil/ikincil çıktı, puan payı ve kısa gerekçe önerilir. Öneriler kendiliğinden
-                  uygulanmaz; her birini kabul edin, sonra matriste düzenleyin ya da silin.
+                  Soru metinlerine göre her soru için birincil/ikincil çıktı, puan payı ve kısa gerekçe önerilir. Metni kayıtlı olmayan
+                  sorular yüklenmiş soru dosyasından okunur. Öneriler kendiliğinden uygulanmaz; her birini kabul edin, sonra matriste
+                  düzenleyin ya da silin.
                 </p>
               </div>
-              <button className="btn-mavi" disabled={d.metniOlanSoruSayisi === 0 || oner.isPending} onClick={() => oner.mutate()}>
+              <button className="btn-mavi" disabled={!oneriYapilabilir || oner.isPending} onClick={() => oner.mutate(false)}>
                 {oner.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />} Yapay Zekâ ile Öner
               </button>
             </div>
-            {d.metniOlanSoruSayisi === 0 && (
-              <p className="mt-2 text-xs text-selcuk-metin-soluk">Soru metni yok: öneri için 2. adımda cevap anahtarını soru dosyasından aktarıp kaydedin. Eşleştirmeyi aşağıda elle de yapabilirsiniz.</p>
+            {d.metniOlanSoruSayisi === 0 && !soruDosyasi.data && !soruDosyasi.isLoading && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-indigo-200 bg-indigo-50/40 p-3">
+                <p className="flex-1 text-xs text-selcuk-metin-soluk">
+                  Soru metni yok. Öneri için soru dosyasını (PDF veya Word) yükleyin; yapay zekâ soruları dosyadan numarasına göre okur.
+                  Eşleştirmeyi aşağıda elle de yapabilirsiniz.
+                </p>
+                <input ref={soruInput} type="file" accept=".pdf,.docx" hidden
+                  onChange={(e) => { if (e.target.files?.[0]) soruYukle.mutate(e.target.files[0]); e.target.value = '' }} />
+                <button className="btn-ikincil px-3 py-1.5 text-sm" disabled={soruYukle.isPending} onClick={() => soruInput.current?.click()}>
+                  {soruYukle.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Soru Dosyası Yükle
+                </button>
+              </div>
             )}
-            {oner.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(oner.error)}</Uyari></div>}
+            {d.metniOlanSoruSayisi === 0 && soruDosyasi.data && (
+              <p className="mt-2 text-xs text-selcuk-metin-soluk">Sorular yüklenmiş soru dosyasından ({soruDosyasi.data.dosyaAdi}) okunacak.</p>
+            )}
+            {soruYukle.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(soruYukle.error)}</Uyari></div>}
+            {onayGerekli ? (
+              <div className="mt-3 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+                <p>{hataMesaji(oner.error)}</p>
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" className="mt-0.5 h-4 w-4 accent-selcuk-mavi" checked={pdfOnayi} onChange={(e) => setPdfOnayi(e.target.checked)} />
+                  <span>Soru dosyası öğrenci adı, numarası veya başka kişisel veri içermiyor.</span>
+                </label>
+                <button className="btn-mavi px-3 py-1.5 text-sm" disabled={!pdfOnayi || oner.isPending} onClick={() => oner.mutate(true)}>
+                  {oner.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />} Onayla ve Öner
+                </button>
+              </div>
+            ) : oner.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(oner.error)}</Uyari></div>}
             {oneri && (
               <div className="mt-4 space-y-3">
                 {oneri.uyarilar.length > 0 && <Uyari tur="uyari"><ul className="list-disc pl-4">{oneri.uyarilar.map((u) => <li key={u}>{u}</li>)}</ul></Uyari>}

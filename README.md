@@ -139,7 +139,10 @@ PDF yüklenmesi önerilir). Ekranlarda ve raporlarda vize, yönergedeki adıyla 
 **Soru–çıktı eşleştirmesi:** Her soru için tek birincil ve en fazla iki ikincil öğrenme çıktısı tanımlanır; bir soru birden
 fazla çıktıyı ölçüyorsa puanı paylara bölünür (toplam %100) ve çıktı başarısı bu paylarla hesaplanır, böylece aynı puan iki
 kez sayılmaz. Yapay zekâ, onaylanmış soru metinlerinden birincil/ikincil ilişki, pay ve kısa gerekçe önerir; öğretim elemanı
-her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir.
+her öneriyi kabul eder, matriste düzenler veya siler. Deneme sağlayıcısında öneri, kelime örtüşmesine dayalı kurallarla üretilir. Öneri onaylanmış soru metinleriyle
+yapılır; metni kaydedilmemiş sorular (cevap anahtarı elle girildiyse, açık uçlu sınav ve karma sınavın klasik soruları)
+yüklenmiş soru dosyasından okunur: Word metni kimliksizleştirilip soru soru ayrılır, PDF öğretim elemanı kişisel veri içermediğini
+onaylarsa olduğu gibi gönderilir. Açık uçlu sınava da soru dosyası yüklenebilir (1. adımda veya öğrenme çıktıları adımında).
 
 **Yedekleme, veri kurtarma ve işlem geri alma:** Yönetim → Yedekleme ekranında veritabanının tam yedeği (pg_dump) alınır,
 indirilir veya başka bir sunucudaki kopya yüklenir; her gün otomatik yedek alınır ve son 14 otomatik yedek saklanır. "Doğrula"
