@@ -53,12 +53,21 @@ OptikYaz(Path.Combine(cikti, $"Optik_{DersKodu}_Butunleme.txt"), but, butKagitla
 BeklenenYaz(Path.Combine(dogrulama, "butunleme_beklenen_sonuclar.csv"), but, butKagitlari, butHakki);
 AnahtarYaz(Path.Combine(dogrulama, "butunleme_cevap_anahtari.txt"), but);
 
+// ---------------------------------------------------------------- 6. Karma sınav: vize optiği (test) + klasik soru notları
+// Ayrı tohum: önceki dosyalar bu bölümden etkilenmez.
+var karmaToplam = KarmaKlasikYaz(new Random(4701), Path.Combine(cikti, $"Karma_Klasik_Notlar_{DersKodu}.xlsx"),
+    Path.Combine(dogrulama, "karma_beklenen_sonuclar.csv"), vize, vizeKagitlari, ogrenciler, vizeGirmeyen);
+
+// ---------------------------------------------------------------- 7. Bologna toplu aktarım dosyası (bölüm başkanı)
+BolognaYaz(Path.Combine(cikti, "Bologna_Ders_Listesi_Bilgisayar_Muhendisligi.xlsx"));
+
 // ---------------------------------------------------------------- Özet
 Console.WriteLine($"Çıktı klasörü: {cikti}");
 Console.WriteLine($"Sınıf: {ogrenciler.Count} öğrenci ({ogrenciler.Count(o => o.Tekrar)} dersi tekrar alan)");
 Ozet("Vize", vizePuan.Values);
 Ozet("Final", finalPuan.Values);
 Console.WriteLine($"Bütünleme hakkı: {butHakki.Count}, giren: {butGirenler.Count}");
+Ozet("Karma (test 75 + klasik 25)", karmaToplam.Values);
 return;
 
 // ================================================================== Yardımcılar
@@ -376,4 +385,191 @@ static void Ozet(string ad, IEnumerable<decimal> puanlar)
     var ort = l.Average();
     var ss = Math.Sqrt(l.Sum(x => (x - ort) * (x - ort)) / l.Count);
     Console.WriteLine($"{ad}: {l.Count} giren · ort {ort:0.0} · medyan {l[l.Count / 2]:0.0} · ss {ss:0.0} · min {l[0]:0} · maks {l[^1]:0}");
+}
+
+/// <summary>
+/// Karma sınav örneği: vize optiği test kısmıdır (25 soru × 3 puan = 75), klasik kısım iki sorudur (S26 en fazla 10, S27 en fazla
+/// 15 puan). Öğretim elemanının sistemden indirdiği klasik not şablonunu doldurmuş hâli. Bilerek eklenen durumlar: klasik kısmı
+/// boş bırakılan öğrenci (0 sayılır), sınava girmediği hâlde satırına not yazılmış öğrenci (sistem uyarır, işlemez) ve sınıf
+/// listesinde olmayan başka şube öğrencisi (sistem "listede yok" diye bildirir).
+/// </summary>
+static Dictionary<string, decimal> KarmaKlasikYaz(Random r, string yol, string beklenenYol, CoktanSecmeliSinav sinav,
+    List<OptikKagit> kagitlar, List<Ogrenci> sinif, HashSet<Ogrenci> girmeyenler)
+{
+    const decimal TestSoruPuani = 3m;
+    decimal[] klasikPuanlar = [10m, 15m];
+    double[] zorluklar = [0.2, 0.9];
+    var girenler = kagitlar.Where(k => sinif.Any(o => o.No == k.Ogrenci.No)).ToDictionary(k => k.Ogrenci.No);
+    var bosBirakan = girenler.Values.Where(k => k.Senaryo is null).OrderBy(_ => r.Next()).First().Ogrenci.No;
+    var notYazilanGirmeyen = girmeyenler.OrderBy(o => o.No).First();
+    var misafir = kagitlar.Single(k => sinif.All(o => o.No != k.Ogrenci.No));
+    var toplamlar = new Dictionary<string, decimal>();
+
+    using var wb = new XLWorkbook();
+    var ws = wb.AddWorksheet("Klasik Notlar");
+    string[] basliklar = ["OGRENCINO", "ADSOYAD", "S26", "S27"];
+    for (var c = 0; c < basliklar.Length; c++) ws.Cell(1, c + 1).Value = basliklar[c];
+    ws.Row(1).Style.Font.SetBold().Fill.SetBackgroundColor(XLColor.FromHtml("#FFF2CC"));
+    var beklenen = new StringBuilder("OgrenciNo;AdSoyad;TestPuani;S26;S27;KlasikPuan;Toplam;Senaryo\n");
+    var satir = 2;
+
+    decimal[] Puanla(Ogrenci o) => klasikPuanlar.Select((maks, i) =>
+    {
+        var oran = Sigmoid(1.5 * (o.Yetenek - zorluklar[i]) + Normal(r, 0, 0.5));
+        return Math.Round((decimal)oran * maks * 2, MidpointRounding.AwayFromZero) / 2; // yarım puanlık
+    }).ToArray();
+
+    void Yaz(string no, string adSoyad, decimal[]? puanlar)
+    {
+        ws.Cell(satir, 1).Value = no;
+        ws.Cell(satir, 1).Style.NumberFormat.Format = "@";
+        ws.Cell(satir, 2).Value = adSoyad;
+        if (puanlar is not null) for (var i = 0; i < puanlar.Length; i++) ws.Cell(satir, i + 3).Value = puanlar[i];
+        satir++;
+    }
+
+    // Sistemin şablonu gibi: sınava girenler numara sırasıyla (hatalı kodlayanlar eşleştirmeden sonra gerçek numarasıyla)
+    foreach (var o in sinif)
+    {
+        if (!girenler.TryGetValue(o.No, out var k))
+        {
+            beklenen.Append($"{o.No};{o.AdSoyad};;;;;;Sınava girmedi\n");
+            continue;
+        }
+        int dogru = 0;
+        for (var i = 1; i <= 25; i++) if (k.Cevaplar[i - 1] == sinav.DogruCevap(k.Kitapcik, i)) dogru++;
+        var test = dogru * TestSoruPuani;
+        if (o.No == bosBirakan)
+        {
+            Yaz(o.No, Isimler.Buyuk(o.AdSoyad), null);
+            toplamlar[o.No] = test;
+            beklenen.Append($"{o.No};{o.AdSoyad};{test:0.##};;;0;{test:0.##};Klasik kısmı boş (0 sayılır)\n");
+            continue;
+        }
+        var p = Puanla(o);
+        Yaz(o.No, Isimler.Buyuk(o.AdSoyad), p);
+        toplamlar[o.No] = test + p.Sum();
+        beklenen.Append($"{o.No};{o.AdSoyad};{test:0.##};{p[0]:0.#};{p[1]:0.#};{p.Sum():0.#};{test + p.Sum():0.#};{k.Senaryo}\n");
+    }
+
+    // Satır sonuna eklenmiş, sistemin işlemeyip bildirmesi gereken iki satır
+    Yaz(notYazilanGirmeyen.No, Isimler.Buyuk(notYazilanGirmeyen.AdSoyad), [5m, 5m]);
+    beklenen.Append($"{notYazilanGirmeyen.No};{notYazilanGirmeyen.AdSoyad};;5;5;;;Sınava girmediği hâlde not yazılmış (işlenmez, uyarılır)\n");
+    Yaz(misafir.YazilanNo, misafir.YazilanAdSoyad, Puanla(misafir.Ogrenci));
+    beklenen.Append($"{misafir.YazilanNo};{misafir.YazilanAdSoyad};;;;;;Sınıf listesinde yok (işlenmez, bildirilir)\n");
+
+    ws.Columns().AdjustToContents();
+    ws.SheetView.FreezeRows(1);
+    wb.SaveAs(yol);
+    File.WriteAllText(beklenenYol, beklenen.ToString(), new UTF8Encoding(true));
+    return toplamlar;
+}
+
+/// <summary>
+/// "Bologna'dan Dersleri Getir" ekranının şablonuyla doldurulmuş Bilgisayar Mühendisliği ders listesi (2026-2027 Güz için).
+/// Önizlemede görülecek durumlar: yeni açılacak dersler, sistemdekinden farklı olan (değişen) dersler, bahar yarıyılına ait
+/// ders (başka dönem), hatalı satırlar ve Dersler sayfasında olmayan bir dersin çıktısı (uyarı). Uygulandıktan sonra aynı
+/// dosya yeniden yüklenirse uygulanan dersler "Aynı" görünür.
+/// </summary>
+static void BolognaYaz(string yol)
+{
+    // Kod, Ad, Yarıyıl, Teorik, Uygulama, Kredi, AKTS, Tür
+    object[][] dersler =
+    [
+        ["3301101", "Programlamaya Giriş", 1, 3, 2, 4, 6, "Zorunlu"],
+        ["3301104", "Ayrık Matematik", 1, 3, 0, 3, 5, "Zorunlu"],
+        ["3302201", "Nesneye Yönelik Programlama", 3, 3, 2, 4, 6, "Zorunlu"],
+        ["3302205", "Veri Yapıları ve Algoritmalar", 3, 3, 2, 4, 6, "Zorunlu"],
+        ["3302206", "Bilgisayar Ağları", 4, 3, 0, 3, 5, "Zorunlu"],
+        ["3303201", "Veritabanı Yönetim Sistemleri", 5, 3, 2, 4, 6, "Zorunlu"],
+        ["3304701", "Bilgisayar Mühendisliği Uygulamaları", 7, 2, 2, 3, 6, "Zorunlu"],
+        ["3304703", "Yapay Zekâya Giriş", 7, 3, 0, 3, 5, "Seçmeli"],
+        ["3304705", "Görüntü İşleme", "Güz", 3, 0, 3, 5, "Seçmeli"], // hatalı: yarıyıl sayı değil
+    ];
+    // Kod, ÖÇ No, Açıklama, (PÇ no → düzey)
+    (string Kod, int No, string Aciklama, (int Pc, object Duzey)[] Katki)[] ciktilar =
+    [
+        ("3301101", 1, "Problemleri çözmek için algoritma tasarlar ve akış şeması ile ifade eder.", [(1, 4), (2, 4)]),
+        ("3301101", 2, "Temel veri tipleri, kontrol yapıları ve fonksiyonlarla program yazar.", [(2, 3), (4, 5)]),
+        ("3301101", 3, "Hata ayıklama araçlarını kullanarak programlardaki hataları bulur ve düzeltir.", [(4, 4), (8, 2)]),
+        ("3301104", 1, "Önermeler mantığı ve ispat yöntemlerini mühendislik problemlerinde kullanır.", [(1, 5), (2, 3)]),
+        ("3301104", 2, "Kümeler, bağıntılar ve fonksiyonlarla ilgili problemleri çözer.", [(1, 5)]),
+        ("3301104", 3, "Çizge ve ağaç yapılarını modelleme problemlerine uygular.", [(1, 4), (2, 4)]),
+        ("3302201", 1, "Sınıf, nesne, kalıtım ve çok biçimlilik kavramlarını açıklar ve uygular.", [(3, 4), (4, 4)]),
+        ("3302201", 2, "Nesneye yönelik tasarım ilkeleriyle orta ölçekli bir uygulama geliştirir.", [(3, 5), (6, 3)]),
+        ("3302205", 1, "Doğrusal veri yapılarını (liste, yığın, kuyruk) açıklar ve gerçekleştirir.", [(1, 4), (2, 4)]),
+        ("3302205", 2, "Ağaç ve çizge yapılarını ve bunlar üzerindeki algoritmaları uygular.", [(2, 5), (3, 3)]),
+        ("3302205", 3, "Algoritmaların zaman ve bellek karmaşıklığını çözümler.", [(1, 5), (2, 4)]),
+        ("3302206", 1, "OSI ve TCP/IP katmanlarını ve temel protokolleri açıklar.", [(1, 3), (4, 3)]),
+        ("3303201", 1, "İlişkisel veri modelini kullanarak veritabanı tasarlar ve normalleştirir.", [(3, 5), (2, 3)]),
+        ("3303201", 2, "SQL ile veri tanımlama, sorgulama ve güncelleme işlemlerini yapar.", [(4, 5)]),
+        // BMU: sistemdeki 5 çıktı ve katkı matrisi; 3. çıktının açıklaması güncellenmiş
+        ("3304701", 1, "Mühendislik problemlerini tanımlar, analiz eder ve çözüm için uygun yöntem ve araçları seçer.", [(1, 4), (2, 5), (4, 3)]),
+        ("3304701", 2, "Yazılım geliştirme yaşam döngüsünün (gereksinim, tasarım, gerçekleştirme, test) aşamalarını bir projede uygular.", [(2, 3), (3, 5), (10, 3)]),
+        ("3304701", 3, "Veritabanı, web ve bulut teknolojilerini kullanarak çok katmanlı bir uygulama geliştirir ve yayına alır.", [(3, 4), (4, 5)]),
+        ("3304701", 4, "Yazılım kalitesi, sürüm kontrolü ve test yöntemlerini uygulamalarında kullanır.", [(4, 4), (5, 3), (9, 3)]),
+        ("3304701", 5, "Takım içinde çalışır, proje yönetimi araçlarını kullanır ve teknik rapor hazırlar.", [(6, 5), (7, 4), (10, 3)]),
+        ("3304703", 1, "Arama, bilgi gösterimi ve çıkarım yöntemlerini açıklar.", [(1, 4), (2, 3)]),
+        ("3304703", 2, "Temel makine öğrenmesi yöntemlerini bir veri kümesine uygular ve sonuçlarını yorumlar.", [(5, 4), (4, 4), (11, 2)]),
+        ("3304705", 1, "Görüntü iyileştirme ve filtreleme yöntemlerini uygular.", [(4, 4)]),
+        ("3304705", 2, "Görüntülerde öznitelik çıkarımı yapar.", [(2, 7)]), // hatalı: katkı düzeyi 0–5 olmalı
+        ("3305999", 1, "Dersler sayfasında olmayan bir dersin çıktısı.", []), // uyarı: atlanır
+    ];
+    string[] pcler =
+    [
+        "Matematik, fen bilimleri ve bilgisayar mühendisliğine özgü konularda yeterli bilgi birikimi.",
+        "Karmaşık mühendislik problemlerini saptama, tanımlama, formüle etme ve çözme.",
+        "Karmaşık bir sistemi, süreci veya yazılımı gerçekçi kısıtlar altında tasarlayabilme.",
+        "Modern teknik ve araçları geliştirebilme, seçebilme ve kullanabilme.",
+        "Deney tasarlama, deney yapma, veri toplama, sonuçları analiz etme ve yorumlama.",
+        "Disiplin içi ve çok disiplinli takımlarda etkin çalışabilme.",
+        "Türkçe ve yabancı dilde etkin sözlü ve yazılı iletişim.",
+        "Yaşam boyu öğrenme bilinci.",
+        "Etik ilkelere uygun davranma; standartlar hakkında bilgi.",
+        "Proje, risk ve değişiklik yönetimi; girişimcilik ve sürdürülebilirlik farkındalığı.",
+        "Mühendislik uygulamalarının sağlık, çevre, güvenlik ve hukuk boyutları konusunda farkındalık.",
+    ];
+
+    using var wb = new XLWorkbook();
+    var baslikRengi = XLColor.FromHtml("#D9E2F3");
+    var ds = wb.AddWorksheet("Dersler");
+    string[] db = ["Ders Kodu", "Ders Adı", "Yarıyıl", "Teorik", "Uygulama", "Kredi", "AKTS", "Tür (Zorunlu/Seçmeli)"];
+    for (var i = 0; i < db.Length; i++) ds.Cell(1, i + 1).Value = db[i];
+    for (var r = 0; r < dersler.Length; r++)
+        for (var c = 0; c < dersler[r].Length; c++) ds.Cell(r + 2, c + 1).Value = XLCellValue.FromObject(dersler[r][c]);
+    ds.Row(1).Style.Font.SetBold().Fill.SetBackgroundColor(baslikRengi);
+    ds.Columns().AdjustToContents();
+
+    var cs = wb.AddWorksheet("Öğrenme Çıktıları");
+    cs.Cell(1, 1).Value = "Ders Kodu"; cs.Cell(1, 2).Value = "ÖÇ No"; cs.Cell(1, 3).Value = "Öğrenme Çıktısı";
+    for (var j = 0; j < pcler.Length; j++) cs.Cell(1, 4 + j).Value = $"PÇ{j + 1}";
+    for (var r = 0; r < ciktilar.Length; r++)
+    {
+        var (kod, no, aciklama, katki) = ciktilar[r];
+        cs.Cell(r + 2, 1).Value = kod; cs.Cell(r + 2, 2).Value = no; cs.Cell(r + 2, 3).Value = aciklama;
+        foreach (var (pc, duzey) in katki) cs.Cell(r + 2, 3 + pc).Value = XLCellValue.FromObject(duzey);
+    }
+    cs.Row(1).Style.Font.SetBold().Fill.SetBackgroundColor(baslikRengi);
+    cs.Column(3).Width = 90;
+
+    var ps = wb.AddWorksheet("Program Çıktıları");
+    ps.Cell(1, 1).Value = "PÇ No"; ps.Cell(1, 2).Value = "Bilgisayar Mühendisliği Program Çıktısı";
+    for (var j = 0; j < pcler.Length; j++) { ps.Cell(j + 2, 1).Value = $"PÇ{j + 1}"; ps.Cell(j + 2, 2).Value = pcler[j]; }
+    ps.Row(1).Style.Font.SetBold();
+    ps.Column(2).Width = 100;
+
+    var acs = wb.AddWorksheet("Açıklama");
+    string[] notlar =
+    [
+        "ÖRNEK BOLOGNA DERS LİSTESİ (kurgusal) — Bilgisayar Mühendisliği, 2026-2027 Güz aktarımı için",
+        "Yeni açılacak: 3301101, 3302201, 3303201, 3304703 (bu dönem sistemde yok).",
+        "Değişen: 3301104 ve 3302205 (yarıyıl, kredi, AKTS ve öğrenme çıktıları eklenir), 3304701 (AKTS 5 → 6, ÖÇ3 açıklaması güncellendi).",
+        "Başka dönem: 3302206 (4. yarıyıl, bahar). Bahar dönemi seçilerek aktarılır.",
+        "Hatalı: 3304705 (yarıyıl \"Güz\" yazılmış, ÖÇ2–PÇ2 katkısı 7). Uyarı: 3305999 Dersler sayfasında yok.",
+        "Dosya uygulandıktan sonra yeniden yüklenirse uygulanan dersler \"Aynı\" görünür.",
+    ];
+    for (var i = 0; i < notlar.Length; i++) acs.Cell(i + 1, 1).Value = notlar[i];
+    acs.Cell(1, 1).Style.Font.SetBold();
+    acs.Column(1).Width = 120;
+    wb.SaveAs(yol);
 }
