@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Bot, Check, Loader2, Pencil, Plus, RefreshCcw, Trash2, UserRound, X } from 'lucide-react'
 import { onlemSorgusu } from '../../lib/onlemler'
 import { Uyari } from '../../components/form'
+import YzUyarisi from '../../components/YzUyarisi'
 import { api, hataMesaji } from '../../lib/api'
 import { tarihSaat } from '../../lib/bicim'
 
@@ -91,6 +92,7 @@ export default function IyilestirmeOnerileri({ sinavId, dersId, egitmen }: { sin
               ? 'Yapay zekâ bu sınavın analiz verilerine dayanarak öneri üretir; her önerinin gerekçe sayıları analizle karşılaştırılır. Önerileri kabul edin, düzenleyin, reddedin veya kendi önerinizi ekleyin. Kabul edilenler resmi forma girer.'
               : 'Dersin öğretim elemanının kabul ettiği iyileştirme önerileri.'}
           </p>
+          {egitmen && <YzUyarisi className="mt-2 max-w-3xl" />}
         </div>
         {egitmen && (
           <div className="flex flex-wrap gap-2">

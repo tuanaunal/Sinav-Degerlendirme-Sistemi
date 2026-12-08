@@ -115,12 +115,7 @@ public class SoruDosyasiController(SdsDbContext db, YzServisi yz) : ControllerBa
             return BadRequest(new { mesaj = "Dosyanın öğrenci kişisel verisi içermediğini onaylayın; onaysız kişisel veri yapay zekâya aktarılmaz." });
 
         var ders = await db.Dersler.AsNoTracking().FirstAsync(x => x.Id == sinav.DersId, iptal);
-        var kimlik = new Kimliksizlestirici();
-        foreach (var e in await db.DersEgitmenleri.AsNoTracking().Include(e => e.Kullanici).Where(e => e.DersId == ders.Id).ToListAsync(iptal))
-        {
-            kimlik.Ekle(e.Kullanici.TamAd, "OGRETIM_ELEMANI");
-            kimlik.Ekle($"{e.Kullanici.Ad} {e.Kullanici.Soyad}", "OGRETIM_ELEMANI");
-        }
+        var kimlik = await KimlikHazirlayici.SinavIcinAsync(db, sinav, iptal);
 
         var pdf = d.MimeTuru == PdfTuru;
         var bilgi = $"Ders: {ders.Kod} {ders.Ad}. Sınav: {SinavAnahtari.Ad(sinav)}" +

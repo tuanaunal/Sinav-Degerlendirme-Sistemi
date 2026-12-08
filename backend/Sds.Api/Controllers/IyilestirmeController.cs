@@ -58,7 +58,7 @@ public class IyilestirmeController(SdsDbContext db, YzServisi yz) : ControllerBa
         YzSonucu sonuc;
         try
         {
-            sonuc = await yz.CalistirAsync("İyileştirme önerileri", OneriUretici.Talimat, ozet, new Kimliksizlestirici(), OneriUretici.Sema(),
+            sonuc = await yz.CalistirAsync("İyileştirme önerileri", OneriUretici.Talimat, ozet, await KimlikHazirlayici.SinavIcinAsync(db, sinav, iptal), OneriUretici.Sema(),
                 ders.Id, sinav.Id, iptal, denemeYaniti: OneriUretici.KuralTabanli(analiz));
         }
         catch (YzHatasi e)

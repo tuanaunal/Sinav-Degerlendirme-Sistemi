@@ -112,4 +112,30 @@ public class YapayZekaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygu
         Assert.Equal(JsonValueKind.Array, json.RootElement.GetProperty("oneriler").ValueKind);
         Assert.Equal("birincil", json.RootElement.GetProperty("duzey").GetString());
     }
+    /// <summary>
+    /// Sınav verisi gönderilirken dersin öğretim elemanlarının adları ve sınavdaki öğrencilerin numara ve adları maskelenir
+    /// (çıktı önerisi, iyileştirme önerisi, cevap anahtarı ayrıştırma); yanıtta geri açılır.
+    /// </summary>
+    [Fact]
+    public async Task SinavKimliksizlestirici_OgretimElemaniVeOgrenciAdlariniMaskeler()
+    {
+        using var db = uygulama.Veritabani();
+        var ders = db.Dersler.First(d => d.Egitmenler.Any());
+        var egitmen = db.DersEgitmenleri.Where(e => e.DersId == ders.Id).Select(e => e.Kullanici).First();
+        var ogrenci = new Ogrenci { OgrenciNo = "219999001", AdSoyad = "ZEYNEP KORUMALI" };
+        var sinav = new Sinav { DersId = ders.Id, Tur = SinavTuru.Butunleme, Format = SinavFormati.AcikUclu };
+        sinav.Sonuclar.Add(new SinavSonucu { Ogrenci = ogrenci, Eslesme = EslesmeDurumu.NotDosyasindan });
+        db.Sinavlar.Add(sinav);
+        await db.SaveChangesAsync();
+
+        var kimlik = await Sds.Api.Degerlendirme.KimlikHazirlayici.SinavIcinAsync(db, sinav);
+        var metin = $"Soruyu {egitmen.TamAd} hazırladı; {ogrenci.AdSoyad} ({ogrenci.OgrenciNo}) itiraz etti. {egitmen.Ad} {egitmen.Soyad} inceledi.";
+        var maskeli = kimlik.Maskele(metin);
+        Assert.DoesNotContain(egitmen.Soyad, maskeli);
+        Assert.DoesNotContain("KORUMALI", maskeli);
+        Assert.DoesNotContain("219999001", maskeli);
+        Assert.Contains("[OGRENCI_", maskeli);
+        Assert.Contains("OGRETIM_ELEMANI", maskeli);
+        Assert.Equal(metin, kimlik.GeriAc(maskeli));
+    }
 }

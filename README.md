@@ -117,9 +117,9 @@ Kayıtları**'na yazılır. Yönetici tüm kayıtları, dekanlık fakültesindek
 kayıt aranır. Şifre, token ve form içeriği kaydedilmez.
 
 **Yapay zekâ altyapısı:** Sağlayıcıdan bağımsız katman; yönetici Deneme (anahtarsız, ağa çıkmaz), Google Gemini veya
-Anthropic Claude arasından seçer. Gönderilen metinlerde öğrenci adı, numarası ve e-postası takma adlarla değiştirilir, yanıtta
+Anthropic Claude arasından seçer. Gönderilen metinlerde öğrenci adı, numarası ve e-postası ile dersin öğretim elemanlarının adları takma adlarla değiştirilir (cevap anahtarı, soru–çıktı ve iyileştirme önerilerinin hepsinde), yanıtta
 geri açılır; her çağrı istenen ve yanıtı üreten model/sürümle değiştirilemez kayda yazılır. Yapay zekâ yalnızca öneri üretir,
-notları değiştirmez. API anahtarları koda veya veritabanına yazılmaz, user-secrets ile eklenir:
+notları değiştirmez; öneri ekranlarında "yapay zekâ yanılabilir, nihai karar sizindir" uyarısı gösterilir. API anahtarları koda veya veritabanına yazılmaz, user-secrets ile eklenir:
 
 ```powershell
 dotnet user-secrets set "Yz:Gemini:ApiKey" "<anahtar>" --project backend/Sds.Api

@@ -259,7 +259,7 @@ public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : Control
         // Metni kaydedilmemiş sorular soru dosyasından okunur
         var eksikNolar = puanlar.Keys.Where(Secili).Except(sorular.Select(s => s.SoruNo)).Order().ToList();
         var dosya = eksikNolar.Count > 0 ? await db.SoruDosyalari.AsNoTracking().FirstOrDefaultAsync(d => d.SinavId == id, iptal) : null;
-        var kimlik = new Kimliksizlestirici();
+        var kimlik = await KimlikHazirlayici.SinavIcinAsync(db, sinav, iptal);
         List<YzEki>? ekler = null;
         string? dosyaBolumu = null;
         var dosyaUyarilari = new List<string>();

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Bot, Check, CheckCircle2, ChevronLeft, Download, Info, ListOrdered, Loader2, Plus, RotateCcw, Save, Trash2, Upload, X } from 'lucide-react'
 import { Uyari } from '../../../components/form'
+import YzUyarisi from '../../../components/YzUyarisi'
 import { api, hataMesaji } from '../../../lib/api'
 import { sinavAnahtari, type SinavBilgisi } from '../../../lib/sinav'
 
@@ -341,6 +342,7 @@ function OgrenmeCiktilari({ sinav, geri }: { sinav: SinavBilgisi; geri: () => vo
                   sorular yüklenmiş soru dosyasından okunur. Öneriler kendiliğinden uygulanmaz; her birini kabul edin, sonra matriste
                   düzenleyin ya da silin.
                 </p>
+                <YzUyarisi className="mt-2 max-w-3xl" />
               </div>
               <button className="btn-mavi" disabled={!oneriYapilabilir || oner.isPending} onClick={() => oner.mutate(false)}>
                 {oner.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />} Yapay Zekâ ile Öner
