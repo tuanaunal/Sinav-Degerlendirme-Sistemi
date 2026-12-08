@@ -42,4 +42,8 @@ public enum NotDegisiklikTuru
     SoruPuani = 7,
     /// <summary>Not dosyası notlar girildikten sonra yeniden yüklendi ve sorunun puanı değişti</summary>
     NotDosyasi = 8,
+    /// <summary>Notlar hesaplandıktan sonra cevap anahtarı (cevap, puan, iptal, birden fazla doğru) değişti ve ham puan değişti</summary>
+    CevapAnahtari = 9,
+    /// <summary>Notlar hesaplandıktan sonra optik eşleştirmesi veya kitapçığı değişti ve ham puan / sınava girme durumu değişti</summary>
+    Eslestirme = 10,
 }

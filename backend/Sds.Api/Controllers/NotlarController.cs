@@ -349,6 +349,10 @@ public class NotlarController(SdsDbContext db) : ControllerBase
         NotDegisiklikTuru.BonusEklendi => "Bonus eklendi",
         NotDegisiklikTuru.EklemeSilindi => "Ekleme silindi",
         NotDegisiklikTuru.ProjeNotu => "Proje notu",
+        NotDegisiklikTuru.SoruPuani => "Soru puanı düzeltildi",
+        NotDegisiklikTuru.NotDosyasi => "Not dosyası yeniden yüklendi",
+        NotDegisiklikTuru.CevapAnahtari => "Cevap anahtarı değişti",
+        NotDegisiklikTuru.Eslestirme => "Eşleştirme değişti",
         _ => "Bileşen notu",
     };
 

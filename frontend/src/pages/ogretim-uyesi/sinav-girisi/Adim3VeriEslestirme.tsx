@@ -4,6 +4,7 @@ import {
   CheckCheck, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, EyeOff, Info, Link2, Loader2, PartyPopper, RotateCcw, ShieldAlert, Undo2, Unlink, Users,
 } from 'lucide-react'
 import { Uyari } from '../../../components/form'
+import NotDosyasiOnayPenceresi, { notDosyasiOnayi } from '../../../components/NotDosyasiOnayi'
 import { api, hataMesaji } from '../../../lib/api'
 import { sinavAnahtari, type SinavBilgisi } from '../../../lib/sinav'
 
@@ -75,7 +76,8 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
 
   const tamamla = useMutation({
     meta: { bildirim: 'Eşleştirme kaydedildi' },
-    mutationFn: async () => api.post(`/sinavlar/${sinav.id}/eslestirme/tamamla`),
+    // Notlar daha önce hesaplandıysa ve eşleştirme değişikliği puanları değiştiriyorsa sunucu 409 ile listeyi döner; gerekçe istenir
+    mutationFn: async (gerekce?: string) => api.post(`/sinavlar/${sinav.id}/eslestirme/tamamla`, gerekce ? { gerekce } : undefined),
     onSuccess: () => {
       queryClient.setQueryData(sinavAnahtari(sinav.dersId, sinav.yol), { ...sinav, tamamlananAdim: Math.max(sinav.tamamlananAdim, 3) })
       queryClient.invalidateQueries({ queryKey: ['notlar', sinav.id] })
@@ -90,7 +92,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
   const d = durum.data
   const kitapcikBos = d.eslesenler.filter((e) => d.kitapcikGerekli && !e.kitapcik)
   const herkesTamam = d.bekleyenKagitlar.length === 0 && d.bekleyenOgrenciler.length === 0 && kitapcikBos.length === 0
-  const hata = islem.error ?? tamamla.error
+  const hata = islem.error ?? (notDosyasiOnayi(tamamla.error) ? null : tamamla.error)
   // Aynı öğrenciye birden fazla öneri varsa hangisinin doğru olduğuna öğretim üyesi tek tek karar verir
   const oneriler = d.bekleyenKagitlar.filter((k) => k.oneriSonucId !== null)
   const cakisiyor = (k: BekleyenKagit) => oneriler.filter((x) => x.oneriSonucId === k.oneriSonucId).length > 1
@@ -356,9 +358,13 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
           <button className="btn-ikincil" onClick={geri}><ChevronLeft className="h-4 w-4" /> Geri</button>
           <button className="btn-ikincil" disabled={islem.isPending} onClick={() => yap('sifirla')}><RotateCcw className="h-4 w-4" /> Sıfırla</button>
         </div>
-        <button className="btn-birincil" disabled={d.bekleyenKagitlar.length > 0 || kitapcikBos.length > 0 || tamamla.isPending} onClick={() => tamamla.mutate()}>
+        <button className="btn-birincil" disabled={d.bekleyenKagitlar.length > 0 || kitapcikBos.length > 0 || tamamla.isPending} onClick={() => tamamla.mutate(undefined)}>
           {tamamla.isPending && <Loader2 className="h-4 w-4 animate-spin" />} İleri <ChevronRight className="h-4 w-4" />
         </button>
+        {notDosyasiOnayi(tamamla.error) && (
+          <NotDosyasiOnayPenceresi onay={notDosyasiOnayi(tamamla.error)!} gonder={(g) => tamamla.mutate(g)} bekliyor={tamamla.isPending}
+            hata={tamamla.error} kapat={() => tamamla.reset()} />
+        )}
       </div>
     </div>
   )

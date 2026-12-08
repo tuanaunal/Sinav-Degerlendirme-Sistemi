@@ -22,7 +22,8 @@ export function notDosyasiOnayi(hata: unknown): NotDosyasiOnayiYaniti | null {
 }
 
 /**
- * Notlar girildikten sonra yeniden yüklenen not dosyasının değiştirdiği puanları gösterir ve gerekçe ister. Yönerge: öğretim elemanı
+ * Notlar girildikten sonra yapılan bir değişikliğin (not dosyasının yeniden yüklenmesi, cevap anahtarının değişmesi, eşleştirmenin
+ * değişmesi) değiştirdiği puanları gösterir ve gerekçe ister. Yönerge: öğretim elemanı
  * sonradan değiştirdiği bir not için değişikliğin nedenini yazar.
  */
 export default function NotDosyasiOnayPenceresi({ onay, gonder, bekliyor, hata, kapat }: {

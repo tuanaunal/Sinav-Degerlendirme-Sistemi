@@ -39,6 +39,9 @@ public static class IslemGunluguUzantilari
 
     /// <summary>Kayda eklenecek ayrıntı (ör. "45 → 60").</summary>
     public static void IslemAyrintisi(this HttpContext c, string? ayrinti) => c.Items[AyrintiAnahtari] = ayrinti;
+    /// <summary>Mevcut ayrıntıya "; " ile ekler.</summary>
+    public static void IslemAyrintisiEkle(this HttpContext c, string ek) =>
+        c.Items[AyrintiAnahtari] = c.Items[AyrintiAnahtari] is string s && s.Length > 0 ? $"{s}; {ek}" : ek;
     /// <summary>Hedefin adı (ör. eklenen kullanıcının adı); verilmezse ders/sınav adından üretilir.</summary>
     public static void IslemHedefAdi(this HttpContext c, string? hedef) => c.Items[HedefAnahtari] = hedef;
     /// <summary>İşlem adını bu istek için değiştirir (ör. "Eşleşme kaldırıldı" yerine "Eşleşme geri alındı").</summary>

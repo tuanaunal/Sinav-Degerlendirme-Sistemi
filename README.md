@@ -217,6 +217,11 @@ Açık uçlu (ve karma sınavın klasik) not dosyası notlar girildikten sonra y
 soruyu (ör. "S3: 7 → 10", "Sınava girdi → girmedi") gösterir, gerekçe ister ve her değişen soruyu geçmişe ayrı kayıt olarak
 yazar. Not düzenleme ekranındaki "Soru puanları" ile bir öğrencinin açık uçlu/klasik soru puanları tek tek, gerekçeyle
 düzeltilir; ham puan soru toplamından yeniden hesaplanır ve düzeltme öğrenme çıktısı başarısına da yansır.
+Notlar hesaplandıktan sonra **cevap anahtarı** değiştirilirse (cevap, puan, soru iptali, birden fazla doğru) sistem kaydetmeden
+önce yeni puanları hesaplar, notu değişen öğrencileri ve soruları listeler ve gerekçe ister; her öğrencinin eski ve yeni ham
+puanı geçmişe yazılır. **Eşleştirme** sonradan değiştirilirse (eşleşme kaldırma, elle eşleştirme, kitapçık düzeltme) puanların
+o anki hâli saklanır; eşleştirme yeniden tamamlanırken ham puanı veya sınava girme durumu değişen öğrenciler gösterilir ve
+gerekçeyle geçmişe yazılır. Notu değiştirmeyen kayıtlar gerekçe istemez.
 
 **Karma sınav:** Çoktan seçmeli ve açık uçlu sınavın yanında üçüncü biçim: test soruları optikten (S1…S25), klasik sorular
 Excel not şablonundan (S26…) puanlanır; öğrencinin sınav puanı ikisinin toplamıdır. Klasik soru puanları cevap anahtarından

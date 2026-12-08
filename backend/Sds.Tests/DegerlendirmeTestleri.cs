@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using ClosedXML.Excel;
+using Microsoft.EntityFrameworkCore;
 using Sds.Api.Controllers;
 using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
@@ -378,17 +379,28 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         var s10Dogru = analiz.Sorular.Single(q => q.SoruNo == 10).Dogru;
         var mevcutAnahtar = (await elif.GetFromJsonAsync<CevapAnahtari>($"/api/sinavlar/{sinavId}/cevap-anahtari"))!;
         Assert.DoesNotContain(mevcutAnahtar.Sorular, q => q.Iptal);
-        CevapAnahtariKaydi IptalKaydi(Func<int, bool> iptal, string aS10, string bS10) => new(25, 100, 2, true, false,
+        CevapAnahtariKaydi IptalKaydi(Func<int, bool> iptal, string aS10, string bS10, string? gerekce = null) => new(25, 100, 2, true, false,
             [.. Enumerable.Range(1, 25).Select(i => new SoruPuani(i, 4, iptal(i)))],
             [.. mevcutAnahtar.Kitapciklar.Select(k => new KitapcikCevaplari(k.Kitapcik,
-                [.. k.Cevaplar.Select((c, i) => i != 9 ? c : k.Kitapcik == 'A' ? aS10 : bS10)]))]);
+                [.. k.Cevaplar.Select((c, i) => i != 9 ? c : k.Kitapcik == 'A' ? aS10 : bS10)]))], Gerekce: gerekce);
         var bS10 = mevcutAnahtar.Kitapciklar.Single(k => k.Kitapcik == 'B').Cevaplar[9];
 
         Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/cevap-anahtari", IptalKaydi(_ => true, "", bS10))).StatusCode);
         var bBos = await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/cevap-anahtari", IptalKaydi(i => i == 10, "", ""));
         Assert.Contains("B kitapçığının 10. sorusunun cevabı girilmemiş", await bBos.Content.ReadAsStringAsync()); // iptal A'ya göredir
-        var iptalKaydi = await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/cevap-anahtari", IptalKaydi(i => i == 10, "", bS10));
+        // Notlar hesaplandıktan sonra iptal puanları değiştirir: gerekçesiz kayıt 409 ile değişen öğrencileri listeler (paket 38)
+        var onay = await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/cevap-anahtari", IptalKaydi(i => i == 10, "", bS10));
+        Assert.Equal(HttpStatusCode.Conflict, onay.StatusCode);
+        var onayListesi = (await onay.Content.ReadFromJsonAsync<Sds.Api.Degerlendirme.NotDosyasiOnayi>())!;
+        Assert.True(onayListesi.GerekceGerekli);
+        Assert.Equal(oncekiPuan.Count - s10Dogru, onayListesi.Degisiklikler.Count); // 10. soruyu bilemeyen girenler +4 puan
+        Assert.All(onayListesi.Degisiklikler, d => { Assert.Equal(d.EskiToplam + 4, d.YeniToplam); Assert.Equal(["S10"], d.Sorular); });
+        Assert.Empty((await elif.GetFromJsonAsync<CevapAnahtari>($"/api/sinavlar/{sinavId}/cevap-anahtari"))!.Sorular.Where(q => q.Iptal)); // kaydedilmedi
+        var iptalKaydi = await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/cevap-anahtari", IptalKaydi(i => i == 10, "", bS10, "10. soru hatalı basıldığı için iptal edildi"));
         Assert.True(iptalKaydi.IsSuccessStatusCode, await iptalKaydi.Content.ReadAsStringAsync());
+        var gecmis = uygulama.Veritabani().NotDegisiklikleri.AsNoTracking().Where(d => d.SinavId == sinavId && d.Tur == NotDegisiklikTuru.CevapAnahtari).ToList();
+        Assert.Equal(onayListesi.Degisiklikler.Count, gecmis.Count);
+        Assert.All(gecmis, g => Assert.Equal(("10. soru hatalı basıldığı için iptal edildi", 4m), (g.Gerekce, g.YeniPuan!.Value - g.EskiPuan!.Value)));
         Assert.Equal([10], (await elif.GetFromJsonAsync<CevapAnahtari>($"/api/sinavlar/{sinavId}/cevap-anahtari"))!.Sorular.Where(q => q.Iptal).Select(q => q.SoruNo));
 
         var sonrakiPuan = (await elif.GetFromJsonAsync<NotListesi>($"/api/sinavlar/{sinavId}/notlar"))!.Satirlar

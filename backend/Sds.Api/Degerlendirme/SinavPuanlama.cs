@@ -45,6 +45,39 @@ public static class SinavPuanlama
     }
 }
 
+/// <summary>Kayıt yapılmadan hesaplanan yeni ham puan (sınava girmediyse null) ve puanı değişen soru numaraları.</summary>
+public record PuanOnizlemesi(decimal? YeniHam, List<int> DegisenSorular);
+
+public static class PuanlamaOnizlemesi
+{
+    /// <summary>
+    /// Yeni cevap anahtarı ve soru puanlarıyla her öğrencinin ham puanını kaydetmeden hesaplar (sınav girişi verisi değişmez).
+    /// klasikSifirlanir: karma sınavda test soru sayısı değiştiği için klasik not puanları silinecek.
+    /// </summary>
+    public static Dictionary<int, PuanOnizlemesi> Hesapla(int kitapcikSayisi, IReadOnlyList<KitapcikSorusu> anahtar, IReadOnlyList<SinavSorusu> sorular,
+        IEnumerable<SinavSonucu> sonuclar, bool klasikSifirlanir)
+    {
+        var test = sorular.Where(q => !q.Klasik).ToList();
+        var klasikNolar = sorular.Where(q => q.Klasik).Select(q => q.SoruNo).ToHashSet();
+        var sonuc = new Dictionary<int, PuanOnizlemesi>();
+        foreach (var s in sonuclar)
+        {
+            if (!s.SinavaGirdi) { sonuc[s.Id] = new PuanOnizlemesi(null, []); continue; }
+            var klasik = klasikSifirlanir ? 0 : s.SoruCevaplari.Where(c => klasikNolar.Contains(c.SoruNo)).Sum(c => c.Puan);
+            if (s.OptikCevaplar is null) { sonuc[s.Id] = new PuanOnizlemesi(klasik, []); continue; }
+            try
+            {
+                var kitapcik = kitapcikSayisi == 1 ? 'A' : s.Kitapcik ?? 'A';
+                var p = PuanHesaplayici.Hesapla(s.OptikCevaplar, kitapcik, anahtar, test);
+                var degisen = p.Sorular.Where(q => s.SoruCevaplari.FirstOrDefault(c => c.SoruNo == q.SoruNo)?.Puan != q.Puan).Select(q => q.SoruNo).ToList();
+                sonuc[s.Id] = new PuanOnizlemesi(p.HamPuan + klasik, degisen);
+            }
+            catch (InvalidOperationException) { /* kitapçığın anahtarı yoksa yeniden hesaplama da hata verir; önizlemeye alınmaz */ }
+        }
+        return sonuc;
+    }
+}
+
 public static class HarfNotu
 {
     /// <summary>Puan tam sayıya yuvarlanır (49,5 → 50) ve harf notu aralığından bulunur.</summary>

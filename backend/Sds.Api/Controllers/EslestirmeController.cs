@@ -64,9 +64,27 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
         if (kagit.Durum == OptikKayitDurumu.Eslesti) return BadRequest(new { mesaj = "Bu kağıt zaten bir öğrenciyle eşleşmiş." });
         if (sonuc.SinavaGirdi) return BadRequest(new { mesaj = $"{sonuc.Ogrenci.AdSoyad} zaten bir kağıtla eşleşmiş." });
 
+        await PuanlamaDegisiyorAsync(sinav);
         Bagla(kagit, sonuc, EslesmeDurumu.Manuel);
         await db.SaveChangesAsync();
         return await Durum(sinav);
+    }
+
+    /// <summary>
+    /// Notlar hesaplandıktan sonra eşleştirme değiştirilmeye başlanıyorsa o anki ham puanların görüntüsü saklanır ve sınav eşleştirme
+    /// adımına döner; eşleştirme yeniden tamamlanınca değişen notlar gerekçeyle geçmişe yazılır.
+    /// </summary>
+    private async Task PuanlamaDegisiyorAsync(Sinav sinav)
+    {
+        if (sinav.TamamlananAdim < 3) return;
+        if (sinav.PuanlamaGoruntusu is null)
+        {
+            var goruntu = await db.SinavSonuclari.AsNoTracking().Where(s => s.SinavId == sinav.Id)
+                .Select(s => new { s.Id, s.Eslesme, s.HamPuan }).ToListAsync();
+            sinav.PuanlamaGoruntusu = System.Text.Json.JsonSerializer.Serialize(goruntu.ToDictionary(x => x.Id,
+                x => x.Eslesme is EslesmeDurumu.Otomatik or EslesmeDurumu.Manuel or EslesmeDurumu.NotDosyasindan ? x.HamPuan : (decimal?)null));
+        }
+        sinav.TamamlananAdim = 2;
     }
 
     /// <summary>Öğretim üyesinin onayladığı öneriler (tek tek veya "Tümünü Onayla"). Hepsi geçerliyse birlikte kaydedilir.</summary>
@@ -94,6 +112,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
             if (sonuc.SinavaGirdi) return BadRequest(new { mesaj = $"{sonuc.Ogrenci.AdSoyad} zaten bir kağıtla eşleşmiş." });
             Bagla(kagit, sonuc, EslesmeDurumu.Manuel);
         }
+        await PuanlamaDegisiyorAsync(sinav);
         await db.SaveChangesAsync();
         return await Durum(sinav);
     }
@@ -128,6 +147,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
             kagit.Durum = OptikKayitDurumu.Bekliyor;
             kagit.SinavSonucuId = null;
         }
+        await PuanlamaDegisiyorAsync(sinav);
         sonuc.Eslesme = EslesmeDurumu.Bekliyor;
         (sonuc.Kitapcik, sonuc.OptikOgrenciNo, sonuc.OptikAdSoyad, sonuc.OptikCevaplar) = (null, null, null, null);
         sinav.TamamlananAdim = Math.Min(sinav.TamamlananAdim, 2);
@@ -147,6 +167,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
         var harf = char.ToUpperInvariant(istek.Kitapcik);
         if (harf < 'A' || harf >= 'A' + sinav.KitapcikSayisi) return BadRequest(new { mesaj = "Geçersiz kitapçık." });
 
+        if (sonuc.Kitapcik != harf) await PuanlamaDegisiyorAsync(sinav); // kitapçık değişince puan yeniden hesaplanır
         sonuc.Kitapcik = harf;
         await db.SaveChangesAsync();
         return await Durum(sinav);
@@ -159,6 +180,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        await PuanlamaDegisiyorAsync(sinav);
 
         foreach (var k in await db.OptikKayitlari.Where(o => o.SinavId == id).ToListAsync())
             (k.Durum, k.SinavSonucuId) = (OptikKayitDurumu.Bekliyor, null);
@@ -178,7 +200,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
     /// </summary>
     [HttpPost("tamamla")]
     [Islem(IslemKategorisi.Sinav, "Veri eşleştirme tamamlandı", IslemHedefi.Sinav)]
-    public async Task<IActionResult> Tamamla(int id)
+    public async Task<IActionResult> Tamamla(int id, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] GerekceIstegi? istek)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
@@ -193,9 +215,28 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
 
         foreach (var s in sonuclar.Where(s => s.Eslesme == EslesmeDurumu.Bekliyor))
             s.Eslesme = EslesmeDurumu.SinavaGirmedi;
-        await db.SaveChangesAsync();
 
+        // Puanlar kaydetmeden hesaplanır (izlenen kayıtlar üzerinde); notlar daha önce hesaplanmışsa değişenler karşılaştırılır
         await SinavPuanlama.YenidenHesaplaAsync(db, sinav);
+        if (sinav.PuanlamaGoruntusu is { } json)
+        {
+            var once = System.Text.Json.JsonSerializer.Deserialize<Dictionary<int, decimal?>>(json) ?? [];
+            await db.Entry(sinav).Collection(x => x.Sonuclar).Query().Include(s => s.Ogrenci).LoadAsync();
+            var farklar = SoruPuanDegisikligi.ToplamFarklari(sonuclar.Where(s => once.ContainsKey(s.Id))
+                .Select(s => (s, once[s.Id], s.SinavaGirdi ? s.HamPuan : (decimal?)null, new List<string> { "Eşleştirme veya kitapçık değişti" })));
+            if (farklar.Count > 0)
+            {
+                if (NotGecmisi.GerekceHatasi(istek?.Gerekce) is not null)
+                    return Conflict(new NotDosyasiOnayi(
+                        $"Eşleştirmedeki değişiklik {farklar.Count} öğrencinin ham puanını veya sınava girme durumunu değiştiriyor. Değişikliğin " +
+                        "gerekçesini yazın; her öğrencinin eski ve yeni puanı not geçmişine kaydedilir.", true, farklar));
+                var gecmis = await NotGecmisi.SinavIcinAsync(db, User, sinav, istek!.Gerekce!);
+                foreach (var f in farklar)
+                    gecmis.Ekle(sonuclar.Single(s => s.Id == f.SonucId).Ogrenci, NotDegisiklikTuru.Eslestirme, f.EskiToplam, f.YeniToplam);
+                HttpContext.IslemAyrintisi($"{farklar.Count} öğrencinin notu değişti; Gerekçe: {istek.Gerekce!.Trim()}");
+            }
+            sinav.PuanlamaGoruntusu = null;
+        }
         sinav.TamamlananAdim = Math.Max(sinav.TamamlananAdim, 3);
         sinav.GuncellemeTarihi = DateTime.UtcNow;
         await db.SaveChangesAsync();

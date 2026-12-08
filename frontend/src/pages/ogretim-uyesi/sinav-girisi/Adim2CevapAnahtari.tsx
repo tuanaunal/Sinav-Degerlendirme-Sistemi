@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban, CheckCircle2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { Uyari } from '../../../components/form'
+import NotDosyasiOnayPenceresi, { notDosyasiOnayi } from '../../../components/NotDosyasiOnayi'
 import { api, hataMesaji } from '../../../lib/api'
 import { esitDagit, puanYaz, sinavAnahtari, type AnahtarOnerisi, type CevapAnahtari, type SinavBilgisi, type SoruMetni } from '../../../lib/sinav'
 import { SoruDosyasiKarti } from './SoruDosyasiKarti'
@@ -98,9 +99,10 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
     })
   }
 
+  // Notlar hesaplandıktan sonra anahtar değişip puanlar değişiyorsa sunucu 409 ile listeyi döner; gerekçeyle yeniden gönderilir
   const kaydet = useMutation({
     meta: { bildirim: 'Cevap anahtarı kaydedildi' },
-    mutationFn: async () =>
+    mutationFn: async (gerekce?: string) =>
       (await api.put<SinavBilgisi>(`/sinavlar/${sinav.id}/cevap-anahtari`, {
         soruSayisi,
         maksimumPuan: maks,
@@ -111,6 +113,7 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
         kitapciklar: tumCevaplar.map((c, i) => ({ kitapcik: harf(i), cevaplar: c })),
         soruMetinleri: aktarilan?.metinler ?? null,
         yzOneriCagriId: aktarilan?.cagriId ?? null,
+        gerekce: gerekce ?? null,
       })).data,
     onSuccess: (s) => {
       queryClient.setQueryData(sinavAnahtari(s.dersId, s.yol), s)
@@ -197,7 +200,11 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
         </div>
       )}
 
-      {kaydet.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari></div>}
+      {kaydet.isError && !notDosyasiOnayi(kaydet.error) && <div className="mt-4"><Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari></div>}
+      {notDosyasiOnayi(kaydet.error) && (
+        <NotDosyasiOnayPenceresi onay={notDosyasiOnayi(kaydet.error)!} gonder={(g) => kaydet.mutate(g)} bekliyor={kaydet.isPending}
+          hata={kaydet.error} kapat={() => kaydet.reset()} />
+      )}
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <button className="btn-ikincil" onClick={geri}><ChevronLeft className="h-4 w-4" /> Geri</button>
@@ -207,7 +214,7 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
           ) : (
             <span className="flex items-center gap-1 text-sm text-emerald-600"><CheckCircle2 className="h-4 w-4" /> Tüm cevaplar girildi</span>
           )}
-          <button className="btn-birincil" disabled={kaydet.isPending || eksik > 0} onClick={() => kaydet.mutate()}>
+          <button className="btn-birincil" disabled={kaydet.isPending || eksik > 0} onClick={() => kaydet.mutate(undefined)}>
             {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Kaydet ve İleri <ChevronRight className="h-4 w-4" />
           </button>
         </div>

@@ -46,6 +46,11 @@ public class Sinav
     public int? OptikSablonId { get; set; }
     public OptikSablon? OptikSablon { get; set; }
     public string? OptikSablonAdi { get; set; }
+    /// <summary>
+    /// Notlar hesaplandıktan sonra eşleştirme değiştirilmeye başlanınca o anki ham puanların anlık görüntüsü (JSON: sonuç no → ham puan,
+    /// girmediyse null). Eşleştirme yeniden tamamlanırken karşılaştırılır; değişen notlar gerekçeyle geçmişe yazılır, görüntü silinir.
+    /// </summary>
+    public string? PuanlamaGoruntusu { get; set; }
     public string? SinifListesiDosyaAdi { get; set; }
     public int OlusturanKullaniciId { get; set; }
     public DateTime OlusturmaTarihi { get; set; } = DateTime.UtcNow;

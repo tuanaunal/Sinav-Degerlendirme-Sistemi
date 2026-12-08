@@ -15,6 +15,14 @@ public record NotDosyasiOnayi(string Mesaj, bool GerekceGerekli, List<SoruPuanFa
 /// </summary>
 public static class SoruPuanDegisikligi
 {
+    /// <summary>Ham puanı veya sınava girme durumu değişen öğrenciler (eski/yeni null: sınava girmedi).</summary>
+    public static List<SoruPuanFarkiSatiri> ToplamFarklari(IEnumerable<(SinavSonucu Sonuc, decimal? Eski, decimal? Yeni, List<string> Ayrinti)> satirlar) => satirlar
+        .Where(x => x.Eski != x.Yeni)
+        .OrderBy(x => x.Sonuc.Ogrenci.OgrenciNo)
+        .Select(x => new SoruPuanFarkiSatiri(x.Sonuc.Id, x.Sonuc.Ogrenci.OgrenciNo, x.Sonuc.Ogrenci.AdSoyad, x.Eski, x.Yeni,
+            x.Eski is null ? ["Sınava girmedi → girdi", .. x.Ayrinti] : x.Yeni is null ? ["Sınava girdi → girmedi"] : x.Ayrinti))
+        .ToList();
+
     public record Goruntu(bool Girdi, decimal Ham, Dictionary<int, decimal?> Puanlar);
 
     public record SoruFarki(int SoruNo, decimal? Eski, decimal? Yeni);

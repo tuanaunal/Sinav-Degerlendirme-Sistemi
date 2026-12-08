@@ -38,7 +38,7 @@ public record CevapAnahtari(
 public record CevapAnahtariKaydi(
     int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, bool PuanlariDinamikDagit, bool BirdenFazlaDogruKabul,
     List<SoruPuani> Sorular, List<KitapcikCevaplari> Kitapciklar,
-    List<SoruMetniKaydi>? SoruMetinleri = null, long? YzOneriCagriId = null);
+    List<SoruMetniKaydi>? SoruMetinleri = null, long? YzOneriCagriId = null, string? Gerekce = null);
 
 /// <summary>
 /// Sınav girişi sihirbazı: 1. adım dosya yükleme, 2. adım cevap anahtarı. Sınav bilgisini bölüm başkanı ve dekanlık da
@@ -169,6 +169,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         sinav.TamamlananAdim = 1;
         sinav.Durum = SinavDurumu.Taslak;
         sinav.KlasikNotlarYuklendi = false; // sonuçlar yeniden oluşturulduğu için klasik notlar da yeniden yüklenir
+        sinav.PuanlamaGoruntusu = null;      // yeni dosyalar yeni bir giriştir; eski puanlarla karşılaştırılmaz
         sinav.GuncellemeTarihi = DateTime.UtcNow;
         if (sinav.SoruSayisi == 0 && optikSonuc is not null) sinav.SoruSayisi = optikSonuc.TahminiSoruSayisi;
         if (optikSonuc is not null && (sinav.Id == 0 || !await db.KitapcikSorulari.AnyAsync(k => k.SinavId == sinav.Id)))
@@ -281,17 +282,19 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         db.SinavSorulari.RemoveRange(await db.SinavSorulari.Where(s => s.SinavId == id).ToListAsync());
         db.KitapcikSorulari.RemoveRange(await db.KitapcikSorulari.Where(k => k.SinavId == id).ToListAsync());
 
+        var yeniSorular = new List<SinavSorusu>();
+        var yeniAnahtar = new List<KitapcikSorusu>();
         for (var i = 0; i < n; i++)
-            db.SinavSorulari.Add(new SinavSorusu { SinavId = id, SoruNo = i + 1, Puan = puanlar[i], Iptal = iptaller.Contains(i + 1) });
+            yeniSorular.Add(new SinavSorusu { SinavId = id, SoruNo = i + 1, Puan = puanlar[i], Iptal = iptaller.Contains(i + 1) });
         for (var i = 0; i < klasikler.Count; i++)
-            db.SinavSorulari.Add(new SinavSorusu { SinavId = id, SoruNo = n + i + 1, Puan = klasikler[i].Puan, Klasik = true });
+            yeniSorular.Add(new SinavSorusu { SinavId = id, SoruNo = n + i + 1, Puan = klasikler[i].Puan, Klasik = true });
 
         foreach (var k in istek.Kitapciklar)
         {
             for (var i = 0; i < n; i++)
             {
                 var no = i + 1;
-                db.KitapcikSorulari.Add(new KitapcikSorusu
+                yeniAnahtar.Add(new KitapcikSorusu
                 {
                     SinavId = id, Kitapcik = k.Kitapcik, SoruNo = no,
                     DogruCevap = new string(k.Cevaplar[i].ToUpperInvariant().Distinct().Order().ToArray()),
@@ -300,6 +303,24 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
                 });
             }
         }
+
+        // Notlar hesaplanmışsa (eşleştirme tamamlandıysa) yeni anahtarın notları nasıl değiştireceği kaydetmeden hesaplanır.
+        // Notu değişen öğrenci varsa gerekçe zorunludur (yönerge: her değişiklikte eski/yeni değer, kullanıcı, tarih ve gerekçe saklanır).
+        List<SoruPuanFarkiSatiri> notFarklari = [];
+        if (sinav.TamamlananAdim >= 3 && sinav.Format != SinavFormati.AcikUclu)
+        {
+            var mevcutSonuclar = await db.SinavSonuclari.AsNoTracking().Include(s => s.Ogrenci).Include(s => s.SoruCevaplari)
+                .Where(s => s.SinavId == id).ToListAsync();
+            var onizleme = PuanlamaOnizlemesi.Hesapla(istek.KitapcikSayisi, yeniAnahtar, yeniSorular, mevcutSonuclar, klasikler.Count > 0 && soruSayisiDegisti);
+            notFarklari = SoruPuanDegisikligi.ToplamFarklari(mevcutSonuclar.Where(s => onizleme.ContainsKey(s.Id)).Select(s =>
+                (s, s.SinavaGirdi ? s.HamPuan : (decimal?)null, onizleme[s.Id].YeniHam, onizleme[s.Id].DegisenSorular.Select(q => $"S{q}").ToList())));
+            if (notFarklari.Count > 0 && NotGecmisi.GerekceHatasi(istek.Gerekce) is not null)
+                return Conflict(new NotDosyasiOnayi(
+                    $"Cevap anahtarındaki değişiklik {notFarklari.Count} öğrencinin ham puanını değiştiriyor. Değişikliğin gerekçesini yazın; " +
+                    "her öğrencinin eski ve yeni puanı not geçmişine kaydedilir.", true, notFarklari));
+        }
+        db.SinavSorulari.AddRange(yeniSorular);
+        db.KitapcikSorulari.AddRange(yeniAnahtar);
 
         await SoruMetinleriniYazAsync(id, n, istek);
 
@@ -317,6 +338,15 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         if (sinav.TamamlananAdim >= 3)
         {
             await SinavPuanlama.YenidenHesaplaAsync(db, sinav);
+            if (notFarklari.Count > 0)
+            {
+                var gecmis = await NotGecmisi.SinavIcinAsync(db, User, sinav, istek.Gerekce!);
+                var sonuclar = await db.SinavSonuclari.Include(s => s.Ogrenci).Where(s => s.SinavId == id).ToListAsync();
+                foreach (var f in notFarklari)
+                    if (sonuclar.FirstOrDefault(s => s.Id == f.SonucId) is { } s)
+                        gecmis.Ekle(s.Ogrenci, NotDegisiklikTuru.CevapAnahtari, f.EskiToplam, s.SinavaGirdi ? s.HamPuan : null);
+                HttpContext.IslemAyrintisiEkle($"{notFarklari.Count} öğrencinin ham puanı değişti; Gerekçe: {istek.Gerekce!.Trim()}");
+            }
             await db.SaveChangesAsync();
         }
 

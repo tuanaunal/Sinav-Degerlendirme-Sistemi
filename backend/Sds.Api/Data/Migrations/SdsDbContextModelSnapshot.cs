@@ -1241,6 +1241,9 @@ namespace Sds.Api.Data.Migrations
                     b.Property<int?>("OptikSablonId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("PuanlamaGoruntusu")
+                        .HasColumnType("text");
+
                     b.Property<bool>("PuanlariDinamikDagit")
                         .HasColumnType("boolean");
 
