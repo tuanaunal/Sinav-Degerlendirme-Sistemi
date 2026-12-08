@@ -36,6 +36,11 @@ public static class IslemGunluguUzantilari
     private const string AyrintiAnahtari = "islem.ayrinti";
     private const string HedefAnahtari = "islem.hedef";
     private const string IslemAnahtari = "islem.ad";
+    private const string DersAnahtari = "islem.ders";
+
+    /// <summary>İşlemin kendisinin oluşturduğu dersi kayda bağlar (ör. yeni ders: işlemden önce ders numarası yoktur).</summary>
+    public static void IslemDersi(this HttpContext c, int dersId) => c.Items[DersAnahtari] = dersId;
+    public static int? DersAl(this HttpContext c) => c.Items[DersAnahtari] as int?;
 
     /// <summary>Kayda eklenecek ayrıntı (ör. "45 → 60").</summary>
     public static void IslemAyrintisi(this HttpContext c, string? ayrinti) => c.Items[AyrintiAnahtari] = ayrinti;
@@ -108,6 +113,7 @@ public class IslemKaydiFiltresi(SdsDbContext db, IslemGunlugu gunluk) : IAsyncAc
 
         if (etiket.Hedef == IslemHedefi.DersSinavi && sinavId is null)
             (dersId, sinavId, hedef) = await HedefiCoz(baglam, etiket.Hedef);
+        dersId ??= baglam.HttpContext.DersAl();
 
         var http = baglam.HttpContext;
         await gunluk.YazAsync(etiket.Kategori, http.IslemAdiAl() ?? etiket.Islem, http.HedefAdi() ?? hedef, http.Ayrinti(), dersId, sinavId);

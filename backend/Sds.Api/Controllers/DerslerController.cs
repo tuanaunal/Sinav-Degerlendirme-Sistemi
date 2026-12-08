@@ -152,6 +152,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
         db.Dersler.Add(ders);
         await db.SaveChangesAsync();
         HttpContext.IslemHedefAdi($"{ders.Kod} {ders.Ad} ({ders.AkademikYil} {(ders.Donem == Donem.Guz ? "Güz" : "Bahar")})");
+        HttpContext.IslemDersi(ders.Id);
 
         await db.Entry(ders).Collection(d => d.Egitmenler).Query().Include(e => e.Kullanici).LoadAsync();
         await db.Entry(ders).Reference(d => d.Bolum).Query().Include(b => b.Fakulte).LoadAsync();

@@ -50,3 +50,25 @@ Demo hesapları README'de. Önerilen akış:
   değiştirmez; not düzenleme ekranındaki "Soru puanları" ile yapılan soru bazında düzeltme ise ÖÇ'ye yansır (paket 33).
 - Yapay zekâ anahtarı tanımlanmadığında "Deneme" sağlayıcısı kural tabanlı, açıkça "yapay zekâ değil" etiketli sonuç üretir; kabul
   testleri bu sağlayıcıyla çalışır, ağa çıkmaz.
+
+## Geliştirme aşamaları (yönerge 7. bölüm)
+
+Yedi aşamanın hepsi tamamlanmıştır ("öncelikler geliştirme sırasını gösterir; teslim kapsamını azaltmaz"). Aşamaların birlikte,
+uçtan uca çalıştığını tek bir senaryo testi gösterir: aynı ders yedi aşamadan sırayla geçer ve her adımın sonucu bir sonrakine
+girdi olur (gerçek örnek dosyalarla).
+
+```bash
+cd backend
+dotnet test Sds.Tests --filter Kabul=UctanUca
+```
+
+| Aşama | Öncelik | Geliştirilen bileşen | Sistemde | Testler |
+|---|---|---|---|---|
+| 1 | Kritik | Roller, yardımcı yetkisi, dönem/bölüm yönetimi | Sistem yöneticisi, Dekanlık Yönetimi (fakülte kapsamlı), bölüm başkanı (hesap ve ekip yönetimi), sorumlu/yardımcı öğretim elemanı; fakülte/bölüm tanımları; dönem Açık/Kapalı/Arşiv | `RolTestleri`, `YardimciTestleri`, `EkipAtamaTestleri`, `HesapYonetimiTestleri`, `DekanlikYonetimiTestleri`, `KurumTestleri` |
+| 2 | Kritik | Bologna aktarımı, ders/öğretim elemanı eşleştirme | Ders Bologna bilgileri ve öğrenme çıktıları (dönem bazlı, sürümlü), Excel ile toplu aktarım (eski–yeni karşılaştırmalı), program çıktıları ve katkı matrisi; ders ekibi ataması | `BolognaTestleri`, `BolognaAktarimTestleri`, `KabulTestleri.K3…` |
+| 3 | Kritik | Optik ve öğrenci verileri, sınav ve puanlama | Sürümlü optik şablonlar (ortak/fakülte), sınıf listesi, kitapçıklar, boş/çift işaret, şüpheli eşleşme onayı; çoktan seçmeli, açık uçlu, karma ve bileşen (kısa sınav, ödev, proje…) sınavları; iptal soru, bonus, proje; gerekçeli not geçmişi | `SinavGirisiTestleri`, `OptikSablonTestleri`, `AcikUcluTestleri`, `KarmaSinavTestleri`, `BilesenSinaviTestleri`, `NotDegisiklikTestleri`, `SonradanDegisiklikTestleri` |
+| 4 | Kritik | Soru yükleme, yapay zekâ ile cevap ayrıştırma, çıktı eşleştirme | Soru dosyası (PDF/Word; görsel ve denklem yer tutucuları), yapay zekâ anahtar önerisi (onaylanmadan kesinleşmez, sürümlü), soru–çıktı önerisi (birincil/ikincil, pay, gerekçe; soru dosyasından da) | `SoruDosyasiTestleri`, `CiktiOneriTestleri`, `SurumTestleri`, `YapayZekaTestleri` |
+| 5 | Kritik | Öğrenci, soru, çıktı ve dönem analizleri | Sınıf geneli (katılım dahil), madde güçlük/ayırt edicilik, çıktı başarısı ve hesap dökümü, öğrenci performansı ve örnek kâğıtlar, kimlik gizleme, değerlendirme planına göre dönem sonu | `MaddeAnaliziTestleri`, `CiktiHesabiTestleri`, `KimlikGizlemeTestleri`, `DonemTestleri`, `DegerlendirmeTestleri` |
+| 6 | Kritik | Yapay zekâ destekli değerlendirme ve iyileştirme raporları | Analiz sayılarıyla gerekçelendirilen öneriler (kabul/düzenle/ret/kendi önerisi), ekip tarafından yazılan değerlendirme metni, MÜDEK önlemleri ve sonraki dönem etkisi; ad maskeleme ve "yanılabilir" uyarısı | `IyilestirmeTestleri`, `SurekliIyilestirmeTestleri`, `YapayZekaTestleri` |
+| 7 | Yüksek | Karşılaştırma, arşiv, entegrasyon ve ek raporlar | Önceki dönemlerle karşılaştırma, arşiv (salt okunur), PDF/Word/Excel raporlar (sınav, öğrenci, çıktı, dönem, iyileştirme, bölüm/fakülte, karşılaştırma), soru bankası, yedekleme/KVKK, hata kayıtları; entegrasyon: OBIS sınıf listesi, Bologna Excel aktarımı, kurumsal kimlik (LDAP, ayarla açılır) | `ArsivKarsilastirmaTestleri`, `RaporTestleri`, `BirimRaporTestleri`, `SoruBankasiTestleri`, `VeriKurtarmaTestleri`, `KurumsalKimlikTestleri` |
+| Tümü | | Yedi aşama tek akışta | — | `UctanUcaTestleri.YediAsama_TekDersBastanSonaIslenir` |
