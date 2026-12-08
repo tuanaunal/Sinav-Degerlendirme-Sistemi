@@ -220,6 +220,26 @@ klasik sorularda puan dağılımı (0, %1–25 … tam puan) gösterilir. Analiz
 yönetici yürürlük tarihi ve gerekçe belirterek yeni sürüm oluşturur. Her ders kendi döneminde yürürlükte olan sürümle
 değerlendirilir, böylece geçmiş dönemlerin sonuçları yeni kurallardan etkilenmez. Henüz yürürlüğe girmemiş sürüm silinebilir.
 
+**Kurumsal kimlik doğrulama (LDAP):** Varsayılan olarak kapalıdır; sistem kendi hesaplarıyla çalışır (şifreler BCrypt özetiyle
+tutulur). Üniversite bilgi işlem dairesinden LDAP bilgileri alındığında `appsettings.json` içindeki `KurumsalKimlik` bölümüyle açılır:
+
+```json
+"KurumsalKimlik": {
+  "Etkin": true,
+  "Sunucu": "ldap.selcuk.edu.tr",
+  "Port": 636,
+  "Ssl": true,
+  "BaglanmaKalibi": "{eposta}",
+  "AlanAdi": "selcuk.edu.tr"
+}
+```
+
+`BaglanmaKalibi` Active Directory için `{eposta}`, OpenLDAP için örneğin `uid={kullanici},ou=people,dc=selcuk,dc=edu,dc=tr` olur
+(DN içine giren değer kaçışlanır). Açıkken kurumsal e-postalı hesaplar üniversite şifresiyle girer; şifre sistemde saklanmaz, yalnızca
+dizin sunucusunda doğrulanır. Hesaplar (rol, bölüm) yine sistemde tanımlanır; tanımsız kişi giremez. Kurumsal hesapların şifresi
+sistemde değiştirilmez veya sıfırlanmaz. Sistem yöneticisi, dizin servisine ulaşılamadığında da girebilmek için yerel şifresini
+kullanır; servis çalışmıyorsa kurumsal hesaplar yerel şifreye düşmez, "servise ulaşılamıyor" mesajı alır.
+
 **Çok fakülteli kullanım:** Notlandırma kuralları ve optik şablonlar **ortak** (tüm fakülteler) veya bir **fakülteye özel**
 olabilir. Ortakları sistem yöneticisi, fakülteye özel olanları yönetici veya o fakültenin dekanlığı yönetir. Ders, fakültesinin
 kendi kural sürümü varsa (yürürlük döneminden itibaren) onunla, yoksa ortak sürümle değerlendirilir. Optik dosya yüklenirken

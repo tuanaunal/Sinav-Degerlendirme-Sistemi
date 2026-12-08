@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Loader2, LogIn } from 'lucide-react'
 import GirisDuzeni from '../../components/layout/GirisDuzeni'
 import { Alan, SifreAlani, Uyari } from '../../components/form'
@@ -15,6 +15,13 @@ export default function Giris() {
 
   const [eposta, setEposta] = useState('')
   const [sifre, setSifre] = useState('')
+  // Kurumsal kimlik doğrulama açıksa kullanıcılar üniversite hesabının şifresiyle girer
+  const ayarlar = useQuery({
+    queryKey: ['auth', 'giris-ayarlari'],
+    queryFn: async () => (await api.get<{ kurumsalKimlik: boolean; alanAdi: string | null }>('/auth/giris-ayarlari')).data,
+    staleTime: Infinity,
+  })
+  const kurumsal = !!ayarlar.data?.kurumsalKimlik
 
   const giris = useMutation({
     mutationFn: async () => (await api.post<OturumYaniti>('/auth/giris', { eposta, sifre })).data,
@@ -31,7 +38,10 @@ export default function Giris() {
   }
 
   return (
-    <GirisDuzeni baslik="Giriş Yap" aciklama="Kurumsal e-posta adresiniz ve şifrenizle giriş yapın.">
+    <GirisDuzeni baslik="Giriş Yap"
+      aciklama={kurumsal
+        ? `Üniversite hesabınızla (@${ayarlar.data?.alanAdi} e-postanız ve üniversite şifreniz) giriş yapın.`
+        : 'Kurumsal e-posta adresiniz ve şifrenizle giriş yapın.'}>
       <form
         className="space-y-4"
         onSubmit={(e) => {

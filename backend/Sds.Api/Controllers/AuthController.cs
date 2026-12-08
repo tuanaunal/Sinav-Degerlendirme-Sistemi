@@ -16,11 +16,23 @@ public record KullaniciBilgisi(
     string Rol, bool YoneticiYetkisi, bool SifreDegistirmeli, string? Birim = null);
 
 public record OturumYaniti(string Token, DateTime GecerlilikSonu, KullaniciBilgisi Kullanici);
+/// <summary>Giriş ekranı bilgisi: kurumsal kimlik doğrulama açıksa kullanıcılar üniversite şifresiyle girer.</summary>
+public record GirisAyarlari(bool KurumsalKimlik, string? AlanAdi);
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGunlugu gunluk) : ControllerBase
+public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGunlugu gunluk, IKurumsalKimlik kurumsal, KurumsalKimlikAyarlari kurumsalAyar) : ControllerBase
 {
+    /// <summary>
+    /// Kurumsal kimlik açıkken sistem yöneticisi dışındaki kurumsal e-postalı hesaplar şifrelerini kurumun dizin servisinde doğrular.
+    /// Sistem yöneticisi, dizin servisine ulaşılamadığında da girebilmek için yerel şifresini kullanır.
+    /// </summary>
+    private bool KurumsalMi(Kullanici k) => k.Rol != KullaniciRolu.Admin && kurumsal.Kapsar(k.Eposta);
+
+    [HttpGet("giris-ayarlari")]
+    [AllowAnonymous]
+    public GirisAyarlari GirisAyarlariniAl() => new(kurumsal.Etkin, kurumsal.Etkin ? kurumsalAyar.AlanAdi : null);
+
     /// <summary>E-posta ve şifre ile giriş. Rolüne göre arayüz farklı sayfaya yönlendirir.</summary>
     [HttpPost("giris")]
     [AllowAnonymous]
@@ -28,7 +40,30 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGun
     {
         var eposta = (istek.Eposta ?? "").Trim().ToLowerInvariant();
         var k = await db.Kullanicilar.FirstOrDefaultAsync(x => x.Eposta == eposta);
-
+        // Kurumsal hesap: şifre dizin servisinde doğrulanır; hesap (rol, bölüm) yine sistemde tanımlı olmalıdır
+        if (k is not null && KurumsalMi(k))
+        {
+            var sonuc = await kurumsal.DogrulaAsync(k.Eposta, istek.Sifre ?? "", HttpContext.RequestAborted);
+            if (sonuc == KurumsalSonuc.Ulasilamadi)
+            {
+                await gunluk.YazAsync(IslemKategorisi.Oturum, "Kurumsal kimlik servisine ulaşılamadı", k.Eposta, basarili: false, kullanici: k);
+                return StatusCode(503, new { mesaj = "Kurumsal kimlik servisine şu anda ulaşılamıyor. Lütfen daha sonra tekrar deneyin." });
+            }
+            if (sonuc == KurumsalSonuc.Gecersiz)
+            {
+                await gunluk.YazAsync(IslemKategorisi.Oturum, "Başarısız giriş denemesi", Kisalt(eposta), "Kurumsal şifre hatalı", basarili: false, kullanici: k);
+                return Unauthorized(new { mesaj = "E-posta adresi veya şifre hatalı." });
+            }
+            if (!k.Aktif)
+            {
+                await gunluk.YazAsync(IslemKategorisi.Oturum, "Pasif hesapla giriş denemesi", k.Eposta, basarili: false, kullanici: k);
+                return StatusCode(403, new { mesaj = "Hesabınız pasif durumdadır. Lütfen sistem yöneticisiyle görüşün." });
+            }
+            // Şifre kurumundur; sistemde şifre değiştirme istenmez
+            if (k.SifreDegistirmeli) { k.SifreDegistirmeli = false; await db.SaveChangesAsync(); }
+            await gunluk.YazAsync(IslemKategorisi.Oturum, "Giriş yapıldı", "Kurumsal kimlik", kullanici: k);
+            return await Oturum(k);
+        }
         // Başarısız denemeler de kaydedilir (yalnızca yönetici görür); girilen şifre asla kayda yazılmaz
         if (k is null || !BCrypt.Net.BCrypt.Verify(istek.Sifre ?? "", k.SifreHash))
         {
@@ -67,6 +102,8 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGun
         var k = await db.Kullanicilar.FindAsync(User.KullaniciId());
         if (k is null) return Unauthorized();
 
+        if (KurumsalMi(k))
+            return BadRequest(new { mesaj = "Şifreniz kurumsal hesabınızın şifresidir; üniversitenin bilgi işlem sistemi üzerinden değiştirin." });
         if (!BCrypt.Net.BCrypt.Verify(istek.MevcutSifre ?? "", k.SifreHash))
             return BadRequest(new { mesaj = "Mevcut şifrenizi yanlış girdiniz." });
         if (istek.YeniSifre != istek.YeniSifreTekrar)
@@ -92,8 +129,10 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGun
     public async Task<IActionResult> SifremiUnuttum(SifremiUnuttumIstegi istek)
     {
         var eposta = (istek.Eposta ?? "").Trim().ToLowerInvariant();
+        // Kurumsal hesapların şifresi sistemde sıfırlanmaz (hesabın varlığını belli etmeden yönlendirilir)
+        if (kurumsal.Kapsar(eposta))
+            return Ok(new { mesaj = "Kurumsal hesabınızın şifresini üniversitenin bilgi işlem sistemi üzerinden yenileyin; bu sistem aynı şifreyi kullanır." });
         var k = await db.Kullanicilar.FirstOrDefaultAsync(x => x.Eposta == eposta && x.Aktif);
-
         if (k is not null && !await db.SifreSifirlamaTalepleri
                 .AnyAsync(t => t.KullaniciId == k.Id && t.Durum == TalepDurumu.Bekliyor))
         {

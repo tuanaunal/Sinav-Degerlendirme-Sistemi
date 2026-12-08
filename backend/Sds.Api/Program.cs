@@ -86,6 +86,11 @@ builder.Services.AddAuthorization(o =>
 // Enum'lar JSON'da isimleriyle ("Guz", "Vize") gönderilip alınır
 // [Islem] ile işaretli uç noktalar başarıyla bitince işlem kaydı (audit log) yazılır
 // Arşivdeki dönemlerin dersleri salt okunurdur (işlem kaydından önce denetlenir)
+// Kurumsal kimlik doğrulama (LDAP): ayarla açılır; kapalıyken sistem kendi hesaplarıyla çalışır
+var kurumsalAyar = builder.Configuration.GetSection("KurumsalKimlik").Get<KurumsalKimlikAyarlari>() ?? new KurumsalKimlikAyarlari();
+builder.Services.AddSingleton(kurumsalAyar);
+builder.Services.AddSingleton<IKurumsalKimlik, LdapKimlikDogrulayici>();
+
 builder.Services.AddControllers(o => { o.Filters.AddService<ArsivKorumasi>(); o.Filters.AddService<IslemKaydiFiltresi>(); })
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();

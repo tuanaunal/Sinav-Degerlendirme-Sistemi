@@ -48,7 +48,7 @@ public record SifreSifirlamaSonucu(string Mesaj, string AdSoyad, string Eposta, 
 [ApiController]
 [Route("api/yonetim")]
 [Authorize(Policy = Yetki.HesapYonetimi)]
-public class KullanicilarController(SdsDbContext db) : ControllerBase
+public class KullanicilarController(SdsDbContext db, IKurumsalKimlik kurumsal) : ControllerBase
 {
     /// <summary>Yönetici yetkisi verme/alma yalnızca Admin rolündedir.</summary>
     private bool AdminMi => User.IsInRole(nameof(KullaniciRolu.Admin));
@@ -176,6 +176,8 @@ public class KullanicilarController(SdsDbContext db) : ControllerBase
         if (k is null || !kapsam.Kapsar(k)) return NotFound(new { mesaj = "Kullanıcı bulunamadı." });
         if (k.Rol == KullaniciRolu.Admin) return BadRequest(new { mesaj = "Sistem yöneticisi hesabının şifresi bu ekrandan sıfırlanamaz." });
         if (k.Id == User.KullaniciId()) return BadRequest(new { mesaj = "Kendi şifrenizi Şifre Değiştir ekranından değiştirin." });
+        if (kurumsal.Kapsar(k.Eposta))
+            return BadRequest(new { mesaj = "Bu hesap kurumsal kimlikle giriş yapıyor; şifresi üniversitenin bilgi işlem sistemi üzerinden yenilenir." });
         if (!k.Aktif) return BadRequest(new { mesaj = "Pasif hesabın şifresi sıfırlanamaz; önce hesabı aktif yapın." });
         var gecici = GeciciSifre.Uret();
         k.SifreHash = BCrypt.Net.BCrypt.HashPassword(gecici);
