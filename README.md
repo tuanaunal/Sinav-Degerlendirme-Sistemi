@@ -220,6 +220,11 @@ klasik sorularda puan dağılımı (0, %1–25 … tam puan) gösterilir. Analiz
 yönetici yürürlük tarihi ve gerekçe belirterek yeni sürüm oluşturur. Her ders kendi döneminde yürürlükte olan sürümle
 değerlendirilir, böylece geçmiş dönemlerin sonuçları yeni kurallardan etkilenmez. Henüz yürürlüğe girmemiş sürüm silinebilir.
 
+**Sürüm geçmişleri:** Cevap anahtarı her değiştiğinde tamamı sürüm olarak saklanır (kaydeden, tarih, gerekçe ve değişen sorular;
+2. adımda "Cevap anahtarı sürüm geçmişi"). Optik şablonun alan konumları her değiştiğinde yeni sürüm oluşur; sınav okunduğu sürümün
+numarasını saklar (Optik Form Ayarları → "Sürüm geçmişi"). Notlandırma kuralları yürürlük tarihli sürümlerle, öğrenme çıktıları her
+dönemin ders kaydıyla tutulur.
+
 **Not değişikliği gerekçesi:** Ham puanın elle düzeltilmesi, ham puana dönüş, bonus ekleme, ekleme silme ve kayıtlı bir
 bileşen notunun değiştirilmesi gerekçe (en az 5 karakter) olmadan yapılamaz. Her değişiklik eski ve yeni değer, gerekçe,
 kullanıcı ve tarihle değiştirilemez bir geçmişe yazılır; geçmiş not düzenleme ekranında ve Excel çıktısında görünür.

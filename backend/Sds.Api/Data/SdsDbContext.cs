@@ -34,6 +34,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
     public DbSet<IslemKaydi> IslemKayitlari => Set<IslemKaydi>();
     public DbSet<HataKaydi> HataKayitlari => Set<HataKaydi>();
+    public DbSet<CevapAnahtariSurumu> CevapAnahtariSurumleri => Set<CevapAnahtariSurumu>();
+    public DbSet<OptikSablonSurumu> OptikSablonSurumleri => Set<OptikSablonSurumu>();
     public DbSet<NotDegisikligi> NotDegisiklikleri => Set<NotDegisikligi>();
     public DbSet<ProgramCiktisi> ProgramCiktilari => Set<ProgramCiktisi>();
     public DbSet<CiktiKatkisi> CiktiKatkilari => Set<CiktiKatkisi>();
@@ -150,6 +152,22 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.ToTable(t => t.HasCheckConstraint("CK_BilesenNotlari_Puan", "\"Puan\" BETWEEN 0 AND 100"));
         });
 
+        b.Entity<CevapAnahtariSurumu>(e =>
+        {
+            e.HasIndex(x => new { x.SinavId, x.SurumNo }).IsUnique();
+            e.HasOne(x => x.Sinav).WithMany().HasForeignKey(x => x.SinavId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.KaydedenAdi).HasMaxLength(200);
+            e.Property(x => x.Gerekce).HasMaxLength(500);
+            e.Property(x => x.Ozet).HasMaxLength(2000);
+        });
+        b.Entity<OptikSablonSurumu>(e =>
+        {
+            e.HasIndex(x => new { x.SablonId, x.SurumNo });
+            e.HasOne(x => x.Sablon).WithMany().HasForeignKey(x => x.SablonId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(x => x.SablonAdi).HasMaxLength(100);
+            e.Property(x => x.DegistirenAdi).HasMaxLength(200);
+            e.Property(x => x.Ozet).HasMaxLength(500);
+        });
         b.Entity<HataKaydi>(e =>
         {
             e.HasIndex(x => x.Tarih);

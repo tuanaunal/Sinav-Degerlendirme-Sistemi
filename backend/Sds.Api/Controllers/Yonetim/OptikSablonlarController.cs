@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers.Yonetim;
@@ -13,8 +14,9 @@ namespace Sds.Api.Controllers.Yonetim;
 /// </summary>
 public record OptikAlanBilgisi(string Alan, int Baslangic, int? Bitis);
 
+/// <summary>SurumNo: şablonun güncel sürümü (alan konumları her değiştiğinde artar).</summary>
 public record OptikSablonBilgisi(
-    int Id, string Ad, string? Aciklama, bool Varsayilan, int KullananSinavSayisi, List<OptikAlanBilgisi> Alanlar);
+    int Id, string Ad, string? Aciklama, bool Varsayilan, int KullananSinavSayisi, List<OptikAlanBilgisi> Alanlar, int SurumNo = 0);
 
 public record OptikSablonKaydi(string Ad, string? Aciklama, List<OptikAlanBilgisi> Alanlar);
 
@@ -38,7 +40,9 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
         var kullanim = await db.Sinavlar.Where(s => s.OptikSablonId != null)
             .GroupBy(s => s.OptikSablonId!.Value).Select(g => new { g.Key, Sayi = g.Count() })
             .ToDictionaryAsync(x => x.Key, x => x.Sayi);
-        return sablonlar.Select(s => Bilgi(s, kullanim.GetValueOrDefault(s.Id))).ToList();
+        var surumler = await db.OptikSablonSurumleri.Where(s => s.SablonId != null).GroupBy(s => s.SablonId!.Value)
+            .Select(g => new { g.Key, Son = g.Max(x => x.SurumNo) }).ToDictionaryAsync(x => x.Key, x => x.Son);
+        return sablonlar.Select(s => Bilgi(s, kullanim.GetValueOrDefault(s.Id)) with { SurumNo = surumler.GetValueOrDefault(s.Id) }).ToList();
     }
 
     [HttpPost]
@@ -51,6 +55,8 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
         var sablon = new OptikSablon { Varsayilan = !await db.OptikSablonlari.AnyAsync() };
         Uygula(sablon, istek);
         db.OptikSablonlari.Add(sablon);
+        await db.SaveChangesAsync();
+        await SurumKaydi.OptikSablonAsync(db, sablon, await KullaniciAdiAsync());
         await db.SaveChangesAsync();
         HttpContext.IslemHedefAdi(sablon.Ad);
         HttpContext.IslemAyrintisi(AlanOzeti(istek.Alanlar));
@@ -67,13 +73,30 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
         if (await Dogrula(istek, id) is { } hata) return BadRequest(new { mesaj = hata });
 
         var onceki = AlanOzeti(Bilgi(sablon, 0).Alanlar);
+        // Düzenlemeden önceki hâl de sürüm olarak saklanır (sürümü hiç yazılmamış eski şablonlar için)
+        await SurumKaydi.OptikSablonAsync(db, sablon, await KullaniciAdiAsync());
+        await db.SaveChangesAsync();
         Uygula(sablon, istek);
         await db.SaveChangesAsync();
+        var surum = await SurumKaydi.OptikSablonAsync(db, sablon, await KullaniciAdiAsync());
+        await db.SaveChangesAsync();
+        HttpContext.IslemAyrintisiEkle($"Şablon sürümü {surum.SurumNo}");
         HttpContext.IslemHedefAdi(sablon.Ad);
         var sonraki = AlanOzeti(istek.Alanlar);
         HttpContext.IslemAyrintisi(onceki == sonraki ? "Alan konumları değişmedi" : $"{onceki} → {sonraki}");
         return Bilgi(sablon, await db.Sinavlar.CountAsync(s => s.OptikSablonId == id));
     }
+
+    /// <summary>Şablonun sürüm geçmişi (en yeni önce). Sınav, optik dosyanın okunduğu sürümün numarasını saklar.</summary>
+    [HttpGet("{id:int}/surumler")]
+    public async Task<ActionResult<List<OptikSablonSurumBilgisi>>> Surumler(int id)
+    {
+        if (!await db.OptikSablonlari.AnyAsync(s => s.Id == id)) return NotFound(new { mesaj = "Optik şablon bulunamadı." });
+        return (await db.OptikSablonSurumleri.AsNoTracking().Where(s => s.SablonId == id).OrderByDescending(s => s.SurumNo).ToListAsync())
+            .Select(s => new OptikSablonSurumBilgisi(s.SurumNo, DateTime.SpecifyKind(s.Tarih, DateTimeKind.Utc), s.DegistirenAdi, s.SablonAdi, s.Ozet)).ToList();
+    }
+
+    private async Task<string> KullaniciAdiAsync() => (await db.Kullanicilar.FindAsync(User.KullaniciId()))?.TamAd ?? "";
 
     /// <summary>Optik dosya yüklenirken öğretim üyesine önce bu şablon seçili gelir.</summary>
     [HttpPost("{id:int}/varsayilan")]

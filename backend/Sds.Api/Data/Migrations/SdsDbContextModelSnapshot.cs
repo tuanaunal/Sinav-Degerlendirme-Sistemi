@@ -171,6 +171,52 @@ namespace Sds.Api.Data.Migrations
                     b.ToTable("Bolumler");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.CevapAnahtariSurumu", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AnahtarJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Gerekce")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("KaydedenAdi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("KaydedenId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Ozet")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("SinavId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SurumNo")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SinavId", "SurumNo")
+                        .IsUnique();
+
+                    b.ToTable("CevapAnahtariSurumleri");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.CiktiKatkisi", b =>
                 {
                     b.Property<int>("OgrenmeCiktisiId")
@@ -1077,6 +1123,49 @@ namespace Sds.Api.Data.Migrations
                     b.ToTable("OptikSablonlari");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.OptikSablonSurumu", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AlanlarJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("DegistirenAdi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Ozet")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("SablonAdi")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("SablonId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SurumNo")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SablonId", "SurumNo");
+
+                    b.ToTable("OptikSablonSurumleri");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.ProgramCiktisi", b =>
                 {
                     b.Property<int>("Id")
@@ -1239,6 +1328,9 @@ namespace Sds.Api.Data.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<int?>("OptikSablonId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("OptikSablonSurumNo")
                         .HasColumnType("integer");
 
                     b.Property<string>("PuanlamaGoruntusu")
@@ -1700,6 +1792,17 @@ namespace Sds.Api.Data.Migrations
                     b.Navigation("Fakulte");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.CevapAnahtariSurumu", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.Sinav", "Sinav")
+                        .WithMany()
+                        .HasForeignKey("SinavId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Sinav");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.CiktiKatkisi", b =>
                 {
                     b.HasOne("Sds.Api.Domain.OgrenmeCiktisi", "OgrenmeCiktisi")
@@ -1861,6 +1964,16 @@ namespace Sds.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Sinav");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.OptikSablonSurumu", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.OptikSablon", "Sablon")
+                        .WithMany()
+                        .HasForeignKey("SablonId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Sablon");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.ProgramCiktisi", b =>

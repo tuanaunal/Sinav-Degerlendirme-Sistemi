@@ -16,7 +16,7 @@ public record SinavBilgisi(
     int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, bool PuanlariDinamikDagit, bool BirdenFazlaDogruKabul,
     string? OptikDosyaAdi, string? SinifListesiDosyaAdi, int SinifMevcudu, int OptikKagitSayisi, List<string> Uyarilar,
     int? OptikSablonId = null, string? OptikSablonAdi = null, int KlasikSoruSayisi = 0, bool KlasikNotlarYuklendi = false,
-    string Yol = "", string Ad = "", int? BilesenId = null);
+    string Yol = "", string Ad = "", int? BilesenId = null, int? OptikSablonSurumNo = null);
 
 /// <summary>Iptal: soru iptal edildi, herkese tam puan verilir (SoruNo A kitapçığına göredir).</summary>
 public record SoruPuani(int SoruNo, decimal Puan, bool Iptal = false);
@@ -164,6 +164,9 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         sinav.OptikDosyaAdi = optik?.FileName;
         sinav.OptikSablonId = sablon?.Id;
         sinav.OptikSablonAdi = sablon?.Ad;
+        // Şablonun okunduğu sürüm saklanır (şablon sonradan değişse de hangi konumlarla okunduğu bilinir)
+        sinav.OptikSablonSurumNo = sablon is null ? null
+            : (await SurumKaydi.OptikSablonAsync(db, sablon, (await db.Kullanicilar.FindAsync(User.KullaniciId()))?.TamAd ?? "")).SurumNo;
         sinav.SinifListesiDosyaAdi = string.Join("; ", sinifListeleri.Select(l => l.FileName));
         // Yeni dosyalar eşleştirmeyi ve notları sıfırlar; tamamlanmış sınav yeniden taslağa döner
         sinav.TamamlananAdim = 1;
@@ -350,7 +353,25 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             await db.SaveChangesAsync();
         }
 
+        // Cevap anahtarı sürümü: içerik değiştiyse tamamı saklanır (yönerge: cevap anahtarları sürümlenir)
+        var kaydeden = await db.Kullanicilar.FindAsync(User.KullaniciId());
+        if (await SurumKaydi.CevapAnahtariAsync(db, sinav, SurumKaydi.Goruntu(sinav, yeniSorular, yeniAnahtar), kaydeden?.Id, kaydeden?.TamAd ?? "", istek.Gerekce) is { } surumNo)
+        {
+            await db.SaveChangesAsync();
+            HttpContext.IslemAyrintisiEkle($"Anahtar sürümü {surumNo}");
+        }
+
         return await Bilgi(sinav, []);
+    }
+
+    /// <summary>Cevap anahtarının sürüm geçmişi (en yeni önce); her sürümde önceki sürüme göre değişenler ve anahtarın tamamı.</summary>
+    [HttpGet("api/sinavlar/{id:int}/cevap-anahtari/surumler")]
+    public async Task<ActionResult<List<CevapAnahtariSurumBilgisi>>> AnahtarSurumleri(int id)
+    {
+        if (await db.GorulebilirSinavAsync(id, User.KullaniciId()) is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        var surumler = await db.CevapAnahtariSurumleri.AsNoTracking().Where(s => s.SinavId == id).OrderByDescending(s => s.SurumNo).ToListAsync();
+        return surumler.Select(s => new CevapAnahtariSurumBilgisi(s.SurumNo, DateTime.SpecifyKind(s.Tarih, DateTimeKind.Utc), s.KaydedenAdi, s.Gerekce, s.Ozet,
+            SurumKaydi.AnahtarCoz(s.AnahtarJson))).ToList();
     }
 
     /// <summary>
@@ -471,6 +492,6 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         return new SinavBilgisi(s.Id, s.DersId, s.Tur.ToString(), s.Format.ToString(), s.Durum.ToString(), s.TamamlananAdim,
             s.SoruSayisi, s.MaksimumPuan, s.KitapcikSayisi, s.PuanlariDinamikDagit, s.BirdenFazlaDogruKabul,
             s.OptikDosyaAdi, s.SinifListesiDosyaAdi, mevcut, kagit, uyarilar, s.OptikSablonId, s.OptikSablonAdi,
-            s.KlasikSoruSayisi, s.KlasikNotlarYuklendi, SinavAnahtari.Yol(s), SinavAnahtari.Ad(s), s.BilesenId);
+            s.KlasikSoruSayisi, s.KlasikNotlarYuklendi, SinavAnahtari.Yol(s), SinavAnahtari.Ad(s), s.BilesenId, s.OptikSablonSurumNo);
     }
 }

@@ -46,6 +46,8 @@ public class Sinav
     public int? OptikSablonId { get; set; }
     public OptikSablon? OptikSablon { get; set; }
     public string? OptikSablonAdi { get; set; }
+    /// <summary>Optik dosyanın okunduğu şablon sürümü (<see cref="OptikSablonSurumu"/>)</summary>
+    public int? OptikSablonSurumNo { get; set; }
     /// <summary>
     /// Notlar hesaplandıktan sonra eşleştirme değiştirilmeye başlanınca o anki ham puanların anlık görüntüsü (JSON: sonuç no → ham puan,
     /// girmediyse null). Eşleştirme yeniden tamamlanırken karşılaştırılır; değişen notlar gerekçeyle geçmişe yazılır, görüntü silinir.

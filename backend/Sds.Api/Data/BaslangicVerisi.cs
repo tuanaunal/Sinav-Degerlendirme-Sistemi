@@ -31,6 +31,8 @@ public static class BaslangicVerisi
         await OptikFormAsync(db);
         await KurumAsync(db);
         await db.SaveChangesAsync();
+        await OptikSablonSurumleriAsync(db);
+        await db.SaveChangesAsync();
         if (!demo)
         {
             await IlkYoneticiAsync(db, gunluk, ilkYoneticiEposta);
@@ -162,6 +164,14 @@ public static class BaslangicVerisi
                 new AkademikDonem { AkademikYil = "2025-2026", Donem = Donem.Bahar },
                 new AkademikDonem { AkademikYil = "2026-2027", Donem = Donem.Guz, Guncel = true },
                 new AkademikDonem { AkademikYil = "2026-2027", Donem = Donem.Bahar });
+    }
+
+    /// <summary>Sürümü hiç kaydedilmemiş şablonların bugünkü hâli 1. sürüm olarak kaydedilir (sürüm geçmişi eksiksiz başlar).</summary>
+    private static async Task OptikSablonSurumleriAsync(SdsDbContext db)
+    {
+        var surumlu = await db.OptikSablonSurumleri.Where(s => s.SablonId != null).Select(s => s.SablonId!.Value).Distinct().ToListAsync();
+        foreach (var sablon in await db.OptikSablonlari.Include(s => s.Alanlar).Where(s => !surumlu.Contains(s.Id)).ToListAsync())
+            await Degerlendirme.SurumKaydi.OptikSablonAsync(db, sablon, "Sistem (ilk kayıt)");
     }
 
     /// <summary>Hiç kullanıcı yoksa ilk sistem yöneticisi: rastgele geçici şifre, ilk girişte değiştirme zorunlu.</summary>

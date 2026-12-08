@@ -182,7 +182,7 @@ export default function Adim1DosyaYukleme({
             Dosyalar daha önce yüklendi:{' '}
             {sinav.optikDosyaAdi && (
               <>
-                <b>{sinav.optikDosyaAdi}</b> ({sinav.optikKagitSayisi} kağıt{sinav.optikSablonAdi && <>, “{sinav.optikSablonAdi}” şablonuyla</>}) ve{' '}
+                <b>{sinav.optikDosyaAdi}</b> ({sinav.optikKagitSayisi} kağıt{sinav.optikSablonAdi && <>, “{sinav.optikSablonAdi}” şablonunun {sinav.optikSablonSurumNo ? `${sinav.optikSablonSurumNo}. sürümüyle` : 'ile'}</>}) ve{' '}
               </>
             )}
             <b>{sinav.sinifListesiDosyaAdi}</b> ({sinav.sinifMevcudu} öğrenci). Değiştirmek için yeni dosya seçin.

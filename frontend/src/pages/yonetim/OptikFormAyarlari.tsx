@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileUp, Loader2, Plus, Save, Star, Trash2 } from 'lucide-react'
+import { FileUp, History, Loader2, Plus, Save, Star, Trash2 } from 'lucide-react'
 import Modal from '../../components/Modal'
 import OptikSatirGorunumu from '../../components/OptikSatirGorunumu'
 import { Uyari } from '../../components/form'
@@ -45,6 +45,7 @@ export default function OptikFormAyarlari() {
   const [ornek, setOrnek] = useState(ORNEK_SATIR)
   const [dosyaSatirlari, setDosyaSatirlari] = useState<string[]>([])
   const [silinecek, setSilinecek] = useState<OptikSablon | null>(null)
+  const [surumleri, setSurumleri] = useState<OptikSablon | null>(null)
   const dosyaInput = useRef<HTMLInputElement>(null)
 
   const sablon = veri.data?.find((s) => s.id === secili)
@@ -151,7 +152,7 @@ export default function OptikFormAyarlari() {
                   </div>
                   <div className="mt-1 font-mono text-[11px] leading-4 text-selcuk-metin-soluk">{sablonOzeti(s)}</div>
                   <div className="mt-1 text-xs text-selcuk-metin-soluk">
-                    {s.kullananSinavSayisi > 0 ? `${s.kullananSinavSayisi} sınavda kullanıldı` : 'Henüz kullanılmadı'}
+                    {s.surumNo > 0 && `Sürüm ${s.surumNo} · `}{s.kullananSinavSayisi > 0 ? `${s.kullananSinavSayisi} sınavda kullanıldı` : 'Henüz kullanılmadı'}
                   </div>
                 </button>
               </li>
@@ -172,6 +173,11 @@ export default function OptikFormAyarlari() {
           <div className="kart p-5 sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-bold">{secili === 'yeni' ? 'Yeni Şablon' : sablon?.ad}</h3>
+              {sablon && (
+                <button className="inline-flex items-center gap-1 text-xs font-semibold text-selcuk-mavi hover:underline" onClick={() => setSurumleri(sablon)}>
+                  <History className="h-3.5 w-3.5" /> Sürüm geçmişi{sablon.surumNo > 0 ? ` (${sablon.surumNo})` : ''}
+                </button>
+              )}
               {sablon && !sablon.varsayilan && (
                 <div className="ml-auto flex gap-2">
                   <button className="btn-ikincil px-3 py-1.5 text-sm" disabled={varsayilanYap.isPending} onClick={() => varsayilanYap.mutate(sablon.id)}>
@@ -185,7 +191,8 @@ export default function OptikFormAyarlari() {
             </div>
             {sablon && sablon.kullananSinavSayisi > 0 && (
               <p className="mt-1 text-xs text-selcuk-metin-soluk">
-                Değişiklikler yalnızca bundan sonra yüklenecek optik dosyalarını etkiler; daha önce okunmuş sınavlar değişmez.
+                Değişiklikler yalnızca bundan sonra yüklenecek optik dosyalarını etkiler; daha önce okunmuş sınavlar değişmez. Her değişiklik
+                yeni sürüm olarak saklanır; sınavlar okundukları sürümün numarasını korur.
               </p>
             )}
 
@@ -310,6 +317,37 @@ export default function OptikFormAyarlari() {
           </div>
         </Modal>
       )}
+      {surumleri && <SablonSurumleri sablon={surumleri} kapat={() => setSurumleri(null)} />}
     </div>
+  )
+}
+
+/** Şablonun sürüm geçmişi: her sürümde alan konumları, tarih ve değiştiren. */
+function SablonSurumleri({ sablon, kapat }: { sablon: OptikSablon; kapat: () => void }) {
+  const veri = useQuery({
+    queryKey: ['ayarlar', 'optik-sablonlar', sablon.id, 'surumler'],
+    queryFn: async () => (await api.get<{ surumNo: number; tarih: string; degistirenAdi: string; sablonAdi: string; ozet: string }[]>(
+      `/ayarlar/optik-sablonlar/${sablon.id}/surumler`)).data,
+  })
+  return (
+    <Modal baslik="Şablon sürüm geçmişi" aciklama={sablon.ad} kapat={kapat}>
+      {veri.isLoading ? <div className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-selcuk-mavi" /></div>
+        : veri.isError ? <Uyari tur="hata">{hataMesaji(veri.error)}</Uyari>
+        : veri.data!.length === 0 ? <p className="text-sm text-selcuk-metin-soluk">Bu şablonun sürüm kaydı yok.</p>
+        : (
+          <ol className="space-y-2">
+            {veri.data!.map((v) => (
+              <li key={v.surumNo} className="rounded-lg border border-slate-200 px-3 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="font-semibold text-selcuk-lacivert">Sürüm {v.surumNo}{v.sablonAdi !== sablon.ad ? ` (“${v.sablonAdi}”)` : ''}</span>
+                  <span className="text-xs text-selcuk-metin-soluk">{new Date(v.tarih).toLocaleString('tr-TR')}{v.degistirenAdi ? ` · ${v.degistirenAdi}` : ''}</span>
+                </div>
+                <div className="mt-1 font-mono text-[11px] text-selcuk-metin-soluk">{v.ozet}</div>
+              </li>
+            ))}
+          </ol>
+        )}
+      <div className="mt-4 flex justify-end"><button className="btn-ikincil" onClick={kapat}>Kapat</button></div>
+    </Modal>
   )
 }

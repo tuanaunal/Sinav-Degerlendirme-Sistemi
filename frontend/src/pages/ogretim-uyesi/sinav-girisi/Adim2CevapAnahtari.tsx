@@ -200,6 +200,7 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
         </div>
       )}
 
+      <AnahtarSurumleri sinavId={sinav.id} />
       {kaydet.isError && !notDosyasiOnayi(kaydet.error) && <div className="mt-4"><Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari></div>}
       {notDosyasiOnayi(kaydet.error) && (
         <NotDosyasiOnayPenceresi onay={notDosyasiOnayi(kaydet.error)!} gonder={(g) => kaydet.mutate(g)} bekliyor={kaydet.isPending}
@@ -333,6 +334,40 @@ function KitapcikKarti({
           )
         })}
       </div>
+    </div>
+  )
+}
+
+interface AnahtarSurumu { surumNo: number; tarih: string; kaydedenAdi: string; gerekce: string | null; ozet: string }
+
+/** Cevap anahtarının sürüm geçmişi: her kayıtta değişenler, kaydeden, tarih ve (varsa) gerekçe. Yönerge: cevap anahtarları sürümlenir. */
+function AnahtarSurumleri({ sinavId }: { sinavId: number }) {
+  const [acik, setAcik] = useState(false)
+  const veri = useQuery({
+    queryKey: ['cevap-anahtari', sinavId, 'surumler'],
+    queryFn: async () => (await api.get<AnahtarSurumu[]>(`/sinavlar/${sinavId}/cevap-anahtari/surumler`)).data,
+  })
+  if (!veri.data?.length) return null
+  return (
+    <div className="mt-4 rounded-lg border border-slate-200">
+      <button className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm font-semibold" onClick={() => setAcik((a) => !a)}>
+        <span>Cevap anahtarı sürüm geçmişi ({veri.data.length})</span>
+        <span className="text-xs font-normal text-selcuk-metin-soluk">{acik ? 'Gizle' : 'Göster'}</span>
+      </button>
+      {acik && (
+        <ol className="space-y-2 border-t border-slate-100 px-4 py-3">
+          {veri.data.map((v) => (
+            <li key={v.surumNo} className="text-sm">
+              <div className="flex flex-wrap items-center gap-x-2 text-xs text-selcuk-metin-soluk">
+                <b className="text-selcuk-lacivert">Sürüm {v.surumNo}</b>
+                <span>{new Date(v.tarih).toLocaleString('tr-TR')} · {v.kaydedenAdi}</span>
+              </div>
+              <div className="mt-0.5">{v.ozet}</div>
+              {v.gerekce && <div className="mt-0.5 text-xs text-selcuk-metin-soluk">Gerekçe: {v.gerekce}</div>}
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   )
 }

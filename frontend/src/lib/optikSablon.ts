@@ -16,6 +16,8 @@ export interface OptikSablon {
   varsayilan: boolean
   kullananSinavSayisi: number
   alanlar: OptikAlanKonumu[]
+  /** Güncel sürüm (alan konumları her değiştiğinde artar) */
+  surumNo: number
 }
 
 export const optikSablonSorgusu = {

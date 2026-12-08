@@ -20,6 +20,8 @@ export interface SinavBilgisi {
   uyarilar: string[]
   optikSablonId: number | null
   optikSablonAdi: string | null
+  /** Optik dosyanın okunduğu şablon sürümü */
+  optikSablonSurumNo: number | null
   /** Karma sınavda klasik soru sayısı (test sorularından sonra numaralanır) */
   klasikSoruSayisi: number
   klasikNotlarYuklendi: boolean
