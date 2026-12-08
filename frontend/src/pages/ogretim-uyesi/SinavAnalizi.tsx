@@ -173,7 +173,9 @@ export default function SinavAnalizi() {
 
       {/* İstatistik kartları */}
       <div className={`mt-5 grid grid-cols-2 gap-3 ${acikUclu ? 'lg:grid-cols-4' : 'md:grid-cols-3 xl:grid-cols-6'}`}>
-        <Kart etiket="Toplam Öğrenci" deger={`${a.ozet.toplam}`} alt={`${a.ozet.giren} giren`} Ikon={Users} renk="bg-blue-50 text-selcuk-mavi" />
+        <Kart etiket="Toplam Öğrenci" deger={`${a.ozet.toplam}`}
+          alt={`${a.ozet.giren} giren · katılım %${a.ozet.toplam === 0 ? 0 : (Math.round((a.ozet.giren * 1000) / a.ozet.toplam) / 10).toLocaleString('tr-TR')}`}
+          Ikon={Users} renk="bg-blue-50 text-selcuk-mavi" />
         <Kart etiket="Ortalama Puan" deger={sayi(a.ozet.ortalama)} Ikon={TrendingUp} renk="bg-indigo-50 text-indigo-600" />
         <Kart etiket="Başarı Oranı" deger={a.basariOrani === null ? '—' : `%${puanYaz(a.basariOrani)}`} alt={`${a.gecmeSiniri} ve üzeri`} Ikon={CheckCircle2} renk="bg-emerald-50 text-emerald-600" />
         {acikUclu ? (

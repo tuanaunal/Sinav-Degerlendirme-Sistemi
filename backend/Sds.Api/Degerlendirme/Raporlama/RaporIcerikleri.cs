@@ -11,6 +11,8 @@ namespace Sds.Api.Degerlendirme.Raporlama;
 public static class RaporIcerikleri
 {
     private static string Yuzde(decimal? d) => d is null ? "-" : $"%{Sayi(d)}";
+    /// <summary>Katılım: giren / kayıtlı ve oranı, ör. "115 / 120 (%95,8)".</summary>
+    public static string Katilim(int giren, int toplam) => toplam == 0 ? "-" : $"{giren} / {toplam} ({Yuzde(SinavAnalizServisi.Yuzde(giren, toplam))})";
     private static string Isaretli(decimal? d) => d is null ? "-" : $"{(d > 0 ? "+" : "")}{Sayi(d)}";
 
     public static string SinavTuruAdi(string tur) => tur switch { "Vize" => SinavAnahtari.VizeAdi, "Final" => "Final", "Butunleme" => "Bütünleme", _ => tur };
@@ -62,6 +64,7 @@ public static class RaporIcerikleri
             ])]),
             new("Özet İstatistikler", [new RaporBilgileri([
                 ("Öğrenci Sayısı", a.Ozet.Toplam.ToString()), ("Sınava Giren", a.Ozet.Giren.ToString()),
+                ("Katılım", Katilim(a.Ozet.Giren, a.Ozet.Toplam)),
                 ("Ortalama", Sayi(a.Ozet.Ortalama)), ("Medyan", Sayi(a.Ozet.Medyan)),
                 ("Standart Sapma", Sayi(a.Ozet.StandartSapma)), ("En Düşük / En Yüksek", $"{Sayi(a.Ozet.EnDusuk)} / {Sayi(a.Ozet.EnYuksek)}"),
                 ("Başarı Oranı", Yuzde(a.BasariOrani)),
@@ -184,10 +187,10 @@ public static class RaporIcerikleri
                 ("En Düşük / En Yüksek", $"{Sayi(o.EnDusuk)} / {Sayi(o.EnYuksek)}"), ("Başarı Oranı", Yuzde(o.BasariOrani)),
                 ("Başarılı / Şartlı / Başarısız", $"{o.Basarili} / {o.SartliGecen} / {o.Basarisiz}"), ("Ortalama Katsayı", Sayi(o.OrtalamaKatsayi)),
             ])]),
-            new("Sınav İstatistikleri", [new RaporTablosu(["SINAV", "BİÇİM", "TARİH", "SORU", "GİREN / TOPLAM", "ORTALAMA", "MEDYAN", "S. SAPMA", "MİN / MAKS", "BAŞARI"],
+            new("Sınav İstatistikleri", [new RaporTablosu(["SINAV", "BİÇİM", "TARİH", "SORU", "KATILIM", "ORTALAMA", "MEDYAN", "S. SAPMA", "MİN / MAKS", "BAŞARI"],
                 a.Sinavlar.Select(s => new[]
                 {
-                    s.Sinav, FormatAdi(s.Format), s.Tarih?.ToString("d.MM.yyyy", Tr) ?? "-", s.SoruSayisi.ToString(), $"{s.Giren} / {s.Toplam}",
+                    s.Sinav, FormatAdi(s.Format), s.Tarih?.ToString("d.MM.yyyy", Tr) ?? "-", s.SoruSayisi.ToString(), Katilim(s.Giren, s.Toplam),
                     Sayi(s.Ortalama), Sayi(s.Medyan), Sayi(s.StandartSapma), $"{Sayi(s.EnDusuk)} / {Sayi(s.EnYuksek)}", Yuzde(s.BasariOrani),
                 }).ToList())]),
             new("Harf ve Puan Dağılımı", [

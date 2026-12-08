@@ -102,8 +102,9 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
             foreach (var alan in new[] { "Akademik Yıl", "2026-2027", "Dönem", "Güz", fakulteAdi, bolumAdi, "9990025 Rapor Test Dersi (NÖ)", egitmenAdi,
                          "Sınav Türü", "Ara Sınav (Vize)", "Rapor Tarihi", DateTime.Now.ToString("d.MM.yyyy", Tr), "SINAV RAPORU", "SELÇUK ÜNİVERSİTESİ" })
                 Assert.Contains(alan, metin);
-            // Ekrandaki değerler
+            // Ekrandaki değerler (katılım: giren / kayıtlı ve oranı)
             Assert.Contains(ortalama, metin);
+            Assert.Contains($"{analiz.Ozet.Giren} / {analiz.Ozet.Toplam} (%{Sayi(Math.Round(analiz.Ozet.Giren * 100m / analiz.Ozet.Toplam, 1))})", metin);
             Assert.Contains($"%{Sayi(analiz.Ciktilar[0].BasariOrani!.Value)}", metin);
             // Toplu rapor: öğrenci numarası açık görünmez
             Assert.DoesNotContain("990250001", metin);
@@ -126,6 +127,8 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         var donemWord = WordMetni(await elif.GetByteArrayAsync($"/api/dersler/{dersId}/donem/rapor?bicim=docx"));
         Assert.Contains("DÖNEM DEĞERLENDİRME RAPORU", donemWord);
         Assert.Contains("Dönem geneli", donemWord);
+        var vizeIst = donem.Sinavlar.First();
+        Assert.Contains($"{vizeIst.Giren} / {vizeIst.Toplam} (%", donemWord); // sınav istatistiklerinde katılım
         Assert.Contains(Sayi(donem.Ozet.AgirlikliOrtalama!.Value), donemWord);
         Assert.Contains("990****01", donemWord);
         Assert.DoesNotContain("990250001", donemWord);

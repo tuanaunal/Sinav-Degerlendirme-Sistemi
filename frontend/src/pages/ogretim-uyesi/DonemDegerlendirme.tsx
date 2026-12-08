@@ -46,7 +46,13 @@ const DURUM_RENGI: Record<string, string> = { 'Başarılı': '#059669', 'Şartl�
 const DURUM_ROZETI: Record<string, string> = {
   'Başarılı': 'bg-emerald-50 text-emerald-700', 'Şartlı Geçer': 'bg-amber-50 text-amber-800', 'Başarısız': 'bg-red-50 text-red-700',
 }
-const SINAV_RENGI: Record<string, string> = { Vize: '#2563EB', Final: '#7C3AED', 'Bütünleme': '#EA580C' }
+const SINAV_RENGI: Record<string, string> = { Vize: '#2563EB', 'Ara Sınav (Vize)': '#2563EB', Final: '#7C3AED', 'Bütünleme': '#EA580C' }
+/** Bileşen sınavları (kısa sınav, ödev, proje…) sırayla bu renkleri alır */
+const BILESEN_RENKLERI = ['#0891B2', '#059669', '#D97706', '#DB2777', '#4F46E5']
+const sinavRengi = (ad: string, sira: number) => SINAV_RENGI[ad] ?? BILESEN_RENKLERI[sira % BILESEN_RENKLERI.length]
+/** "115/120 (%95,8)" */
+const katilim = (giren: number, toplam: number) =>
+  toplam === 0 ? '—' : `${giren}/${toplam} (%${(Math.round((giren * 1000) / toplam) / 10).toLocaleString('tr-TR')})`
 const SINAV_YOLU: Record<string, string> = { Vize: 'vize', 'Ara Sınav (Vize)': 'vize', Final: 'final', 'Bütünleme': 'butunleme' }
 
 /** Dönem Analiz Raporu: vize ve final/bütünleme ağırlıklı ortalaması, harf notları ve öğrenci listesi. */
@@ -104,7 +110,7 @@ export default function DonemDegerlendirme() {
           {a.sinavlar.map((s) => (
             <Link key={s.sinav} to={`/dersler/${dersId}/sinav/${s.yol || SINAV_YOLU[s.sinav]}/analiz`} title={`${s.sinav} analiz raporu`}
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold hover:bg-slate-50">
-              <span className="h-2 w-2 rounded-full" style={{ background: SINAV_RENGI[s.sinav] }} />{s.sinav}
+              <span className="h-2 w-2 rounded-full" style={{ background: sinavRengi(s.sinav, a.sinavlar.indexOf(s)) }} />{s.sinav}
             </Link>
           ))}
           <RaporIndir yol={`/dersler/${dersId}/donem/rapor`} etiket="Dönem Raporu" dosyaAdi="Donem_Raporu" onHata={setIndirHata} birincil
@@ -135,7 +141,7 @@ export default function DonemDegerlendirme() {
           <h2 className="font-bold">Sınav Ortalamaları Karşılaştırması</h2>
           <p className="text-sm text-selcuk-metin-soluk">Not ortalaması (100 üzerinden)</p>
           <div className="mt-4 space-y-3">
-            {[...a.sinavlar.map((s) => ({ ad: `${s.sinav} (${s.giren} öğrenci)`, ort: s.ortalama, renk: SINAV_RENGI[s.sinav] })),
+            {[...a.sinavlar.map((s) => ({ ad: `${s.sinav} (${s.giren} öğrenci)`, ort: s.ortalama, renk: sinavRengi(s.sinav, a.sinavlar.indexOf(s)) })),
               { ad: `Ağırlıklı Ortalama (${o.toplam} öğrenci)`, ort: o.agirlikliOrtalama, renk: '#059669' }].map((s) => (
               <div key={s.ad}>
                 <div className="flex items-baseline justify-between text-sm">
@@ -181,8 +187,8 @@ export default function DonemDegerlendirme() {
             {a.sinavlar.map((s) => (
               <li key={s.sinav}>
                 <div className="flex items-center justify-between">
-                  <span className="font-bold" style={{ color: SINAV_RENGI[s.sinav] }}>{s.sinav}</span>
-                  <span className="text-selcuk-metin-soluk">{s.giren} katılımcı</span>
+                  <span className="font-bold" style={{ color: sinavRengi(s.sinav, a.sinavlar.indexOf(s)) }}>{s.sinav}</span>
+                  <span className="text-selcuk-metin-soluk" title="Katılım: giren / kayıtlı öğrenci">Katılım {katilim(s.giren, s.toplam)}</span>
                 </div>
                 <div className="mt-0.5 flex flex-wrap gap-x-3 tabular-nums text-selcuk-metin-soluk">
                   <span>Ort: <b className="text-selcuk-metin">{sayi(s.ortalama)}</b></span>

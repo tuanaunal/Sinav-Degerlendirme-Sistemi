@@ -180,13 +180,13 @@ public static class DonemRaporUretici
 
         // ---------------------------------------------------------------- Sınav İstatistikleri
         var wsi = wb.AddWorksheet("Sınav İstatistikleri");
-        UstBilgi(wsi, baslik, "3/4", 12, FormAdi);
-        Basliklar(wsi, 8, 1, ["SINAV", "FORMAT", "TARİH", "SORU SAYISI", "KAYITLI", "GİREN", "GİRMEYEN", "ORTALAMA", "MEDYAN", "STD. SAPMA", "MİN / MAKS", "BAŞARI ORANI"]);
+        UstBilgi(wsi, baslik, "3/4", 13, FormAdi);
+        Basliklar(wsi, 8, 1, ["SINAV", "FORMAT", "TARİH", "SORU SAYISI", "KAYITLI", "GİREN", "GİRMEYEN", "ORTALAMA", "MEDYAN", "STD. SAPMA", "MİN / MAKS", "BAŞARI ORANI", "KATILIM"]);
         var sr = 9;
         foreach (var s in a.Sinavlar)
         {
             wsi.Cell(sr, 1).Value = s.Sinav;
-            wsi.Cell(sr, 2).Value = s.Format == "AcikUclu" ? "Açık Uçlu" : "Çoktan Seçmeli";
+            wsi.Cell(sr, 2).Value = s.Format switch { "AcikUclu" => "Açık Uçlu", "Karma" => "Karma", _ => "Çoktan Seçmeli" };
             wsi.Cell(sr, 3).Value = s.Tarih?.ToString("dd.MM.yyyy") ?? "-";
             wsi.Cell(sr, 4).Value = s.SoruSayisi;
             wsi.Cell(sr, 5).Value = s.Toplam;
@@ -197,6 +197,7 @@ public static class DonemRaporUretici
             wsi.Cell(sr, 10).Value = Sayi(s.StandartSapma);
             wsi.Cell(sr, 11).Value = $"{Sayi(s.EnDusuk)} / {Sayi(s.EnYuksek)}";
             wsi.Cell(sr, 12).Value = Yuzde(s.BasariOrani);
+            wsi.Cell(sr, 13).Value = s.Toplam == 0 ? "-" : Yuzde(SinavAnalizServisi.Yuzde(s.Giren, s.Toplam));
             sr++;
         }
         Cerceve(wsi.Range(8, 1, Math.Max(sr - 1, 8), 12));
