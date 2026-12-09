@@ -28,22 +28,26 @@ export default function GirisDuzeni({
           </div>
           <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Sınav Değerlendirme Sistemi</h1>
           <p className="mt-3 hidden max-w-sm text-sm leading-relaxed text-white/70 lg:block">
-            Ölçme ve değerlendirme işlemlerinin yönetilmesini ve takibini kolaylaştıran platform.
+            Bologna sistemiyle bütünleşik, yapay zekâ destekli ve denetlenebilir ölçme-değerlendirme platformu.
           </p>
+          {/* Yönerge: 6 adımlı sınav süreci; çoktan seçmeli, açık uçlu ve karma sınavlar; 4 kullanıcı rolü */}
           <div className="mt-8 hidden gap-6 text-left text-xs text-white/70 lg:flex">
             <div>
-              <div className="text-2xl font-bold text-white">5</div>
-              adımda sınav girişi
+              <div className="text-2xl font-bold text-white">6</div>
+              adımlı sınav süreci
             </div>
             <div>
               <div className="text-2xl font-bold text-white">3</div>
-              sınav türü
+              sınav biçimi
             </div>
             <div>
-              <div className="text-2xl font-bold text-white">2</div>
-              değerlendirme şekli
+              <div className="text-2xl font-bold text-white">4</div>
+              kullanıcı rolü
             </div>
           </div>
+          <p className="mt-3 hidden max-w-sm text-[11px] leading-relaxed text-white/50 lg:block">
+            Çoktan seçmeli, açık uçlu ve karma sınavlar · Dekanlık, bölüm başkanlığı, öğretim elemanı ve yardımcı öğretim elemanı
+          </p>
         </div>
       </aside>
 

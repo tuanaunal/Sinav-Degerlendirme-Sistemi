@@ -83,6 +83,7 @@ public class DonemYorumuTestleri(SahteGeminiUygulamasi uygulama) : IClassFixture
     };
 
     [Fact]
+    [Trait("Kabul", "K8")]
     public async Task DonemYorumu_OncekiDonemleKarsilastirir_SayilarDenetlenir_OnlemeDonusur()
     {
         var (oncekiId, id) = await Hazirla("9995201");

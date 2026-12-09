@@ -45,8 +45,8 @@ interface YzCagri {
 }
 
 const saglayiciAciklamasi: Record<Saglayici, string> = {
-  Deneme: 'Yerel deneme sağlayıcısı: ağa çıkmaz, anahtar gerektirmez, sabit yanıt verir. Geliştirme ve tanıtım içindir.',
-  Gemini: 'Google Gemini (Gemini Developer API).',
+  Deneme: 'Yerel deneme sağlayıcısı: ağa çıkmaz, anahtar gerektirmez; yapay zekâ değildir, kural tabanlı yerel sonuç üretir. Geliştirme ve test içindir.',
+  Gemini: 'Google Gemini (Gemini Developer API). Ücretsiz katmanda her model için günlük istek sınırı vardır; sınır dolarsa başka bir model seçilebilir.',
   Claude: 'Anthropic Claude. Güvenlik sınıflandırıcısı reddederse yanıt sunucu tarafındaki yedek modelle üretilir.',
 }
 
@@ -134,7 +134,11 @@ export default function YapayZekaAyarlari() {
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <label className="text-xs font-semibold text-selcuk-metin-soluk">Gemini modeli
-            <input className={`${kutu} mt-1`} value={gemini} onChange={(e) => setGemini(e.target.value)} />
+            <input className={`${kutu} mt-1`} value={gemini} onChange={(e) => setGemini(e.target.value)} list="gemini-modelleri" />
+            <datalist id="gemini-modelleri">
+              <option value="gemini-3.5-flash">Hızlı ve dengeli (önerilen)</option>
+              <option value="gemini-3.5-flash-lite">En hızlı; ayrı günlük kota</option>
+            </datalist>
           </label>
           <label className="text-xs font-semibold text-selcuk-metin-soluk">Claude modeli
             <input className={`${kutu} mt-1`} value={claude} onChange={(e) => setClaude(e.target.value)} />

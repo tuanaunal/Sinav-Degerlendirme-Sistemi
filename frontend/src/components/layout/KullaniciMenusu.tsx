@@ -48,7 +48,7 @@ export default function KullaniciMenusu() {
           {adminMi ? <Settings className="h-4 w-4" /> : basHarfler(kullanici.ad, kullanici.soyad)}
         </span>
         <span className="hidden text-left leading-tight md:block">
-          <span className="block text-sm font-semibold">{adminMi ? 'Admin Yönetimi' : kullanici.tamAd}</span>
+          <span className="block text-sm font-semibold">{adminMi ? 'Sistem Yönetimi' : kullanici.tamAd}</span>
           <span className="block text-xs text-white/70">{rolEtiketi}</span>
         </span>
         <ChevronDown className="h-4 w-4 text-white/80" />

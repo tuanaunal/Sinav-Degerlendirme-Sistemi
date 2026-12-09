@@ -200,6 +200,23 @@ tutmayan veya gerekçesiz öneriler işaretlenir. Öğretim elemanı öneriyi ka
 önerisini yazar; yeniden üretimde karar verilmiş öneriler korunur. Kabul edilenler resmi formda "İyileştirme Önerileri" sayfasına
 girer; bölüm başkanı ve dekanlık yalnızca kabul edilenleri görür.
 
+**Yapay zekâ ile değerlendirme metni:** Analiz ekranındaki "Sınavın Değerlendirmesi" bölümünde "Yapay zekâ ile taslak oluştur"
+resmî formun son bölümü için 3–5 paragraflık taslak yazar (katılım ve istatistikler, zor/kolay sorular ve şık dağılımları, çıktı
+başarısı, öneriler). Taslaktaki sayılar (soru ve çıktı yüzdeleri, ortalama, medyan, standart sapma, başarı oranı) analizle
+karşılaştırılır; uyuşmayanlar listelenir. Taslak kaydedilmez; öğretim elemanı düzenleyip kaydeder. Kaydedilen metin taslaktan
+geldiyse taslağı üreten model ekranda ve sınav raporunda belirtilir.
+
+**Yapay zekâ ile dönem değerlendirmesi:** Dönem Analiz Raporu'ndaki "Yapay Zekâ Dönem Değerlendirmesi" bölümü dönemin bütün
+sınavlarını, çıktıların dönem başarısını ve önceki değerlendirilmiş dönemi (tanımı değişen çıktılar belirtilerek) yorumlar ve en
+fazla 6 gerekçeli dönem önerisi üretir; sayılar dönem analiziyle karşılaştırılır. Öneriler "Önleme dönüştür" ile Sürekli
+İyileştirme (MÜDEK) önlemine eklenir; işlem kaydına model yazılır. Yorumu ders ekibi üretir, bölüm başkanı ve dekanlık okur.
+
+**Sağlayıcı dayanıklılığı ve kota:** Sağlayıcının geçici hataları (yoğunluk, dakikalık istek sınırı, 5xx, bağlantı kopması) 3 ve
+8 saniye beklenerek toplam 3 kez denenir; her deneme en fazla 90 saniye sürer. Kalıcı hatalar (geçersiz anahtar, model bulunamadı)
+denenmez. Gemini ücretsiz katmanında her model için günlük istek sınırı vardır (deneme sırasında 20); sınır dolunca sistem
+Türkçe uyarı verir, Yönetim → Yapay Zekâ ekranından başka bir model (ör. `gemini-3.5-flash-lite`) seçilebilir veya Google AI
+Studio'da faturalandırma açılabilir. Varsayılan model `gemini-3.5-flash`'tır.
+
 **Kimlik gizleme ve öğrenci raporu:** Toplu raporlarda (resmi form, dönem raporu) öğrenci numarası kısmen yıldızlanır
 (213****26), ad soyad yerine takma ad ("Öğrenci 001") yazılır. Bölüm başkanı ve dekanlık analiz ekranlarında da kimlik görmez.
 Dersin öğretim elemanı kendi arşivi için kimlikli formu/raporu indirebilir; bu indirme işlem kaydına yazılır. Analiz ekranında

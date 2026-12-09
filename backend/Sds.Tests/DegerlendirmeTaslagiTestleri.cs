@@ -65,6 +65,7 @@ public class DegerlendirmeTaslagiTestleri(SahteGeminiUygulamasi uygulama) : ICla
         new() { ["tur"] = tur, ["soruNo"] = soru, ["ciktiNo"] = cikti, ["sik"] = "", ["deger"] = deger };
 
     [Fact]
+    [Trait("Kabul", "K8")]
     public async Task Taslak_SayilarAnalizleKarsilastirilir_KaydedilinceModelSaklanir()
     {
         var (_, id) = await Hazirla("9995101");
