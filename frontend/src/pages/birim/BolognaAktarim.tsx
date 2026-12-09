@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Download, FileUp, Loader2, Upload } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, CloudDownload, Download, FileUp, Globe, Loader2, Save, Upload } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import { Uyari } from '../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
@@ -24,6 +24,7 @@ interface AktarimSatiri {
 
 interface AktarimOnizleme { akademikYil: string; donem: string; ogretimTuru: string; dersler: AktarimSatiri[]; uyarilar: string[] }
 interface AktarimSonucu { acilan: number; guncellenen: number; atlanan: number; uyarilar: string[] }
+interface BolognaKaynak { adres: string; programKodu: string | null; tamAdres: string | null }
 
 const durumBilgisi: Record<Durum, { ad: string; renk: string; secilebilir: boolean }> = {
   Yeni: { ad: 'Yeni', renk: 'bg-emerald-100 text-emerald-800', secilebilir: true },
@@ -36,7 +37,7 @@ const durumBilgisi: Record<Durum, { ad: string; renk: string; secilebilir: boole
 const secimSinifi = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20'
 
 /**
- * "Bologna'dan Dersleri Getir" (bölüm başkanı). Bölümün Bologna ders listesi şablonla toplu aktarılır: önce her ders seçilen
+ * "Bologna'dan Dersleri Getir" (bölüm başkanı). Dersler Bologna sisteminden canlı çekilir (yedek yol: Excel şablonu): önce her ders seçilen
  * dönemdeki (yoksa önceki dönemdeki) kayıtla alan alan karşılaştırılır, bölüm başkanı seçtiklerini onaylayınca dersler açılır veya
  * güncellenir. Geçmiş ve arşivdeki dönemler değişmez.
  */
@@ -52,6 +53,16 @@ export default function BolognaAktarim() {
   const [acik, setAcik] = useState<Record<string, boolean>>({})
   const [sonuc, setSonuc] = useState<AktarimSonucu | null>(null)
   const dosyaGirdisi = useRef<HTMLInputElement>(null)
+  // Önizlemenin kaynağı: Bologna sistemi (canlı) veya Excel şablonu; uygulama aynı kaynakla yapılır
+  const [kaynakTuru, setKaynakTuru] = useState<'canli' | 'excel'>('canli')
+  const kaynak = useQuery({ queryKey: ['bologna-kaynak'], queryFn: async () => (await api.get<BolognaKaynak>('/birim/bologna/kaynak')).data })
+  const [adresTaslak, setAdresTaslak] = useState<string | null>(null)
+  const adres = adresTaslak ?? kaynak.data?.tamAdres ?? ''
+  const adresKaydet = useMutation({
+    meta: { bildirim: 'Bologna program adresi kaydedildi' },
+    mutationFn: async () => (await api.put<BolognaKaynak>('/birim/bologna/kaynak', { programKodu: adres })).data,
+    onSuccess: (k) => { queryClient.setQueryData(['bologna-kaynak'], k); setAdresTaslak(null) },
+  })
 
   const varsayilan = acikDonemler.find((d) => d.guncel) ?? acikDonemler[0]
   const secilenDonem = donemAnahtari || (varsayilan ? `${varsayilan.akademikYil}|${varsayilan.donem}` : '')
@@ -70,13 +81,26 @@ export default function BolognaAktarim() {
   const onizle = useMutation({
     mutationFn: async () => (await api.post<AktarimOnizleme>('/birim/bologna/onizle', form())).data,
     onSuccess: (o) => {
+      setKaynakTuru('excel')
       setOnizleme(o)
       setSonuc(null)
       setSecili(new Set(o.dersler.filter((d) => durumBilgisi[d.durum].secilebilir).map((d) => d.kod)))
     },
   })
+  // Canlı: Bologna'da açılmamış seçmeliler de "Yeni" gelir; yalnızca değişenler hazır seçilir, açılacak yeni dersleri başkan işaretler
+  const canliOnizle = useMutation({
+    mutationFn: async () => (await api.post<AktarimOnizleme>('/birim/bologna/canli/onizle', { akademikYil: yil, donem, ogretimTuru })).data,
+    onSuccess: (o) => {
+      setKaynakTuru('canli')
+      setOnizleme(o)
+      setSonuc(null)
+      setSecili(new Set(o.dersler.filter((d) => d.durum === 'Degisen').map((d) => d.kod)))
+    },
+  })
   const uygula = useMutation({
-    mutationFn: async () => (await api.post<AktarimSonucu>('/birim/bologna/uygula', form([...secili]))).data,
+    mutationFn: async () => (kaynakTuru === 'canli'
+      ? await api.post<AktarimSonucu>('/birim/bologna/canli/uygula', { akademikYil: yil, donem, ogretimTuru, secilenler: [...secili] })
+      : await api.post<AktarimSonucu>('/birim/bologna/uygula', form([...secili]))).data,
     onSuccess: (s) => {
       setSonuc(s)
       setOnizleme(null)
@@ -102,12 +126,6 @@ export default function BolognaAktarim() {
 
       <section className="kart mt-5 space-y-4 p-5">
         <div className="flex flex-wrap items-end gap-3">
-          <button className="btn-ikincil" onClick={() => dosyaIndir('/birim/bologna/sablon', 'Bologna_Ders_Listesi.xlsx')}>
-            <Download className="h-4 w-4" /> Şablonu İndir
-          </button>
-          <span className="text-xs text-selcuk-metin-soluk">Şablon bölümün mevcut derslerinin en son bilgileriyle doludur; düzenleyip yükleyin.</span>
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
           <label className="text-xs font-semibold text-selcuk-metin-soluk">
             <span className="mb-1 block">Aktarılacak dönem</span>
             <select className={secimSinifi} value={secilenDonem} onChange={(e) => { setDonemAnahtari(e.target.value); setOnizleme(null) }}>
@@ -121,6 +139,39 @@ export default function BolognaAktarim() {
               <option value="IkinciOgretim">İkinci öğretim</option>
             </select>
           </label>
+        </div>
+        <p className="text-xs text-selcuk-metin-soluk">Tek yarıyıllar güz, çift yarıyıllar bahar dönemine aittir; yalnızca seçilen döneme ait dersler getirilir.</p>
+        {acikDonemler.length === 0 && donemler.isSuccess && <Uyari tur="uyari">Açık akademik dönem yok; aktarım yalnızca açık döneme yapılır.</Uyari>}
+
+        <div className="rounded-lg border border-selcuk-mavi/30 bg-blue-50/40 p-4">
+          <h2 className="flex items-center gap-2 font-semibold text-selcuk-lacivert"><Globe className="h-4 w-4" /> Bologna sisteminden (canlı)</h2>
+          <p className="mt-0.5 text-xs text-selcuk-metin-soluk">
+            Dersler, öğrenme çıktıları ve program çıktısı ilişkileri bölümün Bologna Bilgi Paketi sayfasından doğrudan okunur ({kaynak.data?.adres ?? 'Bologna'}).
+          </p>
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            <label className="min-w-[320px] flex-1 text-xs font-semibold text-selcuk-metin-soluk">
+              <span className="mb-1 block">Bölümün Bologna program adresi</span>
+              <input className={`${secimSinifi} w-full`} value={adres} onChange={(e) => setAdresTaslak(e.target.value)}
+                placeholder={`${kaynak.data?.adres ?? 'https://bolognayeni.selcuk.edu.tr'}/teknoloji_fakultesi-bilgisayar_muhendisligi/dersler`} />
+            </label>
+            <button className="btn-ikincil" disabled={!adres || adresTaslak === null || adresKaydet.isPending} onClick={() => adresKaydet.mutate()}>
+              {adresKaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Kaydet
+            </button>
+            <button className="btn-birincil" disabled={!kaynak.data?.programKodu || adresTaslak !== null || !secilenDonem || canliOnizle.isPending} onClick={() => canliOnizle.mutate()}>
+              {canliOnizle.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudDownload className="h-4 w-4" />} Bologna'dan Getir
+            </button>
+          </div>
+          {canliOnizle.isPending && <p className="mt-2 text-xs text-selcuk-metin-soluk">Bologna sisteminden dersler okunuyor…</p>}
+          {adresKaydet.isError && <div className="mt-2"><Uyari tur="hata">{hataMesaji(adresKaydet.error)}</Uyari></div>}
+          {canliOnizle.isError && <div className="mt-2"><Uyari tur="hata">{hataMesaji(canliOnizle.error)}</Uyari></div>}
+        </div>
+
+        <div className="rounded-lg border border-slate-200 p-4">
+          <h2 className="font-semibold text-selcuk-lacivert">Excel şablonuyla (Bologna'ya ulaşılamazsa)</h2>
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+          <button className="btn-ikincil" onClick={() => dosyaIndir('/birim/bologna/sablon', 'Bologna_Ders_Listesi.xlsx')}>
+            <Download className="h-4 w-4" /> Şablonu İndir
+          </button>
           <button className="btn-ikincil" onClick={() => dosyaGirdisi.current?.click()}>
             <FileUp className="h-4 w-4" /> {dosya ? dosya.name : 'Dosya Seç (.xlsx)'}
           </button>
@@ -128,10 +179,10 @@ export default function BolognaAktarim() {
           <button className="btn-birincil" disabled={!dosya || !secilenDonem || onizle.isPending} onClick={() => onizle.mutate()}>
             {onizle.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Karşılaştır
           </button>
+          </div>
+          <p className="mt-2 text-xs text-selcuk-metin-soluk">Şablon bölümün mevcut derslerinin en son bilgileriyle doludur; düzenleyip yükleyin.</p>
+          {onizle.isError && <div className="mt-2"><Uyari tur="hata">{hataMesaji(onizle.error)}</Uyari></div>}
         </div>
-        <p className="text-xs text-selcuk-metin-soluk">Tek yarıyıllar güz, çift yarıyıllar bahar dönemine aittir; seçilen döneme ait olmayan dersler atlanır.</p>
-        {acikDonemler.length === 0 && donemler.isSuccess && <Uyari tur="uyari">Açık akademik dönem yok; aktarım yalnızca açık döneme yapılır.</Uyari>}
-        {onizle.isError && <Uyari tur="hata">{hataMesaji(onizle.error)}</Uyari>}
       </section>
 
       {sonuc && (
@@ -147,7 +198,7 @@ export default function BolognaAktarim() {
       {onizleme && (
         <section className="kart mt-5 overflow-x-auto">
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3">
-            <h2 className="mr-2 font-bold text-selcuk-lacivert">Karşılaştırma</h2>
+            <h2 className="mr-2 font-bold text-selcuk-lacivert">Karşılaştırma <span className="text-xs font-normal text-selcuk-metin-soluk">({kaynakTuru === 'canli' ? 'Bologna sisteminden' : 'Excel şablonundan'})</span></h2>
             {(Object.keys(durumBilgisi) as Durum[]).filter((d) => sayilar[d]).map((d) => (
               <span key={d} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${durumBilgisi[d].renk}`}>{durumBilgisi[d].ad}: {sayilar[d]}</span>
             ))}
@@ -200,6 +251,8 @@ export default function BolognaAktarim() {
           </table>
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 px-5 py-3">
             {uygula.isError && <span className="text-sm text-red-600">{hataMesaji(uygula.error)}</span>}
+            <button className="text-xs font-semibold text-selcuk-mavi" onClick={() => setSecili(new Set(onizleme.dersler.filter((d) => durumBilgisi[d.durum].secilebilir).map((d) => d.kod)))}>Yeni ve değişenlerin tümünü seç</button>
+            <button className="text-xs font-semibold text-selcuk-mavi" onClick={() => setSecili(new Set())}>Seçimi temizle</button>
             <span className="text-xs text-selcuk-metin-soluk">{secili.size} ders seçildi</span>
             <button className="btn-birincil" disabled={secili.size === 0 || uygula.isPending} onClick={() => uygula.mutate()}>
               {uygula.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Seçilenleri Aktar

@@ -82,6 +82,8 @@ var kullaniciId = (await admin.Al("/api/yonetim/kullanicilar"))!.AsArray().ToDic
 var baskanEposta = personel.First(p => p["rol"]!.GetValue<string>() == "BolumBaskani")["eposta"]!.GetValue<string>();
 var baskan = istemci[baskanEposta];
 Log($"Hesaplar: {personel.Count} (bölüm başkanı {adlar[baskanEposta]})");
+// Canlı Bologna aktarımı için bölümün Bologna program kodu
+await baskan.Gonder(HttpMethod.Put, "/api/birim/bologna/kaynak", new { programKodu = "teknoloji_fakultesi-bilgisayar_muhendisligi" });
 YazHesaplar();
 
 // ------------------------------------------------------------------------------------------------ 3. Öğrenciler (sentetik)

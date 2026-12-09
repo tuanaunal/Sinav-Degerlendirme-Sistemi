@@ -9,6 +9,7 @@ using Sds.Api.Altyapi;
 using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Domain;
+using Sds.Api.Degerlendirme;
 using Sds.Api.YapayZeka;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,6 +39,15 @@ builder.Services.AddSingleton<IYzSaglayici, DenemeSaglayici>();
 builder.Services.AddSingleton<IYzSaglayici, GeminiSaglayici>();
 builder.Services.AddSingleton<IYzSaglayici, ClaudeSaglayici>();
 builder.Services.AddScoped<YzServisi>();
+// Canlı Bologna aktarımı: yalnızca ayarlardaki Bologna sunucusuna istek atılır
+var bolognaAyari = builder.Configuration.GetSection("Bologna").Get<BolognaAyarlari>() ?? new BolognaAyarlari();
+builder.Services.AddSingleton(bolognaAyari);
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<IBolognaKaynagi, SelcukBolognaKaynagi>(c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(60);
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("SDS-Sinav-Degerlendirme-Sistemi/1.0");
+});
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters

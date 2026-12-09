@@ -333,6 +333,12 @@ dönem ve öğretim türü için karşılaştırılır: her ders **Yeni** (bu d�
 **Değişen** (alan alan eski → yeni), **Aynı**, **Başka dönem** (tek yarıyıllar güz, çiftler bahar), **Hatalı** veya **Çakışma** olarak
 gösterilir. Bölüm başkanı seçtiklerini onaylayınca dersler açılır veya güncellenir; sınav sorusuyla ilişkili öğrenme çıktısı silinmez,
 geçmiş ve arşivdeki dönemlerin kayıtları değişmez. Aktarım işlem kaydına yazılır.
+Liste iki yoldan gelir: **Bologna sisteminden (canlı)** — bölümün Bologna Bilgi Paketi adresi (ör.
+`https://bolognayeni.selcuk.edu.tr/teknoloji_fakultesi-bilgisayar_muhendisligi/dersler`) bir kez kaydedilir, "Bologna'dan Getir"
+düğmesi ders listesini, öğrenme çıktılarını ve program çıktısı ilişkilerini doğrudan sitedeki ders sayfalarından okur (yalnızca
+`Bologna:Adres` ayarındaki sunucuya bağlanılır; sonuç 10 dakika önbelleğe alınır). Site ulaşılamazsa aynı karşılaştırma
+**Excel şablonuyla** yapılır. Bologna sitesi program çıktısı katkısını düzey olarak vermediği için canlı aktarımda ilişkili
+çıktıların katkısı varsayılan değerle (ilk ilişki 4, diğerleri 3) gelir; ders sayfasındaki Bologna Bilgileri ekranında düzeltilebilir.
 Sınav analizi ve dönem raporunda her program çıktısının başarısı, katkı veren öğrenme çıktılarının başarılarının katkı
 düzeyiyle ağırlıklı ortalaması olarak hesaplanır; %50 hedefinin altında kalan çıktılar işaretlenir, otomatik değerlendirme
 metnine ve Excel raporlarının "Program Çıktıları" sayfasına yazılır.

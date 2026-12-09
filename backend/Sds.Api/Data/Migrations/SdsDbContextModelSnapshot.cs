@@ -160,6 +160,9 @@ namespace Sds.Api.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<string>("BolognaProgramKodu")
+                        .HasColumnType("text");
+
                     b.Property<int>("FakulteId")
                         .HasColumnType("integer");
 

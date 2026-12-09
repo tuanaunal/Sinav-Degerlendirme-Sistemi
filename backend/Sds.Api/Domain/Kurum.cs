@@ -15,6 +15,8 @@ public class Bolum
     public int FakulteId { get; set; }
     public Fakulte Fakulte { get; set; } = null!;
     public string Ad { get; set; } = "";
+    /// <summary>Bologna Bilgi Paketi'ndeki program kodu (ör. teknoloji_fakultesi-bilgisayar_muhendisligi); canlı aktarım için.</summary>
+    public string? BolognaProgramKodu { get; set; }
     public List<Ders> Dersler { get; set; } = [];
 }
 

@@ -168,6 +168,93 @@ public class BirimController(SdsDbContext db) : ControllerBase
         return sonuc;
     }
 
+    // -------------------------------------------------------------------------------- Canlı Bologna aktarımı
+
+    /// <summary>Bölümün Bologna program kodu ve Bologna sunucusu (canlı aktarım için).</summary>
+    [HttpGet("bologna/kaynak")]
+    public async Task<ActionResult<BolognaKaynakBilgisi>> BolognaKaynagi([FromServices] IBolognaKaynagi kaynak)
+    {
+        if (await BaskanBolumuAsync() is not { } bolum) return StatusCode(403, new { mesaj = BolognaYetkiHatasi });
+        return new BolognaKaynakBilgisi(kaynak.Adres, bolum.BolognaProgramKodu,
+            bolum.BolognaProgramKodu is { } k ? $"{kaynak.Adres}/{k}/dersler" : null);
+    }
+
+    /// <summary>
+    /// Bölümün Bologna program kodunu kaydeder. Program sayfasının adresi (ör. https://bolognayeni.selcuk.edu.tr/…/dersler) veya
+    /// yalnızca kodu verilebilir; başka sunucunun adresi kabul edilmez.
+    /// </summary>
+    [HttpPut("bologna/kaynak")]
+    [Islem(IslemKategorisi.Ders, "Bologna program kodu kaydedildi")]
+    public async Task<ActionResult<BolognaKaynakBilgisi>> BolognaKaynagiKaydet(BolognaKaynakKaydi istek, [FromServices] IBolognaKaynagi kaynak)
+    {
+        if (await BaskanBolumuAsync() is not { } b) return StatusCode(403, new { mesaj = BolognaYetkiHatasi });
+        var kod = BolognaSayfasi.ProgramKodunuCoz(istek.ProgramKodu, kaynak.Adres);
+        if (kod is null) return BadRequest(new { mesaj = $"Bologna program adresi veya kodu geçersiz. Örnek: {kaynak.Adres}/teknoloji_fakultesi-bilgisayar_muhendisligi/dersler" });
+        var bolum = await db.Bolumler.FirstAsync(x => x.Id == b.Id);
+        bolum.BolognaProgramKodu = kod;
+        await db.SaveChangesAsync();
+        HttpContext.IslemHedefAdi(bolum.Ad);
+        HttpContext.IslemAyrintisi(kod);
+        return new BolognaKaynakBilgisi(kaynak.Adres, kod, $"{kaynak.Adres}/{kod}/dersler");
+    }
+
+    /// <summary>
+    /// "Bologna'dan Dersleri Getir": seçilen döneme ait dersler Bologna sisteminden canlı okunur ve Excel aktarımıyla aynı biçimde
+    /// önizlenir (kaydetmez). Bologna'ya ulaşılamazsa 502 ve Excel şablonuyla aktarma önerisi döner.
+    /// </summary>
+    [HttpPost("bologna/canli/onizle")]
+    public async Task<ActionResult<AktarimOnizleme>> BolognaCanliOnizle(BolognaCanliIstek istek, [FromServices] IBolognaKaynagi kaynak, CancellationToken iptal)
+    {
+        var (bolum, d, t, veri, hata) = await BolognaCanliHazirlaAsync(istek, kaynak, iptal);
+        if (hata is not null) return hata;
+        return await BolognaAktarimServisi.OnizleAsync(db, bolum!, istek.AkademikYil, d, t, veri!, [], []);
+    }
+
+    /// <summary>Canlı önizlemede seçilen dersleri açar veya günceller (önizlemedeki kurallar yeniden uygulanır).</summary>
+    [HttpPost("bologna/canli/uygula")]
+    [Islem(IslemKategorisi.Ders, "Bologna'dan dersler aktarıldı")]
+    public async Task<ActionResult<AktarimSonucu>> BolognaCanliUygula(BolognaCanliIstek istek, [FromServices] IBolognaKaynagi kaynak, CancellationToken iptal)
+    {
+        var kodlar = (istek.Secilenler ?? []).Select(k => k.Trim().ToUpperInvariant()).Where(k => k.Length > 0).ToHashSet();
+        if (kodlar.Count == 0) return BadRequest(new { mesaj = "Aktarılacak ders seçilmedi." });
+        var (bolum, d, t, veri, hata) = await BolognaCanliHazirlaAsync(istek, kaynak, iptal);
+        if (hata is not null) return hata;
+        var sonuc = await BolognaAktarimServisi.UygulaAsync(db, bolum!, istek.AkademikYil, d, t, veri!, [], [], kodlar);
+        HttpContext.IslemHedefAdi($"{bolum!.Ad} — {KuralServisi.DonemAdi(istek.AkademikYil, d)} ({(t == OgretimTuru.IkinciOgretim ? "İÖ" : "NÖ")})");
+        HttpContext.IslemAyrintisi($"Bologna sisteminden (canlı, {bolum.BolognaProgramKodu}): {sonuc.Acilan} ders açıldı, {sonuc.Guncellenen} ders güncellendi"
+                                   + (sonuc.Uyarilar.Count > 0 ? "; " + string.Join(" ", sonuc.Uyarilar) : ""));
+        return sonuc;
+    }
+
+    private async Task<(Bolum?, Donem, OgretimTuru, List<BolognaDersVerisi>?, ActionResult?)> BolognaCanliHazirlaAsync(
+        BolognaCanliIstek istek, IBolognaKaynagi kaynak, CancellationToken iptal)
+    {
+        var (bolum, d, t, hata) = await BolognaDonemiAsync(istek.AkademikYil, istek.Donem, istek.OgretimTuru);
+        if (hata is not null) return (null, default, default, null, hata);
+        if (bolum!.BolognaProgramKodu is not { } kod)
+            return (null, default, default, null, BadRequest(new { mesaj = "Önce bölümün Bologna program adresini kaydedin." }));
+        var pcler = await db.ProgramCiktilari.Where(p => p.BolumId == bolum.Id).Select(p => p.SiraNo).ToListAsync(iptal);
+        try
+        {
+            return (bolum, d, t, await kaynak.DersleriGetirAsync(kod, d, pcler, iptal), null);
+        }
+        catch (BolognaErisimHatasi e) { return (null, default, default, null, StatusCode(502, new { mesaj = e.Message })); }
+    }
+
+    /// <summary>Aktarım yapılacak dönem: bölüm başkanı, tanımlı ve açık dönem.</summary>
+    private async Task<(Bolum?, Donem, OgretimTuru, ActionResult?)> BolognaDonemiAsync(string akademikYil, string donem, string? ogretimTuru)
+    {
+        ActionResult Hata(string m) => BadRequest(new { mesaj = m });
+        if (await BaskanBolumuAsync() is not { } bolum) return (null, default, default, StatusCode(403, new { mesaj = BolognaYetkiHatasi }));
+        if (!Enum.TryParse<Donem>(donem, true, out var d)) return (null, default, default, Hata("Dönem Guz veya Bahar olmalıdır."));
+        var t = OgretimTuru.NormalOgretim;
+        if (!string.IsNullOrEmpty(ogretimTuru) && !Enum.TryParse(ogretimTuru, true, out t)) return (null, default, default, Hata("Öğretim türü geçersiz."));
+        var ad = await db.AkademikDonemler.AsNoTracking().FirstOrDefaultAsync(x => x.AkademikYil == akademikYil && x.Donem == d);
+        if (ad is null) return (null, default, default, Hata($"{KuralServisi.DonemAdi(akademikYil, d)} dönemi tanımlı değil."));
+        if (ad.Durum != DonemDurumu.Acik) return (null, default, default, Hata($"{KuralServisi.DonemAdi(akademikYil, d)} dönemi açık değil; aktarım yalnızca açık döneme yapılır."));
+        return (bolum, d, t, null);
+    }
+
     private const string BolognaYetkiHatasi = "Bologna'dan ders aktarımını bölüm başkanı yapar.";
 
     private async Task<Bolum?> BaskanBolumuAsync()
@@ -239,3 +326,9 @@ public class BirimController(SdsDbContext db) : ControllerBase
         return File(icerik, mime, ad);
     }
 }
+
+/// <summary>Bologna sunucusu ve bölümün program kodu; TamAdres: programın ders planı sayfası.</summary>
+public record BolognaKaynakBilgisi(string Adres, string? ProgramKodu, string? TamAdres);
+public record BolognaKaynakKaydi(string ProgramKodu);
+/// <summary>Canlı aktarım isteği; Secilenler yalnızca uygulamada (aktarılacak ders kodları).</summary>
+public record BolognaCanliIstek(string AkademikYil, string Donem, string? OgretimTuru = null, List<string>? Secilenler = null);
