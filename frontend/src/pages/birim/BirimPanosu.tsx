@@ -74,7 +74,7 @@ export default function BirimPanosu() {
     <Sayfa breadcrumb={[{ etiket: 'Sınav Değerlendirme Sistemi' }, { etiket: dekanlik ? 'Fakülte Panosu' : 'Bölüm Panosu' }]}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-selcuk-lacivert">{o?.kapsam ?? (kullanici?.rol === 'Dekanlik' ? 'Fakülte Panosu' : 'Bölüm Panosu')}</h1>
+          <h1 data-rehber="birim-baslik" className="text-2xl font-bold text-selcuk-lacivert">{o?.kapsam ?? (kullanici?.rol === 'Dekanlik' ? 'Fakülte Panosu' : 'Bölüm Panosu')}</h1>
           <p className="mt-1 text-sm text-selcuk-metin-soluk">
             {dekanlik ? 'Fakültedeki tüm bölümlerin' : 'Bölümdeki tüm derslerin'} sınav sonuçları (salt okunur). Not girişi ve
             değişikliği dersin eğitmenine aittir.
@@ -83,14 +83,14 @@ export default function BirimPanosu() {
         {o && (
           <div className="flex flex-wrap items-center gap-3">
           {!dekanlik && (
-            <Link to="/birim/bologna" className="btn-ikincil py-2">
+            <Link data-rehber="birim-bologna" to="/birim/bologna" className="btn-ikincil py-2">
               <BookOpen className="h-4 w-4" /> Bologna'dan Dersleri Getir
             </Link>
           )}
-          <Link to="/birim/rapor" className="btn-birincil py-2">
+          <Link data-rehber="birim-rapor" to="/birim/rapor" className="btn-birincil py-2">
             <ClipboardCheck className="h-4 w-4" /> {dekanlik ? 'Fakülte Raporu' : 'Bölüm Raporu'} ve Tamamlanma Takibi
           </Link>
-          <label className="flex items-center gap-2 text-sm font-semibold">
+          <label data-rehber="birim-yil" className="flex items-center gap-2 text-sm font-semibold">
             <CalendarRange className="h-4 w-4 text-selcuk-mavi" />
             Akademik Yıl
             <select
@@ -110,7 +110,7 @@ export default function BirimPanosu() {
 
       {o && (
         <>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div data-rehber="birim-ozet" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {dekanlik && <Ozet etiket="Bölüm" deger={o.bolumler.length} Ikon={Building2} />}
             <Ozet etiket="Ders" deger={o.dersSayisi} Ikon={BookOpen} />
             <Ozet etiket="Tamamlanan sınav" deger={o.tamamlananSinav} Ikon={CheckCircle2} />
@@ -142,12 +142,12 @@ function BolumKarti({ bolum, programDuzenle }: { bolum: BirimBolumu; programDuze
   const [program, setProgram] = useState(false)
   const [ekipDersi, setEkipDersi] = useState<number | null>(null)
   return (
-    <section className="kart overflow-hidden">
+    <section data-rehber="birim-bolum-tablosu" className="kart overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-100 bg-selcuk-zemin/60 px-5 py-3">
         <GraduationCap className="h-5 w-5 text-selcuk-lacivert" />
         <h2 className="font-bold text-selcuk-lacivert">{bolum.ad}</h2>
         {programDuzenle && (
-          <button className="inline-flex items-center gap-1 rounded-full border border-selcuk-mavi/40 bg-white px-2.5 py-0.5 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5"
+          <button data-rehber="birim-program-ciktilari" className="inline-flex items-center gap-1 rounded-full border border-selcuk-mavi/40 bg-white px-2.5 py-0.5 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5"
             onClick={() => setProgram(true)}>
             <ListChecks className="h-3.5 w-3.5" /> Program Çıktıları
           </button>
@@ -182,14 +182,14 @@ function BolumKarti({ bolum, programDuzenle }: { bolum: BirimBolumu; programDuze
                   </td>
                   <td className="px-3 py-3 text-xs">
                     {d.egitmenler.join(', ') || <span className="font-semibold text-red-600">Atanmadı</span>}
-                    <button className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-selcuk-mavi hover:underline" onClick={() => setEkipDersi(d.id)}>
+                    <button data-rehber="birim-ekip" className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-selcuk-mavi hover:underline" onClick={() => setEkipDersi(d.id)}>
                       <Users className="h-3 w-3" /> {programDuzenle ? 'Ekibi düzenle' : 'Ekibi gör'}
                     </button>
                   </td>
                   {turler.map((t) => <td key={t} className="px-3 py-3"><SinavHucresi ders={d} sinav={d.sinavlar.find((s) => s.tur === t)} /></td>)}
                   <td className="px-3 py-3">
                     {d.donemDegerlendirmeAcik ? (
-                      <Link to={`/dersler/${d.id}/donem`} className="inline-flex items-center gap-1 text-xs font-semibold text-selcuk-mavi hover:underline">
+                      <Link data-rehber="birim-donem-raporu" to={`/dersler/${d.id}/donem`} className="inline-flex items-center gap-1 text-xs font-semibold text-selcuk-mavi hover:underline">
                         <FileSpreadsheet className="h-3.5 w-3.5" /> Rapor
                       </Link>
                     ) : (
@@ -211,7 +211,7 @@ function SinavHucresi({ ders, sinav }: { ders: BirimDersi; sinav?: BirimSinavi }
   if (sinav.durum !== 'Tamamlandi')
     return <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Devam ediyor</span>
   return (
-    <Link to={`/dersler/${ders.id}/sinav/${sinavTuruYolu(sinav.tur)}/analiz`} className="group block rounded-lg px-1 -mx-1 hover:bg-selcuk-zemin">
+    <Link data-rehber="birim-sinav-hucresi" to={`/dersler/${ders.id}/sinav/${sinavTuruYolu(sinav.tur)}/analiz`} className="group block rounded-lg px-1 -mx-1 hover:bg-selcuk-zemin">
       <div className="whitespace-nowrap text-xs text-selcuk-metin-soluk">Ort. <b className="text-selcuk-metin">{sinav.ortalama === null ? '—' : puanYaz(sinav.ortalama)}</b></div>
       <div className="whitespace-nowrap text-xs text-selcuk-metin-soluk">
         Başarı <b className="text-selcuk-metin">{sinav.basariOrani === null ? '—' : yuzdeYaz(sinav.basariOrani)}</b>

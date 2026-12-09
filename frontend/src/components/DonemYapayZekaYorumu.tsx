@@ -55,7 +55,7 @@ export default function DonemYapayZekaYorumu({ dersId, ekip }: { dersId: number;
   const tarih = y ? new Date(y.tarih).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
 
   return (
-    <section className="kart mt-5 p-5">
+    <section data-rehber="donem-yz" className="kart mt-5 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 font-bold"><Bot className="h-5 w-5 text-selcuk-mavi" /> Yapay Zekâ Dönem Değerlendirmesi</h2>
@@ -66,7 +66,7 @@ export default function DonemYapayZekaYorumu({ dersId, ekip }: { dersId: number;
           {y && <p className="mt-1 text-xs font-semibold text-selcuk-metin-soluk">{y.model} · {tarih}{y.yazan ? ` · ${y.yazan}` : ''}{y.oncekiDonem ? ` · karşılaştırılan dönem: ${y.oncekiDonem}` : ' · önceki dönem verisi yok'}</p>}
         </div>
         {ekip && (
-          <button className="btn-mavi yazdirma-gizle" disabled={uret.isPending} onClick={() => uret.mutate()}>
+          <button data-rehber="donem-yz-uret" className="btn-mavi yazdirma-gizle" disabled={uret.isPending} onClick={() => uret.mutate()}>
             {uret.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />} {y ? 'Yeniden yorumla' : 'Yapay zekâ ile yorumla'}
           </button>
         )}

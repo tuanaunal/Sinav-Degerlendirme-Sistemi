@@ -119,21 +119,21 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-selcuk-lacivert">Not Düzenleme</h2>
         <div className="flex flex-wrap gap-2">
-          <button className="btn-ikincil" onClick={() => setPencere('proje')}><FileSpreadsheet className="h-4 w-4" /> Proje Notları Yükle</button>
-          <button className="btn-ikincil" onClick={() => setPencere('bonus')}><Plus className="h-4 w-4" /> Bonus Ekle</button>
-          <button className="btn-ikincil" onClick={() => setPencere('gecmis')}><History className="h-4 w-4" /> Değişiklik Geçmişi</button>
+          <button data-rehber="sinav4-proje" className="btn-ikincil" onClick={() => setPencere('proje')}><FileSpreadsheet className="h-4 w-4" /> Proje Notları Yükle</button>
+          <button data-rehber="sinav4-bonus" className="btn-ikincil" onClick={() => setPencere('bonus')}><Plus className="h-4 w-4" /> Bonus Ekle</button>
+          <button data-rehber="sinav4-gecmis" className="btn-ikincil" onClick={() => setPencere('gecmis')}><History className="h-4 w-4" /> Değişiklik Geçmişi</button>
         </div>
       </div>
 
       {mesaj && <div className="mt-4"><Uyari tur="basari">{mesaj}</Uyari></div>}
 
-      <div className="relative mt-4">
+      <div data-rehber="sinav4-arama" className="relative mt-4">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input className="w-full rounded-lg border border-slate-200 bg-selcuk-zemin py-2.5 pl-9 pr-3 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20"
           placeholder="Öğrenci ara (numara veya isim)…" value={arama} onChange={(e) => setArama(e.target.value)} />
       </div>
 
-      <div className="mt-3 max-h-[560px] overflow-auto rounded-xl border border-slate-200">
+      <div data-rehber="sinav4-tablo" className="mt-3 max-h-[560px] overflow-auto rounded-xl border border-slate-200">
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="sticky top-0 z-10 bg-amber-50 text-selcuk-metin">
             <tr>
@@ -211,7 +211,7 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
       {secili.size > 0 && <p className="mt-2 text-sm text-selcuk-metin-soluk">{secili.size} öğrenci seçili.</p>}
 
       <h3 className="mt-6 font-semibold">Özet İstatistikler</h3>
-      <div className="mt-2 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div data-rehber="sinav4-ozet" className="mt-2 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-3 lg:grid-cols-6">
         <Ist etiket="Toplam / Giren" deger={`${n.ozet.toplam} / ${n.ozet.giren}`} />
         <Ist etiket="Ortalama Puan" deger={n.ozet.ortalama} />
         <Ist etiket="Medyan" deger={n.ozet.medyan} />
@@ -221,11 +221,11 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <button className="btn-ikincil" onClick={() => dosyaIndir(`/sinavlar/${sinav.id}/notlar/excel`, 'Sinav_Notlari.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
+        <button data-rehber="sinav4-excel" className="btn-ikincil" onClick={() => dosyaIndir(`/sinavlar/${sinav.id}/notlar/excel`, 'Sinav_Notlari.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
           <Download className="h-4 w-4" /> Excel'e Aktar
         </button>
         {sorumlu && (
-          <button className="btn bg-red-600 text-white hover:bg-red-700" onClick={() => setSilOnay(true)}>
+          <button data-rehber="sinav4-sil" className="btn bg-red-600 text-white hover:bg-red-700" onClick={() => setSilOnay(true)}>
             <Trash2 className="h-4 w-4" /> Sınavı Sil
           </button>
         )}
@@ -234,7 +234,7 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
 
       <div className="mt-6 flex justify-between">
         <button className="btn-ikincil" onClick={geri}><ChevronLeft className="h-4 w-4" /> Geri</button>
-        <button className="btn-birincil" disabled={tamamla.isPending} onClick={() => tamamla.mutate()}>
+        <button data-rehber="sinav4-ileri" className="btn-birincil" disabled={tamamla.isPending} onClick={() => tamamla.mutate()}>
           {tamamla.isPending && <Loader2 className="h-4 w-4 animate-spin" />} İleri <ChevronRight className="h-4 w-4" />
         </button>
       </div>

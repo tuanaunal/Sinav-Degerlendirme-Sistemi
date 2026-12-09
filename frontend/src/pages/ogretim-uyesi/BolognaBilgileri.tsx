@@ -110,17 +110,17 @@ export default function BolognaBilgileri() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="btn-ikincil" onClick={() => { setHata(null); dosyaIndir(`/dersler/${dersId}/bologna/excel`, `Bologna_${b.kod}.xlsx`).catch((e) => setHata(hataMesaji(e))) }}>
+          <button data-rehber="bologna-excel-indir" className="btn-ikincil" onClick={() => { setHata(null); dosyaIndir(`/dersler/${dersId}/bologna/excel`, `Bologna_${b.kod}.xlsx`).catch((e) => setHata(hataMesaji(e))) }}>
             <Download className="h-4 w-4" /> Excel Şablonu
           </button>
           {duzenle && (
             <>
               <input ref={dosyaInput} type="file" accept=".xlsx" hidden
                 onChange={(e) => { if (e.target.files?.[0]) excelYukle.mutate(e.target.files[0]); e.target.value = '' }} />
-              <button className="btn-ikincil" disabled={excelYukle.isPending} onClick={() => dosyaInput.current?.click()}>
+              <button data-rehber="bologna-excel-yukle" className="btn-ikincil" disabled={excelYukle.isPending} onClick={() => dosyaInput.current?.click()}>
                 {excelYukle.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />} Excel'den Yükle
               </button>
-              <button className="btn-birincil" disabled={!degisti || kaydet.isPending} onClick={() => kaydet.mutate()}>
+              <button data-rehber="bologna-kaydet" className="btn-birincil" disabled={!degisti || kaydet.isPending} onClick={() => kaydet.mutate()}>
                 {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Kaydet
               </button>
             </>
@@ -153,7 +153,7 @@ export default function BolognaBilgileri() {
       </div>
 
       {/* Ders bilgileri */}
-      <section className="kart mt-5 p-5">
+      <section data-rehber="bologna-ders-bilgileri" className="kart mt-5 p-5">
         <h2 className="font-bold">Ders Bilgileri</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <label className="text-xs font-semibold text-selcuk-metin-soluk">
@@ -193,7 +193,7 @@ export default function BolognaBilgileri() {
       </section>
 
       {/* Katkı matrisi */}
-      <section className="kart mt-5 overflow-hidden">
+      <section data-rehber="bologna-ciktilar" className="kart mt-5 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
           <div>
             <h2 className="font-bold">Öğrenme Çıktıları ve Program Çıktılarına Katkı</h2>
@@ -275,7 +275,7 @@ export default function BolognaBilgileri() {
         </div>
         {duzenle && (
           <div className="p-4">
-            <button className="btn-ikincil px-3 py-1.5 text-sm" disabled={taslak.ogrenmeCiktilari.length >= 30}
+            <button data-rehber="bologna-oc-ekle" className="btn-ikincil px-3 py-1.5 text-sm" disabled={taslak.ogrenmeCiktilari.length >= 30}
               onClick={() => guncelle({ ogrenmeCiktilari: [...taslak.ogrenmeCiktilari, { id: null, aciklama: '', katkilar: {} }] })}>
               <Plus className="h-4 w-4" /> Öğrenme Çıktısı Ekle
             </button>
@@ -285,7 +285,7 @@ export default function BolognaBilgileri() {
 
       {/* Program çıktıları */}
       {pcler.length > 0 && (
-        <section className="kart mt-5 p-5">
+        <section data-rehber="bologna-program-ciktilari" className="kart mt-5 p-5">
           <h2 className="font-bold">{b.bolum} Program Çıktıları</h2>
           <ol className="mt-3 space-y-1.5 text-sm">
             {pcler.map((p) => (

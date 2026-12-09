@@ -127,7 +127,7 @@ export default function NotlandirmaYonetmeligi() {
           </p>
         </div>
         {!taslak && !saltOkunur && yururlukte && (
-          <button className="btn-birincil" onClick={() => setTaslak(yururlukte)}><Plus className="h-4 w-4" /> Yeni Sürüm Oluştur</button>
+          <button data-rehber="yonetim-not-yeni" className="btn-birincil" onClick={() => setTaslak(yururlukte)}><Plus className="h-4 w-4" /> Yeni Sürüm Oluştur</button>
         )}
       </div>
 
@@ -161,7 +161,7 @@ export default function NotlandirmaYonetmeligi() {
           kaydedildi={async (yeni) => { setTaslak(null); setAcik(yeni.id); await queryClient.invalidateQueries({ queryKey: ['ayarlar', 'notlandirma'] }) }} />
       )}
 
-      <section className="kart overflow-hidden">
+      <section data-rehber="yonetim-not-surumler" className="kart overflow-hidden">
         <h3 className="flex items-center gap-2 border-b border-slate-100 p-4 font-bold"><GitBranch className="h-5 w-5 text-selcuk-mavi" /> Sürümler · {kapsamAdi}</h3>
         <ul>
           {liste.map((s) => (

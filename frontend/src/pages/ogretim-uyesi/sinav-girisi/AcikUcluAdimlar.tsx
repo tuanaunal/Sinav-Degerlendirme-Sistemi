@@ -58,7 +58,7 @@ export function AcikAdim2SoruSayisi({ sinav, geri, ileri }: { sinav: SinavBilgis
   return (
     <div className="kart p-5 sm:p-6">
       <h2 className="text-lg font-bold text-selcuk-lacivert">Açık Uçlu Sınav Ayarları</h2>
-      <div className="mt-4 max-w-xl rounded-xl border border-slate-200 p-4">
+      <div data-rehber="sinav2-acik-ayar" className="mt-4 max-w-xl rounded-xl border border-slate-200 p-4">
         <div className="font-semibold">Soru Sayısı ve Maksimum Puan</div>
         <div className="mt-3 flex flex-wrap gap-4">
           <label className="text-sm font-semibold">
@@ -107,7 +107,7 @@ export function AcikAdim2SoruSayisi({ sinav, geri, ileri }: { sinav: SinavBilgis
 
       <div className="mt-6 flex justify-between">
         <button className="btn-ikincil" onClick={geri}><ChevronLeft className="h-4 w-4" /> Geri</button>
-        <button className="btn-birincil" disabled={kaydet.isPending || (!dinamik && Math.abs(toplam - maks) >= 0.01)} onClick={() => kaydet.mutate()}>
+        <button data-rehber="sinav2-acik-kaydet" className="btn-birincil" disabled={kaydet.isPending || (!dinamik && Math.abs(toplam - maks) >= 0.01)} onClick={() => kaydet.mutate()}>
           {kaydet.isPending && <Loader2 className="h-4 w-4 animate-spin" />} İleri <ChevronRight className="h-4 w-4" />
         </button>
       </div>
@@ -169,11 +169,11 @@ export function AcikAdim3NotYukleme({ sinav, geri, ileri }: { sinav: SinavBilgis
             </thead>
             <tbody><tr><td className="px-2 py-1">233301001</td><td className="px-2 py-1">AYŞE DEMİR</td><td className="px-2 py-1 text-center">8,5</td><td className="px-2 py-1 text-center">10</td><td className="px-2 py-1 text-center">…</td></tr></tbody>
           </table>
-          <button className="btn-mavi mt-3" onClick={sablonIndir}><Download className="h-4 w-4" /> Şablonu İndir</button>
+          <button data-rehber="sinav3-acik-sablon" className="btn-mavi mt-3" onClick={sablonIndir}><Download className="h-4 w-4" /> Şablonu İndir</button>
           {sablonHata && <div className="mt-2"><Uyari tur="hata">{sablonHata}</Uyari></div>}
         </div>
 
-        <div className="rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/40 p-4">
+        <div data-rehber="sinav3-acik-yukle" className="rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/40 p-4">
           <div className="font-semibold">2. Doldurduğunuz dosyayı yükleyin</div>
           <input ref={input} type="file" accept=".xlsx" hidden onChange={(e) => { setDosya(e.target.files?.[0] ?? null); yukle.reset() }} />
           {dosya ? (
@@ -214,7 +214,7 @@ export function AcikAdim3NotYukleme({ sinav, geri, ileri }: { sinav: SinavBilgis
 
       <div className="mt-6 flex justify-between">
         <button className="btn-ikincil" onClick={geri}><ChevronLeft className="h-4 w-4" /> Geri</button>
-        <button className="btn-birincil" disabled={!(yukle.isSuccess || sinav.tamamlananAdim >= 3)} onClick={ileri}>
+        <button data-rehber="sinav3-acik-ileri" className="btn-birincil" disabled={!(yukle.isSuccess || sinav.tamamlananAdim >= 3)} onClick={ileri}>
           İleri <ChevronRight className="h-4 w-4" />
         </button>
       </div>

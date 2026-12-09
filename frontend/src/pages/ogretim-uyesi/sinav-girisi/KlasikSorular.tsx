@@ -65,7 +65,7 @@ export function KlasikAyarKarti({ sinav, ileri }: { sinav: SinavBilgisi; ileri: 
   const t = ayar.data?.testSoruSayisi ?? 0
 
   return (
-    <section className="kart mt-5 p-5 sm:p-6">
+    <section data-rehber="sinav2-klasik" className="kart mt-5 p-5 sm:p-6">
       <h2 className="flex items-center gap-2 text-lg font-bold text-selcuk-lacivert"><PenLine className="h-5 w-5" /> Klasik Sorular</h2>
       <p className="mt-1 text-sm text-selcuk-metin-soluk">
         Karma sınavda test soruları optikten, klasik sorular not dosyasından puanlanır. Klasik sorular test sorularından sonra
@@ -135,7 +135,7 @@ export function KlasikNotKarti({ sinav }: { sinav: SinavBilgisi }) {
   const a = ayar.data
   const yuklendi = a?.notlarYuklendi
   return (
-    <section className={`kart mb-5 border-l-4 p-5 ${yuklendi ? 'border-l-emerald-500' : 'border-l-amber-400'}`}>
+    <section data-rehber="sinav4-klasik-not" className={`kart mb-5 border-l-4 p-5 ${yuklendi ? 'border-l-emerald-500' : 'border-l-amber-400'}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 font-bold">

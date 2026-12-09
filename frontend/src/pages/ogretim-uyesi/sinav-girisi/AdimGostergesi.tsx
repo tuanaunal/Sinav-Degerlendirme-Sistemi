@@ -13,7 +13,7 @@ export default function AdimGostergesi({
   sec: (adim: number) => void
 }) {
   return (
-    <ol className="flex items-start overflow-x-auto pb-2">
+    <ol data-rehber="sinav-adimlar" className="flex items-start overflow-x-auto pb-2">
       {adimlar.map((ad, i) => {
         const no = i + 1
         const bitti = no <= tamamlanan && no !== aktif

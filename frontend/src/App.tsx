@@ -30,6 +30,7 @@ import KvkkAraclari from './pages/yonetim/KvkkAraclari'
 import CopKutusu from './pages/CopKutusu'
 import KvkkAydinlatma from './pages/KvkkAydinlatma'
 import Karsilama from './pages/Karsilama'
+import SistemRehberi from './pages/SistemRehberi'
 
 /** Kök adres: giriş yapılmışsa rolüne göre ana sayfaya, yapılmamışsa giriş ekranına. */
 function KokYonlendirme() {
@@ -47,6 +48,11 @@ export default function App() {
       <Route path="/sifre-degistir" element={<SifreDegistir />} />
       <Route path="/sistem-durumu" element={<Karsilama />} />
       <Route path="/kvkk" element={<KvkkAydinlatma />} />
+
+      {/* Sistem rehberi: giriş yapmış her kullanıcıya açık */}
+      <Route element={<KorumaliRota />}>
+        <Route path="/rehber" element={<SistemRehberi />} />
+      </Route>
 
       {/* Ders verenler: ders panosu ve sınav girişi */}
       <Route element={<KorumaliRota roller={dersVerenRoller} />}>

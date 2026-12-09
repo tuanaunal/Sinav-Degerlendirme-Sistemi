@@ -105,7 +105,7 @@ export default function YapayZekaAyarlari() {
         </p>
       </div>
 
-      <section className="kart p-5 sm:p-6">
+      <section data-rehber="yonetim-yz-saglayici" className="kart p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="flex items-center gap-2 font-bold"><Bot className="h-5 w-5 text-selcuk-mavi" /> Sağlayıcı</h3>
           <label className="flex items-center gap-2 text-sm font-semibold">
@@ -163,7 +163,7 @@ export default function YapayZekaAyarlari() {
         </div>
       </section>
 
-      <section className="kart p-5 sm:p-6">
+      <section data-rehber="yonetim-yz-test" className="kart p-5 sm:p-6">
         <h3 className="flex items-center gap-2 font-bold"><ShieldCheck className="h-5 w-5 text-selcuk-mavi" /> Bağlantı ve Kimliksizleştirme Testi</h3>
         <p className="mt-1 text-sm text-selcuk-metin-soluk">
           Kaydedilmiş ayarlarla örnek bir metin gönderilir. Metindeki öğrenci adı, numarası ve e-postanın sağlayıcıya maskelenerek gittiğini
@@ -196,7 +196,7 @@ export default function YapayZekaAyarlari() {
         )}
       </section>
 
-      <section className="kart overflow-hidden">
+      <section data-rehber="yonetim-yz-kayitlar" className="kart overflow-hidden">
         <h3 className="border-b border-slate-100 p-4 font-bold">Çağrı Kayıtları {cagrilar.data && <span className="text-sm font-normal text-selcuk-metin-soluk">({cagrilar.data.toplam})</span>}</h3>
         {cagrilar.data?.kayitlar.length === 0 && <p className="p-4 text-sm text-selcuk-metin-soluk">Henüz yapay zekâ çağrısı yapılmadı.</p>}
         <ul>

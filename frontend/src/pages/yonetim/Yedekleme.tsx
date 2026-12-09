@@ -77,7 +77,7 @@ export default function Yedekleme() {
       {!d.kullanilabilir && <Uyari tur="uyari">{d.kullanilamamaNedeni}</Uyari>}
       {hata && <Uyari tur="hata">{hataMesaji(hata)}</Uyari>}
 
-      <section className="kart flex flex-wrap items-center gap-3 p-5">
+      <section data-rehber="yonetim-yedek-islemler" className="kart flex flex-wrap items-center gap-3 p-5">
         <button className="btn-birincil" disabled={!d.kullanilabilir || al.isPending} onClick={() => al.mutate()}>
           {al.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <DatabaseBackup className="h-4 w-4" />} Şimdi Yedek Al
         </button>
@@ -92,7 +92,7 @@ export default function Yedekleme() {
         </div>
       </section>
 
-      <section className="kart overflow-x-auto">
+      <section data-rehber="yonetim-yedek-tablo" className="kart overflow-x-auto">
         {d.yedekler.length === 0 ? (
           <p className="p-5 text-sm text-selcuk-metin-soluk">Henüz yedek yok.</p>
         ) : (

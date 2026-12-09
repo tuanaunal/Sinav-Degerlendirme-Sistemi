@@ -74,7 +74,7 @@ export default function DonemKarsilastirmasi({ dersId }: { dersId: number }) {
   const maks = Math.max(1, ...(k?.donemler.map((d) => d.ortalama ?? 0) ?? [0]))
 
   return (
-    <section className="kart mt-6 p-5 sm:p-6">
+    <section data-rehber="donem-karsilastirma" className="kart mt-6 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold text-selcuk-lacivert"><GitCompare className="h-5 w-5" /> Önceki Dönemlerle Karşılaştırma</h2>

@@ -129,7 +129,7 @@ function KitapcikSoruEslestirme({ sinav }: { sinav: SinavBilgisi }) {
   if (veri.isLoading) return <div className="kart flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
 
   return (
-    <div className="kart p-5 sm:p-6">
+    <div data-rehber="sinav5-kitapcik" className="kart p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lg font-bold text-selcuk-lacivert">
           <BookOpen className="h-5 w-5" /> Kitapçık Soru Eşleştirme
@@ -304,7 +304,7 @@ function OgrenmeCiktilari({ sinav, geri }: { sinav: SinavBilgisi; geri: () => vo
     <>
       {kilitli && <Uyari tur="uyari">Kazanım girişi için önce kitapçık soru eşleştirmesini tamamlayıp kaydedin.</Uyari>}
 
-      <div className={`kart p-5 sm:p-6 ${kilitli ? 'pointer-events-none opacity-50' : ''}`} aria-disabled={kilitli}>
+      <div data-rehber="sinav5-yeni-cikti" className={`kart p-5 sm:p-6 ${kilitli ? 'pointer-events-none opacity-50' : ''}`} aria-disabled={kilitli}>
         <h2 className="text-lg font-bold text-selcuk-lacivert">Yeni Öğrenme Çıktısı Ekle</h2>
         <label className="mt-3 block text-sm font-semibold" htmlFor="cikti">Çıktı Açıklaması</label>
         <textarea id="cikti" rows={2} value={yeni} onChange={(e) => setYeni(e.target.value)}
@@ -333,7 +333,7 @@ function OgrenmeCiktilari({ sinav, geri }: { sinav: SinavBilgisi; geri: () => vo
         <Uyari tur="uyari">Analiz için en az bir öğrenme çıktısı eklemelisiniz.</Uyari>
       ) : (
         <>
-          <div className={`kart border-l-4 border-l-indigo-400 p-5 sm:p-6 ${kilitli ? 'pointer-events-none opacity-50' : ''}`}>
+          <div data-rehber="sinav5-yz" className={`kart border-l-4 border-l-indigo-400 p-5 sm:p-6 ${kilitli ? 'pointer-events-none opacity-50' : ''}`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-bold text-selcuk-lacivert"><Bot className="h-5 w-5 text-indigo-600" /> Yapay Zekâ Önerisi</h2>
@@ -422,7 +422,7 @@ function OgrenmeCiktilari({ sinav, geri }: { sinav: SinavBilgisi; geri: () => vo
             )}
           </div>
 
-          <div className={`kart p-5 sm:p-6 ${kilitli ? 'pointer-events-none opacity-50' : ''}`}>
+          <div data-rehber="sinav5-matris" className={`kart p-5 sm:p-6 ${kilitli ? 'pointer-events-none opacity-50' : ''}`}>
             <h2 className="text-lg font-bold text-selcuk-lacivert">Öğrenme Çıktıları - Soru İlişkilendirmesi</h2>
             <p className="mt-1 text-sm text-selcuk-metin-soluk">
               Hücreye tıklayarak soruyu çıktıyla ilişkilendirin{sinav.format === 'CoktanSecmeli' && ' (A kitapçığı soru numaraları)'}.
@@ -526,7 +526,7 @@ function OgrenmeCiktilari({ sinav, geri }: { sinav: SinavBilgisi; geri: () => vo
           <button className="btn-ikincil" disabled={kilitli || hataliSorular.length > 0 || kaydet.isPending} onClick={() => kaydet.mutate(false)}>
             <Save className="h-4 w-4" /> Kaydet
           </button>
-          <button className="btn-birincil px-6" disabled={kilitli || iliskili === 0 || hataliSorular.length > 0 || kaydet.isPending} onClick={() => kaydet.mutate(true)}>
+          <button data-rehber="sinav5-analiz" className="btn-birincil px-6" disabled={kilitli || iliskili === 0 || hataliSorular.length > 0 || kaydet.isPending} onClick={() => kaydet.mutate(true)}>
             {kaydet.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Kaydet ve Analizi Gör
           </button>
         </div>

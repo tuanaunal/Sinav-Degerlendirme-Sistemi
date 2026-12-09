@@ -83,7 +83,7 @@ export default function IyilestirmeOnerileri({ sinavId, dersId, egitmen }: { sin
   const hata = uret.error ?? karar.error ?? ekle.error ?? sil.error ?? onlemeDonustur.error
 
   return (
-    <section className="kart mt-5 p-5">
+    <section data-rehber="analiz-oneriler" className="kart mt-5 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 font-bold"><Bot className="h-5 w-5 text-indigo-600" /> İyileştirme Önerileri</h2>
@@ -96,8 +96,8 @@ export default function IyilestirmeOnerileri({ sinavId, dersId, egitmen }: { sin
         </div>
         {egitmen && (
           <div className="flex flex-wrap gap-2">
-            <button className="btn-ikincil" onClick={() => setYeni({ baslik: '', metin: '' })}><Plus className="h-4 w-4" /> Kendi Önerim</button>
-            <button className="btn-mavi" disabled={uret.isPending} onClick={() => uret.mutate()}>
+            <button data-rehber="analiz-kendi-oneri" className="btn-ikincil" onClick={() => setYeni({ baslik: '', metin: '' })}><Plus className="h-4 w-4" /> Kendi Önerim</button>
+            <button data-rehber="analiz-oneri-uret" className="btn-mavi" disabled={uret.isPending} onClick={() => uret.mutate()}>
               {uret.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />} {liste.some((o) => !o.ogretimElemaniYazdi) ? 'Yeniden Üret' : 'Öneri Üret'}
             </button>
           </div>

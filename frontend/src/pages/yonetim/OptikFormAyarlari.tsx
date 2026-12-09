@@ -141,7 +141,7 @@ export default function OptikFormAyarlari() {
 
       <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
         {/* Şablon listesi */}
-        <div className="kart h-fit p-3">
+        <div data-rehber="yonetim-optik-liste" className="kart h-fit p-3">
           <ul className="space-y-1.5">
             {veri.data?.map((s) => (
               <li key={s.id}>
@@ -175,14 +175,14 @@ export default function OptikFormAyarlari() {
               </li>
             )}
           </ul>
-          <button className="btn-ikincil mt-3 w-full py-2 text-sm" onClick={yeni} disabled={secili === 'yeni'}>
+          <button data-rehber="yonetim-optik-yeni" className="btn-ikincil mt-3 w-full py-2 text-sm" onClick={yeni} disabled={secili === 'yeni'}>
             <Plus className="h-4 w-4" /> Yeni Şablon
           </button>
         </div>
 
         {/* Düzenleyici */}
         <div className="space-y-5">
-          <div className="kart p-5 sm:p-6">
+          <div data-rehber="yonetim-optik-alanlar" className="kart p-5 sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-bold">{secili === 'yeni' ? 'Yeni Şablon' : sablon?.ad}</h3>
               {sablon && (
@@ -297,7 +297,7 @@ export default function OptikFormAyarlari() {
           </div>
 
           {/* Canlı önizleme */}
-          <div className="kart p-5 sm:p-6">
+          <div data-rehber="yonetim-optik-dene" className="kart p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="font-bold">Örnek Satırla Dene</h3>

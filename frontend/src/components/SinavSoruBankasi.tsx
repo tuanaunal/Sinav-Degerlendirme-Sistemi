@@ -50,7 +50,7 @@ export default function SinavSoruBankasi({ sinavId, dersId }: { sinavId: number;
   const bankada = d?.sorular.filter((q) => q.banka).length ?? 0
 
   return (
-    <section className="kart mt-6 p-5 sm:p-6">
+    <section data-rehber="analiz-soru-bankasi" className="kart mt-6 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold text-selcuk-lacivert"><Database className="h-5 w-5" /> Soru Bankası</h2>

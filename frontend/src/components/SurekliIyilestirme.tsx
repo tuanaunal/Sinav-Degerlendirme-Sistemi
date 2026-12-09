@@ -51,7 +51,7 @@ export default function SurekliIyilestirme({ dersId, akademikYil, donem, duzenle
   const hata = ekle.error ?? guncelle.error ?? sil.error
 
   return (
-    <section className="kart mt-6 p-5 sm:p-6">
+    <section data-rehber="surekli-iyilestirme" className="kart mt-6 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold text-selcuk-lacivert"><RefreshCcw className="h-5 w-5" /> Sürekli İyileştirme (MÜDEK)</h2>
@@ -61,13 +61,13 @@ export default function SurekliIyilestirme({ dersId, akademikYil, donem, duzenle
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="btn-ikincil" onClick={() => { setIndirHata(null); dosyaIndir(`/dersler/${dersId}/onlemler/excel`, 'Surekli_Iyilestirme_Kaydi.xlsx').catch((e) => setIndirHata(hataMesaji(e))) }}>
+          <button data-rehber="iyilestirme-mudek" className="btn-ikincil" onClick={() => { setIndirHata(null); dosyaIndir(`/dersler/${dersId}/onlemler/excel`, 'Surekli_Iyilestirme_Kaydi.xlsx').catch((e) => setIndirHata(hataMesaji(e))) }}>
             <Download className="h-4 w-4" /> MÜDEK Kaydı
           </button>
           <RaporIndir yol={`/dersler/${dersId}/onlemler/rapor`} etiket="İyileştirme Raporu" dosyaAdi="Iyilestirme_Raporu" onHata={setIndirHata}
             title="Kabul edilmiş iyileştirme önerileri ve önlemler (PDF, Word, Excel)" />
           {duzenleyebilir && !yeni && (
-            <button className="btn-birincil" onClick={() => setYeni({ hedefTuru: 'OgrenmeCiktisi', hedefNo: '1', sorun: '', aciklama: '', oncekiBasari: '' })}>
+            <button data-rehber="iyilestirme-yeni" className="btn-birincil" onClick={() => setYeni({ hedefTuru: 'OgrenmeCiktisi', hedefNo: '1', sorun: '', aciklama: '', oncekiBasari: '' })}>
               <Plus className="h-4 w-4" /> Yeni Önlem
             </button>
           )}

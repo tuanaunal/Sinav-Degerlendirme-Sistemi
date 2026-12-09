@@ -123,7 +123,7 @@ export default function SinavAnalizi() {
   const acikUclu = g.format === 'AcikUclu'
 
   const puanDagilimi = (
-  <section className={`kart p-5 ${acikUclu ? '' : 'mt-5'}`}>
+  <section data-rehber="analiz-puan-dagilimi" className={`kart p-5 ${acikUclu ? '' : 'mt-5'}`}>
       <h2 className="font-bold">Puan Dağılımı Grafiği</h2>
       <p className="text-sm text-selcuk-metin-soluk">Öğrenci puan aralıklarına göre frekans dağılımı (100 üzerinden)</p>
       <div className="mt-4">
@@ -154,15 +154,15 @@ export default function SinavAnalizi() {
           )}
         </div>
         <div className="yazdirma-gizle flex flex-wrap gap-2">
-          <button className="btn-ikincil" onClick={() => window.print()}><Printer className="h-4 w-4" /> Yazdır</button>
-          <RaporIndir yol={`/sinavlar/${sinav.data!.id}/analiz/rapor`} etiket="Sınav Raporu" dosyaAdi="Sinav_Raporu" onHata={setIndirHata} birincil
+          <button data-rehber="analiz-yazdir" className="btn-ikincil" onClick={() => window.print()}><Printer className="h-4 w-4" /> Yazdır</button>
+          <RaporIndir rehber="analiz-sinav-raporu" yol={`/sinavlar/${sinav.data!.id}/analiz/rapor`} etiket="Sınav Raporu" dosyaAdi="Sinav_Raporu" onHata={setIndirHata} birincil
             title="Ortak üst bilgili sınav raporu (öğrenci kimlikleri gizli)" />
-          <button className="btn-ikincil" title="Bölümün resmi Sınav Başarısı Analiz ve Değerlendirme Formu (öğrenci kimlikleri gizli)"
+          <button data-rehber="analiz-resmi-form" className="btn-ikincil" title="Bölümün resmi Sınav Başarısı Analiz ve Değerlendirme Formu (öğrenci kimlikleri gizli)"
             onClick={() => dosyaIndir(`/sinavlar/${sinav.data!.id}/resmi-form`, 'Sinav_Basarisi_Analiz_Formu.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
             <Download className="h-4 w-4" /> Resmi Form
           </button>
           {!a.kimlikGizli && (
-            <button className="btn-ikincil" title="Örnek kâğıtları bulmak ve kendi arşiviniz için; indirme işlem kaydına yazılır"
+            <button data-rehber="analiz-kimlikli-form" className="btn-ikincil" title="Örnek kâğıtları bulmak ve kendi arşiviniz için; indirme işlem kaydına yazılır"
               onClick={() => dosyaIndir(`/sinavlar/${sinav.data!.id}/resmi-form?kimlik=acik`, 'Sinav_Basarisi_Analiz_Formu_Kimlikli.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
               <Download className="h-4 w-4" /> Kimlikli Form
             </button>
@@ -173,7 +173,7 @@ export default function SinavAnalizi() {
       {a.kimlikGizli && <div className="mt-3"><Uyari tur="bilgi">Öğrenci kimlikleri gizlidir (numara kısmen, ad yerine takma ad). Kimlikli veriler yalnızca dersin öğretim elemanlarına açıktır.</Uyari></div>}
 
       {/* İstatistik kartları */}
-      <div className={`mt-5 grid grid-cols-2 gap-3 ${acikUclu ? 'lg:grid-cols-4' : 'md:grid-cols-3 xl:grid-cols-6'}`}>
+      <div data-rehber="analiz-kartlar" className={`mt-5 grid grid-cols-2 gap-3 ${acikUclu ? 'lg:grid-cols-4' : 'md:grid-cols-3 xl:grid-cols-6'}`}>
         <Kart etiket="Toplam Öğrenci" deger={`${a.ozet.toplam}`}
           alt={`${a.ozet.giren} giren · katılım %${a.ozet.toplam === 0 ? 0 : (Math.round((a.ozet.giren * 1000) / a.ozet.toplam) / 10).toLocaleString('tr-TR')}`}
           Ikon={Users} renk="bg-blue-50 text-selcuk-mavi" />
@@ -197,7 +197,7 @@ export default function SinavAnalizi() {
         </div>
       ) : (
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(260px,1fr)_2fr]">
-        <section className="kart">
+        <section data-rehber="analiz-genel-bilgiler" className="kart">
           <h2 className="border-b border-slate-100 px-5 py-3.5 font-bold">Genel Bilgiler</h2>
           <dl className="divide-y divide-slate-100 px-5 py-2 text-sm">
             {[
@@ -221,7 +221,7 @@ export default function SinavAnalizi() {
       {!acikUclu && puanDagilimi}
 
       {!acikUclu && (
-      <section className="kart mt-5 p-5">
+      <section data-rehber="analiz-soru-basarisi" className="kart mt-5 p-5">
         <h2 className="font-bold">Soru Bazlı Başarı Analizi</h2>
         <p className="text-sm text-selcuk-metin-soluk">
           {acikUclu ? 'Her sorudan alınan ortalama puanın soru puanına oranı' : 'Her sorunun genel doğruluk oranları (A kitapçığı sırasıyla)'}
@@ -250,7 +250,7 @@ export default function SinavAnalizi() {
       )}
 
       {!acikUclu && (
-        <section className="kart mt-5 p-5">
+        <section data-rehber="analiz-sik-dagilimi" className="kart mt-5 p-5">
           <h2 className="font-bold">Şık Bazlı Seçenek Dağılımı</h2>
           <p className="text-sm text-selcuk-metin-soluk">Her soru için öğrencilerin şık seçim oranları; yanlışlarda hangi seçeneğe yönelindiği</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -262,7 +262,7 @@ export default function SinavAnalizi() {
       {a.maddeAnalizi && <MaddeAnaliziBolumu sorular={a.sorular} ozet={a.maddeAnalizi} />}
 
       {a.ornekKagitlar && a.ornekKagitlar.length > 0 && (
-        <section className="kart mt-5 p-5">
+        <section data-rehber="analiz-ornek-kagitlar" className="kart mt-5 p-5">
           <h2 className="font-bold">Örnek Kâğıtlar (İyi / Orta / Kötü)</h2>
           <p className="text-sm text-selcuk-metin-soluk">Ders dosyasında arşivlenecek, yüksek, orta (medyana en yakın) ve düşük başarıyı temsil eden kâğıtlar.</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -285,7 +285,7 @@ export default function SinavAnalizi() {
       )}
 
       {acikUclu && (
-        <section className="kart mt-5 p-5">
+        <section data-rehber="analiz-harf-notu" className="kart mt-5 p-5">
           <h2 className="font-bold">Harf Notu Dağılımı</h2>
           <p className="text-sm text-selcuk-metin-soluk">Bu sınavın puanına göre öğrencilerin harf notları (Selçuk Üniversitesi mutlak değerlendirme)</p>
           <div className="mt-4">
@@ -342,7 +342,7 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
   // Dersin ekibi (sorumlu ve yardımcı) yazar; bölüm başkanı ve dekanlık okur
   if (!duzenleyebilir) {
     return (
-      <section className="kart mt-5 p-5">
+      <section data-rehber="analiz-degerlendirme" className="kart mt-5 p-5">
         <h2 className="font-bold">Sınavın Değerlendirmesi</h2>
         <p className="mt-0.5 text-xs text-selcuk-metin-soluk">
           {veri.data?.kayitli
@@ -356,7 +356,7 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
   }
 
   return (
-    <section className="kart mt-5 p-5">
+    <section data-rehber="analiz-degerlendirme" className="kart mt-5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-bold">Sınavın Değerlendirmesi</h2>
@@ -367,11 +367,11 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
           {yazanMetni(veri.data) && <p className="mt-0.5 text-xs font-semibold text-selcuk-metin-soluk">{yazanMetni(veri.data)}</p>}
         </div>
         <div className="yazdirma-gizle flex flex-wrap gap-2">
-          <button className="btn-ikincil" disabled={!veri.data || yzUret.isPending} onClick={() => yzUret.mutate()}
+          <button data-rehber="analiz-yz-taslak" className="btn-ikincil" disabled={!veri.data || yzUret.isPending} onClick={() => yzUret.mutate()}
             title="Yapay zekâ sınav istatistiklerinden bir taslak yazar; sayılar analizle karşılaştırılır. Kaydetmeden önce düzenleyebilirsiniz.">
             {yzUret.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />} Yapay zekâ ile taslak oluştur
           </button>
-          <button className="btn-ikincil" disabled={!veri.data} onClick={() => { setYzTaslagi(null); setTaslak(veri.data!.otomatik) }}>
+          <button data-rehber="analiz-otomatik-metin" className="btn-ikincil" disabled={!veri.data} onClick={() => { setYzTaslagi(null); setTaslak(veri.data!.otomatik) }}>
             <Sparkles className="h-4 w-4" /> Otomatik metni kullan
           </button>
           <button className="btn-mavi" disabled={!degisti || kaydet.isPending} onClick={() => kaydet.mutate()}>
@@ -426,7 +426,7 @@ const CIKTI_DURUMU: Record<CiktiAnalizi['durum'], { ad: string; stil: string }> 
 function CiktiBolumu({ ciktilar, esikler }: { ciktilar: CiktiAnalizi[]; esikler: Analiz['esikler'] }) {
   const [acik, setAcik] = useState<number | null>(null)
   return (
-    <section className="kart mt-5 p-5">
+    <section data-rehber="analiz-ogrenme-ciktilari" className="kart mt-5 p-5">
       <h2 className="font-bold">Öğrenme Çıktıları ve Soru Eşleşmeleri</h2>
       {esikler && (
         <p className="text-xs text-selcuk-metin-soluk">
@@ -533,7 +533,7 @@ function MaddeAnaliziBolumu({ sorular, ozet }: { sorular: SoruAnalizi[]; ozet: M
   const acikVar = sorular.some((q) => q.puanDagilimi)
   const sorunlu = sorular.filter((q) => !q.iptal && q.ayirtEdicilik != null && q.ayirtEdicilik < 0.2)
   return (
-    <section className="kart mt-5 p-5">
+    <section data-rehber="analiz-madde" className="kart mt-5 p-5">
       <h2 className="font-bold">Madde Analizi</h2>
       <p className="text-sm text-selcuk-metin-soluk">
         Güçlük (p): sorudan alınan ortalama puanın soru puanına oranı. Ayırt edicilik (D): toplam puana göre üst ve alt %27'lik grupların
@@ -683,7 +683,7 @@ function OgrenciIncelemesi({ sinavId, ogrenciler, acikUclu, secili, setSecili }:
   const seciliOgr = ogrenciler.find((o) => o.sonucId === secili)
 
   return (
-    <section className="kart" id="ogrenci-incelemesi">
+    <section data-rehber="analiz-ogrenci" className="kart" id="ogrenci-incelemesi">
       <h2 className="border-b border-slate-100 px-5 py-3.5 font-bold">Öğrenci Performans İncelemesi</h2>
       <div className="p-5">
         <div className="relative">

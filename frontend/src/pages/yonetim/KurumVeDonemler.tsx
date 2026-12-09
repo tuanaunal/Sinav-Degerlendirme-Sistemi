@@ -85,7 +85,7 @@ export default function KurumVeDonemler() {
 
       <div className="grid gap-5 xl:grid-cols-[1.3fr_1fr]">
         {/* Fakülteler ve bölümler */}
-        <div className="kart p-5 sm:p-6">
+        <div data-rehber="yonetim-kurum-fakulteler" className="kart p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <h3 className="flex items-center gap-2 font-bold"><Building2 className="h-5 w-5 text-selcuk-mavi" /> Fakülteler ve Bölümler</h3>
             {!dekanlik && (
@@ -304,7 +304,7 @@ function Donemler({ donemler, yukleniyor, bekliyor, ekle, guncelYap, sil, durumD
   const varMi = donemler?.some((d) => d.akademikYil === yil && d.donem === donem)
 
   return (
-    <div className="kart h-fit p-5 sm:p-6">
+    <div data-rehber="yonetim-kurum-donemler" className="kart h-fit p-5 sm:p-6">
       <h3 className="flex items-center gap-2 font-bold"><CalendarDays className="h-5 w-5 text-selcuk-mavi" /> Akademik Dönemler</h3>
       <div className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-selcuk-zemin/60 p-3">
         <label className="min-w-[130px] flex-1 text-xs font-semibold text-selcuk-metin-soluk">

@@ -115,7 +115,7 @@ export default function BirimRaporu() {
           </p>
         </div>
         {r && (
-          <div className="flex flex-wrap items-end gap-2">
+          <div data-rehber="rapor-filtreler" className="flex flex-wrap items-end gap-2">
             <label className="text-xs font-semibold text-selcuk-metin-soluk">
               <span className="mb-1 flex items-center gap-1"><CalendarRange className="h-3.5 w-3.5" /> Akademik Yıl</span>
               <select className="block rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-selcuk-metin focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20" value={r.akademikYil} onChange={(e) => setYil(e.target.value)}>
@@ -139,7 +139,7 @@ export default function BirimRaporu() {
                 </select>
               </label>
             )}
-            <RaporIndir yol={`/birim/rapor/indir${parametreler ? `?${parametreler}` : ''}`} etiket="Rapor İndir" birincil
+            <RaporIndir rehber="rapor-indir" yol={`/birim/rapor/indir${parametreler ? `?${parametreler}` : ''}`} etiket="Rapor İndir" birincil
               dosyaAdi={fakulteGorunumu ? 'Fakulte_Raporu' : 'Bolum_Raporu'} onHata={setIndirHata} title="Ekrandaki rapor (PDF, Word, Excel)" />
           </div>
         )}
@@ -150,7 +150,7 @@ export default function BirimRaporu() {
 
       {r && g && (
         <>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div data-rehber="rapor-ozet" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Kart etiket="Değerlendirmesi tamamlanan" deger={`${g.tamamlananDers} / ${g.dersSayisi} ders`} alt={`Tüm adımlarda %${g.tamamlanmaYuzdesi} tamamlanma`} Ikon={ClipboardCheck} />
             <Kart etiket="Öğrenci (dönem sonucu olan)" deger={String(g.ogrenciSayisi)} Ikon={Users} />
             <Kart etiket="Ağırlıklı ortalama / başarı" deger={`${sayi(g.ortalama)} / ${yuzde(g.basariOrani)}`} alt="Öğrenci sayısıyla ağırlıklı" Ikon={TrendingUp} />
@@ -158,7 +158,7 @@ export default function BirimRaporu() {
           </div>
 
           {fakulteGorunumu && (
-            <section className="kart mt-6 overflow-x-auto">
+            <section data-rehber="rapor-bolumler" className="kart mt-6 overflow-x-auto">
               <h2 className="border-b border-slate-100 px-5 py-3 font-bold text-selcuk-lacivert">Bölümlere Göre</h2>
               <table className="w-full min-w-[760px] text-sm">
                 <thead className="text-left text-xs font-semibold text-selcuk-metin-soluk">
@@ -187,10 +187,10 @@ export default function BirimRaporu() {
             </section>
           )}
 
-          <section className="kart mt-6 overflow-x-auto">
+          <section data-rehber="rapor-takip" className="kart mt-6 overflow-x-auto">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
               <h2 className="font-bold text-selcuk-lacivert">Değerlendirmelerin Tamamlanma Takibi</h2>
-              <label className="flex items-center gap-2 text-xs font-semibold text-selcuk-metin-soluk">
+              <label data-rehber="rapor-eksikler" className="flex items-center gap-2 text-xs font-semibold text-selcuk-metin-soluk">
                 <input type="checkbox" checked={sadeceEksik} onChange={(e) => setSadeceEksik(e.target.checked)} /> Yalnızca eksik olanlar
               </label>
             </div>
@@ -246,7 +246,7 @@ export default function BirimRaporu() {
             )}
           </section>
 
-          <section className="kart mt-6 overflow-x-auto">
+          <section data-rehber="rapor-program-ciktilari" className="kart mt-6 overflow-x-auto">
             <h2 className="border-b border-slate-100 px-5 py-3 font-bold text-selcuk-lacivert">Program Çıktıları</h2>
             {r.programCiktilari.length === 0 ? (
               <p className="px-5 py-4 text-sm text-selcuk-metin-soluk">Dönem değerlendirmesi açık derslerde program çıktısı katkısı yok.</p>

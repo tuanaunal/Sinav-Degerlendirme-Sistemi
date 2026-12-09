@@ -54,7 +54,7 @@ export default function SifreSifirlama() {
     <div className="kart p-5 sm:p-6">
       <h2 className="text-lg font-bold text-selcuk-lacivert">Şifre Sıfırlama Talepleri</h2>
 
-      <div className="mt-4 flex flex-wrap gap-2" role="tablist">
+      <div data-rehber="yonetim-sifre-sekmeler" className="mt-4 flex flex-wrap gap-2" role="tablist">
         {sekmeler.map((s) => (
           <button
             key={s.durum}
@@ -77,7 +77,7 @@ export default function SifreSifirlama() {
         </div>
       )}
 
-      <div className="mt-4 overflow-x-auto">
+      <div data-rehber="yonetim-sifre-tablo" className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-selcuk-metin-soluk">

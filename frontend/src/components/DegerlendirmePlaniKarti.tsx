@@ -24,7 +24,7 @@ export default function DegerlendirmePlaniKarti({ dersId, sinavGirebilir = false
   const p = plan.data
 
   return (
-    <section className="kart mt-5 p-5">
+    <section data-rehber="degerlendirme-plani" className="kart mt-5 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 font-bold"><ClipboardList className="h-5 w-5 text-selcuk-mavi" /> Değerlendirme Planı</h2>
@@ -35,7 +35,7 @@ export default function DegerlendirmePlaniKarti({ dersId, sinavGirebilir = false
           </p>
         </div>
         {p?.duzenleyebilir && (
-          <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => setDuzenle(true)}>
+          <button data-rehber="degerlendirme-plani-duzenle" className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => setDuzenle(true)}>
             <PencilLine className="h-4 w-4" /> {p.ozelPlan ? 'Planı Düzenle' : 'Plan Oluştur'}
           </button>
         )}

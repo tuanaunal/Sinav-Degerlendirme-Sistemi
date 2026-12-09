@@ -60,7 +60,7 @@ export function SoruDosyasiKarti({ sinav, aktar }: { sinav: SinavBilgisi; aktar:
   const okunamayan = o?.sorular.filter((s) => s.okunamadi).length ?? 0
 
   return (
-    <section className="mb-5 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 sm:p-5">
+    <section data-rehber="sinav2-soru-dosyasi" className="mb-5 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="flex items-center gap-2 font-bold text-selcuk-lacivert"><Bot className="h-5 w-5 text-indigo-600" /> Soru Dosyasından Ayrıştır <span className="text-xs font-normal text-selcuk-metin-soluk">(isteğe bağlı)</span></h3>

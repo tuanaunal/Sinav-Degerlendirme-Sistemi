@@ -8,6 +8,7 @@ import { hataMesaji } from '../../../lib/api'
 import { dersSorgulari, sinavTuruAdi, yoldanBilesenId, yoldanSinavTuru } from '../../../lib/dersler'
 import { planSorgusu } from '../../../lib/plan'
 import { sinavSorgusu } from '../../../lib/sinav'
+import { useRehberAnahtari } from '../../../lib/rehberDurumu'
 import AdimGostergesi from './AdimGostergesi'
 import Adim1DosyaYukleme from './Adim1DosyaYukleme'
 import Adim2CevapAnahtari from './Adim2CevapAnahtari'
@@ -50,6 +51,9 @@ export default function SinavGirisi() {
   useEffect(() => {
     if (adim === null && sinav.isFetched) setAdim(tamamlandi ? 4 : Math.min(tamamlanan + 1, 5))
   }, [adim, sinav.isFetched, tamamlanan, tamamlandi])
+
+  // Sayfa rehberi bulunulan adımı anlatır (tek adreste beş ekran)
+  useRehberAnahtari(adim ? `sinav-${adim}` : null)
 
   const breadcrumb = [
     { etiket: 'Sınav Değerlendirme Sistemi', yol: '/panom' },

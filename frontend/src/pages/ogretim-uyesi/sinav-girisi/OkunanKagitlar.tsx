@@ -67,7 +67,7 @@ export default function OkunanKagitlar({
   )
 
   return (
-    <div className="mt-5 rounded-xl border border-slate-200">
+    <div data-rehber="sinav1-okunan" className="mt-5 rounded-xl border border-slate-200">
       <button className="flex w-full items-center gap-2 px-4 py-3 text-left" onClick={() => setAcik((a) => !a)} aria-expanded={acik}>
         {acik ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         <span className="font-semibold">Okunan Kağıtlar</span>

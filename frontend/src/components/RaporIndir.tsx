@@ -12,7 +12,7 @@ const BICIMLER = [
  * Raporu PDF, Word veya Excel olarak indirir. Üç biçim de aynı veriden ve aynı üst bilgiyle (yıl, dönem, bölüm, ders, öğretim
  * elemanı, sınav türü, rapor tarihi) üretilir.
  */
-export default function RaporIndir({ yol, etiket, dosyaAdi, onHata, birincil = false, baglanti = false, title }: {
+export default function RaporIndir({ yol, etiket, dosyaAdi, onHata, birincil = false, baglanti = false, title, rehber }: {
   /** API yolu (ör. /sinavlar/5/analiz/rapor); sorgu dizesi içerebilir */
   yol: string
   etiket: string
@@ -23,6 +23,8 @@ export default function RaporIndir({ yol, etiket, dosyaAdi, onHata, birincil = f
   /** Bağlantı görünümünde küçük düğme */
   baglanti?: boolean
   title?: string
+  /** Sayfa rehberinde vurgulanacak öğenin anahtarı */
+  rehber?: string
 }) {
   const [acik, setAcik] = useState(false)
   const [indiriliyor, setIndiriliyor] = useState<string | null>(null)
@@ -53,7 +55,7 @@ export default function RaporIndir({ yol, etiket, dosyaAdi, onHata, birincil = f
     : `${birincil ? 'btn-birincil' : 'btn-ikincil'} py-1.5`
 
   return (
-    <div className="relative inline-block" ref={kutu}>
+    <div className="relative inline-block" ref={kutu} data-rehber={rehber}>
       <button type="button" className={dugme} title={title} onClick={() => setAcik((a) => !a)} aria-haspopup="menu" aria-expanded={acik} disabled={indiriliyor !== null}>
         {indiriliyor ? <Loader2 className={`${baglanti ? 'h-3.5 w-3.5' : 'h-4 w-4'} animate-spin`} /> : <Download className={baglanti ? 'h-3.5 w-3.5' : 'h-4 w-4'} />}
         {etiket}

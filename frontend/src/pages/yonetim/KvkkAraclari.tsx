@@ -54,7 +54,7 @@ export default function KvkkAraclari() {
         </p>
       </div>
 
-      <section className="kart space-y-4 p-5 sm:p-6">
+      <section data-rehber="yonetim-kvkk-ogrenci" className="kart space-y-4 p-5 sm:p-6">
         <h3 className="font-bold">Öğrenci bilgi ve silme talebi</h3>
         <form className="flex max-w-md gap-2" onSubmit={(e) => { e.preventDefault(); if (arama.trim()) setNo(arama.trim()) }}>
           <input className={alan} placeholder="Öğrenci numarası" value={arama} onChange={(e) => setArama(e.target.value)} />
@@ -84,7 +84,7 @@ export default function KvkkAraclari() {
         )}
       </section>
 
-      <section className="kart space-y-3 p-5 sm:p-6">
+      <section data-rehber="yonetim-kvkk-saklama" className="kart space-y-3 p-5 sm:p-6">
         <h3 className="font-bold">Saklama süresi dolan öğrenciler</h3>
         <p className="text-sm text-selcuk-metin-soluk">
           Tüm kayıtları arşivlenmiş dönemlerde olan ve en son dönemi seçilen süreden eski öğrencilerin kimlikleri anonimleştirilir. Güncel bir

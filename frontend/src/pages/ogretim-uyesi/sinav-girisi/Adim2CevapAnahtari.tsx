@@ -135,7 +135,7 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
       {aktarilan && (
         <div className="mb-4"><Uyari tur="bilgi">Yapay zekâ önerisi: {aktarilan.ozet} Cevapları kontrol edin; "Kaydet ve İleri" ile onayladığınızda anahtar kesinleşir.</Uyari></div>
       )}
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-4 border-b border-slate-100 pb-5">
+      <div data-rehber="sinav2-ayarlar" className="flex flex-wrap items-end gap-x-6 gap-y-4 border-b border-slate-100 pb-5">
         <label className="text-sm font-semibold">
           Maksimum Puan
           <input type="number" min={1} max={1000} className={`${kutu} mt-1.5 block w-32`} value={maks}
@@ -215,7 +215,7 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
           ) : (
             <span className="flex items-center gap-1 text-sm text-emerald-600"><CheckCircle2 className="h-4 w-4" /> Tüm cevaplar girildi</span>
           )}
-          <button className="btn-birincil" disabled={kaydet.isPending || eksik > 0} onClick={() => kaydet.mutate(undefined)}>
+          <button data-rehber="sinav2-kaydet" className="btn-birincil" disabled={kaydet.isPending || eksik > 0} onClick={() => kaydet.mutate(undefined)}>
             {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Kaydet ve İleri <ChevronRight className="h-4 w-4" />
           </button>
         </div>
@@ -248,7 +248,7 @@ function KitapcikKarti({
   const girilen = cevaplar.filter((c, i) => c || iptaller?.[i]).length
 
   return (
-    <div className="rounded-xl border border-slate-200 p-4">
+    <div data-rehber="sinav2-kitapcik" className="rounded-xl border border-slate-200 p-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold">Kitapçık {harf}</h3>
         <span className="text-xs text-selcuk-metin-soluk">{girilen}/{cevaplar.length} cevap</span>

@@ -125,7 +125,7 @@ export default function BolognaAktarim() {
       </p>
 
       <section className="kart mt-5 space-y-4 p-5">
-        <div className="flex flex-wrap items-end gap-3">
+        <div data-rehber="bologna-aktarim-donem" className="flex flex-wrap items-end gap-3">
           <label className="text-xs font-semibold text-selcuk-metin-soluk">
             <span className="mb-1 block">Aktarılacak dönem</span>
             <select className={secimSinifi} value={secilenDonem} onChange={(e) => { setDonemAnahtari(e.target.value); setOnizleme(null) }}>
@@ -143,7 +143,7 @@ export default function BolognaAktarim() {
         <p className="text-xs text-selcuk-metin-soluk">Tek yarıyıllar güz, çift yarıyıllar bahar dönemine aittir; yalnızca seçilen döneme ait dersler getirilir.</p>
         {acikDonemler.length === 0 && donemler.isSuccess && <Uyari tur="uyari">Açık akademik dönem yok; aktarım yalnızca açık döneme yapılır.</Uyari>}
 
-        <div className="rounded-lg border border-selcuk-mavi/30 bg-blue-50/40 p-4">
+        <div data-rehber="bologna-aktarim-canli" className="rounded-lg border border-selcuk-mavi/30 bg-blue-50/40 p-4">
           <h2 className="flex items-center gap-2 font-semibold text-selcuk-lacivert"><Globe className="h-4 w-4" /> Bologna sisteminden (canlı)</h2>
           <p className="mt-0.5 text-xs text-selcuk-metin-soluk">
             Dersler, öğrenme çıktıları ve program çıktısı ilişkileri bölümün Bologna Bilgi Paketi sayfasından doğrudan okunur ({kaynak.data?.adres ?? 'Bologna'}).
@@ -157,7 +157,7 @@ export default function BolognaAktarim() {
             <button className="btn-ikincil" disabled={!adres || adresTaslak === null || adresKaydet.isPending} onClick={() => adresKaydet.mutate()}>
               {adresKaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Kaydet
             </button>
-            <button className="btn-birincil" disabled={!kaynak.data?.programKodu || adresTaslak !== null || !secilenDonem || canliOnizle.isPending} onClick={() => canliOnizle.mutate()}>
+            <button data-rehber="bologna-aktarim-getir" className="btn-birincil" disabled={!kaynak.data?.programKodu || adresTaslak !== null || !secilenDonem || canliOnizle.isPending} onClick={() => canliOnizle.mutate()}>
               {canliOnizle.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudDownload className="h-4 w-4" />} Bologna'dan Getir
             </button>
           </div>
@@ -166,7 +166,7 @@ export default function BolognaAktarim() {
           {canliOnizle.isError && <div className="mt-2"><Uyari tur="hata">{hataMesaji(canliOnizle.error)}</Uyari></div>}
         </div>
 
-        <div className="rounded-lg border border-slate-200 p-4">
+        <div data-rehber="bologna-aktarim-excel" className="rounded-lg border border-slate-200 p-4">
           <h2 className="font-semibold text-selcuk-lacivert">Excel şablonuyla (Bologna'ya ulaşılamazsa)</h2>
           <div className="mt-3 flex flex-wrap items-end gap-3">
           <button className="btn-ikincil" onClick={() => dosyaIndir('/birim/bologna/sablon', 'Bologna_Ders_Listesi.xlsx')}>
@@ -196,7 +196,7 @@ export default function BolognaAktarim() {
       )}
 
       {onizleme && (
-        <section className="kart mt-5 overflow-x-auto">
+        <section data-rehber="bologna-aktarim-karsilastirma" className="kart mt-5 overflow-x-auto">
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3">
             <h2 className="mr-2 font-bold text-selcuk-lacivert">Karşılaştırma <span className="text-xs font-normal text-selcuk-metin-soluk">({kaynakTuru === 'canli' ? 'Bologna sisteminden' : 'Excel şablonundan'})</span></h2>
             {(Object.keys(durumBilgisi) as Durum[]).filter((d) => sayilar[d]).map((d) => (
@@ -254,7 +254,7 @@ export default function BolognaAktarim() {
             <button className="text-xs font-semibold text-selcuk-mavi" onClick={() => setSecili(new Set(onizleme.dersler.filter((d) => durumBilgisi[d.durum].secilebilir).map((d) => d.kod)))}>Yeni ve değişenlerin tümünü seç</button>
             <button className="text-xs font-semibold text-selcuk-mavi" onClick={() => setSecili(new Set())}>Seçimi temizle</button>
             <span className="text-xs text-selcuk-metin-soluk">{secili.size} ders seçildi</span>
-            <button className="btn-birincil" disabled={secili.size === 0 || uygula.isPending} onClick={() => uygula.mutate()}>
+            <button data-rehber="bologna-aktarim-uygula" className="btn-birincil" disabled={secili.size === 0 || uygula.isPending} onClick={() => uygula.mutate()}>
               {uygula.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Seçilenleri Aktar
             </button>
           </div>

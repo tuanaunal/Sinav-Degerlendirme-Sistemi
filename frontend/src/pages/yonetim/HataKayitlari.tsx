@@ -94,7 +94,7 @@ export default function HataKayitlari() {
 
       <div className="kart overflow-hidden">
         {veri.isError && <div className="p-4"><Uyari tur="hata">{hataMesaji(veri.error)}</Uyari></div>}
-        <div className="overflow-x-auto">
+        <div data-rehber="yonetim-hata-tablo" className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-selcuk-metin-soluk">
               <tr>

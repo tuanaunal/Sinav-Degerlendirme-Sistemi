@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Building2, ChevronDown, KeyRound, LogOut, Settings, Trash2 } from 'lucide-react'
+import { BookOpen, BookOpenCheck, Building2, ChevronDown, KeyRound, LogOut, Settings, Trash2 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { rolAdi } from '../../lib/roller'
 
@@ -37,7 +37,7 @@ export default function KullaniciMenusu() {
 
   return (
     <div ref={kutu} className="relative">
-      <button
+      <button data-rehber="kullanici-menusu"
         type="button"
         onClick={() => setAcik((a) => !a)}
         className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/10"
@@ -94,6 +94,9 @@ export default function KullaniciMenusu() {
               <Settings className="h-4 w-4 text-selcuk-mavi" /> Hesap Yönetimi
             </Link>
           )}
+          <Link role="menuitem" to="/rehber" className={menuOgesi} onClick={() => setAcik(false)}>
+            <BookOpenCheck className="h-4 w-4 text-selcuk-mavi" /> Sistem Rehberi
+          </Link>
           <Link role="menuitem" to="/sifre-degistir" className={menuOgesi} onClick={() => setAcik(false)}>
             <KeyRound className="h-4 w-4 text-selcuk-mavi" /> Şifre Değiştir
           </Link>

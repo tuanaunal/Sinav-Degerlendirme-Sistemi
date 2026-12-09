@@ -78,7 +78,7 @@ export default function DersDetay() {
       {d.bolum && <p className="mt-0.5 text-xs text-selcuk-metin-soluk">{d.fakulte} · {d.bolum}</p>}
 
       {/* Ders ekibi: sorumlu öğretim elemanı ve yardımcılar */}
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+      <div data-rehber="ders-ekip" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
         {gorunenEkip.map((e) => (
           <span key={e.id} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
             e.gorev === 'Sorumlu' ? 'bg-selcuk-lacivert text-white' : 'bg-blue-50 text-blue-800'}`}>
@@ -95,16 +95,16 @@ export default function DersDetay() {
         {ekipAcik && d.ekip.length > EKIP_SINIRI && (
           <button className="text-xs font-semibold text-selcuk-metin-soluk hover:underline" onClick={() => setEkipAcik(false)}>Daralt</button>
         )}
-        <Link to={`/dersler/${d.id}/bologna`}
+        <Link data-rehber="ders-bologna" to={`/dersler/${d.id}/bologna`}
           className="inline-flex items-center gap-1 rounded-full border border-selcuk-mavi/40 bg-white px-2.5 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5">
           <BookMarked className="h-3.5 w-3.5" /> Bologna Bilgileri
         </Link>
-        <Link to={`/dersler/${d.id}/soru-bankasi`}
+        <Link data-rehber="ders-soru-bankasi" to={`/dersler/${d.id}/soru-bankasi`}
           className="inline-flex items-center gap-1 rounded-full border border-selcuk-mavi/40 bg-white px-2.5 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5">
           <Database className="h-3.5 w-3.5" /> Soru Bankası
         </Link>
         {d.gorevim === 'Sorumlu' && (
-          <button className="inline-flex items-center gap-1 rounded-full border border-dashed border-selcuk-mavi px-2.5 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5"
+          <button data-rehber="ders-yardimcilar" className="inline-flex items-center gap-1 rounded-full border border-dashed border-selcuk-mavi px-2.5 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5"
             onClick={() => setYardimciPenceresi(true)}>
             <UserPlus className="h-3.5 w-3.5" /> Yardımcıları düzenle
           </button>
@@ -190,7 +190,7 @@ function SinavKarti({ ders, tur, sinav, yeniGiris }: { ders: DersDetayi; tur: Si
 
   return (
     <div ref={kutu} className="relative">
-      <button
+      <button data-rehber={`sinav-karti-${tur}`}
         type="button"
         onClick={() => setAcik((a) => !a)}
         aria-haspopup="menu"
@@ -261,7 +261,7 @@ function DonemKarti({ ders }: { ders: DersDetayi }) {
   )
 
   return ders.donemDegerlendirmeAcik ? (
-    <Link to={`/dersler/${ders.id}/donem`} className="kart flex flex-col items-center px-5 pb-5 pt-7 text-center transition-shadow hover:shadow-md">
+    <Link data-rehber="donem-karti" to={`/dersler/${ders.id}/donem`} className="kart flex flex-col items-center px-5 pb-5 pt-7 text-center transition-shadow hover:shadow-md">
       {icerik}
     </Link>
   ) : (

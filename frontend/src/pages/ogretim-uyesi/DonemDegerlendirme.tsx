@@ -114,20 +114,20 @@ export default function DonemDegerlendirme() {
               <span className="h-2 w-2 rounded-full" style={{ background: sinavRengi(s.sinav, a.sinavlar.indexOf(s)) }} />{s.sinav}
             </Link>
           ))}
-          <RaporIndir yol={`/dersler/${dersId}/donem/rapor`} etiket="Dönem Raporu" dosyaAdi="Donem_Raporu" onHata={setIndirHata} birincil
+          <RaporIndir rehber="donem-rapor" yol={`/dersler/${dersId}/donem/rapor`} etiket="Dönem Raporu" dosyaAdi="Donem_Raporu" onHata={setIndirHata} birincil
             title="Ortak üst bilgili dönem değerlendirme raporu (öğrenci kimlikleri gizli)" />
-          <RaporIndir yol={`/dersler/${dersId}/donem/cikti-raporu`} etiket="Çıktı Raporu" dosyaAdi="Ogrenme_Ciktisi_Raporu" onHata={setIndirHata}
+          <RaporIndir rehber="donem-cikti-raporu" yol={`/dersler/${dersId}/donem/cikti-raporu`} etiket="Çıktı Raporu" dosyaAdi="Ogrenme_Ciktisi_Raporu" onHata={setIndirHata}
             title="Ders öğrenme çıktısı raporu: sınavlara göre ve dönem genelinde çıktı başarısı" />
           {ders.data?.gorevim && (
-            <RaporIndir yol={`/dersler/${dersId}/donem/rapor?kimlik=acik`} etiket="Kimlikli" dosyaAdi="Donem_Raporu_Kimlikli" onHata={setIndirHata}
+            <RaporIndir rehber="donem-kimlikli" yol={`/dersler/${dersId}/donem/rapor?kimlik=acik`} etiket="Kimlikli" dosyaAdi="Donem_Raporu_Kimlikli" onHata={setIndirHata}
               title="Kendi arşiviniz için kimlikli dönem raporu; indirme işlem kaydına yazılır" />
           )}
-          <button className="btn-ikincil py-1.5" onClick={indir} title="Dört sayfalık ayrıntılı dönem analizi (Excel, öğrenci kimlikleri gizli)"><Download className="h-4 w-4" /> Ayrıntılı Excel</button>
+          <button data-rehber="donem-excel" className="btn-ikincil py-1.5" onClick={indir} title="Dört sayfalık ayrıntılı dönem analizi (Excel, öğrenci kimlikleri gizli)"><Download className="h-4 w-4" /> Ayrıntılı Excel</button>
         </div>
       </div>
       {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}
 
-      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div data-rehber="donem-kartlar" className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kart etiket="Toplam Öğrenci" deger={`${o.toplam}`} Ikon={Users} renk="bg-blue-50 text-selcuk-mavi" />
         <Kart etiket="Ağırlıklı Ort." deger={sayi(o.agirlikliOrtalama)} Ikon={TrendingUp} renk="bg-indigo-50 text-indigo-600" />
         <Kart etiket="Başarı Oranı" deger={o.basariOrani === null ? '—' : yuzdeYaz(o.basariOrani)} Ikon={CheckCircle2} renk="bg-emerald-50 text-emerald-600" />
@@ -138,7 +138,7 @@ export default function DonemDegerlendirme() {
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <section className="kart p-5">
+        <section data-rehber="donem-sinav-ortalamalari" className="kart p-5">
           <h2 className="font-bold">Sınav Ortalamaları Karşılaştırması</h2>
           <p className="text-sm text-selcuk-metin-soluk">Not ortalaması (100 üzerinden)</p>
           <div className="mt-4 space-y-3">
@@ -161,7 +161,7 @@ export default function DonemDegerlendirme() {
           </div>
         </section>
 
-        <section className="kart p-5">
+        <section data-rehber="donem-basari-ozeti" className="kart p-5">
           <h2 className="font-bold">Dönem Başarı Özeti</h2>
           <p className="text-sm text-selcuk-metin-soluk">Harf notlarına göre geçen (AA – DD) ve kalan (FF) öğrenciler</p>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -205,7 +205,7 @@ export default function DonemDegerlendirme() {
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <section className="kart p-5">
+        <section data-rehber="donem-harf-notu" className="kart p-5">
           <h2 className="font-bold">Harf Notu Dağılımı</h2>
           <p className="text-sm text-selcuk-metin-soluk">Bir barı tıklayarak öğrenci listesini filtreleyin</p>
           <div className="mt-4">
@@ -214,7 +214,7 @@ export default function DonemDegerlendirme() {
           </div>
           <HarfFiltresi harfler={harfler} secili={harf} sec={setHarf} sayilarla />
         </section>
-        <section className="kart p-5">
+        <section data-rehber="donem-puan-dagilimi" className="kart p-5">
           <h2 className="font-bold">Ağırlıklı Puan Dağılımı</h2>
           <p className="text-sm text-selcuk-metin-soluk">Öğrencilerin ağırlıklı ortalama puan aralıklarına göre dağılımı</p>
           <div className="mt-4">
@@ -232,7 +232,7 @@ export default function DonemDegerlendirme() {
         digerBilesenler={g.ozelPlan ? (g.plan ?? []).filter((b) => b.tur !== 'Vize' && b.tur !== 'Final').map((b) => b.ad) : []} />
 
       {a.ciktilar.length > 0 && (
-        <section className="kart mt-5 p-5">
+        <section data-rehber="donem-ogrenme-ciktilari" className="kart mt-5 p-5">
           <h2 className="font-bold">Öğrenme Çıktıları Dönem Başarısı</h2>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
@@ -328,7 +328,7 @@ function OgrenciListesi({ ogrenciler, harfler, harf, setHarf, digerBilesenler }:
   )
 
   return (
-    <section className="kart mt-5">
+    <section data-rehber="donem-ogrenci-listesi" className="kart mt-5">
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3.5">
         <h2 className="font-bold">Tüm Öğrenci Listesi</h2>
         <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-selcuk-metin-soluk">{liste.length} / {ogrenciler.length} öğrenci</span>

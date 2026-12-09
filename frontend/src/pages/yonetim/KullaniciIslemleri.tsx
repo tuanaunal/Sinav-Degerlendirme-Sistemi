@@ -59,12 +59,12 @@ export default function KullaniciIslemleri() {
     <div className="kart p-5 sm:p-6">
       <h2 className="text-lg font-bold text-selcuk-lacivert">Kullanıcı İşlemleri</h2>
       <div className="mt-4 flex flex-wrap gap-2" role="tablist">
-        <button role="tab" aria-selected={sekme === 'kullanicilar'} onClick={() => setSekme('kullanicilar')}
+        <button data-rehber="yonetim-kullanici-sekme" role="tab" aria-selected={sekme === 'kullanicilar'} onClick={() => setSekme('kullanicilar')}
           className={sekme === 'kullanicilar' ? 'btn-birincil' : 'btn-ikincil'}>
           <UsersRound className="h-4 w-4" /> Kullanıcılar
         </button>
         {yoneticiMi && (
-          <button role="tab" aria-selected={sekme === 'dersler'} onClick={() => setSekme('dersler')}
+          <button data-rehber="yonetim-atama-sekme" role="tab" aria-selected={sekme === 'dersler'} onClick={() => setSekme('dersler')}
             className={sekme === 'dersler' ? 'btn-birincil' : 'btn-ikincil'}>
             <ShieldCheck className="h-4 w-4" /> Derslere Eğitmen Atama
           </button>
@@ -121,7 +121,7 @@ function KullaniciListesi() {
             onChange={(e) => setArama(e.target.value)}
           />
         </div>
-        <button className="btn-birincil" onClick={() => setDuzenlenen('yeni')}>
+        <button data-rehber="yonetim-yeni-kullanici" className="btn-birincil" onClick={() => setDuzenlenen('yeni')}>
           <UserPlus className="h-4 w-4" /> Yeni Kullanıcı
         </button>
       </div>
@@ -132,7 +132,7 @@ function KullaniciListesi() {
         </div>
       )}
 
-      <div className="mt-4 overflow-x-auto">
+      <div data-rehber="yonetim-kullanici-tablo" className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-selcuk-metin-soluk">
@@ -188,11 +188,11 @@ function KullaniciListesi() {
                   {k.rol !== 'Admin' && (
                     <div className="flex justify-end gap-1.5">
                       {k.id !== ben?.id && k.aktif && (
-                        <button className="btn-ikincil px-2.5 py-1.5 text-xs" title="Talep beklemeden yeni geçici şifre üret" onClick={() => setSifirlanan(k)}>
+                        <button data-rehber="yonetim-kullanici-sifre" className="btn-ikincil px-2.5 py-1.5 text-xs" title="Talep beklemeden yeni geçici şifre üret" onClick={() => setSifirlanan(k)}>
                           <KeyRound className="h-4 w-4" /> Şifre
                         </button>
                       )}
-                      <button className="btn-ikincil px-2.5 py-1.5 text-xs" onClick={() => setDuzenlenen(k)}>
+                      <button data-rehber="yonetim-kullanici-duzenle" className="btn-ikincil px-2.5 py-1.5 text-xs" onClick={() => setDuzenlenen(k)}>
                         <Pencil className="h-4 w-4" /> Düzenle
                       </button>
                     </div>

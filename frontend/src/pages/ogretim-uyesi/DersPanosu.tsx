@@ -48,15 +48,15 @@ export default function DersPanosu() {
     <Sayfa breadcrumb={[{ etiket: 'Sınav Değerlendirme Sistemi' }]}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-selcuk-lacivert">Derslerim</h1>
+          <h1 data-rehber="panom-baslik" className="text-2xl font-bold text-selcuk-lacivert">Derslerim</h1>
           <p className="mt-1 text-sm text-selcuk-metin-soluk">Hoş geldiniz, {kullanici?.tamAd}.</p>
           {kullanici?.rol === 'BolumBaskani' && (
-            <Link to="/birim" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-selcuk-mavi hover:underline">
+            <Link data-rehber="panom-bolum-panosu" to="/birim" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-selcuk-mavi hover:underline">
               <Building2 className="h-4 w-4" /> Bölüm Panosu: {kullanici.birim} bölümünün tüm dersleri
             </Link>
           )}
         </div>
-        <label className="flex items-center gap-2 text-sm font-semibold">
+        <label data-rehber="panom-yil" className="flex items-center gap-2 text-sm font-semibold">
           <CalendarRange className="h-4 w-4 text-selcuk-mavi" />
           Akademik Yıl
           <select
@@ -78,7 +78,7 @@ export default function DersPanosu() {
         {dersler.data?.map((d) => <DersKartiBileseni key={d.id} ders={d} />)}
 
         {/* Dekan ders verir ama ders açmaz: dersler bölümden açılır, bölüm başkanı ekibe atar */}
-        {kullanici?.rol !== 'Dekanlik' && <button
+        {kullanici?.rol !== 'Dekanlik' && <button data-rehber="yeni-ders"
           type="button"
           onClick={() => setYeniDers(true)}
           className="flex min-h-[176px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-white/60 p-5 text-selcuk-metin-soluk transition-colors hover:border-selcuk-altin hover:bg-white hover:text-selcuk-lacivert"
@@ -106,7 +106,7 @@ function DersKartiBileseni({ ders }: { ders: DersKarti }) {
   const [silinecek, setSilinecek] = useState(false)
   return (
     <div className="relative">
-    <Link
+    <Link data-rehber="ders-karti"
       to={`/dersler/${ders.id}`}
       className="kart group flex min-h-[176px] flex-col p-5 transition-shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/30"
     >
@@ -134,7 +134,7 @@ function DersKartiBileseni({ ders }: { ders: DersKarti }) {
         </p>
       )}
       <div className="mt-auto flex items-center justify-between pt-4">
-        <div className="flex gap-1.5">
+        <div data-rehber="ders-karti-sinavlar" className="flex gap-1.5">
           {(['Vize', 'Final', 'Butunleme'] as SinavTuru[]).map((t) => {
             const d = durumu(t)
             const stil =
@@ -155,7 +155,7 @@ function DersKartiBileseni({ ders }: { ders: DersKarti }) {
     </Link>
       {/* Dersi yalnızca sorumlu öğretim elemanı silebilir */}
       {ders.gorevim === 'Sorumlu' && (
-        <button className="absolute right-3 top-4 rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200"
+        <button data-rehber="ders-karti-sil" className="absolute right-3 top-4 rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200"
           onClick={() => setSilinecek(true)} aria-label={`${ders.ad} dersini sil`} title="Dersi sil">
           <Trash2 className="h-4 w-4" />
         </button>

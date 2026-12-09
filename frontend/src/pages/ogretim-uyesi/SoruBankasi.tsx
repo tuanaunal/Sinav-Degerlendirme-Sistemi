@@ -58,7 +58,7 @@ export default function SoruBankasi() {
           {!b.metinGorunur && (
             <div className="mt-4"><Uyari tur="bilgi">Sınav güvenliği için soru metinleri yalnızca dersin öğretim elemanlarına açıktır; istatistikleri görüyorsunuz.</Uyari></div>
           )}
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div data-rehber="banka-ozet" className="mt-5 flex flex-wrap items-center gap-3">
             <span className="rounded-full bg-selcuk-zemin px-3 py-1 text-sm font-semibold">{b.sorular.length} soru</span>
             <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-sm font-semibold text-blue-800"><Repeat className="h-3.5 w-3.5" /> {tekrar} tekrar kullanılan</span>
             <div className="relative ml-auto">
@@ -69,7 +69,7 @@ export default function SoruBankasi() {
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sadeceTekrar} onChange={(e) => setSadeceTekrar(e.target.checked)} /> Yalnızca tekrar kullanılanlar</label>
           </div>
 
-          <section className="kart mt-4 overflow-x-auto">
+          <section data-rehber="banka-tablo" className="kart mt-4 overflow-x-auto">
             {sorular.length === 0 ? (
               <p className="p-5 text-sm text-selcuk-metin-soluk">{b.sorular.length === 0 ? 'Bankada soru yok. Sınav analizi ekranındaki "Soru Bankası" bölümünden ekleyebilirsiniz.' : 'Eşleşen soru yok.'}</p>
             ) : (

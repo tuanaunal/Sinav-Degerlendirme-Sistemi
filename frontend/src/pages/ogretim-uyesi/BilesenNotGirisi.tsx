@@ -140,17 +140,17 @@ export default function BilesenNotGirisi() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="btn-ikincil" onClick={() => { setHata(null); dosyaIndir(`/dersler/${dersId}/degerlendirme-plani/${bilesenId}/notlar/excel`, `${l.ad}_Notlari.xlsx`).catch((e) => setHata(hataMesaji(e))) }}>
+          <button data-rehber="bilesen-sablon" className="btn-ikincil" onClick={() => { setHata(null); dosyaIndir(`/dersler/${dersId}/degerlendirme-plani/${bilesenId}/notlar/excel`, `${l.ad}_Notlari.xlsx`).catch((e) => setHata(hataMesaji(e))) }}>
             <Download className="h-4 w-4" /> Excel Şablonu
           </button>
           {notGirebilir && (
             <>
               <input ref={dosyaInput} type="file" accept=".xlsx" hidden
                 onChange={(e) => { if (e.target.files?.[0]) excelOku.mutate(e.target.files[0]); e.target.value = '' }} />
-              <button className="btn-ikincil" disabled={excelOku.isPending} onClick={() => dosyaInput.current?.click()}>
+              <button data-rehber="bilesen-excel-yukle" className="btn-ikincil" disabled={excelOku.isPending} onClick={() => dosyaInput.current?.click()}>
                 {excelOku.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />} Excel'den Yükle
               </button>
-              <button className="btn-birincil" disabled={degisenler.length === 0 || gecersiz.length > 0 || (mevcutDegisen > 0 && !gerekceGecerli(gerekce)) || kaydet.isPending} onClick={() => kaydet.mutate()}>
+              <button data-rehber="bilesen-kaydet" className="btn-birincil" disabled={degisenler.length === 0 || gecersiz.length > 0 || (mevcutDegisen > 0 && !gerekceGecerli(gerekce)) || kaydet.isPending} onClick={() => kaydet.mutate()}>
                 {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 Kaydet{degisenler.length > 0 && ` (${degisenler.length})`}
               </button>
@@ -220,7 +220,7 @@ export default function BilesenNotGirisi() {
         </section>
       )}
 
-      <section className="kart mt-5 overflow-hidden">
+      <section data-rehber="bilesen-tablo" className="kart mt-5 overflow-hidden">
         <div className="flex items-center gap-3 p-4">
           <label className="relative max-w-sm flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -260,7 +260,7 @@ export default function BilesenNotGirisi() {
         </div>
       </section>
 
-      <section className="mt-5">
+      <section data-rehber="bilesen-gecmis" className="mt-5">
         <h2 className="mb-2 flex items-center gap-2 font-bold text-selcuk-lacivert"><History className="h-5 w-5" /> Not Değişikliği Geçmişi</h2>
         <NotGecmisiTablosu kayitlar={l.degisiklikler ?? []} />
       </section>

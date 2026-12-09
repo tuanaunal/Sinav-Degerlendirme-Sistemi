@@ -61,7 +61,7 @@ function CopKutusuIcerigi() {
       {liste.isLoading && <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>}
       {liste.isError && <Uyari tur="hata">{hataMesaji(liste.error)}</Uyari>}
       {liste.data && (
-        <section className="kart overflow-x-auto">
+        <section data-rehber="cop-tablo" className="kart overflow-x-auto">
           {liste.data.length === 0 ? <p className="p-5 text-sm text-selcuk-metin-soluk">Çöp kutusu boş.</p> : (
             <table className="w-full min-w-[760px] text-sm">
               <thead className="text-left text-xs font-semibold text-selcuk-metin-soluk">

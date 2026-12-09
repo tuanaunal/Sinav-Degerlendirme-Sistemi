@@ -118,7 +118,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
         </div>
       )}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      <div data-rehber="sinav3-sayaclar" className="mt-4 grid gap-3 sm:grid-cols-3">
         <Sayac etiket="Sınıf mevcudu" deger={d.sinifMevcudu} />
         <Sayac etiket="Optik kağıdı" deger={d.kagitSayisi} />
         <Sayac etiket="Eşleşen" deger={d.eslesenler.length} vurgu />
@@ -127,7 +127,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
       {hata && <div className="mt-4"><Uyari tur="hata">{hataMesaji(hata)}</Uyari></div>}
 
       {d.bekleyenKagitlar.length === 0 && kitapcikBos.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center py-6 text-center">
+        <div data-rehber="sinav3-tamam" className="mt-6 flex flex-col items-center py-6 text-center">
           <div className="relative">
             <span className="flex h-24 w-24 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-200">
               <CheckCircle2 className="h-12 w-12" />
@@ -151,7 +151,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
       ) : (
         <>
           {oneriler.length > 0 && (
-            <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50/60 p-4">
+            <div data-rehber="sinav3-oneriler" className="mt-5 rounded-xl border border-amber-300 bg-amber-50/60 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2 text-sm font-semibold">
@@ -192,7 +192,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
             </div>
           )}
 
-          <div className="mt-5 grid gap-5 xl:grid-cols-2">
+          <div data-rehber="sinav3-elle" className="mt-5 grid gap-5 xl:grid-cols-2">
             {/* Optik verisi */}
             <div className="rounded-xl border border-slate-200">
               <div className="border-b border-slate-100 px-4 py-3 font-semibold">
@@ -316,7 +316,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
         </div>
       )}
 
-      <div className="mt-5 rounded-lg border border-slate-200">
+      <div data-rehber="sinav3-eslesenler" className="mt-5 rounded-lg border border-slate-200">
         <button className="flex w-full items-center justify-between px-3 py-2.5 text-sm font-semibold" onClick={() => setEslesenlerAcik((a) => !a)}>
           Eşleşen kayıtlar ({d.eslesenler.length})
           <ChevronDown className={`h-4 w-4 transition-transform ${eslesenlerAcik ? 'rotate-180' : ''}`} />
@@ -356,9 +356,9 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           <button className="btn-ikincil" onClick={geri}><ChevronLeft className="h-4 w-4" /> Geri</button>
-          <button className="btn-ikincil" disabled={islem.isPending} onClick={() => yap('sifirla')}><RotateCcw className="h-4 w-4" /> Sıfırla</button>
+          <button data-rehber="sinav3-sifirla" className="btn-ikincil" disabled={islem.isPending} onClick={() => yap('sifirla')}><RotateCcw className="h-4 w-4" /> Sıfırla</button>
         </div>
-        <button className="btn-birincil" disabled={d.bekleyenKagitlar.length > 0 || kitapcikBos.length > 0 || tamamla.isPending} onClick={() => tamamla.mutate(undefined)}>
+        <button data-rehber="sinav3-ileri" className="btn-birincil" disabled={d.bekleyenKagitlar.length > 0 || kitapcikBos.length > 0 || tamamla.isPending} onClick={() => tamamla.mutate(undefined)}>
           {tamamla.isPending && <Loader2 className="h-4 w-4 animate-spin" />} İleri <ChevronRight className="h-4 w-4" />
         </button>
         {notDosyasiOnayi(tamamla.error) && (

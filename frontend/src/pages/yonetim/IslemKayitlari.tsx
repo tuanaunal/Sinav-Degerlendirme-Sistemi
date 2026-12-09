@@ -97,13 +97,13 @@ export default function IslemKayitlari() {
               <Lock className="h-3.5 w-3.5" /> Kayıtlar değiştirilemez ve silinemez; şifreler hiçbir kayda yazılmaz.
             </p>
           </div>
-          <button className="btn-ikincil" onClick={() => { setIndirHata(null); dosyaIndir(`/yonetim/islem-kayitlari/excel?${parametreler()}`, 'Islem_Kayitlari.xlsx').catch((e) => setIndirHata(hataMesaji(e))) }}>
+          <button data-rehber="yonetim-islem-excel" className="btn-ikincil" onClick={() => { setIndirHata(null); dosyaIndir(`/yonetim/islem-kayitlari/excel?${parametreler()}`, 'Islem_Kayitlari.xlsx').catch((e) => setIndirHata(hataMesaji(e))) }}>
             <Download className="h-4 w-4" /> Excel'e Aktar
           </button>
         </div>
         {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}
 
-        <div className="mt-4 flex flex-wrap items-end gap-3">
+        <div data-rehber="yonetim-islem-filtre" className="mt-4 flex flex-wrap items-end gap-3">
           <form className="relative min-w-[220px] flex-1" onSubmit={(e) => { e.preventDefault(); degistir({ arama: aramaKutusu.trim() }) }}>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input className={`${kutu} w-full pl-9`} placeholder="Kullanıcı, işlem, ders veya ayrıntı ara (Enter)" value={aramaKutusu}
@@ -134,7 +134,7 @@ export default function IslemKayitlari() {
 
       <div className="kart overflow-hidden">
         {veri.isError && <div className="p-4"><Uyari tur="hata">{hataMesaji(veri.error)}</Uyari></div>}
-        <div className="overflow-x-auto">
+        <div data-rehber="yonetim-islem-tablo" className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-selcuk-metin-soluk">
               <tr>

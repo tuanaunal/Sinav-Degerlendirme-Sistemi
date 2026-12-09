@@ -24,7 +24,7 @@ export default function ProgramCiktisiBasarisi({ pcler, dersId, donem }: { pcler
   const esik = pcler[0]?.esik ?? 50
 
   return (
-    <section className="kart mt-5 p-5">
+    <section data-rehber="analiz-program-ciktilari" className="kart mt-5 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-bold">Program Çıktısı Başarısı</h2>
