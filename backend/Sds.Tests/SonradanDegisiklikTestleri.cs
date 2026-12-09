@@ -34,10 +34,10 @@ public class SonradanDegisiklikTestleri(TestUygulamasi uygulama) : IClassFixture
     private async Task<(HttpClient Elif, int SinavId, CevapAnahtariKaydi Anahtar)> PuanlanmisSinavAsync()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
-        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         var form = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
-        form.Add(Icerik("Optik_3304701_Vize.txt"), "optik", "optik.txt");
-        form.Add(Icerik("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
+        form.Add(Icerik("Optik_3301751_Vize.txt"), "optik", "optik.txt");
+        form.Add(Icerik("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
         var sinav = (await (await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/vize/dosyalar", form)).Content.ReadFromJsonAsync<SinavBilgisi>())!;
         var a = (await elif.GetFromJsonAsync<CevapAnahtari>($"/api/sinavlar/{sinav.Id}/cevap-anahtari"))!;
         var anahtar = new CevapAnahtariKaydi(25, 100, 2, true, false, [], a.OptikSecenekleri.Where(o => o.CevapAnahtariMi).OrderBy(o => o.Kitapcik)

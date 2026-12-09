@@ -34,8 +34,8 @@ public class BilesenSinaviTestleri(TestUygulamasi uygulama) : IClassFixture<Test
     private static MultipartFormDataContent Dosyalar()
     {
         var form = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
-        form.Add(Icerik("Optik_3304701_Vize.txt"), "optik", "optik.txt");
-        form.Add(Icerik("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
+        form.Add(Icerik("Optik_3301751_Vize.txt"), "optik", "optik.txt");
+        form.Add(Icerik("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
         return form;
     }
 
@@ -62,7 +62,7 @@ public class BilesenSinaviTestleri(TestUygulamasi uygulama) : IClassFixture<Test
     public async Task KisaSinav_SinavAdimlarindanGecer_NotuBilesenNotuOlarakDonemNotunaGirer()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
-        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         var planYolu = $"/api/dersler/{dersId}/degerlendirme-plani";
         var plan = (await (await elif.PutAsJsonAsync(planYolu, new List<BilesenKaydi>
         {

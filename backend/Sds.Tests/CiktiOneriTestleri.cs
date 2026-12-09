@@ -146,9 +146,9 @@ public class CiktiOneriTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     public async Task AcikUcluSinav_SoruMetniYoksaSoruDosyasindanOnerilir_PdfOnaysizGonderilmez()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
-        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         var form = new MultipartFormDataContent { { new StringContent("AcikUclu"), "format" } };
-        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"))), "sinifListeleri", "liste.xlsx");
+        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"))), "sinifListeleri", "liste.xlsx");
         var yukle = await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/final/dosyalar", form);
         Assert.True(yukle.IsSuccessStatusCode, await yukle.Content.ReadAsStringAsync());
         var id = (await yukle.Content.ReadFromJsonAsync<SinavBilgisi>())!.Id;
@@ -162,7 +162,7 @@ public class CiktiOneriTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         Assert.Contains("soru dosyasını", await yok.Content.ReadAsStringAsync());
 
         // Açık uçlu sınava soru dosyası yüklenebilir (cevap anahtarı ayrıştırılmaz)
-        var word = new MultipartFormDataContent { { Icerik(File.ReadAllBytes(Path.Combine(Ornek, "Vize_Sorulari_3304701.docx"))), "dosya", "Sorular.docx" } };
+        var word = new MultipartFormDataContent { { Icerik(File.ReadAllBytes(Path.Combine(Ornek, "Vize_Sorulari_3301751.docx"))), "dosya", "Sorular.docx" } };
         (await elif.PostAsync($"/api/sinavlar/{id}/soru-dosyasi", word)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.BadRequest, (await elif.PostAsJsonAsync($"/api/sinavlar/{id}/soru-dosyasi/ayristir", new AyristirmaIstegi(true))).StatusCode);
 
@@ -188,13 +188,13 @@ public class CiktiOneriTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
 
     private async Task<int> NotDuzenlemeTamamSinav(HttpClient istemci)
     {
-        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         var form = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
-        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "Optik_3304701_Vize.txt"))), "optik", "optik.txt");
-        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"))), "sinifListeleri", "liste.xlsx");
+        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "Optik_3301751_Vize.txt"))), "optik", "optik.txt");
+        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"))), "sinifListeleri", "liste.xlsx");
         var id = (await (await istemci.PostAsync($"/api/dersler/{dersId}/sinavlar/vize/dosyalar", form)).Content.ReadFromJsonAsync<SinavBilgisi>())!.Id;
 
-        var dosya = new MultipartFormDataContent { { Icerik(File.ReadAllBytes(Path.Combine(Ornek, "Vize_Sorulari_3304701.docx"))), "dosya", "Vize_Sorulari_3304701.docx" } };
+        var dosya = new MultipartFormDataContent { { Icerik(File.ReadAllBytes(Path.Combine(Ornek, "Vize_Sorulari_3301751.docx"))), "dosya", "Vize_Sorulari_3301751.docx" } };
         (await istemci.PostAsync($"/api/sinavlar/{id}/soru-dosyasi", dosya)).EnsureSuccessStatusCode();
         var oneri = (await (await istemci.PostAsJsonAsync($"/api/sinavlar/{id}/soru-dosyasi/ayristir", new AyristirmaIstegi(true))).Content.ReadFromJsonAsync<AnahtarOnerisi>())!;
         var anahtar = (await istemci.GetFromJsonAsync<CevapAnahtari>($"/api/sinavlar/{id}/cevap-anahtari"))!;

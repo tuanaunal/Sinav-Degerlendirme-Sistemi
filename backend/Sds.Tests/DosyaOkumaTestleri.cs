@@ -37,7 +37,7 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     [Fact]
     public void Optik_Vize_Windows1254VeTurkceKarakterlerDogruOkunur()
     {
-        var s = OptikOkuyucu.Oku(Dosya("Optik_3304701_Vize.txt"), VarsayilanDuzen);
+        var s = OptikOkuyucu.Oku(Dosya("Optik_3301751_Vize.txt"), VarsayilanDuzen);
 
         Assert.Equal("Windows-1254 (Türkçe)", s.Kodlama);
         Assert.Equal(2, s.CevapAnahtarlari.Count());
@@ -57,7 +57,7 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     [Fact]
     public void Optik_Vize_TumCevaplarBeklenenDogruSayilariniVerir()
     {
-        var s = OptikOkuyucu.Oku(Dosya("Optik_3304701_Vize.txt"), VarsayilanDuzen);
+        var s = OptikOkuyucu.Oku(Dosya("Optik_3301751_Vize.txt"), VarsayilanDuzen);
         var anahtar = s.CevapAnahtarlari.ToDictionary(a => a.Kitapcik!.Value, a => a.Cevaplar);
         var optik = s.Ogrenciler.Where(o => o.OgrenciNo.Length > 0).ToDictionary(o => o.OgrenciNo);
 
@@ -78,7 +78,7 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     public void Optik_Utf8KaydedilmisDosyaDaAyniSonucuVerir()
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        var ham = Dosya("Optik_3304701_Vize.txt");
+        var ham = Dosya("Optik_3301751_Vize.txt");
         var utf8 = Encoding.UTF8.GetBytes(Encoding.GetEncoding(1254).GetString(ham));
 
         var a = OptikOkuyucu.Oku(ham, VarsayilanDuzen);
@@ -183,16 +183,16 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     [Fact]
     public void SinifListesi_ObisSablonuOkunur()
     {
-        using var f = File.OpenRead(Path.Combine(OrnekKlasor, "OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"));
+        using var f = File.OpenRead(Path.Combine(OrnekKlasor, "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"));
         var s = ExcelOkuyucu.SinifListesiOku(f);
 
         Assert.Equal(120, s.Ogrenciler.Count);
         Assert.Empty(s.Uyarilar);
         Assert.Equal(("213301026", "ESRA TURAN"), (s.Ogrenciler[0].OgrenciNo, s.Ogrenciler[0].AdSoyad));
         Assert.Contains(s.Ogrenciler, o => o.OgrenciNo == "233301032" && o.AdSoyad == "AYŞE NAZ YALÇIN");
-        Assert.Equal("3304701", s.DersKodu); // üst bilgideki "Ders: 3304701 - ..." satırı
+        Assert.Equal("3301751", s.DersKodu); // üst bilgideki "Ders: 3301751 - ..." satırı
 
-        using var b = File.OpenRead(Path.Combine(OrnekKlasor, "OBIS_Sinif_Listesi_3304701_2026-2027_Guz_Butunleme.xlsx"));
+        using var b = File.OpenRead(Path.Combine(OrnekKlasor, "OBIS_Sinif_Listesi_3301751_2026-2027_Guz_Butunleme.xlsx"));
         Assert.Equal(61, ExcelOkuyucu.SinifListesiOku(b).Ogrenciler.Count);
     }
 
@@ -231,7 +231,7 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     [Fact]
     public void NotTablosu_AcikUcluFinalBeklenenToplamlariVerir()
     {
-        using var f = File.OpenRead(Path.Combine(OrnekKlasor, "Final_Acik_Uclu_Notlar_3304701.xlsx"));
+        using var f = File.OpenRead(Path.Combine(OrnekKlasor, "Final_Acik_Uclu_Notlar_3301751.xlsx"));
         var s = ExcelOkuyucu.NotTablosuOku(f);
 
         Assert.Equal(Enumerable.Range(1, 10).Select(i => $"S{i}"), s.Sutunlar);
@@ -248,7 +248,7 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     [Fact]
     public void NotTablosu_ProjeNotlariOkunur()
     {
-        using var f = File.OpenRead(Path.Combine(OrnekKlasor, "Proje_Notlari_3304701.xlsx"));
+        using var f = File.OpenRead(Path.Combine(OrnekKlasor, "Proje_Notlari_3301751.xlsx"));
         var s = ExcelOkuyucu.NotTablosuOku(f);
 
         Assert.Equal(["SINAVNOTU"], s.Sutunlar);
@@ -262,17 +262,17 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
 
-        var optik = await elif.PostAsync("/api/dosyalar/optik/onizle", Form("Optik_3304701_Vize.txt"));
+        var optik = await elif.PostAsync("/api/dosyalar/optik/onizle", Form("Optik_3301751_Vize.txt"));
         Assert.Equal(HttpStatusCode.OK, optik.StatusCode);
         var o = await optik.Content.ReadFromJsonAsync<OptikOnizleme>();
         Assert.Equal((116, 2, 25), (o!.OgrenciSayisi, o.CevapAnahtariSayisi, o.TahminiSoruSayisi));
         Assert.Equal(1, o.KitapcikDagilimi["Boş"]);
 
-        var liste = await elif.PostAsync("/api/dosyalar/sinif-listesi/onizle", Form("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"));
+        var liste = await elif.PostAsync("/api/dosyalar/sinif-listesi/onizle", Form("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"));
         Assert.Equal(120, (await liste.Content.ReadFromJsonAsync<SinifListesiOnizleme>())!.OgrenciSayisi);
 
         // Yanlış alana yanlış dosya
-        var yanlis = await elif.PostAsync("/api/dosyalar/optik/onizle", Form("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"));
+        var yanlis = await elif.PostAsync("/api/dosyalar/optik/onizle", Form("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"));
         Assert.Equal(HttpStatusCode.BadRequest, yanlis.StatusCode);
     }
 
@@ -280,7 +280,7 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     public async Task OnizlemeApi_AdminKullanamaz()
     {
         var admin = await uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");
-        var yanit = await admin.PostAsync("/api/dosyalar/optik/onizle", Form("Optik_3304701_Vize.txt"));
+        var yanit = await admin.PostAsync("/api/dosyalar/optik/onizle", Form("Optik_3301751_Vize.txt"));
         Assert.Equal(HttpStatusCode.Forbidden, yanit.StatusCode);
     }
 

@@ -28,7 +28,7 @@ public class DekanDersTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygu
             db.Dersler.Add(ders);
             db.SaveChanges();
             dersId = ders.Id;
-            digerDersId = db.Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+            digerDersId = db.Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         }
 
         // Bölüm başkanı dekanı adaylar arasında görür ve sorumlu atar
@@ -42,7 +42,7 @@ public class DekanDersTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygu
         MultipartFormDataContent Form()
         {
             var f = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
-            foreach (var (ad, alan) in new[] { ("Optik_3304701_Vize.txt", "optik"), ("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx", "sinifListeleri") })
+            foreach (var (ad, alan) in new[] { ("Optik_3301751_Vize.txt", "optik"), ("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx", "sinifListeleri") })
             {
                 var c = new ByteArrayContent(File.ReadAllBytes(Path.Combine(ornek, ad)));
                 c.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");

@@ -34,7 +34,7 @@ public class AcikUcluTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
         var form = new MultipartFormDataContent { { new StringContent("AcikUclu"), "format" } };
-        form.Add(Dosya("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
+        form.Add(Dosya("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
         var yanit = await elif.PostAsync($"/api/dersler/{DersId(dersKodu)}/sinavlar/final/dosyalar", form);
         Assert.True(yanit.IsSuccessStatusCode, await yanit.Content.ReadAsStringAsync());
         var s = await yanit.Content.ReadFromJsonAsync<SinavBilgisi>();
@@ -45,7 +45,7 @@ public class AcikUcluTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
     [Fact]
     public async Task TamAkis_FinalPuanlariBeklenenSonuclarlaAyni()
     {
-        var (elif, id) = await FinaliBaslat("3304701");
+        var (elif, id) = await FinaliBaslat("3301751");
 
         // 2. adım: 10 soru × 10 puan
         var ayar = await elif.GetFromJsonAsync<SoruAyarlari>($"/api/sinavlar/{id}/acik-uclu/soru-ayarlari");
@@ -62,7 +62,7 @@ public class AcikUcluTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         }
 
         // 3. adım: örnek final notları
-        var form = new MultipartFormDataContent { { Dosya("Final_Acik_Uclu_Notlar_3304701.xlsx"), "dosya", "final.xlsx" } };
+        var form = new MultipartFormDataContent { { Dosya("Final_Acik_Uclu_Notlar_3301751.xlsx"), "dosya", "final.xlsx" } };
         var yukleme = await elif.PostAsync($"/api/sinavlar/{id}/acik-uclu/notlar", form);
         Assert.True(yukleme.IsSuccessStatusCode, await yukleme.Content.ReadAsStringAsync());
         var sonuc = await yukleme.Content.ReadFromJsonAsync<NotYuklemeSonucu>();
@@ -107,8 +107,8 @@ public class AcikUcluTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
 
         // Düzenleme modunda yeni sınıf listesi yüklemek sınavı taslağa döndürür, soru ayarları korunur
         var yeniden = new MultipartFormDataContent { { new StringContent("AcikUclu"), "format" } };
-        yeniden.Add(Dosya("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
-        var y = await (await elif.PostAsync($"/api/dersler/{DersId("3304701")}/sinavlar/final/dosyalar", yeniden)).Content.ReadFromJsonAsync<SinavBilgisi>();
+        yeniden.Add(Dosya("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
+        var y = await (await elif.PostAsync($"/api/dersler/{DersId("3301751")}/sinavlar/final/dosyalar", yeniden)).Content.ReadFromJsonAsync<SinavBilgisi>();
         Assert.Equal(("Taslak", 1, 10), (y!.Durum, y.TamamlananAdim, y.SoruSayisi));
     }
 
@@ -118,17 +118,17 @@ public class AcikUcluTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         var (elif, id) = await FinaliBaslat("3301104");
 
         // Soru sayısı kaydedilmeden not yüklenemez
-        var once = new MultipartFormDataContent { { Dosya("Final_Acik_Uclu_Notlar_3304701.xlsx"), "dosya", "f.xlsx" } };
+        var once = new MultipartFormDataContent { { Dosya("Final_Acik_Uclu_Notlar_3301751.xlsx"), "dosya", "f.xlsx" } };
         Assert.Equal(HttpStatusCode.BadRequest, (await elif.PostAsync($"/api/sinavlar/{id}/acik-uclu/notlar", once)).StatusCode);
 
         // 12 soru ayarlıysa dosyada S11-S12 eksik
         (await elif.PutAsJsonAsync($"/api/sinavlar/{id}/acik-uclu/soru-ayarlari", new SoruAyarlari(12, 120, true, []))).EnsureSuccessStatusCode();
-        var eksik = await elif.PostAsync($"/api/sinavlar/{id}/acik-uclu/notlar", new MultipartFormDataContent { { Dosya("Final_Acik_Uclu_Notlar_3304701.xlsx"), "dosya", "f.xlsx" } });
+        var eksik = await elif.PostAsync($"/api/sinavlar/{id}/acik-uclu/notlar", new MultipartFormDataContent { { Dosya("Final_Acik_Uclu_Notlar_3301751.xlsx"), "dosya", "f.xlsx" } });
         Assert.Contains("S11", await eksik.Content.ReadAsStringAsync());
 
         // 10 soru × 5 puan: dosyadaki 10'luk puanlar soru puanını aşar
         (await elif.PutAsJsonAsync($"/api/sinavlar/{id}/acik-uclu/soru-ayarlari", new SoruAyarlari(10, 50, true, []))).EnsureSuccessStatusCode();
-        var asan = await elif.PostAsync($"/api/sinavlar/{id}/acik-uclu/notlar", new MultipartFormDataContent { { Dosya("Final_Acik_Uclu_Notlar_3304701.xlsx"), "dosya", "f.xlsx" } });
+        var asan = await elif.PostAsync($"/api/sinavlar/{id}/acik-uclu/notlar", new MultipartFormDataContent { { Dosya("Final_Acik_Uclu_Notlar_3301751.xlsx"), "dosya", "f.xlsx" } });
         Assert.Equal(HttpStatusCode.BadRequest, asan.StatusCode);
         Assert.Contains("aşan", await asan.Content.ReadAsStringAsync());
 

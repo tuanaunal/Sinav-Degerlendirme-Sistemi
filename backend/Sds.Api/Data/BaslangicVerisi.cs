@@ -56,7 +56,7 @@ public static class BaslangicVerisi
     /// </summary>
     private static async Task GecmisDonemAsync(SdsDbContext db)
     {
-        const string kod = "3304701", yil = "2025-2026";
+        const string kod = "3301751", yil = "2025-2026";
         if (await db.Dersler.AnyAsync(d => d.Kod == kod && d.AkademikYil == yil)) return;
         var elif = await db.Kullanicilar.FirstOrDefaultAsync(k => k.Eposta == "elif.yildirim@selcuk.edu.tr");
         if (elif is null) return;
@@ -215,7 +215,7 @@ public static class BaslangicVerisi
         db.Kullanicilar.AddRange(admin, elif, mehmet);
 
         const string yil = "2026-2027";
-        var bmu = new Ders { Kod = "3304701", Ad = "Bilgisayar Mühendisliği Uygulamaları", AkademikYil = yil, Donem = Donem.Guz, Sinif = 4, BolumId = bolumId };
+        var bmu = new Ders { Kod = "3301751", Ad = "Bilgisayar Mühendisliği Uygulamaları", AkademikYil = yil, Donem = Donem.Guz, Sinif = 4, BolumId = bolumId };
         var ayrik = new Ders { Kod = "3301104", Ad = "Ayrık Matematik", AkademikYil = yil, Donem = Donem.Guz, Sinif = 1, BolumId = bolumId };
         var veri = new Ders { Kod = "3302205", Ad = "Veri Yapıları ve Algoritmalar", AkademikYil = yil, Donem = Donem.Guz, Sinif = 2, BolumId = bolumId };
         db.Dersler.AddRange(bmu, ayrik, veri);
@@ -258,7 +258,7 @@ public static class BaslangicVerisi
 
         // BMU (2026-2027): AKTS ve öğrenme çıktısı – program çıktısı katkı matrisi örneği (çıktılar ilk eklendiğinde bir kez)
         var bmu = await db.Dersler.Include(d => d.OgrenmeCiktilari).ThenInclude(c => c.Katkilar)
-            .FirstOrDefaultAsync(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027");
+            .FirstOrDefaultAsync(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027");
         if (bmu is null) return;
         bmu.Akts ??= 5;
         bmu.TeorikSaat ??= 2;

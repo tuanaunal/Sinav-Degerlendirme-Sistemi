@@ -5,7 +5,7 @@ namespace Sds.Api.Dosyalar;
 
 public record SinifListesiOgrencisi(int SatirNo, string OgrenciNo, string AdSoyad);
 
-/// <summary>DersKodu: OBİS listesinin üst bilgisindeki "Ders: 3304701 - ..." satırından (yoksa null).</summary>
+/// <summary>DersKodu: OBİS listesinin üst bilgisindeki "Ders: 3301751 - ..." satırından (yoksa null).</summary>
 public record SinifListesiSonucu(List<SinifListesiOgrencisi> Ogrenciler, List<string> Uyarilar, string? DersKodu = null);
 
 public record NotSatiri(int SatirNo, string OgrenciNo, string AdSoyad, Dictionary<string, decimal?> Degerler);
@@ -75,7 +75,7 @@ public static class ExcelOkuyucu
         return new SinifListesiSonucu(ogrenciler, uyarilar, DersKoduBul(ws, satir));
     }
 
-    /// <summary>Başlık satırının üstündeki "Ders | 3304701 - DERS ADI" bilgisinden ders kodu.</summary>
+    /// <summary>Başlık satırının üstündeki "Ders | 3301751 - DERS ADI" bilgisinden ders kodu.</summary>
     private static string? DersKoduBul(IXLWorksheet ws, int baslikSatiri)
     {
         for (var r = 1; r < baslikSatiri; r++)

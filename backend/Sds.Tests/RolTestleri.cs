@@ -43,8 +43,8 @@ public class RolTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamasi
             return c;
         }
         var form = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
-        form.Add(Dosya("Optik_3304701_Vize.txt"), "optik", "optik.txt");
-        form.Add(Dosya("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
+        form.Add(Dosya("Optik_3301751_Vize.txt"), "optik", "optik.txt");
+        form.Add(Dosya("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
         var yanit = await (await Elif()).PostAsync($"/api/dersler/{DersId("3301104")}/sinavlar/vize/dosyalar", form);
         Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
         return (await yanit.Content.ReadFromJsonAsync<SinavBilgisi>())!.Id;

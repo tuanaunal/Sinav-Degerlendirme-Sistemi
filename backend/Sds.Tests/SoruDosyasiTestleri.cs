@@ -37,7 +37,7 @@ public class SoruDosyasiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
     [Fact]
     public void KuralTabanliAyristirma_OrnekWordDosyasindanSoruSecenekCevapVePuanCikarir()
     {
-        var metin = AnahtarAyristirici.WordMetni(File.ReadAllBytes(Path.Combine(Ornek, "Vize_Sorulari_3304701.docx")));
+        var metin = AnahtarAyristirici.WordMetni(File.ReadAllBytes(Path.Combine(Ornek, "Vize_Sorulari_3301751.docx")));
         var (sorular, uyarilar) = AnahtarAyristirici.Dogrula(AnahtarAyristirici.KuralTabanli(metin));
         Assert.Equal(25, sorular.Count);
         Assert.Equal(VizeAnahtari, string.Concat(sorular.Select(s => s.Cevap)));
@@ -108,10 +108,10 @@ public class SoruDosyasiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
     public async Task Ayristirma_OneriUretir_AnahtarOnaylanincaKesinlesir_MetinlerVeIzKaydedilir()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
-        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         var form = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
-        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "Optik_3304701_Vize.txt"))), "optik", "optik.txt");
-        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"))), "sinifListeleri", "liste.xlsx");
+        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "Optik_3301751_Vize.txt"))), "optik", "optik.txt");
+        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"))), "sinifListeleri", "liste.xlsx");
         var id = (await (await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/vize/dosyalar", form)).Content.ReadFromJsonAsync<SinavBilgisi>())!.Id;
         var yol = $"/api/sinavlar/{id}/soru-dosyasi";
 
@@ -120,9 +120,9 @@ public class SoruDosyasiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
         Assert.Equal(HttpStatusCode.BadRequest, (await elif.PostAsync(yol, Dosya("metin"u8.ToArray(), "sorular.pdf"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await elif.PostAsJsonAsync($"{yol}/ayristir", new AyristirmaIstegi(true))).StatusCode);
 
-        var docx = File.ReadAllBytes(Path.Combine(Ornek, "Vize_Sorulari_3304701.docx"));
-        var bilgi = (await (await elif.PostAsync(yol, Dosya(docx, "Vize_Sorulari_3304701.docx"))).Content.ReadFromJsonAsync<SoruDosyasiBilgisi>())!;
-        Assert.Equal(("Vize_Sorulari_3304701.docx", docx.Length), (bilgi.DosyaAdi, bilgi.Boyut));
+        var docx = File.ReadAllBytes(Path.Combine(Ornek, "Vize_Sorulari_3301751.docx"));
+        var bilgi = (await (await elif.PostAsync(yol, Dosya(docx, "Vize_Sorulari_3301751.docx"))).Content.ReadFromJsonAsync<SoruDosyasiBilgisi>())!;
+        Assert.Equal(("Vize_Sorulari_3301751.docx", docx.Length), (bilgi.DosyaAdi, bilgi.Boyut));
         Assert.Null(bilgi.Oneri);
 
         // Kişisel veri onayı olmadan gönderilmez

@@ -27,7 +27,7 @@ internal static class OrnekDosya
 }
 
 /// <summary>
-/// ornek-veriler/Karma_Klasik_Notlar_3304701.xlsx: vize optiği karma sınavın test kısmı (25 × 3 = 75 puan), bu dosya klasik kısmı
+/// ornek-veriler/Karma_Klasik_Notlar_3301751.xlsx: vize optiği karma sınavın test kısmı (25 × 3 = 75 puan), bu dosya klasik kısmı
 /// (S26 en fazla 10, S27 en fazla 15). Sistemin hesapladığı toplamlar _dogrulama/karma_beklenen_sonuclar.csv ile birebir aynıdır.
 /// </summary>
 public class KarmaOrnekDosyaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamasi>
@@ -36,11 +36,11 @@ public class KarmaOrnekDosyaTestleri(TestUygulamasi uygulama) : IClassFixture<Te
     public async Task KarmaOrnekDosyasi_BeklenenToplamlarlaBirebirAyni_HataliSatirlarBildirilir()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
-        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
 
         var form = new MultipartFormDataContent { { new StringContent("Karma"), "format" } };
-        form.Add(OrnekDosya.Icerik("Optik_3304701_Vize.txt"), "optik", "optik.txt");
-        form.Add(OrnekDosya.Icerik("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
+        form.Add(OrnekDosya.Icerik("Optik_3301751_Vize.txt"), "optik", "optik.txt");
+        form.Add(OrnekDosya.Icerik("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
         var id = (await (await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/vize/dosyalar", form)).Content.ReadFromJsonAsync<SinavBilgisi>())!.Id;
 
         var anahtar = (await elif.GetFromJsonAsync<CevapAnahtari>($"/api/sinavlar/{id}/cevap-anahtari"))!;
@@ -67,7 +67,7 @@ public class KarmaOrnekDosyaTestleri(TestUygulamasi uygulama) : IClassFixture<Te
 
         // 4. adım: örnek klasik not dosyası olduğu gibi yüklenir
         var yukle = await elif.PostAsync($"/api/sinavlar/{id}/klasik/notlar",
-            new MultipartFormDataContent { { OrnekDosya.Icerik("Karma_Klasik_Notlar_3304701.xlsx"), "dosya", "Karma_Klasik_Notlar_3304701.xlsx" } });
+            new MultipartFormDataContent { { OrnekDosya.Icerik("Karma_Klasik_Notlar_3301751.xlsx"), "dosya", "Karma_Klasik_Notlar_3301751.xlsx" } });
         Assert.True(yukle.IsSuccessStatusCode, await yukle.Content.ReadAsStringAsync());
         var sonuc = (await yukle.Content.ReadFromJsonAsync<KlasikNotSonucu>())!;
         Assert.Equal((114, 1), (sonuc.Puanlanan, sonuc.NotuOlmayan));
@@ -113,10 +113,10 @@ public class BolognaOrnekDosyaTestleri(TestUygulamasi uygulama) : IClassFixture<
         AktarimSatiri D(string kod) => o.Dersler.Single(x => x.Kod == kod);
 
         string[] yeniler = ["3301101", "3302201", "3303201", "3304703"];
-        string[] degisenler = ["3301104", "3302205", "3304701"];
+        string[] degisenler = ["3301104", "3302205", "3301751"];
         Assert.All(yeniler, k => Assert.Equal("Yeni", D(k).Durum));
         Assert.All(degisenler, k => Assert.Equal("Degisen", D(k).Durum));
-        Assert.Contains("AKTS: 5 → 6", D("3304701").Degisiklikler);
+        Assert.Contains("AKTS: 5 → 6", D("3301751").Degisiklikler);
         Assert.Contains("Yarıyıl: — → 1", D("3301104").Degisiklikler);
         Assert.Equal("BaskaDonem", D("3302206").Durum);
         var hatali = D("3304705");

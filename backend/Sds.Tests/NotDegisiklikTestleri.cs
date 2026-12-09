@@ -76,12 +76,12 @@ public class NotDegisiklikTestleri(TestUygulamasi uygulama) : IClassFixture<Test
             a => a != null && a.Contains("Gerekçe: Yanlış öğrenciye eklenmişti"));
 
         // Proje notu dosyası: gerekçe yazılmazsa dosya adı gerekçe olur; yalnızca notu değişen öğrenciler kaydedilir
-        var proje = new MultipartFormDataContent { { Icerik("Proje_Notlari_3304701.xlsx"), "dosya", "Proje_Notlari_3304701.xlsx" } };
+        var proje = new MultipartFormDataContent { { Icerik("Proje_Notlari_3301751.xlsx"), "dosya", "Proje_Notlari_3301751.xlsx" } };
         var py = (await (await elif.PostAsync($"{yol}/proje", proje)).Content.ReadFromJsonAsync<ProjeYuklemeSonucu>())!;
         var tum = await Gecmis(elif, id, null);
         var projeKayitlari = tum.Where(x => x.Tur == nameof(NotDegisiklikTuru.ProjeNotu)).ToList();
         Assert.InRange(projeKayitlari.Count, 1, py.Eklenen);
-        Assert.All(projeKayitlari, x => Assert.Contains("Proje_Notlari_3304701.xlsx", x.Gerekce));
+        Assert.All(projeKayitlari, x => Assert.Contains("Proje_Notlari_3301751.xlsx", x.Gerekce));
 
         // Excel çıktısında değişiklik geçmişi sayfası
         using (var kitap = new XLWorkbook(new MemoryStream(await elif.GetByteArrayAsync($"{yol}/excel"))))
@@ -111,10 +111,10 @@ public class NotDegisiklikTestleri(TestUygulamasi uygulama) : IClassFixture<Test
 
     private async Task<int> NotDuzenlemeyeHazirla(HttpClient istemci)
     {
-        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         var form = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
-        form.Add(Icerik("Optik_3304701_Vize.txt"), "optik", "optik.txt");
-        form.Add(Icerik("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
+        form.Add(Icerik("Optik_3301751_Vize.txt"), "optik", "optik.txt");
+        form.Add(Icerik("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
         var sinav = (await (await istemci.PostAsync($"/api/dersler/{dersId}/sinavlar/vize/dosyalar", form)).Content.ReadFromJsonAsync<SinavBilgisi>())!;
 
         var anahtar = (await istemci.GetFromJsonAsync<CevapAnahtari>($"/api/sinavlar/{sinav.Id}/cevap-anahtari"))!;

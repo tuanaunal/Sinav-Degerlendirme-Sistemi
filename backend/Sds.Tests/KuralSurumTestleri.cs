@@ -51,7 +51,7 @@ public class KuralSurumTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
 
         // Bu dönemin dersleri hâlâ 1. sürümle değerlendirilir
         Assert.Equal(1, (await admin.GetFromJsonAsync<NotlandirmaBilgisi>("/api/ayarlar/notlandirma"))!.SurumNo);
-        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         var plan = (await elif.GetFromJsonAsync<DegerlendirmePlani>($"/api/dersler/{dersId}/degerlendirme-plani"))!;
         Assert.Equal([40, 60], plan.Bilesenler.Select(b => b.Agirlik));
 

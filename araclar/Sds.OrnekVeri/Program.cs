@@ -14,7 +14,7 @@ var dogrulama = Path.Combine(cikti, "_dogrulama");
 Directory.CreateDirectory(dogrulama);
 
 var r = new Random(2026);
-const string DersKodu = "3304701";
+const string DersKodu = "3301751";
 const string DersAdi = "Bilgisayar Mühendisliği Uygulamaları";
 
 // ---------------------------------------------------------------- 1. Sınıf listesi (120 öğrenci)
@@ -134,7 +134,7 @@ static void SinifListesiYaz(string yol, List<Ogrenci> ogrenciler, string sinavla
         { "Birim", "Teknoloji Fakültesi / Bilgisayar Mühendisliği" },
         { "Ders", $"{DersKodu} - {Isimler.Buyuk(DersAdi)}" },
         { "Akademik Yıl / Dönem", "2026-2027 / GÜZ" },
-        { "Öğretim Elemanı", "Dr. Öğr. Üyesi Elif YILDIRIM" },
+        { "Öğretim Elemanı", "Dr. Öğr. Üyesi Züleyha YILMAZ ACAR" },
         { "Şube", "1 - Normal Öğretim" },
         { "Sınav", sinavlar },
     };
@@ -482,7 +482,7 @@ static void BolognaYaz(string yol)
         ["3302205", "Veri Yapıları ve Algoritmalar", 3, 3, 2, 4, 6, "Zorunlu"],
         ["3302206", "Bilgisayar Ağları", 4, 3, 0, 3, 5, "Zorunlu"],
         ["3303201", "Veritabanı Yönetim Sistemleri", 5, 3, 2, 4, 6, "Zorunlu"],
-        ["3304701", "Bilgisayar Mühendisliği Uygulamaları", 7, 2, 2, 3, 6, "Zorunlu"],
+        ["3301751", "Bilgisayar Mühendisliği Uygulamaları", 7, 2, 2, 3, 6, "Zorunlu"],
         ["3304703", "Yapay Zekâya Giriş", 7, 3, 0, 3, 5, "Seçmeli"],
         ["3304705", "Görüntü İşleme", "Güz", 3, 0, 3, 5, "Seçmeli"], // hatalı: yarıyıl sayı değil
     ];
@@ -504,11 +504,11 @@ static void BolognaYaz(string yol)
         ("3303201", 1, "İlişkisel veri modelini kullanarak veritabanı tasarlar ve normalleştirir.", [(3, 5), (2, 3)]),
         ("3303201", 2, "SQL ile veri tanımlama, sorgulama ve güncelleme işlemlerini yapar.", [(4, 5)]),
         // BMU: sistemdeki 5 çıktı ve katkı matrisi; 3. çıktının açıklaması güncellenmiş
-        ("3304701", 1, "Mühendislik problemlerini tanımlar, analiz eder ve çözüm için uygun yöntem ve araçları seçer.", [(1, 4), (2, 5), (4, 3)]),
-        ("3304701", 2, "Yazılım geliştirme yaşam döngüsünün (gereksinim, tasarım, gerçekleştirme, test) aşamalarını bir projede uygular.", [(2, 3), (3, 5), (10, 3)]),
-        ("3304701", 3, "Veritabanı, web ve bulut teknolojilerini kullanarak çok katmanlı bir uygulama geliştirir ve yayına alır.", [(3, 4), (4, 5)]),
-        ("3304701", 4, "Yazılım kalitesi, sürüm kontrolü ve test yöntemlerini uygulamalarında kullanır.", [(4, 4), (5, 3), (9, 3)]),
-        ("3304701", 5, "Takım içinde çalışır, proje yönetimi araçlarını kullanır ve teknik rapor hazırlar.", [(6, 5), (7, 4), (10, 3)]),
+        ("3301751", 1, "Mühendislik problemlerini tanımlar, analiz eder ve çözüm için uygun yöntem ve araçları seçer.", [(1, 4), (2, 5), (4, 3)]),
+        ("3301751", 2, "Yazılım geliştirme yaşam döngüsünün (gereksinim, tasarım, gerçekleştirme, test) aşamalarını bir projede uygular.", [(2, 3), (3, 5), (10, 3)]),
+        ("3301751", 3, "Veritabanı, web ve bulut teknolojilerini kullanarak çok katmanlı bir uygulama geliştirir ve yayına alır.", [(3, 4), (4, 5)]),
+        ("3301751", 4, "Yazılım kalitesi, sürüm kontrolü ve test yöntemlerini uygulamalarında kullanır.", [(4, 4), (5, 3), (9, 3)]),
+        ("3301751", 5, "Takım içinde çalışır, proje yönetimi araçlarını kullanır ve teknik rapor hazırlar.", [(6, 5), (7, 4), (10, 3)]),
         ("3304703", 1, "Arama, bilgi gösterimi ve çıkarım yöntemlerini açıklar.", [(1, 4), (2, 3)]),
         ("3304703", 2, "Temel makine öğrenmesi yöntemlerini bir veri kümesine uygular ve sonuçlarını yorumlar.", [(5, 4), (4, 4), (11, 2)]),
         ("3304705", 1, "Görüntü iyileştirme ve filtreleme yöntemlerini uygular.", [(4, 4)]),
@@ -563,7 +563,7 @@ static void BolognaYaz(string yol)
     [
         "ÖRNEK BOLOGNA DERS LİSTESİ (kurgusal) — Bilgisayar Mühendisliği, 2026-2027 Güz aktarımı için",
         "Yeni açılacak: 3301101, 3302201, 3303201, 3304703 (bu dönem sistemde yok).",
-        "Değişen: 3301104 ve 3302205 (yarıyıl, kredi, AKTS ve öğrenme çıktıları eklenir), 3304701 (AKTS 5 → 6, ÖÇ3 açıklaması güncellendi).",
+        "Değişen: 3301104 ve 3302205 (yarıyıl, kredi, AKTS ve öğrenme çıktıları eklenir), 3301751 (AKTS 5 → 6, ÖÇ3 açıklaması güncellendi).",
         "Başka dönem: 3302206 (4. yarıyıl, bahar). Bahar dönemi seçilerek aktarılır.",
         "Hatalı: 3304705 (yarıyıl \"Güz\" yazılmış, ÖÇ2–PÇ2 katkısı 7). Uyarı: 3305999 Dersler sayfasında yok.",
         "Dosya uygulandıktan sonra yeniden yüklenirse uygulanan dersler \"Aynı\" görünür.",

@@ -91,7 +91,7 @@ talebine rastgele, tek kullanımlık bir **geçici şifre** üretilir. Geçici �
 
 | Kod | Ders | Sınıf | Eğitmen |
 |---|---|---|---|
-| 3304701 | Bilgisayar Mühendisliği Uygulamaları | 4 | Elif Yıldırım |
+| 3301751 | Bilgisayar Mühendisliği Uygulamaları | 4 | Elif Yıldırım |
 | 3301104 | Ayrık Matematik | 1 | Elif Yıldırım |
 | 3302205 | Veri Yapıları ve Algoritmalar | 2 | Mehmet Kaya |
 

@@ -38,7 +38,7 @@ Demo hesapları README'de. Önerilen akış:
    ders sayfasındaki "Önceki Dönemlerle Karşılaştırma" kartında "tanım farklı" etiketi çıkar.
 4. **K4:** Sınav girişi → optik dosya yükle (örnek: `ornek-veriler/`): okunuş önizlemesinde boş/çift işaret ve geçersiz kitapçık
    uyarıları; Veri Eşleştirme adımında numarası tek hane hatalı öğrenci "öneri" olarak onaya gelir; Adım 5'te B kitapçığı eşleştirmesi.
-5. **K5:** Sınav girişi → 1. adımda veya Soru Dosyası kartından Word dosyası (`ornek-veriler/Vize_Sorulari_3304701.docx`) →
+5. **K5:** Sınav girişi → 1. adımda veya Soru Dosyası kartından Word dosyası (`ornek-veriler/Vize_Sorulari_3301751.docx`) →
    "Yapay zekâ ile ayrıştır" → anahtarı aktar → bir cevabı değiştir → kaydet. Aynı adımdaki "Cevap anahtarı sürüm geçmişi"nde değişen
    soru (ör. "S1 (A): C → A") görünür.
 6. **K6:** Adım 5 → Öğrenme Çıktıları matrisi: bir soruyu iki çıktıya B/İ olarak bağlayın, payları 60/40 yapın; analizde iki çıktıda da görünür.

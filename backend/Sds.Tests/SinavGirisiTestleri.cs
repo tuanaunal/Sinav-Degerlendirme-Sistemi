@@ -39,7 +39,7 @@ public class SinavGirisiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
     private async Task<SinavBilgisi> VizeYukle(HttpClient istemci, int dersId)
     {
         var yanit = await istemci.PostAsync($"/api/dersler/{dersId}/sinavlar/vize/dosyalar",
-            Form("Optik_3304701_Vize.txt", "OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"));
+            Form("Optik_3301751_Vize.txt", "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"));
         Assert.True(yanit.IsSuccessStatusCode, await yanit.Content.ReadAsStringAsync());
         return (await yanit.Content.ReadFromJsonAsync<SinavBilgisi>())!;
     }
@@ -48,7 +48,7 @@ public class SinavGirisiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
     public async Task DosyaYukleme_SinaviOlusturur_OgrencileriVeOptikKayitlariniSaklar()
     {
         var elif = await Elif();
-        var dersId = DersId("3304701");
+        var dersId = DersId("3301751");
 
         Assert.Equal(HttpStatusCode.NotFound, (await elif.GetAsync($"/api/dersler/{dersId}/sinavlar/final")).StatusCode);
 
@@ -78,17 +78,17 @@ public class SinavGirisiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
         var dersId = DersId("3301104");
 
         var yanlis = await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/vize/dosyalar",
-            Form("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx", "OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"));
+            Form("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx", "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"));
         Assert.Equal(HttpStatusCode.BadRequest, yanlis.StatusCode);
 
         var listesiz = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
-        listesiz.Add(new ByteArrayContent(File.ReadAllBytes(Path.Combine(Ornek, "Optik_3304701_Vize.txt"))), "optik", "o.txt");
+        listesiz.Add(new ByteArrayContent(File.ReadAllBytes(Path.Combine(Ornek, "Optik_3301751_Vize.txt"))), "optik", "o.txt");
         Assert.Equal(HttpStatusCode.BadRequest, (await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/vize/dosyalar", listesiz)).StatusCode);
 
         // Başkasının dersine yüklenemez
         var veri = DersId("3302205");
         Assert.Equal(HttpStatusCode.NotFound, (await elif.PostAsync($"/api/dersler/{veri}/sinavlar/vize/dosyalar",
-            Form("Optik_3304701_Vize.txt", "OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"))).StatusCode);
+            Form("Optik_3301751_Vize.txt", "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"))).StatusCode);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public class SinavGirisiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
         var dersId = DersId("3301104");
 
         var yanit = await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/final/dosyalar",
-            Form("Optik_3304701_Vize.txt", "OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"));
+            Form("Optik_3301751_Vize.txt", "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"));
         var s = await yanit.Content.ReadFromJsonAsync<SinavBilgisi>();
 
         Assert.Contains(s!.Uyarilar, u => u.Contains("sınav türü 2 değil"));
@@ -108,7 +108,7 @@ public class SinavGirisiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
     public async Task CevapAnahtari_OptiktenSecilipKaydedilir()
     {
         var elif = await Elif();
-        var s = await VizeYukle(elif, DersId("3304701"));
+        var s = await VizeYukle(elif, DersId("3301751"));
 
         var veri = await elif.GetFromJsonAsync<CevapAnahtari>($"/api/sinavlar/{s.Id}/cevap-anahtari");
         Assert.Equal(25, veri!.Sorular.Count);

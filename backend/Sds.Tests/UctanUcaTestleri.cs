@@ -61,21 +61,21 @@ public class UctanUcaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         // ---- Aşama 1: roller, yardımcı yetkisi, dönem/bölüm ----
         // Öğretim elemanı dersi açar (sorumlu olur); bölüm başkanı ekibi belirler: Elif sorumlu, Mehmet yardımcı
         var ders = await Oku<DersKarti>(await elif.PostAsJsonAsync("/api/dersler",
-            new YeniDers("3304701", "Bilgisayar Mühendisliği Uygulamaları", "2025-2026", Donem.Bahar, OgretimTuru.NormalOgretim, 4)));
+            new YeniDers("3301751", "Bilgisayar Mühendisliği Uygulamaları", "2025-2026", Donem.Bahar, OgretimTuru.NormalOgretim, 4)));
         await Basarili(await baskan.PutAsJsonAsync($"/api/birim/dersler/{ders.Id}/ekip", new EgitmenAtama([elifId, mehmetId], elifId)));
         var mehmetinDersi = await Oku<DersDetayi>(await mehmet.GetAsync($"/api/dersler/{ders.Id}"));
         Assert.Equal(("Yardimci", true), (mehmetinDersi.Gorevim, mehmetinDersi.Duzenleyebilir));
 
         // ---- Aşama 3: optik ve öğrenci verileri (yardımcı yükler) ----
         var form = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
-        form.Add(Icerik("Optik_3304701_Vize.txt"), "optik", "optik.txt");
-        form.Add(Icerik("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
+        form.Add(Icerik("Optik_3301751_Vize.txt"), "optik", "optik.txt");
+        form.Add(Icerik("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
         var vize = await Oku<SinavBilgisi>(await mehmet.PostAsync($"/api/dersler/{ders.Id}/sinavlar/vize/dosyalar", form));
         Assert.Equal((120, "Ara Sınav (Vize)"), (vize.SinifMevcudu, vize.Ad));
         var v = $"/api/sinavlar/{vize.Id}";
 
         // ---- Aşama 4: soru dosyası, yapay zekâ ile cevap ayrıştırma (onaylanmadan kesinleşmez) ----
-        var soru = new MultipartFormDataContent { { Icerik("Vize_Sorulari_3304701.docx"), "dosya", "Vize_Sorulari.docx" } };
+        var soru = new MultipartFormDataContent { { Icerik("Vize_Sorulari_3301751.docx"), "dosya", "Vize_Sorulari.docx" } };
         await Basarili(await mehmet.PostAsync($"{v}/soru-dosyasi", soru));
         var oneri = await Oku<AnahtarOnerisi>(await mehmet.PostAsJsonAsync($"{v}/soru-dosyasi/ayristir", new AyristirmaIstegi(true)));
         Assert.Equal(25, oneri.Sorular.Count);
@@ -145,12 +145,12 @@ public class UctanUcaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         // ---- Aşama 7: dönem sonu, karşılaştırma, raporlar, arşiv ----
         // Açık uçlu final
         var fForm = new MultipartFormDataContent { { new StringContent("AcikUclu"), "format" } };
-        fForm.Add(Icerik("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
+        fForm.Add(Icerik("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
         var final = await Oku<SinavBilgisi>(await elif.PostAsync($"/api/dersler/{ders.Id}/sinavlar/final/dosyalar", fForm));
         var f = $"/api/sinavlar/{final.Id}";
         await Basarili(await elif.PutAsJsonAsync($"{f}/acik-uclu/soru-ayarlari", new SoruAyarlari(10, 100, true, [])));
         await Basarili(await elif.PostAsync($"{f}/acik-uclu/notlar",
-            new MultipartFormDataContent { { Icerik("Final_Acik_Uclu_Notlar_3304701.xlsx"), "dosya", "final.xlsx" } }));
+            new MultipartFormDataContent { { Icerik("Final_Acik_Uclu_Notlar_3301751.xlsx"), "dosya", "final.xlsx" } }));
         await Basarili(await elif.PostAsync($"{f}/notlar/tamamla", null));
         (await Oku<CiktiDurumu>(await elif.GetAsync($"{f}/ogrenme-ciktilari"))).Ciktilar.ForEach(c => oc[c.SiraNo] = c.Id);
         await Basarili(await elif.PutAsJsonAsync($"{f}/ogrenme-ciktilari/eslestirme", new CiktiEslestirmeKaydi(null, true,

@@ -143,7 +143,7 @@ public class OptikSablonTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
         Assert.Equal(25, o.TahminiSoruSayisi);
 
         // Sınav yüklemesi seçilen şablonu ve adını saklar
-        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         var form = new MultipartFormDataContent
         {
             { new StringContent("CoktanSecmeli"), "format" },

@@ -61,13 +61,13 @@ public class SoruPuanGerekceTestleri(TestUygulamasi uygulama) : IClassFixture<Te
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
         int dersId;
-        using (var db = uygulama.Veritabani()) dersId = db.Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+        using (var db = uygulama.Veritabani()) dersId = db.Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         var baslat = new MultipartFormDataContent { { new StringContent("AcikUclu"), "format" } };
-        baslat.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"))), "sinifListeleri", "liste.xlsx");
+        baslat.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"))), "sinifListeleri", "liste.xlsx");
         var s = (await (await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/final/dosyalar", baslat)).Content.ReadFromJsonAsync<SinavBilgisi>())!;
         var id = s.Id;
         (await elif.PutAsJsonAsync($"/api/sinavlar/{id}/acik-uclu/soru-ayarlari", new SoruAyarlari(10, 100, true, []))).EnsureSuccessStatusCode();
-        var orijinal = File.ReadAllBytes(Path.Combine(Ornek, "Final_Acik_Uclu_Notlar_3304701.xlsx"));
+        var orijinal = File.ReadAllBytes(Path.Combine(Ornek, "Final_Acik_Uclu_Notlar_3301751.xlsx"));
 
         // İlk yükleme ve değişiklik içermeyen yeniden yükleme gerekçe istemez
         Assert.True((await elif.PostAsync($"/api/sinavlar/{id}/acik-uclu/notlar", Form(orijinal))).IsSuccessStatusCode);

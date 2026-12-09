@@ -7,21 +7,22 @@ Dosyalar sabit tohumlu bir üretici ile oluşturulur; her çalıştırmada aynı
 dotnet run --project araclar/Sds.OrnekVeri
 ```
 
-**Ders:** 3304701 – Bilgisayar Mühendisliği Uygulamaları · 2026-2027 Güz · 4. sınıf · Normal Öğretim
+**Ders:** 3301751 – Bilgisayar Mühendisliği Uygulamaları · 2026-2027 Güz · 4. sınıf · Normal Öğretim  
+**Öğretim üyesi:** Dr. Öğr. Üyesi Züleyha Yılmaz Acar (sistemdeki gerçek fakülte verisinde bu dersin sorumlusu)  
 **Sınıf mevcudu:** 120 öğrenci (104'ü 2023 girişli, 16'sı dersi tekrar alan 2022 / 2021 girişli)
 
 ## Dosyalar
 
 | Dosya | Ne için | Biçim |
 |---|---|---|
-| `OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx` | Vize ve final sınıf listesi | OBİS sınav şablonu: başlık bilgileri + `Sıra No, Öğrenci No, Adı, Soyadı, Sınıf, Durum` |
-| `Optik_3304701_Vize.txt` | Vize (çoktan seçmeli, 25 soru, A/B kitapçık) | Optik okuyucu çıktısı, Windows-1254, sabit genişlik |
-| `Final_Acik_Uclu_Notlar_3304701.xlsx` | Final (açık uçlu, 10 soru × 10 puan) | `OGRENCINO, ADSOYAD, S1 … S10` |
-| `Proje_Notlari_3304701.xlsx` | Not düzenleme adımında "Proje Notları Yükle" | `OGRENCINO, ADSOYAD, SINAVNOTU` (sınav notuna eklenecek 1–5 puan) |
-| `Vize_Sorulari_3304701.docx` | Vize soru dosyası (2. adımda "Soru dosyasından ayrıştır") | Word: 25 soru, A–E şıkları, her soruda "(4 puan)", sonda "CEVAP ANAHTARI" bölümü; doğru şıklar vize A kitapçığı anahtarıyla aynıdır |
-| `OBIS_Sinif_Listesi_3304701_2026-2027_Guz_Butunleme.xlsx` | Bütünleme sınıf listesi (yalnızca hakkı olan 61 öğrenci) | OBİS sınav şablonu |
-| `Optik_3304701_Butunleme.txt` | Bütünleme (çoktan seçmeli, 25 soru, A/B kitapçık) | Optik okuyucu çıktısı |
-| `Karma_Klasik_Notlar_3304701.xlsx` | Karma sınavın klasik kısmı (vize optiği test kısmıdır) | `OGRENCINO, ADSOYAD, S26, S27` (sistemin klasik not şablonunun doldurulmuş hâli) |
+| `OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx` | Vize ve final sınıf listesi | OBİS sınav şablonu: başlık bilgileri + `Sıra No, Öğrenci No, Adı, Soyadı, Sınıf, Durum` |
+| `Optik_3301751_Vize.txt` | Vize (çoktan seçmeli, 25 soru, A/B kitapçık) | Optik okuyucu çıktısı, Windows-1254, sabit genişlik |
+| `Final_Acik_Uclu_Notlar_3301751.xlsx` | Final (açık uçlu, 10 soru × 10 puan) | `OGRENCINO, ADSOYAD, S1 … S10` |
+| `Proje_Notlari_3301751.xlsx` | Not düzenleme adımında "Proje Notları Yükle" | `OGRENCINO, ADSOYAD, SINAVNOTU` (sınav notuna eklenecek 1–5 puan) |
+| `Vize_Sorulari_3301751.docx` | Vize soru dosyası (2. adımda "Soru dosyasından ayrıştır") | Word: 25 soru, A–E şıkları, her soruda "(4 puan)", sonda "CEVAP ANAHTARI" bölümü; doğru şıklar vize A kitapçığı anahtarıyla aynıdır |
+| `OBIS_Sinif_Listesi_3301751_2026-2027_Guz_Butunleme.xlsx` | Bütünleme sınıf listesi (yalnızca hakkı olan 61 öğrenci) | OBİS sınav şablonu |
+| `Optik_3301751_Butunleme.txt` | Bütünleme (çoktan seçmeli, 25 soru, A/B kitapçık) | Optik okuyucu çıktısı |
+| `Karma_Klasik_Notlar_3301751.xlsx` | Karma sınavın klasik kısmı (vize optiği test kısmıdır) | `OGRENCINO, ADSOYAD, S26, S27` (sistemin klasik not şablonunun doldurulmuş hâli) |
 | `Bologna_Ders_Listesi_Bilgisayar_Muhendisligi.xlsx` | Bölüm başkanı: "Bologna'dan Dersleri Getir" toplu aktarımı | Aktarım şablonu: `Dersler`, `Öğrenme Çıktıları` (PÇ1–PÇ11 katkıları), `Program Çıktıları`, `Açıklama` sayfaları |
 
 ## Optik dosya düzeni
@@ -57,11 +58,11 @@ kitapçık A ve B). Cevap anahtarı adımında "Optikten seç" ile bu satırlar 
 
 Karma sınavda test soruları optikten, klasik sorular not dosyasından puanlanır. Örnek, vize optiğini test kısmı olarak kullanır:
 
-1. Vize için **1. adımda** biçim olarak **Karma** seçin; `Optik_3304701_Vize.txt` ve sınıf listesini yükleyin.
+1. Vize için **1. adımda** biçim olarak **Karma** seçin; `Optik_3301751_Vize.txt` ve sınıf listesini yükleyin.
 2. **2. adımda** 25 test sorusuna toplam **75 puan** verin (her soru 3 puan) ve cevap anahtarını optikten seçin. Ardından klasik
    soruları **S26 = 10**, **S27 = 15** puan olarak kaydedin (toplam 100).
 3. **3. adımda** eşleştirmeyi vizedeki gibi yapın (öneriler, numarasız kağıt, başka şube, kitapçığı boş kağıt).
-4. **4. adımda** `Karma_Klasik_Notlar_3304701.xlsx` dosyasını klasik not dosyası olarak yükleyin.
+4. **4. adımda** `Karma_Klasik_Notlar_3301751.xlsx` dosyasını klasik not dosyası olarak yükleyin.
 
 Dosyada bilerek bırakılan durumlar:
 
@@ -83,7 +84,7 @@ Bölüm başkanı hesabıyla (ahmet.arslan@…) **Bologna'dan Dersleri Getir** e
 |---|---|---|
 | Yeni | 3301101 Programlamaya Giriş, 3302201 Nesneye Yönelik Programlama, 3303201 Veritabanı Yönetim Sistemleri, 3304703 Yapay Zekâya Giriş (seçmeli) | Bu dönem sistemde yok; onaylanınca açılır |
 | Değişen | 3301104 Ayrık Matematik, 3302205 Veri Yapıları ve Algoritmalar | Yarıyıl, kredi, AKTS, saatler ve öğrenme çıktıları eklenir |
-| Değişen | 3304701 Bilgisayar Mühendisliği Uygulamaları | AKTS 5 → 6, ÖÇ3 açıklaması güncellenmiş |
+| Değişen | 3301751 Bilgisayar Mühendisliği Uygulamaları | AKTS 5 → 6, ÖÇ3 açıklaması güncellenmiş |
 | Başka dönem | 3302206 Bilgisayar Ağları (4. yarıyıl) | Bahar dönemine ait; Bahar seçilerek aktarılır |
 | Hatalı | 3304705 Görüntü İşleme | Yarıyıl yerine "Güz" yazılmış, ÖÇ2–PÇ2 katkısı 7 (0–5 olmalı); aktarılamaz |
 | Uyarı | 3305999 | Öğrenme çıktısı var ama Dersler sayfasında yok; atlanır |

@@ -142,7 +142,7 @@ public class BolognaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
 
         // Yeni çıktıya bir ders katkı verir, ardından yönetici çıktıyı siler: katkı da silinir
         var elif = await Elif();
-        var dersYolu = Yol("3304701");
+        var dersYolu = Yol("3301751");
         await elif.PutAsJsonAsync(dersYolu, new BolognaKaydi(5, 2, 2, false, [new(null, "Deneme öğrenme çıktısı metni", new() { [yeni.SiraNo] = 4 })]));
         Assert.Equal(HttpStatusCode.OK, (await (await Admin()).PutAsJsonAsync(yol, kayit)).StatusCode);
         Assert.Empty(uygulama.Veritabani().CiktiKatkilari.Where(k => k.ProgramCiktisiId == yeni.Id));
@@ -160,7 +160,7 @@ public class BolognaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
     {
         // Ders: ÖÇ1 → PÇ3 (katkı 5), ÖÇ2 → PÇ3 (katkı 1) ve PÇ5 (katkı 3), ÖÇ3 → PÇ5 (katkı 2)
         var elif = await Elif();
-        var yol = Yol("3304701");
+        var yol = Yol("3301751");
         await elif.PutAsJsonAsync(yol, new BolognaKaydi(5, 2, 2, false,
         [
             new(null, "Birinci deneme öğrenme çıktısı", new() { [3] = 5 }),
@@ -169,7 +169,7 @@ public class BolognaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
         ]));
 
         // ÖÇ1 %80, ÖÇ2 %20, ÖÇ3 ölçülmedi
-        var pc = await Sds.Api.Degerlendirme.ProgramCiktisiHesabi.HesaplaAsync(uygulama.Veritabani(), DersId("3304701"),
+        var pc = await Sds.Api.Degerlendirme.ProgramCiktisiHesabi.HesaplaAsync(uygulama.Veritabani(), DersId("3301751"),
             new Dictionary<int, decimal?> { [1] = 80, [2] = 20, [3] = null });
         Assert.Equal([3, 5], pc.Select(p => p.SiraNo));
         Assert.Equal(70m, pc[0].BasariOrani);       // (5·80 + 1·20) / 6

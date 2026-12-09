@@ -30,12 +30,12 @@ public class KarmaSinavTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     public async Task KarmaSinav_TestVeKlasikPuanlarToplanir_KlasikPuanlarYenidenHesaplamadaKorunur()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
-        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+        var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
 
         // 1. adım: optik + sınıf listesi, biçim Karma
         var form = new MultipartFormDataContent { { new StringContent("Karma"), "format" } };
-        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "Optik_3304701_Vize.txt"))), "optik", "optik.txt");
-        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"))), "sinifListeleri", "liste.xlsx");
+        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "Optik_3301751_Vize.txt"))), "optik", "optik.txt");
+        form.Add(Icerik(File.ReadAllBytes(Path.Combine(Ornek, "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"))), "sinifListeleri", "liste.xlsx");
         var sinav = (await (await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/vize/dosyalar", form)).Content.ReadFromJsonAsync<SinavBilgisi>())!;
         Assert.Equal(("Karma", 25), (sinav.Format, sinav.SoruSayisi));
         var id = sinav.Id;

@@ -31,7 +31,7 @@ public class FakulteKapsamiTestleri(TestUygulamasi uygulama) : IClassFixture<Tes
             await db.SaveChangesAsync();
             muhendislik = fak.Id;
             muhendislikDersi = ders.Id;
-            teknolojiDersi = db.Dersler.Single(d => d.Kod == "3304701" && d.AkademikYil == "2026-2027").Id;
+            teknolojiDersi = db.Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         }
         var dekanlik = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoDekanlik, "dekanlik.teknoloji10002*");
         var admin = await uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");

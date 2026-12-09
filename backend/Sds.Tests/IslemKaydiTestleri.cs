@@ -85,8 +85,8 @@ public class IslemKaydiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
             return c;
         }
         var form = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
-        form.Add(Dosya("Optik_3304701_Vize.txt"), "optik", "optik.txt");
-        form.Add(Dosya("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
+        form.Add(Dosya("Optik_3301751_Vize.txt"), "optik", "optik.txt");
+        form.Add(Dosya("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
         var sinav = (await (await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/vize/dosyalar", form)).Content.ReadFromJsonAsync<SinavBilgisi>())!;
 
         // Sınav işlemden sonra oluştuğu halde kayıtta ders ve sınav bilgisi var

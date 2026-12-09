@@ -36,8 +36,8 @@ public class YardimciTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
             return c;
         }
         var form = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
-        form.Add(Dosya("Optik_3304701_Vize.txt"), "optik", "optik.txt");
-        form.Add(Dosya("OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
+        form.Add(Dosya("Optik_3301751_Vize.txt"), "optik", "optik.txt");
+        form.Add(Dosya("OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"), "sinifListeleri", "liste.xlsx");
         return form;
     }
 

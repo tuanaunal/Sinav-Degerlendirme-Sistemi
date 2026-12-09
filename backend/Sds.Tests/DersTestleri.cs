@@ -18,7 +18,7 @@ public class DersTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamas
 
         var dersler = await elif.GetFromJsonAsync<List<DersKarti>>("/api/dersler?akademikYil=2026-2027");
 
-        Assert.Equal(["3301104", "3304701"], dersler!.Select(d => d.Kod).Order().ToList());
+        Assert.Equal(["3301104", "3301751"], dersler!.Select(d => d.Kod).Order().ToList());
     }
 
     [Fact]

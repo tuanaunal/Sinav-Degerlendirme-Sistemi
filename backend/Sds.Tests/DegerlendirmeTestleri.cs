@@ -176,9 +176,9 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
 
         // 4. adım: proje notları ve bonus
         var proje = new MultipartFormDataContent();
-        var dosya = new ByteArrayContent(File.ReadAllBytes(Path.Combine(Ornek, "Proje_Notlari_3304701.xlsx")));
+        var dosya = new ByteArrayContent(File.ReadAllBytes(Path.Combine(Ornek, "Proje_Notlari_3301751.xlsx")));
         dosya.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-        proje.Add(dosya, "dosya", "Proje_Notlari_3304701.xlsx");
+        proje.Add(dosya, "dosya", "Proje_Notlari_3301751.xlsx");
         var py = await (await elif.PostAsync($"/api/sinavlar/{sinavId}/notlar/proje", proje)).Content.ReadFromJsonAsync<ProjeYuklemeSonucu>();
         Assert.True(py!.Eklenen > 60);
         Assert.Empty(py.BulunamayanNumaralar);
@@ -445,11 +445,11 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
     }
 
     /// <summary>Örnek vize dosyalarını yükler ve optikteki anahtar satırlarıyla cevap anahtarını kaydeder.</summary>
-    private async Task<int> VizeyiHazirla(HttpClient istemci, string dersKodu = "3304701")
+    private async Task<int> VizeyiHazirla(HttpClient istemci, string dersKodu = "3301751")
     {
         var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == dersKodu && d.AkademikYil == "2026-2027").Id;
         var form = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
-        foreach (var (alan, ad) in new[] { ("optik", "Optik_3304701_Vize.txt"), ("sinifListeleri", "OBIS_Sinif_Listesi_3304701_2026-2027_Guz.xlsx") })
+        foreach (var (alan, ad) in new[] { ("optik", "Optik_3301751_Vize.txt"), ("sinifListeleri", "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx") })
         {
             var c = new ByteArrayContent(File.ReadAllBytes(Path.Combine(Ornek, ad)));
             c.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");

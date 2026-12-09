@@ -25,7 +25,7 @@ public class YapayZekaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygu
     {
         var k = new Kimliksizlestirici();
         var takma = k.OgrenciEkle("233301001", "AYŞE DEMİR");
-        var metin = "Ayşe Demir değil AYŞE DEMİR (233301001) ile 233301999 numaralı öğrenci ve ali@ogr.selcuk.edu.tr; ders kodu 3304701, puan 85.";
+        var metin = "Ayşe Demir değil AYŞE DEMİR (233301001) ile 233301999 numaralı öğrenci ve ali@ogr.selcuk.edu.tr; ders kodu 3301751, puan 85.";
         var maskeli = k.Maskele(metin);
 
         Assert.DoesNotContain("233301001", maskeli);
@@ -33,7 +33,7 @@ public class YapayZekaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygu
         Assert.DoesNotContain("AYŞE DEMİR", maskeli);
         Assert.DoesNotContain("ali@ogr.selcuk.edu.tr", maskeli);
         Assert.Contains(takma, maskeli);
-        Assert.Contains("3304701", maskeli); // 7 haneli ders kodu kişisel veri değildir
+        Assert.Contains("3301751", maskeli); // 7 haneli ders kodu kişisel veri değildir
         Assert.Contains("85", maskeli);
         Assert.True(k.MaskelenenSayisi >= 4);
 

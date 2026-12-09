@@ -54,7 +54,7 @@ public class BolognaCanliTestleri(BolognaUygulamasi uygulama) : IClassFixture<Bo
         var baskan = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
         uygulama.Kaynak.Dersler.AddRange([
-            new BolognaDersVerisi("3301751", "Bilgisayar Mühendisliği Uygulamaları", 7, 1, 4, 0, 2, false,
+            new BolognaDersVerisi("3301753", "Mühendislikte Tasarım", 7, 1, 4, 0, 2, false,
                 [new(1, "Bilgisayar mühendisliği alanında gerçekçi bir problemi tanımlar.", new() { [1] = 4, [3] = 3 }),
                  new(2, "Probleme yönelik özgün bir sistem tasarımı geliştirir.", new() { [3] = 4 })]),
             new BolognaDersVerisi("3301571", "Makine Öğrenmesi", 5, 3, 4, 3, 0, true, [new(1, "Temel makine öğrenmesi yöntemlerini uygular.", new() { [2] = 4 })]),
@@ -73,20 +73,20 @@ public class BolognaCanliTestleri(BolognaUygulamasi uygulama) : IClassFixture<Bo
 
         // Canlı önizleme: yalnızca güz yarıyılları; hiçbir şey kaydedilmez
         var o = (await (await baskan.PostAsJsonAsync("/api/birim/bologna/canli/onizle", new BolognaCanliIstek("2026-2027", "Guz"))).Content.ReadFromJsonAsync<AktarimOnizleme>())!;
-        Assert.Equal(["3301571", "3301751"], o.Dersler.Select(d => d.Kod).Order().ToList());
+        Assert.Equal(["3301571", "3301753"], o.Dersler.Select(d => d.Kod).Order().ToList());
         Assert.All(o.Dersler, d => Assert.Equal("Yeni", d.Durum));
         Assert.Contains("teknoloji_fakultesi-bilgisayar_muhendisligi", uygulama.Kaynak.IstenenProgramlar);
         using (var db = uygulama.Veritabani())
-            Assert.False(db.Dersler.Any(d => d.Kod == "3301751"));
+            Assert.False(db.Dersler.Any(d => d.Kod == "3301753"));
 
         // Onay: seçilen ders açılır, ÖÇ ve PÇ katkıları gelir; işlem kaydı canlı aktarımı belirtir
         Assert.Equal(HttpStatusCode.BadRequest, (await baskan.PostAsJsonAsync("/api/birim/bologna/canli/uygula", new BolognaCanliIstek("2026-2027", "Guz"))).StatusCode);
-        var uygula = await baskan.PostAsJsonAsync("/api/birim/bologna/canli/uygula", new BolognaCanliIstek("2026-2027", "Guz", Secilenler: ["3301751"]));
+        var uygula = await baskan.PostAsJsonAsync("/api/birim/bologna/canli/uygula", new BolognaCanliIstek("2026-2027", "Guz", Secilenler: ["3301753"]));
         Assert.True(uygula.IsSuccessStatusCode, await uygula.Content.ReadAsStringAsync());
         Assert.Equal(1, (await uygula.Content.ReadFromJsonAsync<AktarimSonucu>())!.Acilan);
         using (var db = uygulama.Veritabani())
         {
-            var ders = db.Dersler.Include(d => d.OgrenmeCiktilari).ThenInclude(c => c.Katkilar).Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027");
+            var ders = db.Dersler.Include(d => d.OgrenmeCiktilari).ThenInclude(c => c.Katkilar).Single(d => d.Kod == "3301753" && d.AkademikYil == "2026-2027");
             Assert.Equal((4, 7, 4m), (ders.Sinif, ders.Yariyil!.Value, ders.Akts!.Value));
             Assert.Equal(2, ders.OgrenmeCiktilari.Count);
             Assert.Equal(2, ders.OgrenmeCiktilari.Single(c => c.SiraNo == 1).Katkilar.Count);
@@ -97,7 +97,7 @@ public class BolognaCanliTestleri(BolognaUygulamasi uygulama) : IClassFixture<Bo
 
         // Yeniden getirince aktarılan ders "Aynı"
         o = (await (await baskan.PostAsJsonAsync("/api/birim/bologna/canli/onizle", new BolognaCanliIstek("2026-2027", "Guz"))).Content.ReadFromJsonAsync<AktarimOnizleme>())!;
-        Assert.Equal("Ayni", o.Dersler.Single(d => d.Kod == "3301751").Durum);
+        Assert.Equal("Ayni", o.Dersler.Single(d => d.Kod == "3301753").Durum);
 
         // Bologna'ya ulaşılamazsa 502 ve Excel önerisi
         uygulama.Kaynak.Ulasilamaz = true;

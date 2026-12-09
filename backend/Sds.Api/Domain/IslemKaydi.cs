@@ -16,7 +16,7 @@ public class IslemKaydi
     public IslemKategorisi Kategori { get; set; }
     /// <summary>Örn. "Cevap anahtarı kaydedildi"</summary>
     public string Islem { get; set; } = "";
-    /// <summary>Örn. "3304701 Bilgisayar Mühendisliği Uygulamaları / Vize" veya "Dr. Öğr. Üyesi Ayşe Demir"</summary>
+    /// <summary>Örn. "3301751 Bilgisayar Mühendisliği Uygulamaları / Vize" veya "Dr. Öğr. Üyesi Ayşe Demir"</summary>
     public string? Hedef { get; set; }
     public int? DersId { get; set; }
     public int? SinavId { get; set; }
