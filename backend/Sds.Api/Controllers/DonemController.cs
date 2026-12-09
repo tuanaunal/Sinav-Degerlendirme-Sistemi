@@ -6,6 +6,7 @@ using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
 using Sds.Api.Degerlendirme.Raporlama;
 using Sds.Api.Domain;
+using Sds.Api.YapayZeka;
 
 namespace Sds.Api.Controllers;
 
@@ -43,7 +44,7 @@ public record DonemAnaliziYaniti(
 [ApiController]
 [Route("api/dersler/{id:int}/donem")]
 [Authorize(Policy = Yetki.Okuyucu)]
-public class DonemController(SdsDbContext db, IslemGunlugu gunluk) : ControllerBase
+public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz) : ControllerBase
 {
     /// <summary>Dönem analizi; bölüm başkanı ve dekanlık için öğrenci kimlikleri gizlenir.</summary>
     [HttpGet]
@@ -123,6 +124,72 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk) : ControllerB
     private async Task<Domain.Ders> RaporDersi(int dersId) => await db.Dersler.AsNoTracking()
         .Include(d => d.Bolum).ThenInclude(b => b.Fakulte).Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == dersId);
 
+    /// <summary>
+    /// Son yapay zekâ dönem yorumu (kayıttan okunur ve güncel dönem analiziyle yeniden denetlenir); yoksa 204. Bölüm başkanı ve
+    /// dekanlık da okur.
+    /// </summary>
+    [HttpGet("yorum")]
+    public async Task<ActionResult<DonemYorumuYaniti>> YorumGetir(int id)
+    {
+        var (ders, hata) = await DersAsync(id);
+        if (hata is not null) return hata;
+        var cagri = await db.YzCagrilari.AsNoTracking().Where(c => c.DersId == id && c.Amac == DonemYorumu.Amac && c.Basarili && c.YanitMetni != null)
+            .OrderByDescending(c => c.Id).FirstOrDefaultAsync();
+        if (cagri is null) return NoContent();
+        var (a, onceki, _) = await YorumVerisiAsync(ders!);
+        try
+        {
+            var y = DonemYorumu.Denetle(cagri.YanitMetni!, a, onceki);
+            return Yanit(y, cagri.YanitModeli ?? cagri.IstenenModel, cagri.Id, cagri.Tarih, cagri.KullaniciAdi, onceki);
+        }
+        catch (YzHatasi) { return NoContent(); }
+    }
+
+    /// <summary>
+    /// Yapay zekâ dönem değerlendirmesi: dönem sonuçlarını (sınavlar, çıktılar, önceki dönem) yorumlar ve dönem düzeyinde iyileştirme
+    /// önerileri üretir. Yalnızca dersin ekibi üretir; sayılar dönem analiziyle karşılaştırılır. Notlar değişmez.
+    /// </summary>
+    [HttpPost("yorum")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
+    [Islem(IslemKategorisi.Ders, "Dönem değerlendirmesi yapay zekâ ile yorumlandı", IslemHedefi.Ders)]
+    public async Task<ActionResult<DonemYorumuYaniti>> YorumUret(int id, CancellationToken iptal)
+    {
+        var (ders, hata) = await DersAsync(id);
+        if (hata is not null) return hata;
+        if (!await db.EgitmenMiAsync(id, User.KullaniciId())) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
+        var (a, onceki, esik) = await YorumVerisiAsync(ders!);
+        if (a.Ozet.Toplam == 0) return BadRequest(new { mesaj = "Dönem değerlendirmesinde öğrenci yok." });
+        YzSonucu sonuc;
+        try
+        {
+            sonuc = await yz.CalistirAsync(DonemYorumu.Amac, DonemYorumu.Talimat, DonemYorumu.VeriOzeti(a, onceki, esik), await KimlikHazirlayici.DersIcinAsync(db, id, iptal),
+                DonemYorumu.Sema(), id, null, iptal, denemeYaniti: DonemYorumu.KuralTabanli(a, onceki, esik));
+        }
+        catch (YzHatasi e)
+        {
+            return BadRequest(new { mesaj = e.Message });
+        }
+        var y = DonemYorumu.Denetle(sonuc.Metin, a, onceki);
+        HttpContext.IslemAyrintisi($"{y.Oneriler.Count} öneri; {y.DenetlenenSayi} sayı denetlendi, {y.Tutarsizliklar.Count} tutarsız; model {sonuc.Model}, çağrı #{sonuc.CagriId}");
+        var yazan = (await db.Kullanicilar.FindAsync(User.KullaniciId()))?.TamAd;
+        return Yanit(y, sonuc.Model, sonuc.CagriId, DateTime.UtcNow, yazan, onceki);
+    }
+
+    private static DonemYorumuYaniti Yanit(DenetlenmisDonemYorumu y, string model, long cagriId, DateTime tarih, string? yazan, OncekiDonemVerisi? onceki) =>
+        new(y.Yorum, y.Oneriler, model, cagriId, DateTime.SpecifyKind(tarih, DateTimeKind.Utc), yazan, y.Tutarsizliklar.Count == 0 && y.Oneriler.All(o => o.Tutarli),
+            y.Tutarsizliklar, y.DenetlenenSayi, onceki?.DonemAdi);
+
+    /// <summary>Dönem analizi (ekrandakiyle aynı), önceki değerlendirilmiş dönem ve çıktı başarı eşiği.</summary>
+    private async Task<(DonemAnaliziYaniti, OncekiDonemVerisi?, int)> YorumVerisiAsync(Domain.Ders ders)
+    {
+        var a = await DonemAnalizServisi.HesaplaAsync(db, ders);
+        var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
+        var erisilebilir = (await gorulebilir.Where(d => d.Kod == ders.Kod).Select(d => d.Id).ToListAsync()).ToHashSet();
+        var onceki = DonemYorumu.OncekiDonem(await KarsilastirmaServisi.HesaplaAsync(db, ders, erisilebilir));
+        var esik = (await KuralServisi.DersIcinAsync(db, ders)).CiktiBasariEsigi;
+        return (a, onceki, esik);
+    }
+
     private async Task<(Domain.Ders?, ActionResult?)> DersAsync(int id)
     {
         // Eğitmen, bölüm başkanı (bölümünün dersi) ve dekanlık (fakültesinin dersi) görebilir
@@ -136,3 +203,7 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk) : ControllerB
         return (ders, null);
     }
 }
+
+/// <summary>Yapay zekâ dönem yorumu: Tutarli = yorumdaki ve önerilerdeki bütün sayılar dönem analiziyle uyuşuyor.</summary>
+public record DonemYorumuYaniti(string Yorum, List<DonemOnerisi> Oneriler, string Model, long CagriId, DateTime Tarih, string? Yazan, bool Tutarli,
+    List<string> Tutarsizliklar, int DenetlenenSayi, string? OncekiDonem);

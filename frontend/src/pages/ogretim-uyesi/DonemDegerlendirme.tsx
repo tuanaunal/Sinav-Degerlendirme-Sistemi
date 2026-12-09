@@ -7,6 +7,7 @@ import ProgramCiktisiBasarisi, { type ProgramCiktisiAnalizi } from '../../compon
 import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
 import RaporIndir from '../../components/RaporIndir'
+import DonemYapayZekaYorumu from '../../components/DonemYapayZekaYorumu'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
 import { dersKokYolu, dersSorgulari } from '../../lib/dersler'
 import { puanYaz } from '../../lib/sinav'
@@ -261,6 +262,8 @@ export default function DonemDegerlendirme() {
       )}
 
       {a.ciktilar.length > 0 && <ProgramCiktisiBasarisi pcler={a.programCiktilari ?? []} dersId={Number(dersId)} donem />}
+
+      <DonemYapayZekaYorumu dersId={Number(dersId)} ekip={!!ders.data?.gorevim} />
 
       <div className="yazdirma-gizle mt-6 flex justify-center">
         <Link to={`/dersler/${dersId}`} className="btn-ikincil"><ArrowLeft className="h-4 w-4" /> Derse Geri Dön</Link>

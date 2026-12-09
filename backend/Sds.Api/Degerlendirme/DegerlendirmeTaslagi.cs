@@ -98,20 +98,20 @@ public static class DegerlendirmeTaslagi
     private const string EsikDegil = @"(?![.,]?\d)(?!'?\p{L}*\s+(?:başarı\s+)?(?:eşi|sınır|altında|altına|üzerinde|üstünde))";
     // Soru veya çıktı numarasından sonra, başka bir soru/çıktı numarası ya da satır sonu gelmeden yazılan ilk yüzde ("S10 (%2,6)")
     private static readonly Regex SoruYuzde = new(@"\bS(\d{1,3})\b(?:(?!\bS\d|ÖÇ\s?\d)[^\n%]){0,60}%\s?" + Sayi + SonrakineAitDegil + EsikDegil, RegexOptions.Compiled);
-    private static readonly Regex CiktiYuzde = new(@"ÖÇ\s?(\d{1,2})\b(?:(?!\bS\d|ÖÇ\s?\d)[^\n%]){0,60}%\s?" + Sayi + SonrakineAitDegil + EsikDegil, RegexOptions.Compiled);
+    internal static readonly Regex CiktiYuzde = new(@"ÖÇ\s?(\d{1,2})\b(?:(?!\bS\d|ÖÇ\s?\d)[^\n%]){0,60}%\s?" + Sayi + SonrakineAitDegil + EsikDegil, RegexOptions.Compiled);
     // Yüzde önce, numara sonra: "%84,1 ile S1", "%45,3 ile ÖÇ4"
     private static readonly Regex YuzdeIleSoru = new(@"%\s?" + Sayi + Baglac + @"S(\d{1,3})\b", RegexOptions.Compiled);
-    private static readonly Regex YuzdeIleCikti = new(@"%\s?" + Sayi + Baglac + @"ÖÇ\s?(\d{1,2})\b", RegexOptions.Compiled);
-    private static readonly Regex Ortalama = new(@"\bortalama(?:sı)?\b[^\d\n%]{0,25}" + Sayi, RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex Medyan = new(@"\bmedyan(?:ı)?\b[^\d\n%]{0,25}" + Sayi, RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex Sapma = new(@"\bstandart sapma(?:sı)?\b[^\d\n%]{0,25}" + Sayi, RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex BasariOrani = new(@"(?<!(?:\bS\d{1,3}|ÖÇ\s?\d{1,2})[^\n]{0,40})\b(?:başarı|geçme)\s+oranı\b[^\d\n%]{0,25}%\s?" + Sayi + EsikDegil,
+    internal static readonly Regex YuzdeIleCikti = new(@"%\s?" + Sayi + Baglac + @"ÖÇ\s?(\d{1,2})\b", RegexOptions.Compiled);
+    internal static readonly Regex Ortalama = new(@"\bortalama(?:sı)?\b[^\d\n%]{0,25}" + Sayi, RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    internal static readonly Regex Medyan = new(@"\bmedyan(?:ı)?\b[^\d\n%]{0,25}" + Sayi, RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    internal static readonly Regex Sapma = new(@"\bstandart sapma(?:sı)?\b[^\d\n%]{0,25}" + Sayi, RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    internal static readonly Regex BasariOrani = new(@"(?<!(?:\bS\d{1,3}|ÖÇ\s?\d{1,2})[^\n]{0,40})\b(?:başarı|geçme)\s+oranı\b[^\d\n%]{0,25}%\s?" + Sayi + EsikDegil,
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     // "ortalaması 100 üzerinden 62,7" gibi ölçek ifadeleri özet sayısı sanılmasın diye özet denetiminden önce çıkarılır
-    private static readonly Regex Olcek = new(@"\(?\s*100\s+(?:puan\s+)?üzerinden\s*\)?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    internal static readonly Regex Olcek = new(@"\(?\s*100\s+(?:puan\s+)?üzerinden\s*\)?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    private static decimal Oku(string s) => decimal.Parse(s.Replace(',', '.'), CultureInfo.InvariantCulture);
+    internal static decimal Oku(string s) => decimal.Parse(s.Replace(',', '.'), CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Metinde geçen sayıları gerçek analizle karşılaştırır. Soru yüzdesi, sorunun başarısı veya şıklarından birinin oranıyla; çıktı

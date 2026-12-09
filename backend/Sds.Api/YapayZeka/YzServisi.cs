@@ -17,7 +17,8 @@ public record YzSonucu(string Metin, string Model, long CagriId, int MaskelenenS
 /// </summary>
 public class YzServisi(SdsDbContext db, IEnumerable<IYzSaglayici> saglayicilar, IHttpContextAccessor erisim, ILogger<YzServisi> gunluk)
 {
-    private const int MetinSiniri = 8000;
+    // Yanıt kaydı dönem yorumu gibi uzun JSON yanıtları kesmeden saklar (kayıttan yeniden okunur)
+    private const int MetinSiniri = 20000;
 
     /// <summary>
     /// Geçici sağlayıcı hatalarında (yoğunluk, istek sınırı, sunucu hatası) tekrar denemeden önceki beklemeler. İlk istek + bu

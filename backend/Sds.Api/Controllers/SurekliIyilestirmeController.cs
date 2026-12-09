@@ -22,7 +22,7 @@ public record OnlemBilgisi(
     string Durum, string? Etki, string? DegerlendirmeNotu, int? KaynakOneriId, string OlusturanAdi, DateTime OlusturmaTarihi, bool Duzenleyebilir);
 
 public record OnlemKaydi(string HedefTuru, int? HedefNo, string? Sorun, string? Aciklama, string? Sorumlu = null,
-    string? UygulamaAkademikYil = null, string? UygulamaDonemi = null, decimal? OncekiBasari = null, int? OneriId = null);
+    string? UygulamaAkademikYil = null, string? UygulamaDonemi = null, decimal? OncekiBasari = null, int? OneriId = null, long? YzCagriId = null);
 
 public record OnlemGuncelleme(string Durum, string? Etki = null, string? DegerlendirmeNotu = null, string? Aciklama = null, string? Sorumlu = null);
 
@@ -79,6 +79,15 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
             return BadRequest(new { mesaj = "Sorunu ve alınacak önlemi yazın (her biri en az 5 karakter)." });
         if (sorun.Length > 1000 || aciklama.Length > 2000) return BadRequest(new { mesaj = "Sorun en fazla 1000, önlem en fazla 2000 karakter olabilir." });
 
+        // Yapay zekâ dönem önerisinden: çağrı bu dersin başarılı dönem yorumu olmalı; aynı öneri iki kez önleme dönüştürülmez
+        YzCagrisi? yzCagri = null;
+        if (istek.YzCagriId is { } cid)
+        {
+            yzCagri = await db.YzCagrilari.AsNoTracking().FirstOrDefaultAsync(c => c.Id == cid && c.DersId == id && c.Basarili && c.Amac == DonemYorumu.Amac);
+            if (yzCagri is null) return BadRequest(new { mesaj = "Yapay zekâ dönem önerisi bu derse ait değil." });
+            if (await db.Onlemler.AnyAsync(o => o.KaynakDersId == id && o.Sorun == sorun)) return BadRequest(new { mesaj = "Bu öneri zaten önleme dönüştürülmüş." });
+        }
+
         string? hedefAciklamasi = null;
         if (hedef == OnlemHedefi.OgrenmeCiktisi)
         {
@@ -110,7 +119,8 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
         };
         db.Onlemler.Add(onlem);
         await db.SaveChangesAsync();
-        HttpContext.IslemAyrintisi($"{HedefMetni(onlem)}: {sorun} → {KuralServisi.DonemAdi(yil, donem)} döneminde uygulanacak");
+        HttpContext.IslemAyrintisi($"{HedefMetni(onlem)}: {sorun} → {KuralServisi.DonemAdi(yil, donem)} döneminde uygulanacak"
+                                   + (yzCagri is null ? "" : $"; yapay zekâ dönem önerisinden ({yzCagri.YanitModeli ?? yzCagri.IstenenModel}, çağrı #{yzCagri.Id})"));
         onlem.KaynakDers = ders;
         return await Bilgi(onlem);
     }
