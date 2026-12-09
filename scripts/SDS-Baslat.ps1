@@ -5,6 +5,9 @@ $ErrorActionPreference = 'Stop'
 $kok = Split-Path -Parent $PSScriptRoot
 $adres = 'http://localhost:5173/giris'
 $host.UI.RawUI.WindowTitle = 'SDS - Sınav Değerlendirme Sistemi'
+# Sorun olursa ayrıntı için: yerel\sds-baslat.log (git'e eklenmez)
+New-Item -ItemType Directory -Force (Join-Path $kok 'yerel') | Out-Null
+try { Start-Transcript -Path (Join-Path $kok 'yerel\sds-baslat.log') -Force | Out-Null } catch { }
 
 function Yaz($metin, $renk = 'Gray') { Write-Host "  $metin" -ForegroundColor $renk }
 function PortAcik($port) {
@@ -30,7 +33,11 @@ Write-Host '  ------------------------------------------------' -ForegroundColor
 try {
     # 1. Veritabanı
     Yaz 'Veritabanı (PostgreSQL) başlatılıyor...'
-    & (Join-Path $PSScriptRoot 'veritabani-baslat.ps1') *> $null
+    $ErrorActionPreference = 'Continue'
+    $vt = & (Join-Path $PSScriptRoot 'veritabani-baslat.ps1') 6>&1 | Out-String
+    $vtKod = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($vtKod -ne 0 -and -not (PortAcik 5432)) { throw "Veritabanı başlatılamadı. $($vt.Trim())" }
     Bekle 'Veritabanı' { PortAcik 5432 } 30
 
     # 2. API (ASP.NET Core, port 5080)
