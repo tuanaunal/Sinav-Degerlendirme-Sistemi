@@ -20,13 +20,21 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 string? Arg(string ad) { var i = Array.IndexOf(args, ad); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
 var taban = Arg("--api") ?? "http://localhost:5080";
 var adminEposta = Arg("--admin") ?? "admin@selcuk.edu.tr";
-var adminSifre = Arg("--admin-sifre") ?? Environment.GetEnvironmentVariable("SDS_ADMIN_SIFRE")
-    ?? throw new ArgumentException("--admin-sifre gerekli (ilk sistem yöneticisinin şifresi)");
 var kok = KokKlasor();
 var hesapDosyasi = Arg("--hesaplar") ?? Path.Combine(kok, "yerel", "hesaplar.md");
 var veri = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "veri", "fakulte.json")))!;
 var r = new Random(2026);
 var api = new Api(taban);
+
+// Canlı deneme dosyaları: aktarılmış veritabanındaki bir dersin bütünleme sınavı için OBİS listesi ve optik dosyası üretilir
+if (args.Contains("--canli-deneme"))
+{
+    await CanliDenemeAsync();
+    return;
+}
+
+var adminSifre = Arg("--admin-sifre") ?? Environment.GetEnvironmentVariable("SDS_ADMIN_SIFRE")
+    ?? throw new ArgumentException("--admin-sifre gerekli (ilk sistem yöneticisinin şifresi)");
 
 // ------------------------------------------------------------------------------------------------ 1. Yönetici, kurum
 var admin = await api.GirisAsync(adminEposta, adminSifre);
@@ -325,6 +333,62 @@ async Task SinavAsync(HttpClient c, DersCalismasi ders, string tur, char turKodu
         else iliskiler.Add(new { soruNo = q, ciktiId = birincil.Id, duzey = "Birincil", pay = 100m });
     }
     await c.Gonder(HttpMethod.Put, $"{s2}/ogrenme-ciktilari/eslestirme", new { eslestirmeler = (object?)null, tamamla = true, iliskiler });
+}
+
+// Sunumda canlı denenecek bütünleme sınavının dosyaları. Öğrenciler dersin dönem sonucunda başarısız veya şartlı geçen
+// öğrencileridir (bütünleme hakkı olanlar); optik dosyasında cevap anahtarı satırı bulunur, iki kâğıtta öğrenci numarası
+// bilerek bir hane hatalı kodlanmıştır (veri eşleştirme adımında sistemin önerisi gösterilir).
+//   dotnet run --project araclar/Sds.FakulteVerisi -- --canli-deneme [--ders 3301751] [--cikti <klasör>]
+async Task CanliDenemeAsync()
+{
+    var dersKodu = Arg("--ders") ?? "3301751";
+    var yil = Arg("--yil") ?? "2026-2027";
+    var cikti = Arg("--cikti") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "SDS Canlı Deneme");
+    var soruSayisi = int.Parse(Arg("--soru") ?? "20");
+
+    // Dersin sorumlusu hesaplar dosyasından bulunur
+    var hesaplar = File.ReadAllLines(hesapDosyasi).Where(l => l.StartsWith("| ") && l.Contains('@'))
+        .Select(l => l.Split('|').Select(x => x.Trim()).ToArray()).ToDictionary(x => x[3], x => (Ad: x[1], Sifre: x[4]), StringComparer.OrdinalIgnoreCase);
+    var dersVerisi = veri["donemler"]!.AsArray().SelectMany(d => d!["dersler"]!.AsArray()).First(d => d!["kod"]!.GetValue<string>() == dersKodu)!;
+    var sorumluEposta = Arg("--egitmen") ?? dersVerisi["sorumlu"]!.GetValue<string>();
+    var c = await api.GirisAsync(sorumluEposta, Arg("--sifre") ?? hesaplar[sorumluEposta].Sifre);
+
+    var dersler = (await c.Al($"/api/dersler?akademikYil={yil}"))!.AsArray();
+    var dersId = dersler.First(d => d!["kod"]!.GetValue<string>() == dersKodu)!["id"]!.GetValue<int>();
+    var donem = (await c.Al($"/api/dersler/{dersId}/donem"))!;
+    var hakli = donem["ogrenciler"]!.AsArray().Select(o => o!)
+        .Where(o => o["durum"]!.GetValue<string>() is "Başarısız" or "Şartlı Geçer").ToList();
+    if (hakli.Count == 0) throw new InvalidOperationException($"{dersKodu} dersinde bütünleme hakkı olan öğrenci yok.");
+    var ogrenciler = hakli.Select(o =>
+    {
+        var adSoyad = o["adSoyad"]!.GetValue<string>();
+        var bosluk = adSoyad.LastIndexOf(' ');
+        var puan = o["agirlikli"] is JsonValue v ? (double)v.GetValue<decimal>() : 20;
+        return new Ogrenci(o["ogrenciNo"]!.GetValue<string>(), adSoyad[..bosluk], adSoyad[(bosluk + 1)..], (puan - 50) / 30);
+    }).OrderBy(o => o.No).ToList();
+
+    var ders = new DersCalismasi(dersVerisi, dersId, yil, donem["donem"]?.GetValue<string>() ?? "Guz", ogrenciler, hesaplar[sorumluEposta].Ad, 0);
+    var test = TestSinavi(soruSayisi, 1, -0.2, problemli: false);
+    var girenler = ogrenciler.Where(_ => r.NextDouble() >= 0.15).ToList();
+    var optik = Encoding.GetEncoding(1254).GetString(Optik(test, girenler, '3', 0.6, 0)).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).ToList();
+    // İki kâğıtta öğrenci numarasının bir hanesi yanlış kodlanır (satır 0 cevap anahtarıdır)
+    foreach (var i in new[] { 2, Math.Max(3, optik.Count / 2) }.Where(i => i < optik.Count))
+    {
+        var satir = optik[i].ToCharArray();
+        // Listedeki başka bir öğrencinin numarasına denk gelmeyecek bir hane seçilir
+        do satir[7] = satir[7] == '9' ? '0' : (char)(satir[7] + 1);
+        while (ogrenciler.Any(o => o.No == new string(satir, 0, 9)));
+        optik[i] = new string(satir);
+    }
+
+    Directory.CreateDirectory(cikti);
+    var listeYolu = Path.Combine(cikti, $"OBIS_Sinif_Listesi_{dersKodu}_Butunleme.xlsx");
+    var optikYolu = Path.Combine(cikti, $"Optik_{dersKodu}_Butunleme.txt");
+    File.WriteAllBytes(listeYolu, SinifListesi(ders, ogrenciler, "butunleme"));
+    File.WriteAllBytes(optikYolu, Encoding.GetEncoding(1254).GetBytes(string.Join("\r\n", optik) + "\r\n"));
+    Log($"{dersKodu} {ders.Ad}: bütünleme hakkı olan {ogrenciler.Count} öğrenci, sınava giren {girenler.Count}, {soruSayisi} soru");
+    Log($"Sınıf listesi: {listeYolu}");
+    Log($"Optik dosyası: {optikYolu}");
 }
 
 async Task BilesenNotlariAsync(HttpClient c, DersCalismasi ders)

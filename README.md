@@ -51,6 +51,25 @@ npm install
 npm run dev
 ```
 
+### Masaüstünden tek tıkla başlatma (Windows)
+
+`scripts\kisayol-olustur.ps1` bir kez çalıştırılınca masaüstüne iki kısayol eklenir:
+
+- **SDS - Sınav Değerlendirme Sistemi**: `scripts\SDS-Baslat.ps1` ile veritabanını, API'yi ve arayüzü sırayla başlatır, hazır
+  olunca sistemi Edge/Chrome'un uygulama penceresinde (adres çubuğu olmadan) açar. Çalışan bölümleri yeniden başlatmaz.
+- **SDS - Durdur**: API ve arayüz süreçlerini kapatır.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\kisayol-olustur.ps1
+```
+
+Sunumda canlı denenecek bütünleme sınavının dosyaları (OBİS listesi ve optik çıktısı) aktarılmış veritabanındaki bir dersten
+üretilir ve masaüstündeki "SDS Canlı Deneme" klasörüne yazılır; sunum akışı `docs/SUNUM_REHBERI.md` dosyasındadır:
+
+```powershell
+dotnet run --project araclar/Sds.FakulteVerisi -- --canli-deneme --ders 3301751
+```
+
 ## Docker ile çalıştırma
 
 Gerekenler: Docker Desktop (veya Docker Engine + Compose eklentisi). PostgreSQL, API ve Nginx üç ayrı konteynerde çalışır;

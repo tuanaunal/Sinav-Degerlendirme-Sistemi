@@ -82,7 +82,7 @@ export default function RehberDugmesi() {
       </div>
 
       {oneri && rehber && !acikTur && (
-        <div className="yazdirma-gizle fixed bottom-5 right-5 z-[65] w-[calc(100vw-40px)] max-w-sm rounded-2xl bg-white p-4 shadow-2xl ring-1 ring-black/5" role="status">
+        <div className="yazdirma-gizle fixed bottom-5 right-5 z-30 w-[calc(100vw-40px)] max-w-sm rounded-2xl bg-white p-4 shadow-2xl ring-1 ring-black/5" role="status">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-selcuk-lacivert text-selcuk-altin">
               <Compass className="h-5 w-5" />
