@@ -166,7 +166,7 @@ public static class DonemYorumu
         return x == y || x.Contains(y) || y.Contains(x);
     }
 
-    private static string DayanakMetni(DonemDayanagi d) => d.Tur switch
+    public static string DayanakMetni(DonemDayanagi d) => d.Tur switch
     {
         "donemOrtalama" => $"dönem ortalaması {T(d.Deger)}",
         "donemBasari" => $"dönem başarı oranı %{T(d.Deger)}",

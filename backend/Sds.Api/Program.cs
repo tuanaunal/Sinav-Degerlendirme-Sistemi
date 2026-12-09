@@ -129,7 +129,7 @@ using (var scope = app.Services.CreateScope())
     // Demo hesaplar (tahmin edilebilir şifreli) yalnızca geliştirme/test ortamında ve ayar açıkken kurulur; üretimde asla
     var demo = app.Configuration.GetValue("Demo:Etkin", false) && !app.Environment.IsProduction();
     await BaslangicVerisi.UygulaAsync(db, demo, app.Logger,
-        app.Configuration.GetValue<string>("IlkYonetici:Eposta") ?? "admin@selcuk.edu.tr");
+        app.Configuration.GetValue<string>("IlkYonetici:Eposta") ?? "admin@selcuk.edu.tr", BaslangicVerisi.VarsayilanSaglayici(app.Configuration));
 }
 
 if (app.Environment.IsDevelopment())

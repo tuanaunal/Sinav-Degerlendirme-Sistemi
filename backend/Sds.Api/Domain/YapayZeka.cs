@@ -1,6 +1,6 @@
 namespace Sds.Api.Domain;
 
-/// <summary>Yapay zekâ sağlayıcısı. Deneme, API anahtarı gerektirmeyen ve sabit yanıt veren yerel sağlayıcıdır.</summary>
+/// <summary>Yapay zekâ sağlayıcısı. Deneme, API anahtarı gerektirmeyen ve kural tabanlı yerel sonuç üreten sağlayıcıdır (yapay zekâ değildir).</summary>
 public enum YzSaglayiciTuru
 {
     Deneme = 1,

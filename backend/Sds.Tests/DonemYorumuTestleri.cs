@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using DocumentFormat.OpenXml.Packaging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Sds.Api.Controllers;
 using Sds.Api.Data;
 using Sds.Api.Domain;
@@ -134,6 +136,16 @@ public class DonemYorumuTestleri(SahteGeminiUygulamasi uygulama) : IClassFixture
         // Son yorum kayıttan okunur (en son üretilen); bölüm başkanı okur ama üretemez
         var son = (await elif.GetFromJsonAsync<DonemYorumuYaniti>($"/api/dersler/{id}/donem/yorum"))!;
         Assert.Equal(hatali.CagriId, son.CagriId);
+        // Dönem raporu (Word) son yorumu ekrandakiyle aynı içerir: model, yorum metni, öneriler ve denetim sonucu
+        using (var doc = WordprocessingDocument.Open(new MemoryStream(await elif.GetByteArrayAsync($"/api/dersler/{id}/donem/rapor?bicim=word")), false))
+        {
+            var metin = string.Join(" ", doc.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Paragraph>().Select(x => x.InnerText));
+            Assert.Contains("YAPAY ZEKÂ DÖNEM DEĞERLENDİRMESİ", metin);
+            Assert.Contains("Model: gemini-test", metin);
+            Assert.Contains(son.Yorum[..40], metin);
+            Assert.Contains($"{son.DenetlenenSayi} sayıdan {son.Tutarsizliklar.Count} tanesi", metin);
+        }
+
         var baskan = await uygulama.GirisYapmisIstemciAsync("ahmet.arslan@selcuk.edu.tr", "ahmet.arslan20101*");
         Assert.Equal(hatali.CagriId, (await baskan.GetFromJsonAsync<DonemYorumuYaniti>($"/api/dersler/{id}/donem/yorum"))!.CagriId);
         Assert.Contains((await baskan.PostAsync($"/api/dersler/{id}/donem/yorum", null)).StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.NotFound });
@@ -169,5 +181,15 @@ public class DonemYorumuTestleri(SahteGeminiUygulamasi uygulama) : IClassFixture
             Assert.Equal("2025-2026 Güz", y.OncekiDonem);
         }
         finally { await SaglayiciAsync(YzSaglayiciTuru.Gemini); }
+    }
+
+    /// <summary>İlk kurulumda API anahtarı tanımlı sağlayıcı seçilir: Gemini, yoksa Claude, ikisi de yoksa Deneme.</summary>
+    [Fact]
+    public void IlkKurulum_AnahtarTanimliSaglayiciSecilir()
+    {
+        static IConfiguration Ayar(params (string, string)[] x) => new ConfigurationBuilder().AddInMemoryCollection(x.Select(p => KeyValuePair.Create(p.Item1, (string?)p.Item2))).Build();
+        Assert.Equal(YzSaglayiciTuru.Gemini, BaslangicVerisi.VarsayilanSaglayici(Ayar(("Yz:Gemini:ApiKey", "g"), ("Yz:Claude:ApiKey", "c"))));
+        Assert.Equal(YzSaglayiciTuru.Claude, BaslangicVerisi.VarsayilanSaglayici(Ayar(("Yz:Claude:ApiKey", "c"))));
+        Assert.Equal(YzSaglayiciTuru.Deneme, BaslangicVerisi.VarsayilanSaglayici(Ayar(("Yz:Gemini:ApiKey", " "))));
     }
 }

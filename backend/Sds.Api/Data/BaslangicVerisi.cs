@@ -24,10 +24,12 @@ public static class BaslangicVerisi
     /// yalnızca ilk sistem yöneticisi oluşturulur: şifresi rastgele üretilir, bir kez sunucu günlüğüne yazılır ve ilk girişte
     /// değiştirilmesi zorunludur.
     /// </summary>
-    public static async Task UygulaAsync(SdsDbContext db, bool demo = true, ILogger? gunluk = null, string ilkYoneticiEposta = "admin@selcuk.edu.tr")
+    public static async Task UygulaAsync(SdsDbContext db, bool demo = true, ILogger? gunluk = null, string ilkYoneticiEposta = "admin@selcuk.edu.tr",
+        YzSaglayiciTuru varsayilanSaglayici = YzSaglayiciTuru.Deneme)
     {
         await NotlandirmaAsync(db);
-        if (!await db.YzAyarlari.AnyAsync()) db.YzAyarlari.Add(new YzAyari());
+        // İlk kurulumda API anahtarı tanımlı sağlayıcı seçilir (gerçek yapay zekâ); sonradan Yönetim → Yapay Zekâ'dan değiştirilir
+        if (!await db.YzAyarlari.AnyAsync()) db.YzAyarlari.Add(new YzAyari { Saglayici = varsayilanSaglayici });
         await OptikFormAsync(db);
         await KurumAsync(db);
         await db.SaveChangesAsync();
@@ -305,4 +307,10 @@ public static class BaslangicVerisi
         YoneticiYetkisi = yonetici,
         SifreDegistirmeli = false,
     };
+
+    /// <summary>İlk kurulumdaki sağlayıcı: Gemini anahtarı varsa Gemini, yoksa Claude anahtarı varsa Claude, ikisi de yoksa Deneme.</summary>
+    public static YzSaglayiciTuru VarsayilanSaglayici(IConfiguration yapilandirma) =>
+        !string.IsNullOrWhiteSpace(yapilandirma[YapayZeka.GeminiSaglayici.AnahtarAyari]) ? YzSaglayiciTuru.Gemini
+        : !string.IsNullOrWhiteSpace(yapilandirma[YapayZeka.ClaudeSaglayici.AnahtarAyari]) ? YzSaglayiciTuru.Claude
+        : YzSaglayiciTuru.Deneme;
 }

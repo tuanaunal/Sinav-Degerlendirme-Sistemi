@@ -175,7 +175,7 @@ public static class RaporIcerikleri
     ]);
 
     /// <summary>Dönem değerlendirme raporu. Öğrenci listesi kimlik gizli değilse yalnızca eğitmen indirebilir (denetim kaydıyla).</summary>
-    public static RaporBelgesi Donem(Ders ders, DonemAnaliziYaniti a, bool kimlikGizli)
+    public static RaporBelgesi Donem(Ders ders, DonemAnaliziYaniti a, bool kimlikGizli, DonemYorumuYaniti? yz = null)
     {
         var o = a.Ozet;
         var bolumler = new List<RaporBolumu>
@@ -200,6 +200,7 @@ public static class RaporIcerikleri
             new("Öğrenme Çıktıları", [DonemCiktiTablosu(a)]),
         };
         if (a.ProgramCiktilari is { Count: > 0 } pc) bolumler.Add(new("Program Çıktıları", [ProgramCiktisiTablosu(pc)]));
+        if (yz is not null) bolumler.Add(YapayZekaDonemBolumu(yz));
 
         var bilesenAdlari = a.Ogrenciler.FirstOrDefault(x => x.Bilesenler is { Count: > 0 })?.Bilesenler!.Select(b => b.Ad).ToList();
         string[] basliklar = bilesenAdlari is { Count: > 0 }
@@ -215,6 +216,31 @@ public static class RaporIcerikleri
         return new RaporBelgesi("Dönem Değerlendirme Raporu", RaporUstBilgisi.Olustur(ders, "Dönem geneli (tüm bileşenler)"), bolumler,
             $"{ders.Kod}_{ders.AkademikYil}_{(ders.Donem == Domain.Donem.Guz ? "Guz" : "Bahar")}_Donem_Raporu", Yatay: true,
             AltNot: "Değerler sistemdeki dönem değerlendirmesiyle aynıdır.");
+    }
+
+    /// <summary>
+    /// Ekrandaki son yapay zekâ dönem değerlendirmesi (yönerge aşama 6: yapay zekâ destekli değerlendirme ve iyileştirme raporları).
+    /// Model, tarih ve sayı denetiminin sonucu yazılır; öneriler dayanaklarıyla birlikte, öğretim elemanının kararına sunulan öneri
+    /// olarak gösterilir.
+    /// </summary>
+    private static RaporBolumu YapayZekaDonemBolumu(DonemYorumuYaniti y)
+    {
+        var tarih = y.Tarih.ToLocalTime().ToString("d.MM.yyyy HH:mm", Tr);
+        var denetim = y.Tutarli
+            ? $"Yorumdaki ve önerilerdeki {y.DenetlenenSayi} sayı dönem analiziyle karşılaştırıldı, hepsi tutarlı."
+            : $"{y.DenetlenenSayi} sayıdan {y.Tutarsizliklar.Count} tanesi dönem analiziyle uyuşmuyor: {string.Join("; ", y.Tutarsizliklar)}";
+        return new("Yapay Zekâ Dönem Değerlendirmesi", [
+            new RaporParagrafi($"Model: {y.Model} · {tarih}{(y.Yazan is null ? "" : $" · üreten: {y.Yazan}")} · " +
+                (y.OncekiDonem is null ? "önceki dönem verisi yok" : $"karşılaştırılan dönem: {y.OncekiDonem}"), true),
+            new RaporParagrafi(y.Yorum),
+            new RaporTablosu(["NO", "ÖNERİ", "HEDEF", "GEREKÇE (ANALİZ VERİSİ)"],
+                y.Oneriler.Select((o, i) => new[]
+                {
+                    (i + 1).ToString(), $"{o.Baslik}\n{o.Metin}", o.HedefTuru == "OgrenmeCiktisi" ? $"ÖÇ{o.CiktiNo}" : "Genel",
+                    string.Join("\n", o.Dayanaklar.Select(d => DonemYorumu.DayanakMetni(d) + (d.Tutarli ? "" : " (uyuşmuyor)"))),
+                }).ToList(), [0.6f, 6, 1, 3], "Öneri yok."),
+            new RaporParagrafi($"{denetim} Yapay zekâ yalnızca öneride bulunur; notları değiştirmez, nihai karar öğretim elemanınındır.", true),
+        ]);
     }
 
     private static RaporTablosu DonemCiktiTablosu(DonemAnaliziYaniti a)

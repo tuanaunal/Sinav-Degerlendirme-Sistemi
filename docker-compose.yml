@@ -33,6 +33,11 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Default: Host=db;Port=5432;Database=sds;Username=sds;Password=${POSTGRES_PASSWORD}
       Jwt__Anahtar: ${JWT_ANAHTAR:?.env dosyasında JWT_ANAHTAR tanımlanmalı (en az 32 karakter)}
+      # Yapay zekâ API anahtarları (isteğe bağlı; boşsa yalnızca anahtarsız Deneme sağlayıcısı kullanılabilir)
+      Yz__Gemini__ApiKey: ${GEMINI_API_KEY:-}
+      Yz__Claude__ApiKey: ${CLAUDE_API_KEY:-}
+      # İlk sistem yöneticisinin e-postası (şifresi rastgele üretilir ve bir kez api günlüğüne yazılır)
+      IlkYonetici__Eposta: ${ILK_YONETICI_EPOSTA:-admin@selcuk.edu.tr}
     volumes:
       # Veritabanı yedekleri (Yönetim → Yedekleme); veritabanı biriminden ayrı tutulur
       - sds-yedek:/yedekler

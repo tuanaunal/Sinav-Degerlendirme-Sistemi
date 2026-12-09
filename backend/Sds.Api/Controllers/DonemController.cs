@@ -98,7 +98,7 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
             var analiz = await DonemAnalizServisi.HesaplaAsync(db, ders!);
             if (acik) await gunluk.YazAsync(IslemKategorisi.Ders, "Kimlikli dönem raporu indirildi", $"{ders!.Kod} {ders.Ad}", RaporBicimleri.Uzanti(b).ToUpperInvariant(), dersId: ders.Id);
             else analiz = analiz with { Ogrenciler = new KimlikGizleyici().Gizle(analiz.Ogrenciler) };
-            var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Donem(await RaporDersi(id), analiz, !acik), b);
+            var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Donem(await RaporDersi(id), analiz, !acik, await SonYorumAsync(ders!)), b);
             return File(icerik, mime, ad);
         }
         catch (InvalidOperationException e) when (e.Message == DonemAnalizServisi.AgirlikHatasi) { return BadRequest(new { mesaj = e.Message }); }
@@ -133,16 +133,22 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
     {
         var (ders, hata) = await DersAsync(id);
         if (hata is not null) return hata;
-        var cagri = await db.YzCagrilari.AsNoTracking().Where(c => c.DersId == id && c.Amac == DonemYorumu.Amac && c.Basarili && c.YanitMetni != null)
+        return await SonYorumAsync(ders!) is { } y ? y : NoContent();
+    }
+
+    /// <summary>Dersin son başarılı yapay zekâ dönem yorumu, güncel dönem analiziyle yeniden denetlenmiş; yoksa null (ekran ve rapor aynısını gösterir).</summary>
+    private async Task<DonemYorumuYaniti?> SonYorumAsync(Domain.Ders ders)
+    {
+        var cagri = await db.YzCagrilari.AsNoTracking().Where(c => c.DersId == ders.Id && c.Amac == DonemYorumu.Amac && c.Basarili && c.YanitMetni != null)
             .OrderByDescending(c => c.Id).FirstOrDefaultAsync();
-        if (cagri is null) return NoContent();
-        var (a, onceki, _) = await YorumVerisiAsync(ders!);
+        if (cagri is null) return null;
+        var (a, onceki, _) = await YorumVerisiAsync(ders);
         try
         {
             var y = DonemYorumu.Denetle(cagri.YanitMetni!, a, onceki);
             return Yanit(y, cagri.YanitModeli ?? cagri.IstenenModel, cagri.Id, cagri.Tarih, cagri.KullaniciAdi, onceki);
         }
-        catch (YzHatasi) { return NoContent(); }
+        catch (YzHatasi) { return null; }
     }
 
     /// <summary>

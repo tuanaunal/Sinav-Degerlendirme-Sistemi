@@ -57,11 +57,17 @@ Gerekenler: Docker Desktop (veya Docker Engine + Compose eklentisi). PostgreSQL,
 Nginx arayüzü sunar ve `/api` isteklerini API konteynerine iletir.
 
 ```bash
-cp .env.example .env        # POSTGRES_PASSWORD ve JWT_ANAHTAR değerlerini değiştirin
+cp .env.example .env        # POSTGRES_PASSWORD, JWT_ANAHTAR ve GEMINI_API_KEY değerlerini yazın
 docker compose up -d --build
+docker compose logs api | grep "sistem yöneticisi hesabı"   # ilk yöneticinin rastgele şifresi
 ```
 
-Uygulama: http://localhost:8080 — ilk açılışta veritabanı tabloları ve demo hesaplar otomatik oluşturulur.
+Uygulama: http://localhost:8080 — ilk açılışta veritabanı tabloları, notlandırma kuralları, optik şablonlar ve kurum iskeleti
+oluşturulur. Docker üretim ortamında (Production) çalıştığı için tahmin edilebilir şifreli demo hesaplar **kurulmaz**; yalnızca
+ilk sistem yöneticisi (`ILK_YONETICI_EPOSTA`) rastgele şifreyle oluşturulur, şifre bir kez API günlüğüne yazılır ve ilk girişte
+değiştirilmesi istenir. Diğer hesapları (dekanlık, bölüm başkanı, öğretim elemanları) yönetici ve birimler arayüzden açar. Demo
+hesaplarla denemek için uygulamayı geliştirme ortamında çalıştırın (yukarıdaki bölüm). `GEMINI_API_KEY` (veya `CLAUDE_API_KEY`)
+tanımlıysa ilk kurulumda o sağlayıcı seçilir; boşsa yapay zekâ özellikleri anahtarsız Deneme sağlayıcısıyla çalışır.
 
 ```bash
 docker compose logs -f api   # API günlükleri
