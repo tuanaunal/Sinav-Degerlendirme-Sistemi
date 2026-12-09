@@ -1295,6 +1295,12 @@ namespace Sds.Api.Data.Migrations
                     b.Property<string>("DegerlendirmeYazan")
                         .HasColumnType("text");
 
+                    b.Property<long?>("DegerlendirmeYzCagriId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DegerlendirmeYzModeli")
+                        .HasColumnType("text");
+
                     b.Property<int>("DersId")
                         .HasColumnType("integer");
 

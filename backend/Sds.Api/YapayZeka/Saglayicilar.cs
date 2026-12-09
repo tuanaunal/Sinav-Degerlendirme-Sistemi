@@ -174,11 +174,30 @@ public class GeminiSaglayici(IConfiguration yapilandirma) : IYzSaglayici
         catch (YzHatasi) { throw; }
         catch (OperationCanceledException) { throw; }
         // ApiException (ClientError / ServerError) HttpRequestException'dan türer; geçicilik HTTP durum koduna göre belirlenir
-        catch (ApiException e) { throw new YzHatasi($"Gemini isteği başarısız: {e.Message}", e, gecici: GeciciKod(e.StatusCode)); }
+        catch (ApiException e) { throw HataSiniflandir(e.StatusCode, e.Message, model, e); }
         catch (HttpRequestException e) { throw new YzHatasi("Gemini'ye bağlanılamadı.", e, gecici: true); }
         catch (Exception e) { throw new YzHatasi($"Gemini isteği başarısız: {e.Message}", e); }
     }
 
     /// <summary>İstek sınırı (429), zaman aşımı (408) ve sunucu hataları (5xx) geçicidir; 400/401/403/404 kalıcıdır.</summary>
     public static bool GeciciKod(int durumKodu) => durumKodu is 408 or 429 or >= 500;
+
+    /// <summary>
+    /// Gemini API hatasını kullanıcıya gösterilecek Türkçe mesaja çevirir. Günlük kota (ücretsiz katmanda model başına günlük istek
+    /// sınırı) dolduysa tekrar denemek boşunadır: kalıcı sayılır ve ne yapılabileceği yazılır. Dakikalık sınır ve sunucu hataları
+    /// geçicidir (tekrar denenir). Sağlayıcının uzun ayrıntı metni kayda kısaltılarak geçer.
+    /// </summary>
+    public static YzHatasi HataSiniflandir(int durumKodu, string mesaj, string model, Exception? ic = null)
+    {
+        if (durumKodu == 429 && (mesaj.Contains("PerDay", StringComparison.OrdinalIgnoreCase) || mesaj.Contains("per day", StringComparison.OrdinalIgnoreCase)))
+            return new YzHatasi($"Gemini'nin günlük kullanım sınırı doldu (model: {model}). Ücretsiz katmanda her model için günlük istek sınırı vardır ve " +
+                "sınır gün içinde kendiliğinden yenilenir. Beklemeden devam etmek için Yönetim → Yapay Zekâ ekranından başka bir Gemini modeli " +
+                "seçin veya Google AI Studio'da faturalandırmayı açın.", ic, gecici: false);
+        if (durumKodu == 401 || durumKodu == 403 || mesaj.Contains("API key not valid", StringComparison.OrdinalIgnoreCase))
+            return new YzHatasi("Gemini API anahtarı geçersiz veya yetkisiz. Anahtarı Google AI Studio'da kontrol edip yeniden tanımlayın.", ic, gecici: false);
+        if (durumKodu == 404)
+            return new YzHatasi($"Gemini modeli bulunamadı veya bu anahtarla kullanılamıyor (model: {model}). Yönetim → Yapay Zekâ ekranından başka bir model seçin.", ic, gecici: false);
+        var ilkSatir = mesaj.Split((char)10, (char)13)[0].Trim();
+        return new YzHatasi($"Gemini isteği başarısız: {(ilkSatir.Length > 300 ? ilkSatir[..300] + "…" : ilkSatir)}", ic, gecici: GeciciKod(durumKodu));
+    }
 }

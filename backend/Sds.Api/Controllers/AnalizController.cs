@@ -6,6 +6,7 @@ using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
 using Sds.Api.Degerlendirme.Raporlama;
 using Sds.Api.Domain;
+using Sds.Api.YapayZeka;
 
 namespace Sds.Api.Controllers;
 
@@ -50,7 +51,7 @@ public record OgrenciAnalizi(
 [ApiController]
 [Route("api/sinavlar/{id:int}/analiz")]
 [Authorize(Policy = Yetki.Okuyucu)]
-public class AnalizController(SdsDbContext db, IslemGunlugu gunluk) : ControllerBase
+public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz) : ControllerBase
 {
     /// <summary>
     /// Sınav analizi. Dersin eğitmeni öğrencileri kimlikleriyle görür; bölüm başkanı ve dekanlık için öğrenci kimlikleri gizlenir
@@ -175,6 +176,8 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk) : Controller
         var oneriler = await db.IyilestirmeOnerileri.AsNoTracking()
             .Where(o => o.SinavId == id && (o.Durum == OneriDurumu.Kabul || o.Durum == OneriDurumu.Duzenlendi)).OrderBy(o => o.Sira).ToListAsync();
         var metin = sinav.DegerlendirmeMetni ?? ResmiFormUretici.OtomatikDegerlendirme(analiz);
+        if (sinav.DegerlendirmeMetni is not null && sinav.DegerlendirmeYzModeli is { } model)
+            metin += Environment.NewLine + Environment.NewLine + $"(Bu değerlendirme, yapay zekâ ({model}) taslağından ders ekibince düzenlenerek yazılmıştır.)";
         var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Sinav(await RaporDersi(sinav.DersId), analiz, metin, oneriler), b);
         return File(icerik, mime, ad);
     }
@@ -197,7 +200,41 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk) : Controller
         if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Değerlendirme için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
         return new DegerlendirmeMetni(sinav.DegerlendirmeMetni, ResmiFormUretici.OtomatikDegerlendirme(analiz), sinav.DegerlendirmeYazan,
-            sinav.DegerlendirmeTarihi is { } t ? DateTime.SpecifyKind(t, DateTimeKind.Utc) : null);
+            sinav.DegerlendirmeTarihi is { } t ? DateTime.SpecifyKind(t, DateTimeKind.Utc) : null, sinav.DegerlendirmeYzModeli);
+    }
+
+    /// <summary>
+    /// Yapay zekâ "Sınavın Değerlendirmesi" taslağı yazar (yönerge: yapay zekâ analiz ve değerlendirmede öneride bulunur, nihai
+    /// karar öğretim elemanınındır). Yalnızca sınav istatistikleri gönderilir, öğrenci kimliği gönderilmez. Taslaktaki sayılar
+    /// gerçek analizle karşılaştırılır; taslak kaydedilmez, öğretim elemanı düzenleyip kaydeder.
+    /// </summary>
+    [HttpPost("~/api/sinavlar/{id:int}/degerlendirme/taslak")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
+    [Islem(IslemKategorisi.Sinav, "Değerlendirme taslağı yapay zekâ ile üretildi", IslemHedefi.Sinav)]
+    public async Task<ActionResult<DegerlendirmeTaslakYaniti>> DegerlendirmeTaslagiUret(int id, CancellationToken iptal)
+    {
+        var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
+        if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Değerlendirme için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
+        var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
+        if (analiz.Ozet.Giren == 0) return BadRequest(new { mesaj = "Sınava giren öğrenci yok; değerlendirilecek veri bulunmuyor." });
+        var ders = await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == sinav.DersId, iptal);
+        var ozet = OneriUretici.VeriOzeti($"Ders: {ders.Kod} {ders.Ad}. Sınav: {SinavAnahtari.Ad(sinav)} ({sinav.Format}). " +
+            $"Kayıtlı öğrenci {analiz.Ozet.Toplam}, giren {analiz.Ozet.Giren}. Medyan {analiz.Ozet.Medyan:0.##}, standart sapma {analiz.Ozet.StandartSapma:0.##}.", analiz);
+        YzSonucu sonuc;
+        try
+        {
+            sonuc = await yz.CalistirAsync(DegerlendirmeTaslagi.Amac, DegerlendirmeTaslagi.Talimat, ozet, await KimlikHazirlayici.SinavIcinAsync(db, sinav, iptal),
+                DegerlendirmeTaslagi.Sema(), ders.Id, sinav.Id, iptal, denemeYaniti: DegerlendirmeTaslagi.KuralTabanli(analiz));
+        }
+        catch (YzHatasi e)
+        {
+            return BadRequest(new { mesaj = e.Message });
+        }
+        var t = DegerlendirmeTaslagi.Denetle(sonuc.Metin, analiz);
+        var denetlenen = t.Dayanaklar.Count + t.MetinDenetimleri.Count;
+        HttpContext.IslemAyrintisi($"{t.Metin.Length} karakter; {denetlenen} sayı denetlendi, {t.Tutarsizliklar.Count} tutarsız; model {sonuc.Model}, çağrı #{sonuc.CagriId}");
+        return new DegerlendirmeTaslakYaniti(t.Metin, sonuc.Model, sonuc.CagriId, t.Tutarsizliklar.Count == 0, t.Tutarsizliklar, denetlenen);
     }
 
     /// <summary>
@@ -221,12 +258,26 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk) : Controller
         izlenen.DegerlendirmeMetni = string.IsNullOrEmpty(metin) ? null : metin;
         izlenen.DegerlendirmeYazan = izlenen.DegerlendirmeMetni is null ? null : yazan;
         izlenen.DegerlendirmeTarihi = izlenen.DegerlendirmeMetni is null ? null : DateTime.UtcNow;
+        // Yapay zekâ taslağından yazıldıysa: çağrı bu sınava ait, başarılı bir taslak çağrısı olmalı; model kaydedilir
+        YzCagrisi? cagri = null;
+        if (kayit.YzCagriId is { } cid && izlenen.DegerlendirmeMetni is not null)
+        {
+            cagri = await db.YzCagrilari.AsNoTracking().FirstOrDefaultAsync(c => c.Id == cid && c.SinavId == id && c.Basarili && c.Amac == DegerlendirmeTaslagi.Amac);
+            if (cagri is null) return BadRequest(new { mesaj = "Yapay zekâ taslağı bu sınava ait değil." });
+        }
+        izlenen.DegerlendirmeYzCagriId = cagri?.Id;
+        izlenen.DegerlendirmeYzModeli = cagri is null ? null : cagri.YanitModeli ?? cagri.IstenenModel;
         await db.SaveChangesAsync();
         HttpContext.IslemAyrintisi((izlenen.DegerlendirmeMetni is null ? "Metin temizlendi (otomatik metin kullanılacak)" : $"{metin!.Length} karakter")
-                                   + $"; kaydeden: {gorev}" + (onceki is not null && onceki != yazan ? $"; önceki yazan: {onceki}" : ""));
+                                   + $"; kaydeden: {gorev}" + (onceki is not null && onceki != yazan ? $"; önceki yazan: {onceki}" : "")
+                                   + (cagri is null ? "" : $"; yapay zekâ taslağından ({izlenen.DegerlendirmeYzModeli}, çağrı #{cagri.Id})"));
         return NoContent();
     }
 }
 
-public record DegerlendirmeMetni(string? Kayitli, string Otomatik, string? Yazan = null, DateTime? Tarih = null);
-public record DegerlendirmeKaydi(string? Metin);
+/// <summary>YzModeli: kayıtlı metin yapay zekâ taslağından yazıldıysa taslağı üreten model.</summary>
+public record DegerlendirmeMetni(string? Kayitli, string Otomatik, string? Yazan = null, DateTime? Tarih = null, string? YzModeli = null);
+/// <summary>YzCagriId: metin yapay zekâ taslağından düzenlendiyse taslağın çağrı kaydı.</summary>
+public record DegerlendirmeKaydi(string? Metin, long? YzCagriId = null);
+/// <summary>Denetlenmiş taslak: Tutarli = metindeki ve dayanaklardaki bütün sayılar analizle uyuşuyor.</summary>
+public record DegerlendirmeTaslakYaniti(string Metin, string Model, long CagriId, bool Tutarli, List<string> Tutarsizliklar, int DenetlenenSayi);

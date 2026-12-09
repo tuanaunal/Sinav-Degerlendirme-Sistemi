@@ -2,13 +2,14 @@ import { Fragment, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft, BarChart3, CheckCircle2, Download, FileText, ListChecks, Loader2, Printer, Save, Search, Sparkles, Target, TrendingUp, Users,
+  ArrowLeft, BarChart3, Bot, CheckCircle2, Download, FileText, ListChecks, Loader2, Printer, Save, Search, Sparkles, Target, TrendingUp, Users,
 } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import ProgramCiktisiBasarisi, { type ProgramCiktisiAnalizi } from '../../components/ProgramCiktisiBasarisi'
 import IyilestirmeOnerileri from './IyilestirmeOnerileri'
 import RaporIndir from '../../components/RaporIndir'
 import SinavSoruBankasi from '../../components/SinavSoruBankasi'
+import YzUyarisi from '../../components/YzUyarisi'
 import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
@@ -308,13 +309,14 @@ export default function SinavAnalizi() {
   )
 }
 
-interface Degerlendirme { kayitli: string | null; otomatik: string; yazan: string | null; tarih: string | null }
+interface Degerlendirme { kayitli: string | null; otomatik: string; yazan: string | null; tarih: string | null; yzModeli: string | null }
+interface DegerlendirmeTaslagi { metin: string; model: string; cagriId: number; tutarli: boolean; tutarsizliklar: string[]; denetlenenSayi: number }
 
 /** "Son kaydeden: Dr. ... · 07.12.2026 22:10" */
 function yazanMetni(d?: Degerlendirme) {
   if (!d?.kayitli || !d.yazan) return null
   const t = d.tarih ? new Date(d.tarih).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
-  return `Son kaydeden: ${d.yazan}${t ? ` · ${t}` : ''}`
+  return `Son kaydeden: ${d.yazan}${t ? ` · ${t}` : ''}${d.yzModeli ? ` · yapay zekâ taslağından (${d.yzModeli})` : ''}`
 }
 
 /** "Sınavın Değerlendirmesi": resmi formun son bölümü. Boş bırakılırsa forma otomatik metin yazılır. */
@@ -323,11 +325,17 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
   const anahtar = ['sinav', sinavId, 'degerlendirme']
   const veri = useQuery({ queryKey: anahtar, queryFn: async () => (await api.get<Degerlendirme>(`/sinavlar/${sinavId}/degerlendirme`)).data })
   const [taslak, setTaslak] = useState<string | null>(null)
+  // Metin yapay zekâ taslağından geldiyse taslağın çağrı kaydı kaydedilirken gönderilir (model kayda geçer)
+  const [yzTaslagi, setYzTaslagi] = useState<DegerlendirmeTaslagi | null>(null)
   const metin = taslak ?? veri.data?.kayitli ?? ''
   const kaydet = useMutation({
     meta: { bildirim: 'Değerlendirme kaydedildi' },
-    mutationFn: () => api.put(`/sinavlar/${sinavId}/degerlendirme`, { metin }),
-    onSuccess: () => { setTaslak(null); return istemci.invalidateQueries({ queryKey: anahtar }) },
+    mutationFn: () => api.put(`/sinavlar/${sinavId}/degerlendirme`, { metin, yzCagriId: yzTaslagi?.cagriId ?? null }),
+    onSuccess: () => { setTaslak(null); setYzTaslagi(null); return istemci.invalidateQueries({ queryKey: anahtar }) },
+  })
+  const yzUret = useMutation({
+    mutationFn: async () => (await api.post<DegerlendirmeTaslagi>(`/sinavlar/${sinavId}/degerlendirme/taslak`)).data,
+    onSuccess: (t) => { setYzTaslagi(t); setTaslak(t.metin) },
   })
   const degisti = taslak !== null && taslak !== (veri.data?.kayitli ?? '')
 
@@ -359,7 +367,11 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
           {yazanMetni(veri.data) && <p className="mt-0.5 text-xs font-semibold text-selcuk-metin-soluk">{yazanMetni(veri.data)}</p>}
         </div>
         <div className="yazdirma-gizle flex gap-2">
-          <button className="btn-ikincil" disabled={!veri.data} onClick={() => setTaslak(veri.data!.otomatik)}>
+          <button className="btn-ikincil" disabled={!veri.data || yzUret.isPending} onClick={() => yzUret.mutate()}
+            title="Yapay zekâ sınav istatistiklerinden bir taslak yazar; sayılar analizle karşılaştırılır. Kaydetmeden önce düzenleyebilirsiniz.">
+            {yzUret.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />} Yapay zekâ ile taslak oluştur
+          </button>
+          <button className="btn-ikincil" disabled={!veri.data} onClick={() => { setYzTaslagi(null); setTaslak(veri.data!.otomatik) }}>
             <Sparkles className="h-4 w-4" /> Otomatik metni kullan
           </button>
           <button className="btn-mavi" disabled={!degisti || kaydet.isPending} onClick={() => kaydet.mutate()}>
@@ -370,6 +382,25 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
       {veri.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(veri.error)}</Uyari></div>}
       {kaydet.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari></div>}
       {kaydet.isSuccess && !degisti && <div className="mt-3"><Uyari tur="basari">Değerlendirme kaydedildi.</Uyari></div>}
+      {yzUret.isPending && <p className="mt-3 text-xs text-selcuk-metin-soluk">Yapay zekâ taslağı hazırlanıyor; sağlayıcı yoğunsa bu birkaç dakika sürebilir…</p>}
+      {yzUret.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(yzUret.error)}</Uyari></div>}
+      {yzTaslagi && (
+        <div className="mt-3 space-y-2">
+          <YzUyarisi />
+          {yzTaslagi.tutarli ? (
+            <Uyari tur="basari">
+              Taslak {yzTaslagi.model} modeliyle yazıldı. Metindeki {yzTaslagi.denetlenenSayi} sayı sınav analiziyle karşılaştırıldı, hepsi tutarlı.
+              Okuyup gerekirse düzenleyin, sonra Kaydet'e basın.
+            </Uyari>
+          ) : (
+            <Uyari tur="uyari">
+              Taslak {yzTaslagi.model} modeliyle yazıldı; {yzTaslagi.denetlenenSayi} sayıdan {yzTaslagi.tutarsizliklar.length} tanesi analizle uyuşmuyor.
+              Kaydetmeden önce düzeltin:
+              <ul className="mt-1 list-disc pl-5">{yzTaslagi.tutarsizliklar.map((t) => <li key={t}>{t}</li>)}</ul>
+            </Uyari>
+          )}
+        </div>
+      )}
       <label htmlFor="degerlendirme" className="sr-only">Sınavın değerlendirmesi</label>
       <textarea id="degerlendirme" rows={8} maxLength={4000} value={metin} onChange={(e) => setTaslak(e.target.value)}
         placeholder={veri.data?.otomatik ?? 'Yükleniyor…'}

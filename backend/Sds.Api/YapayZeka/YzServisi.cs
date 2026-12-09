@@ -135,5 +135,6 @@ public class YzServisi(SdsDbContext db, IEnumerable<IYzSaglayici> saglayicilar, 
         kayit.KullaniciAdi = string.Join(' ', new[] { k.Unvan, k.Ad, k.Soyad }.Where(s => !string.IsNullOrWhiteSpace(s)));
     }
 
-    private static string Kisalt(string s, int n = MetinSiniri) => s.Length <= n ? s : s[..n] + "…";
+    /// <summary>En fazla <paramref name="n"/> karakter (kısaltılırsa "…" dahil); sütun sınırını aşmaz.</summary>
+    public static string Kisalt(string s, int n = MetinSiniri) => s.Length <= n ? s : s[..(n - 1)] + "…";
 }

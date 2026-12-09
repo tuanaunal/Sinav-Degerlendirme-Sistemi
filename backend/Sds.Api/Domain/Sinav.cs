@@ -41,6 +41,12 @@ public class Sinav
     /// <summary>Değerlendirme metnini son kaydeden (ad anlık görüntüsü) ve zamanı</summary>
     public string? DegerlendirmeYazan { get; set; }
     public DateTime? DegerlendirmeTarihi { get; set; }
+    /// <summary>
+    /// Kayıtlı metin yapay zekâ taslağından yazıldıysa taslağı üreten model ve çağrı kaydı (yönerge: kullanılan model ve sürümü
+    /// kaydedilir). Öğretim elemanı taslağı düzenleyip kendisi kaydeder; metin elle yeniden yazılınca bu alanlar temizlenir.
+    /// </summary>
+    public string? DegerlendirmeYzModeli { get; set; }
+    public long? DegerlendirmeYzCagriId { get; set; }
     public string? OptikDosyaAdi { get; set; }
     /// <summary>Optik dosyanın okunduğu şablon. Şablon sonradan silinse de adı <see cref="OptikSablonAdi"/>'nda kalır.</summary>
     public int? OptikSablonId { get; set; }

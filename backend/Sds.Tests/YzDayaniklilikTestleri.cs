@@ -129,6 +129,22 @@ public class YzDayaniklilikTestleri : IClassFixture<SahteGeminiUygulamasi>
         // Gemini: HTTP durum koduna göre (model bulunamadı ve geçersiz anahtar tekrar denenmez)
         Assert.All(new[] { 429, 500, 503, 504, 408 }, k => Assert.True(GeminiSaglayici.GeciciKod(k)));
         Assert.All(new[] { 400, 401, 403, 404 }, k => Assert.False(GeminiSaglayici.GeciciKod(k)));
+
+        // Günlük kota (gerçek Gemini yanıtı): tekrar denenmez, ne yapılacağı Türkçe yazılır; dakikalık sınır tekrar denenir
+        var satir = Environment.NewLine;
+        var gunluk = GeminiSaglayici.HataSiniflandir(429, "You exceeded your current quota, please check your plan and billing details." + satir +
+            "* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash" + satir +
+            "{\"quotaId\":\"GenerateRequestsPerDayPerProjectPerModel-FreeTier\"}", "gemini-3.5-flash");
+        Assert.DoesNotContain("quotaId", gunluk.Message);
+        Assert.False(gunluk.Gecici);
+        Assert.Contains("günlük kullanım sınırı doldu", gunluk.Message);
+        var dakikalik = GeminiSaglayici.HataSiniflandir(429, "Quota exceeded: GenerateRequestsPerMinutePerProjectPerModel", "gemini-3.5-flash");
+        Assert.True(dakikalik.Gecici);
+        Assert.False(GeminiSaglayici.HataSiniflandir(400, "API key not valid. Please pass a valid API key.", "m").Gecici);
+        Assert.Contains("bulunamadı", GeminiSaglayici.HataSiniflandir(404, "models/x is not found", "x").Message);
+
+        // Kayda yazılan hata metni sütun sınırını (500) aşmaz
+        Assert.Equal(500, YzServisi.Kisalt(new string('x', 900), 500).Length);
     }
 
     [Theory]
