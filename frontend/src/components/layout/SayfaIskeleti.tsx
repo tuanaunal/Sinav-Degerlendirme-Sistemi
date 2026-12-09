@@ -1,7 +1,10 @@
+import { useEffect } from 'react'
 import UstBar from './UstBar'
 import Breadcrumb, { type BreadcrumbOge } from './Breadcrumb'
 
 /** Üst bar + konum çubuğu + içerik + alt bilgi. Uygulamadaki tüm sayfalar bunu kullanır. */
+const VARSAYILAN = 'Sınav Değerlendirme Sistemi'
+
 export default function SayfaIskeleti({
   breadcrumb,
   ustBarSag,
@@ -11,6 +14,11 @@ export default function SayfaIskeleti({
   ustBarSag?: React.ReactNode
   children: React.ReactNode
 }) {
+  // Tarayıcı sekmesinde bulunulan sayfanın adı görünür (ör. "Analiz Raporu - Ara Sınav (Vize) | SU SDS")
+  const son = breadcrumb?.[breadcrumb.length - 1]?.etiket
+  useEffect(() => {
+    document.title = son && son !== VARSAYILAN ? `${son} | SU SDS` : `SU SDS | ${VARSAYILAN}`
+  }, [son])
   return (
     <div className="flex min-h-screen flex-col">
       <UstBar sag={ustBarSag} />

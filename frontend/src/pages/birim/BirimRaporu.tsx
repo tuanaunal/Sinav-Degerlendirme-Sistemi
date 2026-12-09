@@ -8,7 +8,7 @@ import { Uyari } from '../../components/form'
 import { OranCubugu } from '../../components/grafikler'
 import { api, hataMesaji } from '../../lib/api'
 import { donemAdi, ogretimTuruKisa } from '../../lib/bicim'
-import { puanYaz } from '../../lib/sinav'
+import { puanYaz, yuzdeYaz } from '../../lib/sinav'
 
 interface TamamlanmaKalemi { ad: string; tamam: boolean; ayrinti: string | null }
 
@@ -74,7 +74,7 @@ interface BirimRaporuYaniti {
 }
 
 const sayi = (v: number | null) => (v === null ? '—' : puanYaz(v))
-const yuzde = (v: number | null) => (v === null ? '—' : `%${puanYaz(v)}`)
+const yuzde = (v: number | null) => (v === null ? '—' : yuzdeYaz(v))
 
 /**
  * Bölüm / fakülte raporu: değerlendirmelerin tamamlanma takibi, ders sonuçları ve program çıktıları. Bölüm başkanı kendi
@@ -201,7 +201,7 @@ export default function BirimRaporu() {
                 <thead className="text-left text-xs font-semibold text-selcuk-metin-soluk">
                   <tr className="border-b border-slate-100">
                     <th className="px-5 py-2">Ders</th><th className="px-3 py-2">Öğretim elemanı</th><th className="w-40 px-3 py-2">Tamamlanma</th>
-                    <th className="px-3 py-2">Adımlar</th><th className="px-3 py-2">Ortalama / Başarı</th>
+                    <th className="px-3 py-2">Adımlar</th><th className="w-44 whitespace-nowrap px-3 py-2">Ortalama / Başarı</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -233,8 +233,9 @@ export default function BirimRaporu() {
                       <td className="px-3 py-3 text-xs">
                         {d.ogrenciSayisi === null ? <span className="text-slate-400">—</span> : (
                           <Link to={`/dersler/${d.dersId}/donem`} className="hover:underline">
-                            <b>{sayi(d.ortalama)}</b> / {yuzde(d.basariOrani)}
-                            <div className="text-selcuk-metin-soluk">{d.ogrenciSayisi} öğrenci · ÖÇ hedef altı {d.hedefAltiCikti}/{d.olculenCikti}</div>
+                            <div className="whitespace-nowrap"><b>{sayi(d.ortalama)}</b> / {yuzde(d.basariOrani)}</div>
+                            <div className="whitespace-nowrap text-selcuk-metin-soluk">{d.ogrenciSayisi} öğrenci</div>
+                            <div className="whitespace-nowrap text-selcuk-metin-soluk">ÖÇ hedef altı {d.hedefAltiCikti}/{d.olculenCikti}</div>
                           </Link>
                         )}
                       </td>

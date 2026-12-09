@@ -126,3 +126,6 @@ export function esitDagit(maksimum: number, soruSayisi: number): number[] {
 }
 
 export const puanYaz = (p: number) => p.toLocaleString('tr-TR', { maximumFractionDigits: 2 })
+/** Başarı oranları her yerde tek ondalıkla: %60,0, %71,9 */
+export const yuzdeYaz = (p: number | null | undefined) =>
+  p == null ? '—' : `%${p.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`

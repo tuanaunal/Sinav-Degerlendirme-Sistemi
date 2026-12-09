@@ -97,7 +97,7 @@ export function OranCubugu({ yuzde }: { yuzde: number }) {
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
         <div className={`h-full rounded-full ${renk}`} style={{ width: `${Math.min(100, yuzde)}%` }} />
       </div>
-      <span className="w-12 text-right text-sm font-semibold">%{yuzde.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}</span>
+      <span className="w-12 text-right text-sm font-semibold">%{yuzde.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
     </div>
   )
 }

@@ -14,7 +14,7 @@ import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
 import { dersKokYolu, dersSorgulari, sinavFormatiAdi, sinavTuruAdi, yoldanSinavTuru, type SinavFormati, type SinavTuru } from '../../lib/dersler'
-import { puanYaz, sinavSorgusu } from '../../lib/sinav'
+import { puanYaz, sinavSorgusu, yuzdeYaz } from '../../lib/sinav'
 
 interface Ozet {
   toplam: number; giren: number; ortalama: number | null; medyan: number | null
@@ -153,7 +153,7 @@ export default function SinavAnalizi() {
             <p className="mt-1 text-xs text-amber-700">Sınav girişi henüz tamamlanmadı; öğrenme çıktısı analizi eksik olabilir.</p>
           )}
         </div>
-        <div className="yazdirma-gizle flex gap-2">
+        <div className="yazdirma-gizle flex flex-wrap gap-2">
           <button className="btn-ikincil" onClick={() => window.print()}><Printer className="h-4 w-4" /> Yazdır</button>
           <RaporIndir yol={`/sinavlar/${sinav.data!.id}/analiz/rapor`} etiket="Sınav Raporu" dosyaAdi="Sinav_Raporu" onHata={setIndirHata} birincil
             title="Ortak üst bilgili sınav raporu (öğrenci kimlikleri gizli)" />
@@ -178,7 +178,7 @@ export default function SinavAnalizi() {
           alt={`${a.ozet.giren} giren · katılım %${a.ozet.toplam === 0 ? 0 : (Math.round((a.ozet.giren * 1000) / a.ozet.toplam) / 10).toLocaleString('tr-TR')}`}
           Ikon={Users} renk="bg-blue-50 text-selcuk-mavi" />
         <Kart etiket="Ortalama Puan" deger={sayi(a.ozet.ortalama)} Ikon={TrendingUp} renk="bg-indigo-50 text-indigo-600" />
-        <Kart etiket="Başarı Oranı" deger={a.basariOrani === null ? '—' : `%${puanYaz(a.basariOrani)}`} alt={`${a.gecmeSiniri} ve üzeri`} Ikon={CheckCircle2} renk="bg-emerald-50 text-emerald-600" />
+        <Kart etiket="Başarı Oranı" deger={a.basariOrani === null ? '—' : yuzdeYaz(a.basariOrani)} alt={`${a.gecmeSiniri} ve üzeri`} Ikon={CheckCircle2} renk="bg-emerald-50 text-emerald-600" />
         {acikUclu ? (
           <Kart etiket="Soru Sayısı" deger={`${g.soruSayisi}`} alt={`${puanYaz(g.maksimumPuan)} puan üzerinden`} Ikon={ListChecks} renk="bg-amber-50 text-amber-600" />
         ) : (
@@ -366,7 +366,7 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
           </p>
           {yazanMetni(veri.data) && <p className="mt-0.5 text-xs font-semibold text-selcuk-metin-soluk">{yazanMetni(veri.data)}</p>}
         </div>
-        <div className="yazdirma-gizle flex gap-2">
+        <div className="yazdirma-gizle flex flex-wrap gap-2">
           <button className="btn-ikincil" disabled={!veri.data || yzUret.isPending} onClick={() => yzUret.mutate()}
             title="Yapay zekâ sınav istatistiklerinden bir taslak yazar; sayılar analizle karşılaştırılır. Kaydetmeden önce düzenleyebilirsiniz.">
             {yzUret.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />} Yapay zekâ ile taslak oluştur
@@ -480,18 +480,18 @@ function CiktiBolumu({ ciktilar, esikler }: { ciktilar: CiktiAnalizi[]; esikler:
                               <tr key={d.soruNo} className="border-t border-slate-200">
                                 <td className="py-1 font-semibold">S{d.soruNo}</td>
                                 <td className="py-1">{d.duzey === 'Birincil' ? 'Birincil' : 'İkincil'}</td>
-                                <td className="py-1 text-right">%{puanYaz(d.pay)}</td>
+                                <td className="py-1 text-right">{yuzdeYaz(d.pay)}</td>
                                 <td className="py-1 text-right">{puanYaz(d.soruPuani)}</td>
                                 <td className="py-1 text-right">{puanYaz(d.agirlikliPuan)}</td>
                                 <td className="py-1 text-right">{puanYaz(d.ortalamaPuan)}</td>
-                                <td className="py-1 text-right">{d.basari == null ? '—' : `%${puanYaz(d.basari)}`}</td>
+                                <td className="py-1 text-right">{d.basari == null ? '—' : yuzdeYaz(d.basari)}</td>
                               </tr>
                             ))}
                             <tr className="border-t border-slate-300 font-semibold">
                               <td className="py-1" colSpan={4}>Toplam</td>
                               <td className="py-1 text-right">{puanYaz(c.toplamPuan)}</td>
                               <td className="py-1 text-right">{puanYaz(Math.round(c.detay.reduce((t, d) => t + d.ortalamaPuan, 0) * 100) / 100)}</td>
-                              <td className="py-1 text-right">{c.basariOrani == null ? '—' : `%${puanYaz(c.basariOrani)}`}</td>
+                              <td className="py-1 text-right">{c.basariOrani == null ? '—' : yuzdeYaz(c.basariOrani)}</td>
                             </tr>
                           </tbody>
                         </table>
@@ -656,7 +656,7 @@ function SikKarti({ soru }: { soru: SoruAnalizi }) {
               <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                 <span className={`block h-full rounded-full ${dogru ? 'bg-emerald-500' : sik === 'Boş' ? 'bg-slate-400' : 'bg-selcuk-mavi/60'}`} style={{ width: `${oran}%` }} />
               </span>
-              <span className="w-10 text-right">%{puanYaz(oran)}</span>
+              <span className="w-12 text-right">{yuzdeYaz(oran)}</span>
             </li>
           )
         })}

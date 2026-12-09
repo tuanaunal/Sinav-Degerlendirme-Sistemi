@@ -14,7 +14,7 @@ const ETKI: Record<NonNullable<Onlem['etki']>, { ad: string; stil: string }> = {
   Etkisiz: { ad: 'Etkisiz', stil: 'bg-red-100 text-red-700' },
 }
 const hedefAdi = (o: Pick<Onlem, 'hedefTuru' | 'hedefNo'>) => (o.hedefTuru === 'OgrenmeCiktisi' ? `ÖÇ${o.hedefNo}` : o.hedefTuru === 'ProgramCiktisi' ? `PÇ${o.hedefNo}` : 'Genel')
-const yuzde = (v: number) => `%${v.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`
+const yuzde = (v: number) => `%${v.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
 const kutu = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20'
 
 /**

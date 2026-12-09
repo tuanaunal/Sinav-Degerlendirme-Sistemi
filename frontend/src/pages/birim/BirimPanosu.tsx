@@ -10,7 +10,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { api, hataMesaji } from '../../lib/api'
 import { donemAdi, ogretimTuruKisa } from '../../lib/bicim'
 import { sinavTuruAdi, sinavTuruYolu, type SinavTuru } from '../../lib/dersler'
-import { puanYaz } from '../../lib/sinav'
+import { puanYaz, yuzdeYaz } from '../../lib/sinav'
 
 interface BirimSinavi {
   id: number
@@ -162,12 +162,12 @@ function BolumKarti({ bolum, programDuzenle }: { bolum: BirimBolumu; programDuze
         <p className="px-5 py-4 text-sm text-selcuk-metin-soluk">Bu akademik yılda ders yok.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+          <table className="w-full min-w-[900px] text-sm">
             <thead className="text-left text-xs font-semibold text-selcuk-metin-soluk">
               <tr className="border-b border-slate-100">
-                <th className="px-5 py-2.5">Ders</th>
-                <th className="px-3 py-2.5">Eğitmen</th>
-                {turler.map((t) => <th key={t} className="px-3 py-2.5">{sinavTuruAdi[t]}</th>)}
+                <th className="w-[26%] px-5 py-2.5">Ders</th>
+                <th className="w-[22%] px-3 py-2.5">Eğitmen</th>
+                {turler.map((t) => <th key={t} className="whitespace-nowrap px-3 py-2.5">{sinavTuruAdi[t]}</th>)}
                 <th className="px-3 py-2.5">Dönem</th>
               </tr>
             </thead>
@@ -212,11 +212,11 @@ function SinavHucresi({ ders, sinav }: { ders: BirimDersi; sinav?: BirimSinavi }
     return <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Devam ediyor</span>
   return (
     <Link to={`/dersler/${ders.id}/sinav/${sinavTuruYolu(sinav.tur)}/analiz`} className="group block rounded-lg px-1 -mx-1 hover:bg-selcuk-zemin">
-      <div className="text-xs text-selcuk-metin-soluk">Ort. <b className="text-selcuk-metin">{sinav.ortalama === null ? '—' : puanYaz(sinav.ortalama)}</b></div>
-      <div className="text-xs text-selcuk-metin-soluk">
-        Başarı <b className="text-selcuk-metin">{sinav.basariOrani === null ? '—' : `%${puanYaz(sinav.basariOrani)}`}</b>
-        {sinav.giren !== null && <> · {sinav.giren}/{sinav.toplam}</>}
+      <div className="whitespace-nowrap text-xs text-selcuk-metin-soluk">Ort. <b className="text-selcuk-metin">{sinav.ortalama === null ? '—' : puanYaz(sinav.ortalama)}</b></div>
+      <div className="whitespace-nowrap text-xs text-selcuk-metin-soluk">
+        Başarı <b className="text-selcuk-metin">{sinav.basariOrani === null ? '—' : yuzdeYaz(sinav.basariOrani)}</b>
       </div>
+      {sinav.giren !== null && <div className="whitespace-nowrap text-[11px] text-selcuk-metin-soluk">{sinav.giren}/{sinav.toplam} öğrenci</div>}
       <div className="text-[11px] font-semibold text-selcuk-mavi opacity-0 group-hover:opacity-100">Analizi aç →</div>
     </Link>
   )

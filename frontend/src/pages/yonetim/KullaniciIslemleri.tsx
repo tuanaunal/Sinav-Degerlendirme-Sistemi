@@ -133,22 +133,20 @@ function KullaniciListesi() {
       )}
 
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[900px] text-left text-sm">
+        <table className="w-full min-w-[820px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-selcuk-metin-soluk">
-              <th className="py-3 pr-4 font-semibold">Ad Soyad</th>
-              <th className="py-3 pr-4 font-semibold">E-posta</th>
-              <th className="py-3 pr-4 font-semibold">Personel No</th>
-              <th className="py-3 pr-4 font-semibold">Yetki</th>
+              <th className="py-3 pr-4 font-semibold">Ad Soyad / E-posta</th>
+              <th className="whitespace-nowrap py-3 pr-4 font-semibold">Personel No</th>
+              <th className="py-3 pr-4 font-semibold">Yetki / Durum</th>
               <th className="py-3 pr-4 font-semibold">Dersleri</th>
-              <th className="py-3 pr-4 font-semibold">Durum</th>
               <th className="py-3" />
             </tr>
           </thead>
           <tbody>
             {kullanicilar.isLoading && (
               <tr>
-                <td colSpan={7} className="py-8 text-center">
+                <td colSpan={5} className="py-8 text-center">
                   <Loader2 className="mx-auto h-5 w-5 animate-spin text-selcuk-mavi" />
                 </td>
               </tr>
@@ -157,15 +155,24 @@ function KullaniciListesi() {
               <tr key={k.id} className="border-b border-slate-100 align-top last:border-0">
                 <td className="py-3 pr-4">
                   <div className="whitespace-nowrap font-semibold">{k.tamAd}</div>
+                  <div className="whitespace-nowrap text-xs">{k.eposta}</div>
                   {(k.bolum ?? k.fakulte) && <div className="whitespace-nowrap text-xs text-selcuk-metin-soluk">{k.rol === 'Dekanlik' ? k.fakulte : k.bolum}</div>}
                   {k.id === ben?.id && <div className="text-xs text-selcuk-metin-soluk">(siz)</div>}
                 </td>
-                <td className="py-3 pr-4 whitespace-nowrap">{k.eposta}</td>
                 <td className="py-3 pr-4">{k.personelNo}</td>
                 <td className="py-3 pr-4">
                   <div className="flex flex-wrap gap-1">
                     <Rozet renk={k.rol === 'Admin' ? 'lacivert' : k.rol === 'OgretimUyesi' ? 'gri' : 'yesil'}>{rolAdi[k.rol]}</Rozet>
                     {k.rol !== 'Admin' && k.yoneticiYetkisi && <Rozet renk="altin">Yönetici</Rozet>}
+                  </div>
+                  <div className="mt-1">
+                    {!k.aktif ? (
+                      <Rozet renk="kirmizi">Pasif</Rozet>
+                    ) : k.sifreDegistirmeli ? (
+                      <Rozet renk="sari">İlk giriş bekleniyor</Rozet>
+                    ) : (
+                      <Rozet renk="yesil">Aktif</Rozet>
+                    )}
                   </div>
                 </td>
                 <td className="py-3 pr-4">
@@ -174,34 +181,18 @@ function KullaniciListesi() {
                   ) : k.dersler.length === 0 ? (
                     <span className="text-selcuk-metin-soluk">—</span>
                   ) : (
-                    <ul className="space-y-0.5">
-                      {k.dersler.map((d) => (
-                        <li key={d.id}>
-                          <span className="font-mono text-xs text-selcuk-metin-soluk">{d.kod}</span> {d.ad}
-                          <span className="ml-1 text-[11px] text-selcuk-metin-soluk">({d.akademikYil})</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </td>
-                <td className="py-3 pr-4">
-                  {!k.aktif ? (
-                    <Rozet renk="kirmizi">Pasif</Rozet>
-                  ) : k.sifreDegistirmeli ? (
-                    <Rozet renk="sari">İlk giriş bekleniyor</Rozet>
-                  ) : (
-                    <Rozet renk="yesil">Aktif</Rozet>
+                    <DersListesi dersler={k.dersler} />
                   )}
                 </td>
                 <td className="py-3 text-right">
                   {k.rol !== 'Admin' && (
                     <div className="flex justify-end gap-1.5">
                       {k.id !== ben?.id && k.aktif && (
-                        <button className="btn-ikincil px-3 py-1.5" title="Talep beklemeden yeni geçici şifre üret" onClick={() => setSifirlanan(k)}>
+                        <button className="btn-ikincil px-2.5 py-1.5 text-xs" title="Talep beklemeden yeni geçici şifre üret" onClick={() => setSifirlanan(k)}>
                           <KeyRound className="h-4 w-4" /> Şifre
                         </button>
                       )}
-                      <button className="btn-ikincil px-3 py-1.5" onClick={() => setDuzenlenen(k)}>
+                      <button className="btn-ikincil px-2.5 py-1.5 text-xs" onClick={() => setDuzenlenen(k)}>
                         <Pencil className="h-4 w-4" /> Düzenle
                       </button>
                     </div>
@@ -591,4 +582,22 @@ function Rozet({ renk, children }: { renk: 'lacivert' | 'altin' | 'gri' | 'yesil
     kirmizi: 'bg-red-100 text-red-700',
   }[renk]
   return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${stil}`}>{children}</span>
+}
+
+/** Aynı ders birden çok yılda verilmişse bir kez gösterilir; uzun listeler kısaltılır, tamamı üzerine gelince görünür. */
+function DersListesi({ dersler }: { dersler: DersOzeti[] }) {
+  const tekil = [...new Map([...dersler].sort((a, b) => b.akademikYil.localeCompare(a.akademikYil)).map((d) => [d.kod, d])).values()]
+    .sort((a, b) => a.kod.localeCompare(b.kod))
+  const gosterilen = tekil.slice(0, 3)
+  const tumu = tekil.map((d) => `${d.kod} ${d.ad}`).join('\n')
+  return (
+    <ul className="max-w-48 space-y-0.5" title={tumu}>
+      {gosterilen.map((d) => (
+        <li key={d.kod} className="truncate">
+          <span className="font-mono text-xs text-selcuk-metin-soluk">{d.kod}</span> {d.ad}
+        </li>
+      ))}
+      {tekil.length > 3 && <li className="text-xs font-semibold text-selcuk-mavi">+{tekil.length - 3} ders daha</li>}
+    </ul>
+  )
 }

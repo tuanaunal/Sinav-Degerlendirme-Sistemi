@@ -36,8 +36,8 @@ export default function YonetimDuzeni() {
     <Sayfa
       breadcrumb={
         adminMi
-          ? [{ etiket: 'Sınav Değerlendirme Sistemi' }, { etiket: 'Yönetim Paneli' }]
-          : [{ etiket: 'Sınav Değerlendirme Sistemi', yol: '/panom' }, { etiket: 'Yönetim Paneli' }]
+          ? [{ etiket: 'Sınav Değerlendirme Sistemi' }, { etiket: 'Sistem Yönetimi' }]
+          : [{ etiket: 'Sınav Değerlendirme Sistemi', yol: '/panom' }, { etiket: 'Sistem Yönetimi' }]
       }
     >
       <div className="flex items-center gap-3">

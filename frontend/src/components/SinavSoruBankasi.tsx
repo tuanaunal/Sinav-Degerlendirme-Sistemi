@@ -5,10 +5,10 @@ import { AlertTriangle, ArrowDownRight, ArrowUpRight, Database, Link2, Loader2, 
 import { Uyari } from './form'
 import { api, hataMesaji } from '../lib/api'
 import { bildir } from '../lib/bildirim'
-import { puanYaz } from '../lib/sinav'
+import { puanYaz, yuzdeYaz } from '../lib/sinav'
 import type { SinavBankaDurumu, SinavBankaSorusu } from '../lib/soruBankasi'
 
-const yuzde = (v: number | null) => (v === null ? '—' : `%${puanYaz(v)}`)
+const yuzde = (v: number | null) => (v === null ? '—' : yuzdeYaz(v))
 
 /** Seçim: soru bankaya metinle yeni soru olarak mı, öneriyle mevcut soruya mı bağlanacak. */
 type Secim = { secili: boolean; metin: string; eslestir: boolean }

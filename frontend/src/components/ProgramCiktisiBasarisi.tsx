@@ -12,7 +12,7 @@ export interface ProgramCiktisiAnalizi {
   esik: number
 }
 
-const yuzde = (v: number) => `%${v.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`
+const yuzde = (v: number) => `%${v.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
 
 /**
  * Program çıktısı başarısı: her program çıktısına katkı veren öğrenme çıktıları (katkı düzeyi ve başarısıyla) ve

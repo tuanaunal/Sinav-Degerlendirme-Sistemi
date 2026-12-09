@@ -81,7 +81,7 @@ export default function KullaniciMenusu() {
           )}
           {yoneticiMi && (
             <Link role="menuitem" to="/yonetim" className={menuOgesi} onClick={() => setAcik(false)}>
-              <Settings className="h-4 w-4 text-selcuk-mavi" /> Yönetim Paneli
+              <Settings className="h-4 w-4 text-selcuk-mavi" /> Sistem Yönetimi
             </Link>
           )}
           {!yoneticiMi && dekanlikYonetir && (

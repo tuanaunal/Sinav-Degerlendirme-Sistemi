@@ -10,7 +10,7 @@ import RaporIndir from '../../components/RaporIndir'
 import DonemYapayZekaYorumu from '../../components/DonemYapayZekaYorumu'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
 import { dersKokYolu, dersSorgulari } from '../../lib/dersler'
-import { puanYaz } from '../../lib/sinav'
+import { puanYaz, yuzdeYaz } from '../../lib/sinav'
 
 interface DonemOgrencisi {
   ogrenciNo: string; adSoyad: string; vize: number | null; final: number | null; butunleme: number | null
@@ -130,7 +130,7 @@ export default function DonemDegerlendirme() {
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kart etiket="Toplam Öğrenci" deger={`${o.toplam}`} Ikon={Users} renk="bg-blue-50 text-selcuk-mavi" />
         <Kart etiket="Ağırlıklı Ort." deger={sayi(o.agirlikliOrtalama)} Ikon={TrendingUp} renk="bg-indigo-50 text-indigo-600" />
-        <Kart etiket="Başarı Oranı" deger={o.basariOrani === null ? '—' : `%${puanYaz(o.basariOrani)}`} Ikon={CheckCircle2} renk="bg-emerald-50 text-emerald-600" />
+        <Kart etiket="Başarı Oranı" deger={o.basariOrani === null ? '—' : yuzdeYaz(o.basariOrani)} Ikon={CheckCircle2} renk="bg-emerald-50 text-emerald-600" />
         <Kart etiket={g.ozelPlan ? 'Değerlendirme Planı' : 'Sınav Ağırlığı'}
           deger={g.ozelPlan && g.plan ? g.plan.map((b) => `${b.ad} %${b.agirlik}`).join(' · ') : `Vize %${g.vizeAgirligi} · Final %${g.finalAgirligi}`}
           alt={g.kuralSurumNo ? `Kural sürümü ${g.kuralSurumNo} · ${g.kuralYururluk} döneminden itibaren · alt sınır ${g.finalAltSiniri}` : undefined}
@@ -250,7 +250,7 @@ export default function DonemDegerlendirme() {
                     <td className="py-3 pr-3">{c.aciklama}</td>
                     {a.sinavlar.map((s) => {
                       const b = c.sinavlar.find((x) => x.sinav === s.sinav)
-                      return <td key={s.sinav} className="py-3 pr-3 text-center tabular-nums">{b?.basari == null ? '—' : `%${puanYaz(b.basari)}`}</td>
+                      return <td key={s.sinav} className="py-3 pr-3 text-center tabular-nums">{b?.basari == null ? '—' : yuzdeYaz(b.basari)}</td>
                     })}
                     <td className="py-3">{c.donemBasarisi === null ? '—' : <OranCubugu yuzde={c.donemBasarisi} />}</td>
                   </tr>

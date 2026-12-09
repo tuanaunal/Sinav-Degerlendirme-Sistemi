@@ -8,10 +8,10 @@ import { Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
 import { bildir } from '../../lib/bildirim'
 import { dersKokYolu, dersSorgulari, sinavTuruYolu, type SinavTuru } from '../../lib/dersler'
-import { puanYaz } from '../../lib/sinav'
+import { puanYaz, yuzdeYaz } from '../../lib/sinav'
 import type { BankaListesi, BankaSorusu } from '../../lib/soruBankasi'
 
-const yuzde = (v: number | null) => (v === null ? '—' : `%${puanYaz(v)}`)
+const yuzde = (v: number | null) => (v === null ? '—' : yuzdeYaz(v))
 const sinavYolu: Record<string, SinavTuru> = { Vize: 'Vize', Final: 'Final', 'Bütünleme': 'Butunleme' }
 
 /**

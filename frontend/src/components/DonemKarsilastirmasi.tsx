@@ -5,7 +5,7 @@ import { AlertTriangle, Archive, ArrowDownRight, ArrowUpRight, GitCompare, Loade
 import RaporIndir from './RaporIndir'
 import { Uyari } from './form'
 import { api, hataMesaji } from '../lib/api'
-import { puanYaz } from '../lib/sinav'
+import { puanYaz, yuzdeYaz } from '../lib/sinav'
 
 interface KarsilastirmaDonemi {
   dersId: number
@@ -130,10 +130,10 @@ export default function DonemKarsilastirmasi({ dersId }: { dersId: number }) {
                             <span className="w-24 text-right font-semibold">{sayi(d.ortalama)}<Fark deger={d.ortalamaFarki} /></span>
                           </div>
                         </td>
-                        <td className="px-3 py-2.5">%{sayi(d.basariOrani)}<Fark deger={d.basariFarki} yuzde /></td>
+                        <td className="px-3 py-2.5">{yuzdeYaz(d.basariOrani)}<Fark deger={d.basariFarki} yuzde /></td>
                         {sinavlar.map((s) => {
                           const x = d.sinavlar.find((y) => y.sinav === s)
-                          return <td key={s} className="px-3 py-2.5 text-xs">{x ? <>{sayi(x.ortalama)} <span className="text-selcuk-metin-soluk">(%{sayi(x.basariOrani)})</span></> : '—'}</td>
+                          return <td key={s} className="px-3 py-2.5 text-xs">{x ? <>{sayi(x.ortalama)} <span className="text-selcuk-metin-soluk">({yuzdeYaz(x.basariOrani)})</span></> : '—'}</td>
                         })}
                       </>
                     ) : (
@@ -166,7 +166,7 @@ export default function DonemKarsilastirmasi({ dersId }: { dersId: number }) {
                         <td key={v.dersId} className="px-3 py-2.5 text-xs">
                           {v.tanimsiz ? <span className="text-slate-400">Tanımsız</span> : (
                             <>
-                              <span className="font-semibold">{v.basari === null ? '—' : `%${puanYaz(v.basari)}`}</span>
+                              <span className="font-semibold">{v.basari === null ? '—' : yuzdeYaz(v.basari)}</span>
                               {v.tanimDegisti && (
                                 <div className="mt-0.5 inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800" title={v.aciklama ?? ''}>
                                   <AlertTriangle className="h-3 w-3" /> tanım farklı

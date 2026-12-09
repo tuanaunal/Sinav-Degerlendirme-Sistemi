@@ -28,6 +28,8 @@ const kartGorunumu: Record<SinavTuru, { Ikon: typeof ClipboardCheck; zemin: stri
   Bilesen: { Ikon: ClipboardCheck, zemin: 'bg-amber-50', renk: 'text-amber-700' },
 }
 
+const EKIP_SINIRI = 4
+
 /** Bir dersin içi: vize, final, bütünleme ve dönem değerlendirme kartları. */
 export default function DersDetay() {
   const { dersId } = useParams()
@@ -35,6 +37,7 @@ export default function DersDetay() {
   const ders = useQuery({ ...dersSorgulari.detay(id), enabled: Number.isFinite(id) })
   const [formatSecimi, setFormatSecimi] = useState<SinavTuru | null>(null)
   const [yardimciPenceresi, setYardimciPenceresi] = useState(false)
+  const [ekipAcik, setEkipAcik] = useState(false)
   const { kullanici } = useAuth()
 
   const breadcrumb = [
@@ -59,6 +62,12 @@ export default function DersDetay() {
   }
 
   const d = ders.data
+  // Kalabalık ekiplerde sorumlu, kullanıcının kendisi ve ilk yardımcılar gösterilir; kalanı "+N yardımcı" ile açılır
+  const oncelik = (e: (typeof d.ekip)[number]) => (e.gorev === 'Sorumlu' ? 0 : e.id === kullanici?.id ? 1 : 2)
+  const siraliEkip = [...d.ekip].sort((x, y) => oncelik(x) - oncelik(y))
+  const gorunenEkip = ekipAcik || d.ekip.length <= EKIP_SINIRI ? d.ekip : siraliEkip.slice(0, EKIP_SINIRI - 1)
+  const gizliEkip = d.ekip.length - gorunenEkip.length
+
   return (
     <Sayfa breadcrumb={breadcrumb}>
       <h1 className="text-2xl font-bold text-selcuk-lacivert">{d.ad}</h1>
@@ -70,13 +79,22 @@ export default function DersDetay() {
 
       {/* Ders ekibi: sorumlu öğretim elemanı ve yardımcılar */}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-        {d.ekip.map((e) => (
+        {gorunenEkip.map((e) => (
           <span key={e.id} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
             e.gorev === 'Sorumlu' ? 'bg-selcuk-lacivert text-white' : 'bg-blue-50 text-blue-800'}`}>
             {e.tamAd}
             <span className="font-normal opacity-80">{e.gorev === 'Sorumlu' ? 'sorumlu' : 'yardımcı'}</span>
           </span>
         ))}
+        {gizliEkip > 0 && (
+          <button className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800 hover:bg-blue-100" onClick={() => setEkipAcik(true)}
+            title={d.ekip.filter((e) => !gorunenEkip.includes(e)).map((e) => e.tamAd).join(', ')}>
+            +{gizliEkip} yardımcı
+          </button>
+        )}
+        {ekipAcik && d.ekip.length > EKIP_SINIRI && (
+          <button className="text-xs font-semibold text-selcuk-metin-soluk hover:underline" onClick={() => setEkipAcik(false)}>Daralt</button>
+        )}
         <Link to={`/dersler/${d.id}/bologna`}
           className="inline-flex items-center gap-1 rounded-full border border-selcuk-mavi/40 bg-white px-2.5 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5">
           <BookMarked className="h-3.5 w-3.5" /> Bologna Bilgileri
