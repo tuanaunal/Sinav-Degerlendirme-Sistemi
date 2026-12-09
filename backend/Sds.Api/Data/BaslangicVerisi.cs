@@ -80,6 +80,10 @@ public static class BaslangicVerisi
     /// <summary>Selçuk Üniversitesi Ön Lisans ve Lisans Eğitim-Öğretim ve Sınav Yönetmeliği, Madde 13.</summary>
     private static async Task NotlandirmaAsync(SdsDbContext db)
     {
+        // Boş bir veritabanında KuralSurumleri migration'ı ilk sürümü eski ayar tablosundan oluşturur; orada harf aralığı olmadığı
+        // için sürüm harfsiz kalır ve hiçbir dersin dönem değerlendirmesi hesaplanamaz. Harfsiz sürüme yönetmelikteki harfler eklenir.
+        foreach (var harfsiz in await db.KuralSurumleri.Include(k => k.Harfler).Where(k => !k.Harfler.Any()).ToListAsync())
+            harfsiz.Harfler = VarsayilanHarfler();
         if (await db.KuralSurumleri.AnyAsync()) return;
 
         // İlk sürüm tüm geçmiş dönemleri kapsar (PostgreSQL'de KuralSurumleri migration'ı mevcut ayarlardan oluşturur)
@@ -115,20 +119,17 @@ public static class BaslangicVerisi
     /// </summary>
     private static async Task OptikFormAsync(SdsDbContext db)
     {
+        // Boş bir veritabanında OptikSablonlari migration'ı standart şablonu eski ayar tablosundan oluşturur; orada alan olmadığı için
+        // şablon alansız kalır ve hiçbir optik dosya okunamaz. Alansız standart şablona varsayılan düzen eklenir.
+        foreach (var alansiz in await db.OptikSablonlari.Include(x => x.Alanlar).Where(x => x.Ad == StandartSablonAdi && !x.Alanlar.Any()).ToListAsync())
+            alansiz.Alanlar = StandartAlanlar();
         if (await db.OptikSablonlari.AnyAsync()) return;
 
         db.OptikSablonlari.Add(new OptikSablon
         {
             Ad = StandartSablonAdi, Varsayilan = true,
             Aciklama = "Sistemin ilk kurulumdaki düzeni: numara, sınav türü, ad soyad, kitapçık ve satır sonuna kadar cevaplar.",
-            Alanlar =
-            [
-                new() { Alan = OptikAlan.OgrenciNo, Baslangic = 0, Bitis = 8 },
-                new() { Alan = OptikAlan.SinavTuru, Baslangic = 9, Bitis = 9 },
-                new() { Alan = OptikAlan.AdSoyad, Baslangic = 10, Bitis = 30 },
-                new() { Alan = OptikAlan.KitapcikTuru, Baslangic = 31, Bitis = 31 },
-                new() { Alan = OptikAlan.Cevaplar, Baslangic = 32, Bitis = null },
-            ],
+            Alanlar = StandartAlanlar(),
         });
         db.OptikSablonlari.Add(new OptikSablon
         {
@@ -144,6 +145,16 @@ public static class BaslangicVerisi
             ],
         });
     }
+
+    /// <summary>Standart optik form düzeni: numara 1–9, sınav türü 10, ad soyad 11–31, kitapçık 32, cevaplar 33'ten satır sonuna.</summary>
+    public static List<OptikFormAlani> StandartAlanlar() =>
+    [
+        new() { Alan = OptikAlan.OgrenciNo, Baslangic = 0, Bitis = 8 },
+        new() { Alan = OptikAlan.SinavTuru, Baslangic = 9, Bitis = 9 },
+        new() { Alan = OptikAlan.AdSoyad, Baslangic = 10, Bitis = 30 },
+        new() { Alan = OptikAlan.KitapcikTuru, Baslangic = 31, Bitis = 31 },
+        new() { Alan = OptikAlan.Cevaplar, Baslangic = 32, Bitis = null },
+    ];
 
     public const string StandartSablonAdi = "Standart Optik Form";
     public const string OrnekSablonAdi = "Yönerge Örnek Formu (25 soru)";

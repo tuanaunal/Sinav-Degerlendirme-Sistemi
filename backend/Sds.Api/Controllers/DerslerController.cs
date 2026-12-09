@@ -109,6 +109,9 @@ public class DerslerController(SdsDbContext db) : ControllerBase
     [Islem(IslemKategorisi.Ders, "Ders oluşturuldu")]
     public async Task<ActionResult<DersKarti>> Ekle(YeniDers istek)
     {
+        // Dekan ders verebilir ama ders açmaz: dersler bölümde (Bologna aktarımı veya öğretim elemanı) açılır, dekan ekibe atanır
+        if (User.IsInRole(nameof(KullaniciRolu.Dekanlik)))
+            return StatusCode(403, new { mesaj = "Dekanlık ders açamaz; dersler bölümden açılır ve bölüm başkanı ders ekibine atar." });
         var kod = (istek.Kod ?? "").Trim().ToUpperInvariant();
         var ad = (istek.Ad ?? "").Trim();
         if (kod.Length is < 2 or > 20 || !kod.All(char.IsLetterOrDigit))
@@ -211,7 +214,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
         if (!await db.SorumluMuAsync(id, User.KullaniciId())) return StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi });
         var ben = User.KullaniciId();
         return await db.Kullanicilar.AsNoTracking()
-            .Where(k => k.Aktif && k.Id != ben && (k.Rol == KullaniciRolu.OgretimUyesi || k.Rol == KullaniciRolu.BolumBaskani))
+            .Where(k => k.Aktif && k.Id != ben && (k.Rol == KullaniciRolu.OgretimUyesi || k.Rol == KullaniciRolu.BolumBaskani || k.Rol == KullaniciRolu.Dekanlik))
             .OrderBy(k => k.Ad).ThenBy(k => k.Soyad)
             .Select(k => new YardimciAdayi(k.Id, (k.Unvan + " " + k.Ad + " " + k.Soyad).Trim(), k.Bolum != null ? k.Bolum.Ad : null))
             .ToListAsync();
@@ -227,7 +230,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
         var ben = User.KullaniciId();
         var idler = (istek.KullaniciIdleri ?? []).Distinct().Where(x => x != ben).ToList();
         var gecerli = await db.Kullanicilar
-            .Where(k => idler.Contains(k.Id) && k.Aktif && (k.Rol == KullaniciRolu.OgretimUyesi || k.Rol == KullaniciRolu.BolumBaskani))
+            .Where(k => idler.Contains(k.Id) && k.Aktif && (k.Rol == KullaniciRolu.OgretimUyesi || k.Rol == KullaniciRolu.BolumBaskani || k.Rol == KullaniciRolu.Dekanlik))
             .Select(k => k.Id).ToListAsync();
         if (gecerli.Count != idler.Count)
             return BadRequest(new { mesaj = "Yardımcı olarak yalnızca aktif öğretim elemanları eklenebilir." });

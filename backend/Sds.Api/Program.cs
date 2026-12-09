@@ -71,7 +71,8 @@ builder.Services.AddAuthorization(o =>
                                && (c.User.HasClaim(Yetki.ClaimYonetici, "true") || c.User.IsInRole(nameof(KullaniciRolu.Dekanlik)))));
     o.AddPolicy(Yetki.OgretimUyesi, p => p.RequireAuthenticatedUser()
         .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
-        .RequireRole(nameof(KullaniciRolu.OgretimUyesi), nameof(KullaniciRolu.BolumBaskani)));
+        // Dekan ve bölüm başkanı da öğretim üyesidir, ders verebilir; erişim ayrıca ders bazında (ders ekibi) denetlenir
+        .RequireRole(nameof(KullaniciRolu.OgretimUyesi), nameof(KullaniciRolu.BolumBaskani), nameof(KullaniciRolu.Dekanlik)));
     o.AddPolicy(Yetki.Okuyucu, p => p.RequireAuthenticatedUser()
         .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
         .RequireRole(nameof(KullaniciRolu.OgretimUyesi), nameof(KullaniciRolu.BolumBaskani), nameof(KullaniciRolu.Dekanlik)));

@@ -18,7 +18,7 @@ public static class EgitmenAtamaServisi
         if (idler.Count == 0) return ("Derse en az bir eğitmen atanmalıdır.", null);
 
         var gecerli = await db.Kullanicilar
-            .Where(k => idler.Contains(k.Id) && k.Aktif && (k.Rol == KullaniciRolu.OgretimUyesi || k.Rol == KullaniciRolu.BolumBaskani))
+            .Where(k => idler.Contains(k.Id) && k.Aktif && (k.Rol == KullaniciRolu.OgretimUyesi || k.Rol == KullaniciRolu.BolumBaskani || k.Rol == KullaniciRolu.Dekanlik))
             .Select(k => k.Id).ToListAsync();
         if (gecerli.Count != idler.Count)
             return ("Derslere yalnızca aktif öğretim elemanları ve bölüm başkanları eğitmen olarak atanabilir.", null);

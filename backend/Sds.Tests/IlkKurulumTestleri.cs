@@ -72,4 +72,37 @@ public class IlkKurulumTestleri(DemosuzUygulama uygulama) : IClassFixture<Demosu
         Assert.Equal(HttpStatusCode.OK, giris.StatusCode);
         Assert.True((await giris.Content.ReadFromJsonAsync<OturumYaniti>())!.Kullanici.SifreDegistirmeli);
     }
+
+    /// <summary>
+    /// Boş PostgreSQL veritabanında KuralSurumleri migration'ı ilk sürümü harf aralıkları olmadan oluşturur. Başlangıç verisi bunu
+    /// onarmalıdır; yoksa sıfırdan kurulan sistemde hiçbir dersin dönem değerlendirmesi açılmaz (gerçek fakülte verisi aktarılırken
+    /// görüldü).
+    /// </summary>
+    [Fact]
+    public async Task HarfAraliksizKuralSurumu_BaslangictaYonetmelikHarfleriyleOnarilir()
+    {
+        using var db = uygulama.Veritabani();
+        db.HarfNotuAraliklari.RemoveRange(db.HarfNotuAraliklari.ToList());
+        await db.SaveChangesAsync();
+        Assert.Empty(db.HarfNotuAraliklari.ToList());
+
+        await Sds.Api.Data.BaslangicVerisi.UygulaAsync(db, demo: false);
+        var harfler = db.HarfNotuAraliklari.OrderBy(h => h.Sira).Select(h => h.Harf).ToList();
+        Assert.Equal(["AA", "BA", "BB", "CB", "CC", "DC", "DD", "FF"], harfler);
+    }
+
+    /// <summary>Boş veritabanında migration'ın alansız bıraktığı standart optik şablon başlangıçta varsayılan düzenle onarılır.</summary>
+    [Fact]
+    public async Task AlansizStandartOptikSablon_BaslangictaVarsayilanDuzenleOnarilir()
+    {
+        using var db = uygulama.Veritabani();
+        var standart = db.OptikSablonlari.Single(s => s.Ad == Sds.Api.Data.BaslangicVerisi.StandartSablonAdi);
+        db.Set<OptikFormAlani>().RemoveRange(db.Set<OptikFormAlani>().Where(a => a.OptikSablonId == standart.Id).ToList());
+        await db.SaveChangesAsync();
+
+        await Sds.Api.Data.BaslangicVerisi.UygulaAsync(db, demo: false);
+        var alanlar = db.Set<OptikFormAlani>().Where(a => a.OptikSablonId == standart.Id).Select(a => a.Alan).ToList();
+        Assert.Equal(5, alanlar.Count);
+        Assert.Contains(OptikAlan.OgrenciNo, alanlar);
+    }
 }

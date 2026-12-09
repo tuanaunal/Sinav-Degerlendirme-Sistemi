@@ -527,7 +527,7 @@ function EgitmenSecimi({ ders, kapat, tamamlandi }: { ders: DersSatiri; kapat: (
     queryKey: ['yonetim', 'kullanicilar'],
     queryFn: async () => (await api.get<KullaniciSatiri[]>('/yonetim/kullanicilar')).data,
   })
-  const ogretimUyeleri = (kullanicilar.data ?? []).filter((k) => (k.rol === 'OgretimUyesi' || k.rol === 'BolumBaskani') && k.aktif)
+  const ogretimUyeleri = (kullanicilar.data ?? []).filter((k) => (k.rol === 'OgretimUyesi' || k.rol === 'BolumBaskani' || k.rol === 'Dekanlik') && k.aktif)
 
   const kaydet = useMutation({
     meta: { bildirim: 'Eğitmenler güncellendi' },

@@ -89,6 +89,26 @@ Yönergenin 8. bölümündeki dokuz kabul kriterinin her biri otomatik testlerle
 (`dotnet test Sds.Tests --filter Kabul=K4`). Kriter → çözüm → test → arayüzde gösterim eşleştirmesi:
 [docs/KABUL_KRITERLERI.md](docs/KABUL_KRITERLERI.md). Güvenlik ve kişisel veri: [docs/KVKK.md](docs/KVKK.md).
 
+## Gerçek fakülte verisiyle kurulum (Selçuk Teknoloji Fakültesi Bilgisayar Mühendisliği)
+
+`araclar/Sds.FakulteVerisi` sistemi, bölümün herkese açık kaynaklarındaki gerçek işleyişle doldurur: akademik kadro ve unvanlar
+(dekan Prof. Dr. Humar Kahramanlı Örnek dekanlık rolüyle, bölüm başkanı Prof. Dr. Fatih Başçiftçi), Bologna ders paketindeki
+dersler (kod, ad, T/U, AKTS, öğrenme çıktıları, ÖÇ–PÇ matrisi, değerlendirme sistemi), resmî program çıktıları ve 2026-2027 Güz
+haftalık ders programındaki ders–öğretim elemanı eşleşmesi. 2025-2026 Güz (arşivde) ve Bahar (kapalı) ile 2026-2027 Güz (açık)
+dönemlerinin bütün derslerinin vize, final ve bir kısmının bütünleme sınavları analize kadar girilir; değerlendirme planları,
+bileşen notları ve MÜDEK önlemleri (etkileri 2026-2027 verisiyle) oluşturulur. **Öğrenciler ve notlar sentetiktir.** Araştırma
+görevlilerinin yardımcı olduğu dersler ve bölüm dışı öğretim elemanlarının e-postaları kamuya açık olmadığı için varsayımdır.
+Veri dosyası ve kaynakları: `araclar/Sds.FakulteVerisi/veri/` (`hazirla.py` kaynakları belgeler).
+
+```powershell
+dotnet user-secrets set "Demo:Etkin" "false" --project backend/Sds.Api   # demo hesaplar oluşmasın
+cd backend; dotnet ef database drop --force --project Sds.Api; dotnet ef database update --project Sds.Api; cd ..
+# API'yi başlatın; günlükteki "İlk sistem yöneticisi ... Geçici şifre" değerini alın
+dotnet run --project araclar/Sds.FakulteVerisi -- --admin-sifre <geçici şifre>
+```
+
+Araç bütün hesapların rastgele üretilen şifrelerini `yerel/hesaplar.md` dosyasına yazar (git'e eklenmez).
+
 ## Demo hesaplar
 
 Bu hesaplar yalnızca tanıtım ve testler için, **geliştirme/test ortamında** ve `Demo:Etkin` ayarı açıkken (bkz.

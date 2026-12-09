@@ -105,12 +105,13 @@ public class RolTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamasi
         Assert.False((await dekanlik.GetFromJsonAsync<DersDetayi>($"/api/dersler/{DersId("3302205")}"))!.Duzenleyebilir);
         Assert.Equal(HttpStatusCode.BadRequest, (await dekanlik.GetAsync($"/api/sinavlar/{sinavId}/analiz")).StatusCode);
 
-        // Ders panosu, ders açma ve sınav girişi öğretim elemanlarına aittir
-        Assert.Equal(HttpStatusCode.Forbidden, (await dekanlik.GetAsync("/api/dersler")).StatusCode);
+        // Dekan da ders verebilir: ders panosunda yalnızca kendisine atanmış dersler (burada yok) görünür. Ders açamaz; atanmadığı
+        // dersin sınav girişine ve değerlendirmesine erişemez (yalnızca okur)
+        Assert.Empty((await dekanlik.GetFromJsonAsync<List<DersKarti>>("/api/dersler"))!);
         Assert.Equal(HttpStatusCode.Forbidden, (await dekanlik.PostAsJsonAsync("/api/dersler",
             new YeniDers("DK101", "Ders", "2026-2027", Sds.Api.Domain.Donem.Guz, Sds.Api.Domain.OgretimTuru.NormalOgretim, 1))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await dekanlik.GetAsync($"/api/sinavlar/{sinavId}/cevap-anahtari")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await dekanlik.PutAsJsonAsync($"/api/sinavlar/{sinavId}/degerlendirme", new { metin = "x" })).StatusCode);
+        Assert.Contains((await dekanlik.GetAsync($"/api/sinavlar/{sinavId}/cevap-anahtari")).StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.NotFound });
+        Assert.Contains((await dekanlik.PutAsJsonAsync($"/api/sinavlar/{sinavId}/degerlendirme", new { metin = "x" })).StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.NotFound });
     }
 
     [Fact]

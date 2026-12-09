@@ -100,7 +100,7 @@ public class BirimController(SdsDbContext db) : ControllerBase
         var (ders, k, hata) = await BirimDersiAsync(id);
         if (hata is not null) return hata;
         var adaylar = await db.Kullanicilar.AsNoTracking().Include(x => x.Bolum)
-            .Where(x => x.Aktif && (x.Rol == KullaniciRolu.OgretimUyesi || x.Rol == KullaniciRolu.BolumBaskani))
+            .Where(x => x.Aktif && (x.Rol == KullaniciRolu.OgretimUyesi || x.Rol == KullaniciRolu.BolumBaskani || x.Rol == KullaniciRolu.Dekanlik))
             .ToListAsync();
         return new DersEkibi(ders!.Id, ders.Kod, ders.Ad, KuralServisi.DonemAdi(ders.AkademikYil, ders.Donem),
             k!.Rol == KullaniciRolu.BolumBaskani && ders.BolumId == k.BolumId, ders.AkademikDonem?.Durum == DonemDurumu.Arsiv ? "Dersin dönemi arşivlendi; ekip değiştirilemez." : null,

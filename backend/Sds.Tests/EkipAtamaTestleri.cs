@@ -48,7 +48,7 @@ public class EkipAtamaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygu
         Assert.True(ekip.Duzenleyebilir);
         Assert.Equal([(elifId, "Sorumlu")], ekip.Ekip.Select(e => (e.Id, e.Gorev)).ToList());
         Assert.Contains(ekip.Adaylar, a => a.Id == mehmetId && a.KendiBolumu);
-        Assert.DoesNotContain(ekip.Adaylar, a => a.Id == dekanlikId);
+        Assert.Contains(ekip.Adaylar, a => a.Id == dekanlikId && !a.KendiBolumu); // dekan da ders verebilir
 
         // Mehmet'i ekler ve sorumlu yapar; Elif yardımcı olur; Mehmet dersi panosunda görür
         Assert.Equal(HttpStatusCode.NotFound, (await mehmet.GetAsync($"/api/dersler/{dersId}")).StatusCode);
@@ -66,7 +66,8 @@ public class EkipAtamaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygu
 
         // Geçersiz istekler: boş liste, öğretim elemanı olmayan kişi, ekipte olmayan sorumlu
         Assert.Equal(HttpStatusCode.BadRequest, (await baskan.PutAsJsonAsync($"/api/birim/dersler/{dersId}/ekip", new EgitmenAtama([]))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await baskan.PutAsJsonAsync($"/api/birim/dersler/{dersId}/ekip", new EgitmenAtama([dekanlikId]))).StatusCode);
+        var adminId = uygulama.Veritabani().Kullanicilar.Single(k => k.Eposta == "admin@selcuk.edu.tr").Id; // sistem yöneticisi ders vermez
+        Assert.Equal(HttpStatusCode.BadRequest, (await baskan.PutAsJsonAsync($"/api/birim/dersler/{dersId}/ekip", new EgitmenAtama([adminId]))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await baskan.PutAsJsonAsync($"/api/birim/dersler/{dersId}/ekip", new EgitmenAtama([elifId], mehmetId))).StatusCode);
 
         // Yetki: dekanlık görür ama atayamaz; öğretim elemanı birim uç noktasına erişemez; başka bölümün dersi görünmez

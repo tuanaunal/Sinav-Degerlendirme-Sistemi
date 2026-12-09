@@ -30,3 +30,6 @@ appsettings.*.local.json
 # Veritabanı yedekleri (yerel geliştirmede klasör belirtilirse)
 yedekler/
 *.dump
+
+# Yerel kurulum hesap bilgileri (fakülte verisi aracı üretir)
+yerel/

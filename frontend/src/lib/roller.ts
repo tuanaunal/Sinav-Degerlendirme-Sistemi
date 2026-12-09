@@ -9,8 +9,8 @@ export const rolAdi: Record<Rol, string> = {
   Dekanlik: 'Dekanlık',
 }
 
-/** Ders veren roller (ders panosu, ders açma, sınav girişi) */
-export const dersVerenRoller: Rol[] = ['OgretimUyesi', 'BolumBaskani']
+/** Ders veren roller (ders panosu, sınav girişi). Dekan ve bölüm başkanı da öğretim üyesi olarak ders verebilir. */
+export const dersVerenRoller: Rol[] = ['OgretimUyesi', 'BolumBaskani', 'Dekanlik']
 /** Sınav sonuçlarını görebilen roller (erişim ayrıca derse göre sunucuda denetlenir) */
 export const okuyucuRoller: Rol[] = ['OgretimUyesi', 'BolumBaskani', 'Dekanlik']
 /** Birim panosu: bölüm başkanı ve dekanlık */

@@ -77,7 +77,8 @@ export default function DersPanosu() {
         )}
         {dersler.data?.map((d) => <DersKartiBileseni key={d.id} ders={d} />)}
 
-        <button
+        {/* Dekan ders verir ama ders açmaz: dersler bölümden açılır, bölüm başkanı ekibe atar */}
+        {kullanici?.rol !== 'Dekanlik' && <button
           type="button"
           onClick={() => setYeniDers(true)}
           className="flex min-h-[176px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-white/60 p-5 text-selcuk-metin-soluk transition-colors hover:border-selcuk-altin hover:bg-white hover:text-selcuk-lacivert"
@@ -86,12 +87,12 @@ export default function DersPanosu() {
             <Plus className="h-5 w-5" />
           </span>
           <span className="font-semibold">Yeni Ders Ekle</span>
-        </button>
+        </button>}
       </div>
 
       {dersler.data?.length === 0 && (
         <p className="mt-4 text-sm text-selcuk-metin-soluk">
-          {yil} akademik yılında tanımlı dersiniz yok. "Yeni Ders Ekle" ile ders oluşturabilirsiniz.
+          {yil} akademik yılında tanımlı dersiniz yok.{kullanici?.rol === 'Dekanlik' ? ' Dersler bölümden açılır; bölüm başkanı sizi ders ekibine atar.' : ' "Yeni Ders Ekle" ile ders oluşturabilirsiniz.'}
         </p>
       )}
 

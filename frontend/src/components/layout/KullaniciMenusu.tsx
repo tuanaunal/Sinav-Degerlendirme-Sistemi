@@ -30,7 +30,7 @@ export default function KullaniciMenusu() {
   if (!kullanici) return null
 
   const adminMi = kullanici.rol === 'Admin'
-  const dersVerir = kullanici.rol === 'OgretimUyesi' || kullanici.rol === 'BolumBaskani'
+  const dersVerir = kullanici.rol === 'OgretimUyesi' || kullanici.rol === 'BolumBaskani' || kullanici.rol === 'Dekanlik'
   const birimGorur = kullanici.rol === 'BolumBaskani' || kullanici.rol === 'Dekanlik'
   const rolEtiketi = [rolAdi[kullanici.rol], !adminMi && yoneticiMi ? 'Yönetici' : null].filter(Boolean).join(' · ')
   const menuOgesi = 'flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-selcuk-zemin'
