@@ -20,8 +20,14 @@ public record YzEki(string Ad, string MimeTuru, byte[] Veri);
 /// <summary>Yanıt metni ve yanıtı üreten modelin sağlayıcının bildirdiği adı/sürümü.</summary>
 public record YzYaniti(string Metin, string Model, int? GirdiTokeni, int? CiktiTokeni);
 
-/// <summary>Sağlayıcıya ulaşılamadığında veya istek reddedildiğinde; mesaj kullanıcıya gösterilebilir.</summary>
-public class YzHatasi(string mesaj, Exception? ic = null) : Exception(mesaj, ic);
+/// <summary>
+/// Sağlayıcıya ulaşılamadığında veya istek reddedildiğinde; mesaj kullanıcıya gösterilebilir. Gecici: sağlayıcının yoğunluk,
+/// istek sınırı veya sunucu hatası gibi kısa sürede kendiliğinden geçen bir durumu (tekrar denenir).
+/// </summary>
+public class YzHatasi(string mesaj, Exception? ic = null, bool gecici = false) : Exception(mesaj, ic)
+{
+    public bool Gecici { get; } = gecici;
+}
 
 public interface IYzSaglayici
 {
@@ -105,9 +111,9 @@ public class ClaudeSaglayici(IConfiguration yapilandirma) : IYzSaglayici
             return new YzYaniti(metin, yanit.Model.ToString() ?? model, (int?)yanit.Usage.InputTokens, (int?)yanit.Usage.OutputTokens);
         }
         catch (AnthropicUnauthorizedException e) { throw new YzHatasi("Claude API anahtarı geçersiz.", e); }
-        catch (AnthropicRateLimitException e) { throw new YzHatasi("Claude istek sınırına ulaşıldı; biraz sonra tekrar deneyin.", e); }
-        catch (AnthropicApiException e) { throw new YzHatasi($"Claude isteği başarısız: {e.Message}", e); }
-        catch (AnthropicIOException e) { throw new YzHatasi("Claude'a bağlanılamadı.", e); }
+        catch (AnthropicRateLimitException e) { throw new YzHatasi("Claude istek sınırına ulaşıldı; biraz sonra tekrar deneyin.", e, gecici: true); }
+        catch (AnthropicApiException e) { throw new YzHatasi($"Claude isteği başarısız: {e.Message}", e, gecici: GeciciMi(e.Message)); }
+        catch (AnthropicIOException e) { throw new YzHatasi("Claude'a bağlanılamadı.", e, gecici: true); }
     }
 
     /// <summary>PDF ekleri metinden önce belge bloğu olarak gönderilir.</summary>
@@ -119,6 +125,11 @@ public class ClaudeSaglayici(IConfiguration yapilandirma) : IYzSaglayici
         bloklar.Add(new BetaTextBlockParam { Text = istek.Mesaj });
         return bloklar;
     }
+
+    /// <summary>Sağlayıcı mesajından geçici durum (yoğunluk, istek sınırı, sunucu hatası) tanıma.</summary>
+    public static bool GeciciMi(string mesaj) =>
+        new[] { "high demand", "overloaded", "unavailable", "resource_exhausted", "rate limit", "try again later", "429", "500", "502", "503", "504", "529" }
+            .Any(k => mesaj.Contains(k, StringComparison.OrdinalIgnoreCase));
 
     private static Dictionary<string, JsonElement> Sema(JsonObject sema) =>
         sema.ToDictionary(p => p.Key, p => JsonSerializer.SerializeToElement(p.Value));
@@ -140,6 +151,8 @@ public class GeminiSaglayici(IConfiguration yapilandirma) : IYzSaglayici
         {
             SystemInstruction = new Google.GenAI.Types.Content { Parts = [new Part { Text = istek.Sistem }] },
             MaxOutputTokens = istek.MaksimumToken,
+            // Görevler (ayrıştırma, eşleştirme, öneri) verilen veriye dayanır; düşük düşünme düzeyi yanıtı dakikalardan saniyelere indirir
+            ThinkingConfig = new ThinkingConfig { ThinkingLevel = ThinkingLevel.Low },
         };
         if (istek.JsonSemasi is { } sema)
         {
@@ -160,6 +173,12 @@ public class GeminiSaglayici(IConfiguration yapilandirma) : IYzSaglayici
         }
         catch (YzHatasi) { throw; }
         catch (OperationCanceledException) { throw; }
+        // ApiException (ClientError / ServerError) HttpRequestException'dan türer; geçicilik HTTP durum koduna göre belirlenir
+        catch (ApiException e) { throw new YzHatasi($"Gemini isteği başarısız: {e.Message}", e, gecici: GeciciKod(e.StatusCode)); }
+        catch (HttpRequestException e) { throw new YzHatasi("Gemini'ye bağlanılamadı.", e, gecici: true); }
         catch (Exception e) { throw new YzHatasi($"Gemini isteği başarısız: {e.Message}", e); }
     }
+
+    /// <summary>İstek sınırı (429), zaman aşımı (408) ve sunucu hataları (5xx) geçicidir; 400/401/403/404 kalıcıdır.</summary>
+    public static bool GeciciKod(int durumKodu) => durumKodu is 408 or 429 or >= 500;
 }

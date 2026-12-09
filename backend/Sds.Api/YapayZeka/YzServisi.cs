@@ -15,9 +15,18 @@ public record YzSonucu(string Metin, string Model, long CagriId, int MaskelenenS
 /// yanıttaki takma adları geri açar ve her çağrıyı (başarılı ya da başarısız) değiştirilemez bir kayda yazar.
 /// Yapay zekâ yalnızca öneri üretir; bu servis hiçbir notu veya kaydı değiştirmez.
 /// </summary>
-public class YzServisi(SdsDbContext db, IEnumerable<IYzSaglayici> saglayicilar, IHttpContextAccessor erisim)
+public class YzServisi(SdsDbContext db, IEnumerable<IYzSaglayici> saglayicilar, IHttpContextAccessor erisim, ILogger<YzServisi> gunluk)
 {
     private const int MetinSiniri = 8000;
+
+    /// <summary>
+    /// Geçici sağlayıcı hatalarında (yoğunluk, istek sınırı, sunucu hatası) tekrar denemeden önceki beklemeler. İlk istek + bu
+    /// kadar tekrar yapılır; kalıcı hatalar (geçersiz anahtar, ret) tekrar denenmez. Testlerde sıfırlanır.
+    /// </summary>
+    public static TimeSpan[] TekrarBeklemeleri { get; set; } = [TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(8)];
+
+    /// <summary>Tek denemenin en uzun süresi; aşılırsa istek geçici hata sayılır ve tekrar denenir (sağlayıcı takılırsa beklenmez).</summary>
+    public static TimeSpan IstekZamanAsimi { get; set; } = TimeSpan.FromSeconds(90);
 
     public IYzSaglayici Saglayici(YzSaglayiciTuru tur) => saglayicilar.Single(s => s.Tur == tur);
 
@@ -65,7 +74,35 @@ public class YzServisi(SdsDbContext db, IEnumerable<IYzSaglayici> saglayicilar, 
         var sure = Stopwatch.StartNew();
         try
         {
-            var yanit = await saglayici.TamamlaAsync(new YzIstegi(maskeliSistem, maskeliMesaj, jsonSemasi, Ekler: ekler, DenemeYaniti: denemeYaniti), model, iptal);
+            var istek = new YzIstegi(maskeliSistem, maskeliMesaj, jsonSemasi, Ekler: ekler, DenemeYaniti: denemeYaniti);
+            YzYaniti yanit;
+            for (var deneme = 0; ; deneme++)
+            {
+                try
+                {
+                    using var sinir = CancellationTokenSource.CreateLinkedTokenSource(iptal);
+                    sinir.CancelAfter(IstekZamanAsimi);
+                    try
+                    {
+                        yanit = await saglayici.TamamlaAsync(istek, model, sinir.Token);
+                    }
+                    catch (OperationCanceledException e) when (!iptal.IsCancellationRequested)
+                    {
+                        throw new YzHatasi($"Sağlayıcı {IstekZamanAsimi.TotalSeconds:0} saniye içinde yanıt vermedi.", e, gecici: true);
+                    }
+                    break;
+                }
+                catch (YzHatasi e) when (e.Gecici && deneme < TekrarBeklemeleri.Length)
+                {
+                    gunluk.LogWarning("Yapay zekâ ({Amac}) geçici hata, {Sure} ms sonra {Deneme}. tekrar: {Hata}", amac,
+                        sure.ElapsedMilliseconds, deneme + 1, e.Message);
+                    await Task.Delay(TekrarBeklemeleri[deneme], iptal);
+                }
+                catch (YzHatasi e) when (e.Gecici)
+                {
+                    throw new YzHatasi($"{e.Message} ({deneme + 1} kez denendi; sağlayıcı şu an yoğun, birkaç dakika sonra tekrar deneyin.)", e, gecici: true);
+                }
+            }
             kayit.Basarili = true;
             kayit.YanitModeli = yanit.Model;
             kayit.YanitMetni = Kisalt(yanit.Metin);

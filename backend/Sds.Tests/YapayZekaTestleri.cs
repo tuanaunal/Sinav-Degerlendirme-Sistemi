@@ -56,7 +56,7 @@ public class YapayZekaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygu
         Assert.Equal("Yz:Claude:ApiKey", a.Saglayicilar.Single(s => s.Tur == YzSaglayiciTuru.Claude).AnahtarAyari);
 
         // Anahtarı olmayan sağlayıcı etkin olarak seçilemez; kapalıyken seçilebilir
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"{Yol}/ayarlar", new YzAyarKaydi(true, YzSaglayiciTuru.Claude, "gemini-3.8-flash", "claude-opus-5-5"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"{Yol}/ayarlar", new YzAyarKaydi(true, YzSaglayiciTuru.Claude, "gemini-3.5-flash", "claude-opus-5-5"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"{Yol}/ayarlar", new YzAyarKaydi(true, YzSaglayiciTuru.Deneme, "", "claude-opus-5-5"))).StatusCode);
         var kapali = (await (await admin.PutAsJsonAsync($"{Yol}/ayarlar", new YzAyarKaydi(false, YzSaglayiciTuru.Gemini, "gemini-3.8-pro", "claude-opus-5-5")))
             .Content.ReadFromJsonAsync<YzAyarBilgisi>(J))!;
@@ -67,14 +67,14 @@ public class YapayZekaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygu
         Assert.False(d.Basarili);
         Assert.Contains("kapatılmış", d.Hata);
 
-        (await admin.PutAsJsonAsync($"{Yol}/ayarlar", new YzAyarKaydi(true, YzSaglayiciTuru.Deneme, "gemini-3.8-flash", "claude-opus-5-5"))).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"{Yol}/ayarlar", new YzAyarKaydi(true, YzSaglayiciTuru.Deneme, "gemini-3.5-flash", "claude-opus-5-5"))).EnsureSuccessStatusCode();
     }
 
     [Fact]
     public async Task Deneme_KimliksizlestirilmisMetinGonderilir_ModelVeSurumKaydedilir_KayitDegistirilemez()
     {
         var admin = await Admin();
-        (await admin.PutAsJsonAsync($"{Yol}/ayarlar", new YzAyarKaydi(true, YzSaglayiciTuru.Deneme, "gemini-3.8-flash", "claude-opus-5-5"))).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"{Yol}/ayarlar", new YzAyarKaydi(true, YzSaglayiciTuru.Deneme, "gemini-3.5-flash", "claude-opus-5-5"))).EnsureSuccessStatusCode();
         var d = (await (await admin.PostAsJsonAsync($"{Yol}/dene", new YzDenemeIstegi(null))).Content.ReadFromJsonAsync<YzDenemeSonucu>(J))!;
         Assert.True(d.Basarili, d.Hata);
         Assert.Equal(DenemeSaglayici.ModelAdi, d.Model);

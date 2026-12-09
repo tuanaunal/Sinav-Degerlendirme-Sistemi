@@ -34,7 +34,8 @@ public static class OneriUretici
     public const string Talimat = """
         Sen bir ölçme-değerlendirme uzmanısın. Bir sınavın analiz verilerine bakarak öğretim elemanına somut iyileştirme önerileri yaz.
         Kurallar:
-        - Yalnızca verilen sayılara dayan; sayı uydurma, yuvarlarken en fazla bir ondalık kullan.
+        - Yalnızca verilen sayılara dayan; sayı uydurma. Oranları en fazla bir ondalıkla, güçlük ve ayırt edicilik indekslerini
+          veride yazdığı gibi iki ondalıkla yaz.
         - Her öneriyi en az bir "dayanak" ile gerekçelendir: dayanak, veride geçen bir sayıdır (ör. S17 için B şıkkı oranı 78,3).
         - Dayanak türleri: soruBasari (soruNo), sikOrani (soruNo, sik), guclik (soruNo), ayirtEdicilik (soruNo),
           ciktiBasari (ciktiNo), sinavBasari, ortalama. Kullanılmayan alanları 0 veya "" bırak.
@@ -130,12 +131,24 @@ public static class OneriUretici
         };
     }
 
-    /// <summary>Dayanağı gerçek değerle karşılaştırır (oranlarda ±1 puan, indekslerde ±0,02).</summary>
+    /// <summary>
+    /// Dayanağı gerçek değerle karşılaştırır: oranlarda ±1 puan, indekslerde ±0,02 fark kabul edilir. Gerçek değerin, önerinin
+    /// kullandığı ondalık sayısına doğru yuvarlanmışı da tutarlıdır (0,13 → "0,1"); indekslerde en az bir ondalık aranır, böylece
+    /// 0 ile 1 arasındaki bir indeks tam sayıya yuvarlanıp (0,6 → "1") tutarlı sayılmaz.
+    /// </summary>
     public static OneriDayanagi Denetle(OneriDayanagi d, SinavAnaliziYaniti a)
     {
         var gercek = GercekDeger(d, a);
-        var tolerans = d.Tur is "guclik" or "ayirtEdicilik" ? IndeksToleransi : OranToleransi;
-        return d with { GercekDeger = gercek, Tutarli = gercek is { } g && Math.Abs(g - d.Deger) <= tolerans };
+        var indeks = d.Tur is "guclik" or "ayirtEdicilik";
+        var tolerans = indeks ? IndeksToleransi : OranToleransi;
+        return d with { GercekDeger = gercek, Tutarli = gercek is { } g && (Math.Abs(g - d.Deger) <= tolerans || YuvarlanmisHali(g, d.Deger, indeks ? 1 : 0)) };
+    }
+
+    /// <summary>Gerçek değer, yazılan değerin ondalık sayısına (en az <paramref name="enAzOndalik"/>) yuvarlanınca yazılan değere eşit mi.</summary>
+    public static bool YuvarlanmisHali(decimal gercek, decimal yazilan, int enAzOndalik)
+    {
+        var ondalik = Math.Max((decimal.GetBits(yazilan)[3] >> 16) & 0xFF, enAzOndalik);
+        return Math.Round(gercek, ondalik, MidpointRounding.AwayFromZero) == Math.Round(yazilan, ondalik, MidpointRounding.AwayFromZero);
     }
 
     public static string DayanakMetni(OneriDayanagi d) => d.Tur switch

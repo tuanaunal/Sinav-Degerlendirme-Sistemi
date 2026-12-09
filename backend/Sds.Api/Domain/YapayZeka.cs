@@ -22,7 +22,7 @@ public class YzAyari
     public string ClaudeModeli { get; set; } = VarsayilanClaudeModeli;
     public DateTime GuncellemeTarihi { get; set; } = DateTime.UtcNow;
 
-    public const string VarsayilanGeminiModeli = "gemini-3.8-flash";
+    public const string VarsayilanGeminiModeli = "gemini-3.5-flash";
     public const string VarsayilanClaudeModeli = "claude-opus-5-5";
 }
 
