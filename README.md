@@ -333,6 +333,14 @@ puanı geçmişe yazılır. **Eşleştirme** sonradan değiştirilirse (eşleşm
 o anki hâli saklanır; eşleştirme yeniden tamamlanırken ham puanı veya sınava girme durumu değişen öğrenciler gösterilir ve
 gerekçeyle geçmişe yazılır. Notu değiştirmeyen kayıtlar gerekçe istemez.
 
+**Kitapçık eşleştirme (soru ve şık):** Birden çok kitapçıkta 5. adımda her B/C… sorusunun A kitapçığındaki numarası girilir.
+Kitapçıklarda şıkların sırası da karıştırıldıysa **şık eşlemesi** açılır: her soru için o kitapçığın A-E şıklarının A
+kitapçığındaki karşılıkları yazılır (ör. CABDE). Puanlama her öğrencinin kendi kitapçık anahtarıyla yapılır; öğrenci cevapları
+A kitapçığı şıklarına çevrilerek saklanır, böylece şık dağılımı, madde analizi ve öğrenci incelemesi tüm kitapçıklar için A'ya
+göre birleşik görülür. Eşlenen soruların (şık eşlemesiyle çevrilmiş) doğru cevapları A'nınkiyle uyuşmazsa kayıt reddedilir;
+ekranda uyuşmayan sorular kırmızı işaretlenir ve **Anahtardan öner** doğru şıkkın yerinden en basit eşlemeyi önerir
+(diğer şıklar soru kâğıdından kontrol edilir).
+
 **Karma sınav:** Çoktan seçmeli ve açık uçlu sınavın yanında üçüncü biçim: test soruları optikten (S1…S25), klasik sorular
 Excel not şablonundan (S26…) puanlanır; öğrencinin sınav puanı ikisinin toplamıdır. Klasik soru puanları cevap anahtarından
 sonra, klasik notlar eşleştirmeden sonra girilir; cevap anahtarı değişince test kısmı yeniden hesaplanır, klasik puanlar korunur.

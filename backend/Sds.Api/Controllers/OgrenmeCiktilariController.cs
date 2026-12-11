@@ -9,8 +9,14 @@ using Sds.Api.YapayZeka;
 
 namespace Sds.Api.Controllers;
 
-public record KitapcikSiralamasi(char Kitapcik, List<int?> AnaSoruNolari);
-public record KitapcikEslestirmeBilgisi(int SoruSayisi, bool Gerekli, bool Kaydedildi, List<KitapcikSiralamasi> Kitapciklar);
+/// <summary>
+/// AnaSoruNolari[i]: kitapçığın (i+1). sorusunun A kitapçığındaki numarası. SikEslemeleri[i]: o sorunun şık eşlemesi ("CABDE": bu
+/// kitapçığın A şıkkı A kitapçığında C'dir…); boş/null: şıklar A ile aynı sırada.
+/// </summary>
+public record KitapcikSiralamasi(char Kitapcik, List<int?> AnaSoruNolari, List<string?>? SikEslemeleri = null);
+/// <summary>Anahtarlar: kitapçık → soru sırasıyla doğru cevaplar (A dahil); arayüz şık eşlemesi önerisi için kullanır.</summary>
+public record KitapcikEslestirmeBilgisi(int SoruSayisi, bool Gerekli, bool Kaydedildi, List<KitapcikSiralamasi> Kitapciklar,
+    Dictionary<string, List<string>>? Anahtarlar = null);
 public record KitapcikEslestirmeKaydi(List<KitapcikSiralamasi> Kitapciklar);
 
 public record CiktiBilgisi(int Id, int SiraNo, string Aciklama, List<int> Sorular);
@@ -50,12 +56,16 @@ public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : Control
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
 
-        var sorular = await db.KitapcikSorulari.Where(k => k.SinavId == id && k.Kitapcik != 'A').ToListAsync();
+        var tumu = await db.KitapcikSorulari.Where(k => k.SinavId == id).ToListAsync();
+        var sorular = tumu.Where(k => k.Kitapcik != 'A').ToList();
         var kitapciklar = Enumerable.Range(1, sinav.KitapcikSayisi - 1).Select(i => (char)('A' + i))
-            .Select(h => new KitapcikSiralamasi(h, Enumerable.Range(1, sinav.TestSoruSayisi)
-                .Select(no => sorular.FirstOrDefault(k => k.Kitapcik == h && k.SoruNo == no)?.AnaSoruNo).ToList()))
+            .Select(h => new KitapcikSiralamasi(h,
+                Enumerable.Range(1, sinav.TestSoruSayisi).Select(no => sorular.FirstOrDefault(k => k.Kitapcik == h && k.SoruNo == no)?.AnaSoruNo).ToList(),
+                Enumerable.Range(1, sinav.TestSoruSayisi).Select(no => sorular.FirstOrDefault(k => k.Kitapcik == h && k.SoruNo == no)?.SikEslemesi).ToList()))
             .ToList();
-        return new KitapcikEslestirmeBilgisi(sinav.TestSoruSayisi, sinav.KitapcikSayisi > 1, sinav.KitapcikEslestirmeKaydedildi, kitapciklar);
+        var anahtarlar = tumu.GroupBy(k => k.Kitapcik.ToString())
+            .ToDictionary(g => g.Key, g => g.OrderBy(k => k.SoruNo).Select(k => k.DogruCevap).ToList());
+        return new KitapcikEslestirmeBilgisi(sinav.TestSoruSayisi, sinav.KitapcikSayisi > 1, sinav.KitapcikEslestirmeKaydedildi, kitapciklar, anahtarlar);
     }
 
     /// <summary>
@@ -76,9 +86,16 @@ public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : Control
                 anahtar.Where(k => k.Kitapcik != 'A').ToDictionary(k => (k.Kitapcik, k.SoruNo), k => k.DogruCevap), istek.Kitapciklar) is { } hata)
             return BadRequest(new { mesaj = hata });
 
+        var sikli = 0;
         foreach (var kit in istek.Kitapciklar)
             for (var i = 0; i < sinav.TestSoruSayisi; i++)
-                anahtar.Single(k => k.Kitapcik == kit.Kitapcik && k.SoruNo == i + 1).AnaSoruNo = kit.AnaSoruNolari[i];
+            {
+                var k = anahtar.Single(x => x.Kitapcik == kit.Kitapcik && x.SoruNo == i + 1);
+                k.AnaSoruNo = kit.AnaSoruNolari[i];
+                k.SikEslemesi = SikEslemesiNormal(kit.SikEslemeleri?.ElementAtOrDefault(i));
+                if (k.SikEslemesi is not null) sikli++;
+            }
+        if (sikli > 0) HttpContext.IslemAyrintisi($"{sikli} soruda şık sırası eşlendi");
 
         sinav.KitapcikEslestirmeKaydedildi = true;
         await db.SaveChangesAsync();
@@ -109,16 +126,40 @@ public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : Control
                 return $"A kitapçığının {tekrar.Key}. sorusu {kit.Kitapcik} kitapçığında birden fazla soruyla eşleştirilmiş.";
             if (kit.AnaSoruNolari.Any(x => x < 1 || x > n)) return "Geçersiz soru numarası.";
 
+            if (kit.SikEslemeleri is { } se)
+            {
+                if (se.Count != n) return $"{kit.Kitapcik} kitapçığının şık eşlemesi {n} soru için gönderilmelidir.";
+                for (var i = 0; i < n; i++)
+                    if (se[i] is { Length: > 0 } e && SikEslemesiNormal(e) is null && e.ToUpperInvariant() != Siklar)
+                        return $"{kit.Kitapcik}{i + 1}: şık eşlemesi A, B, C, D, E harflerinin her birini bir kez içermelidir (ör. CABDE).";
+            }
+            // Eşlenen soruların doğru cevapları, şık eşlemesiyle A kitapçığı şıklarına çevrildiğinde A'nınkiyle aynı olmalı
+            string AyaCevrilmis(int no)
+            {
+                var k = new KitapcikSorusu { SikEslemesi = SikEslemesiNormal(kit.SikEslemeleri?.ElementAtOrDefault(no - 1)) };
+                return new string(digerAnahtar.GetValueOrDefault((kit.Kitapcik, no), "").Select(k.AyaCevir).Order().ToArray());
+            }
             var uyusmayan = Enumerable.Range(1, n)
-                .Where(no => digerAnahtar.GetValueOrDefault((kit.Kitapcik, no)) != aAnahtari.GetValueOrDefault(kit.AnaSoruNolari[no - 1]!.Value))
+                .Where(no => AyaCevrilmis(no) != new string(aAnahtari.GetValueOrDefault(kit.AnaSoruNolari[no - 1]!.Value, "").Order().ToArray()))
                 .Take(3)
-                .Select(no => $"{kit.Kitapcik}{no} ({digerAnahtar.GetValueOrDefault((kit.Kitapcik, no))}) ↔ A{kit.AnaSoruNolari[no - 1]} ({aAnahtari.GetValueOrDefault(kit.AnaSoruNolari[no - 1]!.Value)})")
+                .Select(no => $"{kit.Kitapcik}{no} ({digerAnahtar.GetValueOrDefault((kit.Kitapcik, no))}" +
+                              (AyaCevrilmis(no) != digerAnahtar.GetValueOrDefault((kit.Kitapcik, no)) ? $" → A'da {AyaCevrilmis(no)}" : "") +
+                              $") ↔ A{kit.AnaSoruNolari[no - 1]} ({aAnahtari.GetValueOrDefault(kit.AnaSoruNolari[no - 1]!.Value)})")
                 .ToList();
             if (uyusmayan.Count > 0)
                 return $"Eşleştirilen soruların doğru cevapları uyuşmuyor: {string.Join(", ", uyusmayan)}. " +
-                       "Aynı sorunun iki kitapçıktaki cevabı aynı olmalıdır; eşleştirmeyi kontrol edin.";
+                       "Aynı sorunun iki kitapçıktaki doğru cevabı aynı olmalıdır; kitapçıkta şıklar karıştırıldıysa o soru için şık eşlemesini girin.";
         }
         return null;
+    }
+
+    private const string Siklar = "ABCDE";
+
+    /// <summary>Geçerli şık eşlemesi (A-E'nin permütasyonu) büyük harfle; boş, geçersiz veya sıra değişmemişse (ABCDE) null.</summary>
+    public static string? SikEslemesiNormal(string? e)
+    {
+        var u = e?.Trim().ToUpperInvariant();
+        return u is { Length: 5 } && u.Order().SequenceEqual(Siklar) && u != Siklar ? u : null;
     }
 
     // ------------------------------------------------------------------ Öğrenme çıktıları

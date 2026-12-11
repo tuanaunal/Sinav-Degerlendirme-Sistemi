@@ -663,6 +663,10 @@ namespace Sds.Api.Data.Migrations
                     b.Property<char>("Kitapcik")
                         .HasColumnType("character(1)");
 
+                    b.Property<string>("SikEslemesi")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
                     b.Property<int>("SinavId")
                         .HasColumnType("integer");
 

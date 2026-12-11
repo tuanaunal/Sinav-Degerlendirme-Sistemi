@@ -11,6 +11,7 @@ public record PuanSonucu(int Dogru, int Yanlis, int Bos, decimal HamPuan, List<P
 /// Çoktan seçmeli kağıdı cevap anahtarıyla karşılaştırır. Kağıt kendi kitapçığının anahtarıyla puanlanır;
 /// soru puanları A kitapçığı sırasındadır, diğer kitapçıklar 5. adımdaki soru eşleştirmesiyle A'ya çevrilir
 /// (eşleştirme henüz girilmemişse kitapçıktaki sıra kullanılır, dinamik dağıtımda sonuç değişmez).
+/// Kitapçıkta şıklar karıştırıldıysa verilen cevap şık eşlemesiyle A kitapçığı şıkkına çevrilerek saklanır.
 /// Boş (' ') boş sayılır; birden fazla işaretleme ('*') yanlıştır; iptal edilen soru herkese tam puan verir.
 /// </summary>
 public static class PuanHesaplayici
@@ -44,7 +45,8 @@ public static class PuanHesaplayici
 
             var puan = dogruMu ? soru?.Puan ?? 0 : 0;
             ham += puan;
-            liste.Add(new PuanlanmisSoru(anaNo, verilen, dogruMu, puan));
+            // Cevap A kitapçığı şıkkı olarak saklanır (şık analizi A'ya göre yapılır)
+            liste.Add(new PuanlanmisSoru(anaNo, verilen is { } v ? k.AyaCevir(v) : null, dogruMu, puan));
         }
         return new PuanSonucu(dogru, yanlis, bos, ham, liste.OrderBy(s => s.SoruNo).ToList());
     }

@@ -231,6 +231,9 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
 
         var kayit = await elif.PutAsJsonAsync($"/api/sinavlar/{sinavId}/kitapcik-eslestirme", new KitapcikEslestirmeKaydi([new('B', bdenAya)]));
         Assert.True(kayit.IsSuccessStatusCode, await kayit.Content.ReadAsStringAsync());
+        var bilgi = await kayit.Content.ReadFromJsonAsync<KitapcikEslestirmeBilgisi>();
+        Assert.Equal(25, bilgi!.Anahtarlar!["B"].Count);                       // şık eşlemesi önerisi için anahtarlar
+        Assert.All(bilgi.Kitapciklar[0].SikEslemeleri!, Assert.Null);           // örnek sınavda şıklar karıştırılmamış
 
         // A numarasına çevrilmiş soru cevapları: bilerek eklenen kolay / zor / şüpheli sorular
         var db = uygulama.Veritabani();

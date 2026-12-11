@@ -109,6 +109,15 @@ public class KitapcikSorusu
     public int? AnaSoruNo { get; set; }
     /// <summary>Doğru şık(lar): "C" veya birden fazla doğru kabulünde "AC"</summary>
     public string DogruCevap { get; set; } = "";
+    /// <summary>
+    /// Şık eşlemesi (kitapçıklarda şıklar karıştırıldıysa): j. karakter, bu kitapçığın (A+j) şıkkının A kitapçığındaki karşılığıdır;
+    /// ör. "CABDE": bu kitapçığın A şıkkı A kitapçığında C'dir. Boşsa şıklar A kitapçığıyla aynı sıradadır.
+    /// Öğrenci cevapları analiz için A kitapçığı şıklarına çevrilir; puanlama kendi kitapçığının anahtarıyla yapılır.
+    /// </summary>
+    public string? SikEslemesi { get; set; }
+
+    /// <summary>Bu kitapçıktaki şıkkın A kitapçığındaki karşılığı ('*' çoklu işaretleme ve eşlemesiz şık olduğu gibi kalır)</summary>
+    public char AyaCevir(char sik) => SikEslemesi is { Length: 5 } e && sik is >= 'A' and <= 'E' ? e[sik - 'A'] : sik;
 }
 
 /// <summary>Sınıf listesindeki bir öğrencinin bu sınavdaki sonucu.</summary>

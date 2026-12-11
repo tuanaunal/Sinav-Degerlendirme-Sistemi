@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { isAxiosError } from 'axios'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -12,7 +12,25 @@ interface KitapcikEslestirme {
   soruSayisi: number
   gerekli: boolean
   kaydedildi: boolean
-  kitapciklar: { kitapcik: string; anaSoruNolari: (number | null)[] }[]
+  /** sikEslemeleri[i]: kitapçığın (i+1). sorusunda şıkların A kitapçığındaki karşılıkları ("CABDE"); null: aynı sıra */
+  kitapciklar: { kitapcik: string; anaSoruNolari: (number | null)[]; sikEslemeleri: (string | null)[] | null }[]
+  /** Kitapçık → soru sırasıyla doğru cevaplar */
+  anahtarlar: Record<string, string[]> | null
+}
+
+const SIKLAR = 'ABCDE'
+const sirala = (s: string) => [...s].sort().join('')
+/** Kitapçıktaki doğru cevabın şık eşlemesiyle A kitapçığındaki karşılığı */
+const ayaCevir = (cevap: string, eslem: string) =>
+  eslem.length === 5 && sirala(eslem.toUpperCase()) === SIKLAR ? sirala([...cevap].map((h) => eslem.toUpperCase()[SIKLAR.indexOf(h)] ?? h).join('')) : sirala(cevap)
+/** Doğru cevaplar farklıysa (tek doğru): iki şıkkın yer değiştirdiği en basit eşleme önerisi */
+function eslemeOnerisi(kitapCevap: string | undefined, aCevap: string | undefined): string | null {
+  if (!kitapCevap || !aCevap || kitapCevap.length !== 1 || aCevap.length !== 1 || kitapCevap === aCevap) return null
+  const e = [...SIKLAR]
+  const i = SIKLAR.indexOf(kitapCevap), j = SIKLAR.indexOf(aCevap)
+  if (i < 0 || j < 0) return null
+  ;[e[i], e[j]] = [e[j], e[i]]
+  return e.join('')
 }
 interface Cikti {
   id: number
@@ -84,27 +102,55 @@ function KitapcikSoruEslestirme({ sinav }: { sinav: SinavBilgisi }) {
     queryFn: async () => (await api.get<KitapcikEslestirme>(`/sinavlar/${sinav.id}/kitapcik-eslestirme`)).data,
   })
   const n = sinav.soruSayisi
-  // secim[kitapcik][a-1] = o kitapçıktaki soru no
+  // secim[kitapcik][a-1] = o kitapçıktaki soru no; siklar[kitapcik][a-1] = o sorunun şık eşlemesi ('' = aynı sıra)
   const [secim, setSecim] = useState<Record<string, (number | null)[]>>({})
+  const [siklar, setSiklar] = useState<Record<string, string[]>>({})
+  const [sikAcik, setSikAcik] = useState(false)
 
-  useEffect(() => {
-    if (!veri.data) return
+  const baslangic = useMemo(() => {
+    if (!veri.data) return null
     const s: Record<string, (number | null)[]> = {}
+    const e: Record<string, string[]> = {}
     for (const k of veri.data.kitapciklar) {
       const satir = Array<number | null>(n).fill(null)
-      k.anaSoruNolari.forEach((a, i) => { if (a) satir[a - 1] = i + 1 })
+      const es = Array<string>(n).fill('')
+      k.anaSoruNolari.forEach((a, i) => { if (a) { satir[a - 1] = i + 1; es[a - 1] = k.sikEslemeleri?.[i] ?? '' } })
       s[k.kitapcik] = satir
+      e[k.kitapcik] = es
     }
-    setSecim(s)
+    return { s, e }
   }, [veri.data, n])
+
+  useEffect(() => {
+    if (!baslangic) return
+    setSecim(baslangic.s)
+    setSiklar(baslangic.e)
+    if (Object.values(baslangic.e).some((r) => r.some(Boolean))) setSikAcik(true)
+  }, [baslangic])
+
+  const anahtarlar = veri.data?.anahtarlar ?? {}
+  /** A sorusu a (0 tabanlı) ile kitapçıktaki eşi, şık eşlemesiyle çevrildiğinde doğru cevabı uyuşmuyor mu */
+  const uyusmaz = (k: string, a: number) => {
+    const q = secim[k]?.[a]
+    const kc = q ? anahtarlar[k]?.[q - 1] : undefined
+    const ac = anahtarlar.A?.[a]
+    return !!kc && !!ac && ayaCevir(kc, siklar[k]?.[a] ?? '') !== sirala(ac)
+  }
+  const gecersizSik = (e: string) => e !== '' && (e.length !== 5 || sirala(e.toUpperCase()) !== SIKLAR)
+  const oner = () => setSiklar((s) => Object.fromEntries(Object.entries(s).map(([k, satir]) => [k, satir.map((e, a) => {
+    const q = secim[k]?.[a]
+    const o = eslemeOnerisi(q ? anahtarlar[k]?.[q - 1] : undefined, anahtarlar.A?.[a])
+    return o ?? e
+  })])))
 
   const kaydet = useMutation({
     meta: { bildirim: 'Kitapçık eşleştirmesi kaydedildi' },
     mutationFn: async () => {
       const kitapciklar = Object.entries(secim).map(([kitapcik, satir]) => {
         const anaSoruNolari = Array<number | null>(n).fill(null)
-        satir.forEach((k, a) => { if (k) anaSoruNolari[k - 1] = a + 1 })
-        return { kitapcik, anaSoruNolari }
+        const sikEslemeleri = Array<string | null>(n).fill(null)
+        satir.forEach((k, a) => { if (k) { anaSoruNolari[k - 1] = a + 1; sikEslemeleri[k - 1] = siklar[kitapcik]?.[a]?.toUpperCase() || null } })
+        return { kitapcik, anaSoruNolari, sikEslemeleri }
       })
       return (await api.put<KitapcikEslestirme>(`/sinavlar/${sinav.id}/kitapcik-eslestirme`, { kitapciklar })).data
     },
@@ -118,12 +164,10 @@ function KitapcikSoruEslestirme({ sinav }: { sinav: SinavBilgisi }) {
   const degistir = (k: string, a: number, deger: number | null) =>
     setSecim((s) => ({ ...s, [k]: s[k].map((x, i) => (i === a ? deger : x)) }))
   const eksik = Object.values(secim).reduce((t, satir) => t + satir.filter((x) => !x).length, 0)
-  const degisti = veri.data && !kaydet.isPending &&
-    JSON.stringify(secim) !== JSON.stringify(Object.fromEntries(veri.data.kitapciklar.map((k) => {
-      const satir = Array<number | null>(n).fill(null)
-      k.anaSoruNolari.forEach((a, i) => { if (a) satir[a - 1] = i + 1 })
-      return [k.kitapcik, satir]
-    })))
+  const gecersiz = Object.values(siklar).some((r) => r.some(gecersizSik))
+  const uyusmayanSayi = Object.keys(secim).reduce((t, k) => t + secim[k].filter((_, a) => uyusmaz(k, a)).length, 0)
+  const degisti = !!baslangic && !kaydet.isPending &&
+    (JSON.stringify(secim) !== JSON.stringify(baslangic.s) || JSON.stringify(siklar) !== JSON.stringify(baslangic.e))
   const kayitli = veri.data?.kaydedildi && !degisti
 
   if (veri.isLoading) return <div className="kart flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
@@ -148,14 +192,43 @@ function KitapcikSoruEslestirme({ sinav }: { sinav: SinavBilgisi }) {
             onClick={() => setSecim((s) => Object.fromEntries(Object.keys(s).map((k) => [k, Array<number | null>(n).fill(null)])))}>
             <RotateCcw className="h-4 w-4" />
           </button>
-          <button className="btn-birincil py-1.5" disabled={eksik > 0 || kaydet.isPending || !!kayitli} onClick={() => kaydet.mutate()}>
+          <button className="btn-birincil py-1.5" disabled={eksik > 0 || gecersiz || kaydet.isPending || !!kayitli} onClick={() => kaydet.mutate()}>
             {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Kaydet
           </button>
         </div>
       </div>
       <p className="mt-1 text-sm text-selcuk-metin-soluk">
-        Her A kitapçığı sorusunun diğer kitapçıklarda kaçıncı soru olduğunu seçin. Analizler A kitapçığı sırasına göre yapılır.
+        Her A kitapçığı sorusunun diğer kitapçıklarda kaçıncı soru olduğunu seçin. Analizler A kitapçığı sırasına ve şıklarına göre yapılır.
       </p>
+      <div data-rehber="sinav5-sik-eslemesi" className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-sm">
+        <label className="flex items-center gap-2 font-semibold">
+          <input type="checkbox" checked={sikAcik} onChange={(e) => setSikAcik(e.target.checked)} />
+          Kitapçıklarda şıkların sırası da değiştirildi (şık eşlemesi)
+        </label>
+        {sikAcik && (
+          <div className="mt-1 space-y-1 text-xs text-selcuk-metin-soluk">
+            <p>
+              Her sorunun altındaki kutuya, o kitapçıktaki <b>A, B, C, D, E</b> şıklarının A kitapçığındaki karşılıklarını sırayla yazın.
+              Örn. <span className="font-mono font-semibold">CABDE</span>: bu kitapçığın A şıkkı A kitapçığında C, B şıkkı A, C şıkkı B'dir.
+              Boş bırakılan soruda şıklar A ile aynı sıradadır. Puanlama her öğrencinin kendi kitapçık anahtarıyla yapılır; şık dağılımı ve
+              öğrenci cevapları A kitapçığı şıklarına çevrilerek gösterilir.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button className="btn-ikincil px-2.5 py-1 text-xs" onClick={oner}
+                title="Doğru cevabı A'dakinden farklı olan sorularda, iki şıkkın yer değiştirdiği eşlemeyi önerir">
+                Anahtardan öner
+              </button>
+              <span>Öneri yalnızca doğru şıkkın yerini bilir; diğer şıkları soru kâğıdından kontrol edin.</span>
+            </div>
+          </div>
+        )}
+        {uyusmayanSayi > 0 && eksik === 0 && (
+          <p className="mt-1 text-xs font-semibold text-red-700">
+            {uyusmayanSayi} soruda eşleştirilen soruların doğru cevapları uyuşmuyor (kırmızı). Soru eşleştirmesini kontrol edin
+            {sikAcik ? ' veya şık eşlemesini girin.' : '; kitapçıkta şıklar karıştırıldıysa şık eşlemesini açın.'}
+          </p>
+        )}
+      </div>
 
       {kaydet.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari></div>}
 
@@ -171,20 +244,39 @@ function KitapcikSoruEslestirme({ sinav }: { sinav: SinavBilgisi }) {
             {Object.entries(secim).map(([k, satir]) => {
               const kullanilan = new Set(satir.filter(Boolean))
               return (
-                <tr key={k}>
-                  <td className="sticky left-0 bg-white pr-3 text-xs font-semibold">{k} Kitapçık</td>
-                  {satir.map((deger, a) => (
-                    <td key={a} className="px-1 py-1">
-                      <select className={`${secimKutusu} ${deger ? 'border-selcuk-altin bg-amber-50' : ''}`} value={deger ?? ''} aria-label={`A${a + 1} için ${k} kitapçığı sorusu`}
-                        onChange={(e) => degistir(k, a, e.target.value ? Number(e.target.value) : null)}>
-                        <option value="">–</option>
-                        {Array.from({ length: n }, (_, i) => i + 1).map((no) => (
-                          <option key={no} value={no} disabled={kullanilan.has(no) && no !== deger}>{no}</option>
-                        ))}
-                      </select>
-                    </td>
-                  ))}
-                </tr>
+                <Fragment key={k}>
+                  <tr>
+                    <td className="sticky left-0 bg-white pr-3 text-xs font-semibold">{k} Kitapçık</td>
+                    {satir.map((deger, a) => (
+                      <td key={a} className="px-1 py-1">
+                        <select className={`${secimKutusu} ${uyusmaz(k, a) ? '!border-red-500 !bg-red-50 text-red-800' : deger ? 'border-selcuk-altin bg-amber-50' : ''}`} value={deger ?? ''}
+                          aria-label={`A${a + 1} için ${k} kitapçığı sorusu`}
+                          title={uyusmaz(k, a) ? `Doğru cevaplar uyuşmuyor: ${k}${deger} (${anahtarlar[k]?.[(deger ?? 1) - 1]}) ↔ A${a + 1} (${anahtarlar.A?.[a]})` : undefined}
+                          onChange={(e) => degistir(k, a, e.target.value ? Number(e.target.value) : null)}>
+                          <option value="">–</option>
+                          {Array.from({ length: n }, (_, i) => i + 1).map((no) => (
+                            <option key={no} value={no} disabled={kullanilan.has(no) && no !== deger}>{no}</option>
+                          ))}
+                        </select>
+                      </td>
+                    ))}
+                  </tr>
+                  {sikAcik && (
+                    <tr>
+                      <td className="sticky left-0 bg-white pr-3 text-[11px] text-selcuk-metin-soluk">{k} şıkları → A</td>
+                      {satir.map((_, a) => {
+                        const e = siklar[k]?.[a] ?? ''
+                        return (
+                          <td key={a} className="px-1 pb-2">
+                            <input value={e} maxLength={5} placeholder="ABCDE" aria-label={`A${a + 1} için ${k} kitapçığı şık eşlemesi`}
+                              onChange={(ev) => setSiklar((s) => ({ ...s, [k]: s[k].map((x, i) => (i === a ? ev.target.value.toUpperCase().replace(/[^A-E]/g, '') : x)) }))}
+                              className={`w-14 rounded border px-1 py-0.5 text-center font-mono text-[11px] placeholder:text-slate-300 ${gecersizSik(e) ? 'border-red-400 bg-red-50' : e ? 'border-violet-400 bg-violet-50' : 'border-slate-200'}`} />
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )}
+                </Fragment>
               )
             })}
           </tbody>

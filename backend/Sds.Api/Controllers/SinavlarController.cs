@@ -272,7 +272,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         var iptaller = IptalSorular(istek);
 
         var eskiEslestirme = await db.KitapcikSorulari.Where(k => k.SinavId == id && k.Kitapcik != 'A')
-            .ToDictionaryAsync(k => (k.Kitapcik, k.SoruNo), k => k.AnaSoruNo);
+            .ToDictionaryAsync(k => (k.Kitapcik, k.SoruNo), k => (k.AnaSoruNo, k.SikEslemesi));
         var soruSayisiDegisti = sinav.TestSoruSayisi != n;
 
         // Karma sınav: klasik sorular korunur; test soru sayısı değişirse T+1… olarak yeniden numaralanır ve notları sıfırlanır
@@ -304,7 +304,8 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
                     SinavId = id, Kitapcik = k.Kitapcik, SoruNo = no,
                     DogruCevap = new string(k.Cevaplar[i].ToUpperInvariant().Distinct().Order().ToArray()),
                     // A kitapçığı esastır; diğer kitapçıkların A karşılığı 5. adımda girilir (soru sayısı değişmediyse korunur)
-                    AnaSoruNo = k.Kitapcik == 'A' ? no : soruSayisiDegisti ? null : eskiEslestirme.GetValueOrDefault((k.Kitapcik, no)),
+                    AnaSoruNo = k.Kitapcik == 'A' ? no : soruSayisiDegisti ? null : eskiEslestirme.GetValueOrDefault((k.Kitapcik, no)).AnaSoruNo,
+                    SikEslemesi = k.Kitapcik == 'A' || soruSayisiDegisti ? null : eskiEslestirme.GetValueOrDefault((k.Kitapcik, no)).SikEslemesi,
                 });
             }
         }

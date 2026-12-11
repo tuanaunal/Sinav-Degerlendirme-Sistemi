@@ -284,6 +284,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
         {
             e.HasIndex(x => new { x.SinavId, x.Kitapcik, x.SoruNo }).IsUnique();
             e.Property(x => x.DogruCevap).HasMaxLength(5);
+            e.Property(x => x.SikEslemesi).HasMaxLength(5);
             e.HasOne(x => x.Sinav).WithMany(s => s.KitapcikSorulari).HasForeignKey(x => x.SinavId);
         });
 
