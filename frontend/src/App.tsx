@@ -31,6 +31,7 @@ import CopKutusu from './pages/CopKutusu'
 import KvkkAydinlatma from './pages/KvkkAydinlatma'
 import Karsilama from './pages/Karsilama'
 import SistemRehberi from './pages/SistemRehberi'
+import IslemGecmisi from './pages/IslemGecmisi'
 
 /** Kök adres: giriş yapılmışsa rolüne göre ana sayfaya, yapılmamışsa giriş ekranına. */
 function KokYonlendirme() {
@@ -70,6 +71,7 @@ export default function App() {
         <Route path="/dersler/:dersId/bologna" element={<BolognaBilgileri />} />
         <Route path="/dersler/:dersId/soru-bankasi" element={<SoruBankasi />} />
         <Route path="/dersler/:dersId/bilesen/:bilesenId" element={<BilesenNotGirisi />} />
+        <Route path="/islem-gecmisi" element={<IslemGecmisi />} />
       </Route>
       <Route element={<KorumaliRota roller={birimRolleri} />}>
         <Route path="/birim" element={<BirimPanosu />} />

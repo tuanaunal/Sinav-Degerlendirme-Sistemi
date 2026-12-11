@@ -70,6 +70,7 @@ public class IslemKaydiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         var guncelleme = Kayitlar().Last();
         Assert.Equal("Kullanıcı güncellendi", guncelleme.Islem);
         Assert.Equal("Personel no: 51001 → 51002; Aktif: Evet → Hayır", guncelleme.Ayrinti);
+        Assert.Equal(("Personel no: 51001; Aktif: Evet", "Personel no: 51002; Aktif: Hayır"), (guncelleme.Onceki, guncelleme.Yeni));
     }
 
     [Fact]
@@ -100,6 +101,66 @@ public class IslemKaydiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         // Ders filtresiyle listelenir
         var sayfa = await (await Admin()).GetFromJsonAsync<IslemKaydiSayfasi>($"{Liste}?dersId={dersId}");
         Assert.Equal(["Sınav çöp kutusuna taşındı", "Sınav dosyaları yüklendi"], sayfa!.Kayitlar.Take(2).Select(k => k.Islem));
+    }
+
+    [Fact]
+    public async Task IslemGecmisi_HiyerarsiyeGoreGorulur_OncekiVeYeniDegerlerAyriTutulur()
+    {
+        const string Gecmis = "/api/islem-gecmisi";
+        var elif = await Elif();
+        var db = uygulama.Veritabani();
+        var elifId = db.Kullanicilar.Single(k => k.Eposta == "elif.yildirim@selcuk.edu.tr").Id;
+        var mehmetId = db.Kullanicilar.Single(k => k.Eposta == "mehmet.kaya@selcuk.edu.tr").Id;
+        var dersId = db.Dersler.Single(d => d.Kod == "3301104" && d.AkademikYil == "2026-2027").Id;
+        const int digerDers = 987_654; // başka bölümün dersi: kapsamdaki derslerin hiçbiri değil
+
+        // Sorumlu Elif, Mehmet'i yardımcı yapar: kayıt önceki ve yeni yardımcı listesini ayrı tutar
+        Assert.Equal(HttpStatusCode.OK, (await elif.PutAsJsonAsync($"/api/dersler/{dersId}/yardimcilar", new YardimciAtama([mehmetId]))).StatusCode);
+        var atama = Kayitlar().Last();
+        Assert.Equal(("Ders yardımcıları değiştirildi", "Yardımcı yok", "Dr. Öğr. Üyesi Mehmet Kaya"), (atama.Islem, atama.Onceki, atama.Yeni));
+
+        // Yardımcının dersteki işlemi, yardımcının oturum kaydı ve başka bölümdeki bir ders işlemi
+        var yaz = uygulama.Veritabani();
+        yaz.IslemKayitlari.AddRange(
+            new IslemKaydi { KullaniciId = mehmetId, KullaniciAdi = "Dr. Öğr. Üyesi Mehmet Kaya", Kategori = IslemKategorisi.Not, Islem = "Hiyerarsi yardimci notu", DersId = dersId, IpAdresi = "10.0.0.7", Onceki = "40", Yeni = "45" },
+            new IslemKaydi { KullaniciId = mehmetId, KullaniciAdi = "Dr. Öğr. Üyesi Mehmet Kaya", Kategori = IslemKategorisi.Oturum, Islem = "Hiyerarsi yardimci girisi", IpAdresi = "10.0.0.7" },
+            new IslemKaydi { KullaniciId = null, KullaniciAdi = "Başka bölüm", Kategori = IslemKategorisi.Ders, Islem = "Hiyerarsi diger bolum", DersId = digerDers });
+        await yaz.SaveChangesAsync();
+
+        async Task<List<IslemKaydiSatiri>> Gor(HttpClient c) =>
+            (await c.GetFromJsonAsync<IslemKaydiSayfasi>($"{Gecmis}?arama=Hiyerarsi"))!.Kayitlar;
+
+        // Sorumlu: yardımcının dersteki işlemini görür (IP gizli), oturum kaydını ve başka bölümü görmez
+        var elifGorur = await Gor(elif);
+        var not = Assert.Single(elifGorur);
+        Assert.Equal(("Hiyerarsi yardimci notu", (string?)null, "40", "45"), (not.Islem, not.IpAdresi, not.Onceki, not.Yeni));
+
+        // Yardımcı: kendi işlemlerini (IP dahil) görür; sorumlunun yardımcı ataması gibi işlemleri görmez
+        var mehmet = await Mehmet();
+        var mehmetGorur = await Gor(mehmet);
+        Assert.Equal(["Hiyerarsi yardimci girisi", "Hiyerarsi yardimci notu"], mehmetGorur.Select(k => k.Islem).Order());
+        Assert.All(mehmetGorur, k => Assert.Equal("10.0.0.7", k.IpAdresi));
+        var mehmetTumu = (await mehmet.GetFromJsonAsync<IslemKaydiSayfasi>($"{Gecmis}?dersId={dersId}"))!;
+        Assert.DoesNotContain(mehmetTumu.Kayitlar, k => k.KullaniciId == elifId);
+
+        // Bölüm başkanı: bölümün dersindeki işlemi görür, oturum kaydını ve başka bölümün dersini görmez
+        var baskan = await uygulama.GirisYapmisIstemciAsync(Sds.Api.Data.BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
+        var baskanSayfa = (await baskan.GetFromJsonAsync<IslemKaydiSayfasi>($"{Gecmis}?arama=Hiyerarsi"))!;
+        Assert.Equal(["Hiyerarsi yardimci notu"], baskanSayfa.Kayitlar.Select(k => k.Islem));
+        Assert.Contains("derslerindeki ve hesaplarındaki", baskanSayfa.Kapsam);
+        Assert.Contains(atama.Id, (await baskan.GetFromJsonAsync<IslemKaydiSayfasi>($"{Gecmis}?dersId={dersId}&sadeceDegisiklik=true"))!.Kayitlar.Select(k => k.Id));
+
+        // Yalnızca değişiklikler filtresi ve Excel
+        var degisiklikler = (await elif.GetFromJsonAsync<IslemKaydiSayfasi>($"{Gecmis}?sadeceDegisiklik=true"))!.Kayitlar;
+        Assert.NotEmpty(degisiklikler);
+        Assert.All(degisiklikler, k => Assert.True(k.Onceki is not null || k.Yeni is not null));
+        var excel = await elif.GetAsync($"{Gecmis}/excel");
+        Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", excel.Content.Headers.ContentType!.MediaType);
+
+        // Admin hesabı (öğretim elemanı rolü yok) bu ekranı kullanmaz; Sistem Yönetimi'ndeki listeyi kullanır
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await Admin()).GetAsync(Gecmis)).StatusCode);
+
+        await elif.PutAsJsonAsync($"/api/dersler/{dersId}/yardimcilar", new YardimciAtama([]));
     }
 
     [Fact]

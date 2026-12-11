@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Download, Loader2, Lock, Search, XCircle } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Download, Loader2, Lock, Search, XCircle } from 'lucide-react'
 import { Uyari } from '../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
 
@@ -19,6 +19,9 @@ interface IslemKaydi {
   ayrinti: string | null
   basarili: boolean
   ipAdresi: string | null
+  /** Değişikliğin önceki ve yeni değeri (değişiklik kaydı değilse null) */
+  onceki: string | null
+  yeni: string | null
 }
 
 interface Sayfa {
@@ -26,6 +29,19 @@ interface Sayfa {
   sayfa: number
   sayfaBoyutu: number
   kayitlar: IslemKaydi[]
+  /** Kullanıcının hangi kayıtları gördüğü (İşlem Geçmişi ekranı) */
+  kapsam: string | null
+}
+
+interface Ozellikler {
+  /** Kayıtların okunduğu uç (Sistem Yönetimi veya İşlem Geçmişi) */
+  uc?: string
+  baslik?: string
+  aciklama?: ReactNode
+  /** Yalnızca bu dersin kayıtları */
+  dersId?: number
+  /** Rehber hedeflerinin ön eki */
+  rehber?: string
 }
 
 const kategoriler: { deger: Kategori; ad: string; renk: string }[] = [
@@ -50,8 +66,14 @@ const tarihMetni = (s: string) =>
  * İşlem Kayıtları (audit log): kimin, ne zaman, neyi değiştirdiği. Kayıtlar yalnızca okunur; hiçbir ekrandan
  * düzenlenemez veya silinemez.
  */
-export default function IslemKayitlari() {
-  const [filtre, setFiltre] = useState({ kategori: '', arama: '', baslangic: '', bitis: '', basarisiz: false })
+export default function IslemKayitlari({
+  uc = '/yonetim/islem-kayitlari',
+  baslik = 'İşlem Kayıtları',
+  aciklama = 'Sistemde kimin, ne zaman, neyi değiştirdiği: girişler ve başarısız giriş denemeleri, kullanıcı ve rol işlemleri, kurum ve ayar değişiklikleri, sınav girişi, eşleştirme ve not düzeltmeleri.',
+  dersId,
+  rehber = 'yonetim-islem',
+}: Ozellikler = {}) {
+  const [filtre, setFiltre] = useState({ kategori: '', arama: '', baslangic: '', bitis: '', basarisiz: false, degisiklik: false })
   const [aramaKutusu, setAramaKutusu] = useState('')
   const [sayfa, setSayfa] = useState(1)
   const [acik, setAcik] = useState<number | null>(null)
@@ -64,15 +86,17 @@ export default function IslemKayitlari() {
     if (filtre.baslangic) p.set('baslangic', filtre.baslangic)
     if (filtre.bitis) p.set('bitis', filtre.bitis)
     if (filtre.basarisiz) p.set('basarisiz', 'true')
+    if (filtre.degisiklik) p.set('sadeceDegisiklik', 'true')
+    if (dersId) p.set('dersId', String(dersId))
     return p
   }
 
   const veri = useQuery({
-    queryKey: ['yonetim', 'islem-kayitlari', filtre, sayfa],
+    queryKey: ['islem-kayitlari', uc, dersId, filtre, sayfa],
     queryFn: async () => {
       const p = parametreler()
       p.set('sayfa', String(sayfa))
-      return (await api.get<Sayfa>(`/yonetim/islem-kayitlari?${p}`)).data
+      return (await api.get<Sayfa>(`${uc}?${p}`)).data
     },
     placeholderData: keepPreviousData,
   })
@@ -88,22 +112,24 @@ export default function IslemKayitlari() {
       <div className="kart p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-selcuk-lacivert">İşlem Kayıtları</h2>
-            <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">
-              Sistemde kimin, ne zaman, neyi değiştirdiği: girişler ve başarısız giriş denemeleri, kullanıcı ve rol işlemleri,
-              kurum ve ayar değişiklikleri, sınav girişi, eşleştirme ve not düzeltmeleri.
-            </p>
+            <h2 className="text-lg font-bold text-selcuk-lacivert">{baslik}</h2>
+            <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">{aciklama}</p>
+            {veri.data?.kapsam && (
+              <p data-rehber={`${rehber}-kapsam`} className="mt-2 max-w-3xl rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">
+                <b>Gördüğünüz kayıtlar:</b> {veri.data.kapsam}.
+              </p>
+            )}
             <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-selcuk-metin-soluk">
               <Lock className="h-3.5 w-3.5" /> Kayıtlar değiştirilemez ve silinemez; şifreler hiçbir kayda yazılmaz.
             </p>
           </div>
-          <button data-rehber="yonetim-islem-excel" className="btn-ikincil" onClick={() => { setIndirHata(null); dosyaIndir(`/yonetim/islem-kayitlari/excel?${parametreler()}`, 'Islem_Kayitlari.xlsx').catch((e) => setIndirHata(hataMesaji(e))) }}>
+          <button data-rehber={`${rehber}-excel`} className="btn-ikincil" onClick={() => { setIndirHata(null); dosyaIndir(`${uc}/excel?${parametreler()}`, 'Islem_Kayitlari.xlsx').catch((e) => setIndirHata(hataMesaji(e))) }}>
             <Download className="h-4 w-4" /> Excel'e Aktar
           </button>
         </div>
         {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}
 
-        <div data-rehber="yonetim-islem-filtre" className="mt-4 flex flex-wrap items-end gap-3">
+        <div data-rehber={`${rehber}-filtre`} className="mt-4 flex flex-wrap items-end gap-3">
           <form className="relative min-w-[220px] flex-1" onSubmit={(e) => { e.preventDefault(); degistir({ arama: aramaKutusu.trim() }) }}>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input className={`${kutu} w-full pl-9`} placeholder="Kullanıcı, işlem, ders veya ayrıntı ara (Enter)" value={aramaKutusu}
@@ -129,12 +155,16 @@ export default function IslemKayitlari() {
             <input type="checkbox" className="h-4 w-4 accent-selcuk-mavi" checked={filtre.basarisiz} onChange={(e) => degistir({ basarisiz: e.target.checked })} />
             Yalnızca başarısız
           </label>
+          <label className="flex items-center gap-2 pb-2 text-sm" title="Önceki ve yeni değeri kayıtlı olan işlemler (puan, anahtar, plan, ekip, rapor durumu…)">
+            <input type="checkbox" className="h-4 w-4 accent-selcuk-mavi" checked={filtre.degisiklik} onChange={(e) => degistir({ degisiklik: e.target.checked })} />
+            Yalnızca değişiklikler
+          </label>
         </div>
       </div>
 
       <div className="kart overflow-hidden">
         {veri.isError && <div className="p-4"><Uyari tur="hata">{hataMesaji(veri.error)}</Uyari></div>}
-        <div data-rehber="yonetim-islem-tablo" className="overflow-x-auto">
+        <div data-rehber={`${rehber}-tablo`} className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-selcuk-metin-soluk">
               <tr>
@@ -168,13 +198,20 @@ export default function IslemKayitlari() {
                     </span>
                   </td>
                   <td className="px-3 py-2.5 text-xs">{k.hedef ?? <span className="text-slate-400">—</span>}</td>
-                  <td className="max-w-[340px] px-3 py-2.5 text-xs text-selcuk-metin-soluk">
+                  <td className="max-w-[380px] px-3 py-2.5 text-xs text-selcuk-metin-soluk">
+                    {(k.onceki !== null || k.yeni !== null) && (
+                      <div className={`mb-1 flex items-start gap-1.5 ${acik === k.id ? '' : 'line-clamp-3'}`} title="Önceki değer → yeni değer">
+                        <span className="rounded bg-red-50 px-1.5 py-0.5 text-red-800 line-through decoration-red-300">{k.onceki ?? '—'}</span>
+                        <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-medium text-emerald-800">{k.yeni ?? '—'}</span>
+                      </div>
+                    )}
                     {k.ayrinti ? (
                       <button className={`text-left ${acik === k.id ? '' : 'line-clamp-2'}`} onClick={() => setAcik((a) => (a === k.id ? null : k.id))}
                         title={acik === k.id ? 'Kısalt' : 'Tamamını göster'}>
                         {k.ayrinti}
                       </button>
-                    ) : <span className="text-slate-400">—</span>}
+                    ) : k.onceki === null && k.yeni === null && <span className="text-slate-400">—</span>}
                   </td>
                 </tr>
               ))}

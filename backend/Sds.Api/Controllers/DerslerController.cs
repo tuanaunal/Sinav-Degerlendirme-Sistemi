@@ -238,12 +238,16 @@ public class DerslerController(SdsDbContext db) : ControllerBase
             return BadRequest(new { mesaj = "Yardımcı olarak yalnızca aktif öğretim elemanları eklenebilir." });
 
         var ders = await db.Dersler.Include(d => d.Egitmenler).FirstAsync(d => d.Id == id);
+        var eskiIdler = ders.Egitmenler.Where(e => e.Gorev == EgitmenGorevi.Yardimci).Select(e => e.KullaniciId).ToList();
         ders.Egitmenler.RemoveAll(e => e.Gorev == EgitmenGorevi.Yardimci && !idler.Contains(e.KullaniciId));
         foreach (var kid in idler.Where(kid => ders.Egitmenler.All(e => e.KullaniciId != kid)))
             ders.Egitmenler.Add(new DersEgitmen { DersId = id, KullaniciId = kid, Gorev = EgitmenGorevi.Yardimci });
         await db.SaveChangesAsync();
         var adlar = await db.Kullanicilar.Where(k => idler.Contains(k.Id)).Select(k => (k.Unvan + " " + k.Ad + " " + k.Soyad).Trim()).ToListAsync();
         HttpContext.IslemAyrintisi(adlar.Count == 0 ? "Yardımcı yok" : $"Yardımcılar: {string.Join(", ", adlar)}");
+        var eskiAdlar = await db.Kullanicilar.Where(k => eskiIdler.Contains(k.Id)).Select(k => (k.Unvan + " " + k.Ad + " " + k.Soyad).Trim()).ToListAsync();
+        static string Liste(List<string> l) => l.Count == 0 ? "Yardımcı yok" : string.Join(", ", l.Order());
+        HttpContext.IslemDegisimi(Liste(eskiAdlar), Liste(adlar));
         return Ok(new { mesaj = idler.Count == 0 ? "Dersin yardımcısı kalmadı." : $"{idler.Count} yardımcı kaydedildi." });
     }
 

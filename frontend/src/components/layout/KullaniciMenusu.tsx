@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, BookOpenCheck, Building2, ChevronDown, KeyRound, LogOut, Settings, Trash2 } from 'lucide-react'
+import { BookOpen, BookOpenCheck, Building2, ChevronDown, History, KeyRound, LogOut, Settings, Trash2 } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { rolAdi } from '../../lib/roller'
 
@@ -77,6 +77,11 @@ export default function KullaniciMenusu() {
           {dersVerir && (
             <Link role="menuitem" to="/cop-kutusu" className={menuOgesi} onClick={() => setAcik(false)}>
               <Trash2 className="h-4 w-4 text-selcuk-mavi" /> Çöp Kutusu
+            </Link>
+          )}
+          {(dersVerir || birimGorur) && (
+            <Link role="menuitem" to="/islem-gecmisi" className={menuOgesi} onClick={() => setAcik(false)}>
+              <History className="h-4 w-4 text-selcuk-mavi" /> İşlem Geçmişi
             </Link>
           )}
           {yoneticiMi && (

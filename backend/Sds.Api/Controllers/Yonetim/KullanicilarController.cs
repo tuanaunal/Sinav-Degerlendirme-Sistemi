@@ -150,7 +150,15 @@ public class KullanicilarController(SdsDbContext db, IKurumsalKimlik kurumsal) :
 
         string EH(bool b) => b ? "Evet" : "Hayır";
         var farklar = new List<string>();
-        void Fark(string ad, string a, string b) { if (a != b) farklar.Add($"{ad}: {a} → {b}"); }
+        var oncekiler = new List<string>();
+        var yeniler = new List<string>();
+        void Fark(string ad, string a, string b)
+        {
+            if (a == b) return;
+            farklar.Add($"{ad}: {a} → {b}");
+            oncekiler.Add($"{ad}: {a}");
+            yeniler.Add($"{ad}: {b}");
+        }
         Fark("Ad", once.TamAd, k.TamAd);
         Fark("Personel no", once.PersonelNo, k.PersonelNo);
         Fark("Rol", once.Rol, RolAdi(k.Rol));
@@ -159,6 +167,7 @@ public class KullanicilarController(SdsDbContext db, IKurumsalKimlik kurumsal) :
         Fark("Aktif", EH(once.Aktif), EH(k.Aktif));
         HttpContext.IslemHedefAdi(k.TamAd);
         HttpContext.IslemAyrintisi(farklar.Count == 0 ? "Değişiklik yok" : string.Join("; ", farklar));
+        HttpContext.IslemDegisimi(string.Join("; ", oncekiler), string.Join("; ", yeniler));
 
         return Satir(k);
     }

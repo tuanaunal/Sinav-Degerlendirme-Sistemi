@@ -22,6 +22,10 @@ public class IslemKaydi
     public int? SinavId { get; set; }
     /// <summary>Önceki → sonraki değerler veya ek bilgi</summary>
     public string? Ayrinti { get; set; }
+    /// <summary>Değişiklik kaydında değerin önceki hâli (ör. "45", "Vize %40, Final %60"); değişiklik değilse boş</summary>
+    public string? Onceki { get; set; }
+    /// <summary>Değişiklik kaydında değerin yeni hâli</summary>
+    public string? Yeni { get; set; }
     public bool Basarili { get; set; } = true;
     public string? IpAdresi { get; set; }
 }

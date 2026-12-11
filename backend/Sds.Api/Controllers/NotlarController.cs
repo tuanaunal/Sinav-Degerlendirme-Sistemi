@@ -115,6 +115,7 @@ public class NotlarController(SdsDbContext db) : ControllerBase
         string P(decimal? x) => x is { } v ? v.ToString("0.##") : "ham puan";
         HttpContext.IslemAyrintisi($"{ogrenci.OgrenciNo} {ogrenci.AdSoyad}: {P(sonuc.ManuelPuan ?? sonuc.HamPuan)} → {P(istek.Puan ?? sonuc.HamPuan)}" +
                                    (istek.Puan is null ? " (ham puana dönüldü)" : "") + $" — Gerekçe: {istek.Gerekce!.Trim()}");
+        HttpContext.IslemDegisimi($"{ogrenci.OgrenciNo}: {P(sonuc.ManuelPuan ?? sonuc.HamPuan)}", $"{ogrenci.OgrenciNo}: {P(istek.Puan ?? sonuc.HamPuan)}");
         var gecmis = await NotGecmisi.SinavIcinAsync(db, User, sinav, istek.Gerekce!);
         var eski = sonuc.DuzeltilmisPuan(sinav.MaksimumPuan);
         sonuc.ManuelPuan = istek.Puan;

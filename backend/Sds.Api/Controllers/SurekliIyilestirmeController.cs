@@ -142,6 +142,7 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
         if (istek.DegerlendirmeNotu is { Length: > 2000 } || istek.Aciklama is { Length: > 2000 }) return BadRequest(new { mesaj = "Metinler en fazla 2000 karakter olabilir." });
 
         HttpContext.IslemAyrintisi($"{HedefMetni(o)}: {o.Durum} → {durum}" + (etki is { } x ? $", etki {x}" : ""));
+        HttpContext.IslemDegisimi(o.Durum.ToString(), durum.ToString());
         o.Durum = durum;
         o.Etki = durum == OnlemDurumu.Degerlendirildi ? etki : null;
         if (istek.DegerlendirmeNotu is not null) o.DegerlendirmeNotu = string.IsNullOrWhiteSpace(istek.DegerlendirmeNotu) ? null : istek.DegerlendirmeNotu.Trim();

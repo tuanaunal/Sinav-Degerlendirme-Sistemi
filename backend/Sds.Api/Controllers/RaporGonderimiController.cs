@@ -149,6 +149,7 @@ public class RaporGonderimiController(SdsDbContext db) : ControllerBase
         });
         await db.SaveChangesAsync();
         HttpContext.IslemAyrintisi($"{RaporDurumlari.Ad(mevcut)} → {RaporDurumlari.Ad(yeni)}{(not is null ? "" : $"; not: {not}")}");
+        HttpContext.IslemDegisimi(RaporDurumlari.Ad(mevcut), RaporDurumlari.Ad(yeni));
         if (sinav is null) HttpContext.IslemHedefAdi($"{ders.Kod} {ders.Ad} / Dönem raporu");
 
         db.ChangeTracker.Clear();

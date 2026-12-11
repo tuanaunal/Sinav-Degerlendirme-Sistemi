@@ -59,6 +59,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
       { hedef: 'ders-ekip', baslik: 'Ders ekibi', aciklama: 'Lacivert etiket dersin sorumlu öğretim elemanıdır, açık mavi etiketler yardımcılardır. Yardımcılar sınav girişinin bütün adımlarını yapabilir; dersi veya sınavı silmek ve değerlendirme metnini kesinleştirmek sorumluya aittir. Kalabalık ekiplerde "+N yardımcı" ile tamamı açılır.' },
       { hedef: 'ders-bologna', baslik: 'Bologna Bilgileri', aciklama: 'Dersin AKTS, kredi, haftalık saatleri, öğrenme çıktıları ve her öğrenme çıktısının bölümün program çıktılarına katkı düzeyi (1-5). Sınav analizindeki program çıktısı başarısı bu katkılarla hesaplanır.' },
       { hedef: 'ders-soru-bankasi', baslik: 'Soru Bankası', aciklama: 'Dersin sınavlarında sorulan sorular dönemler boyunca burada birikir. Her sorunun hangi sınavlarda kullanıldığı ve güçlük, ayırt edicilik istatistikleri görülür; tekrar kullanılan sorular işaretlenir.' },
+      { hedef: 'ders-islem-gecmisi', baslik: 'İşlem Geçmişi', aciklama: 'Bu dersteki işlemlerin kaydı: kim, ne zaman, neyi değiştirdi. Puan, cevap anahtarı, plan, ekip ve rapor durumu değişikliklerinde önceki ve yeni değer yan yana görülür. Sorumlu öğretim elemanı yardımcılarının işlemlerini de görür.' },
       { hedef: 'ders-yardimcilar', baslik: 'Yardımcıları düzenle', aciklama: 'Sorumlu öğretim elemanı derse yardımcı (ör. araştırma görevlisi) ekler veya çıkarır. Bölüm başkanı da Bölüm Panosu\'ndan ders ekibini düzenleyebilir.' },
       { hedef: 'sinav-karti-Vize', baslik: 'Ara Sınav (Vize)', aciklama: 'Karta tıklayınca menü açılır: yeni sınav girişi başlatılır, yarım kalan girişe devam edilir, girilmiş sınav düzenlenir veya analiz raporu açılır. Girişte çoktan seçmeli (optik), açık uçlu veya karma biçim seçilir.' },
       { hedef: 'sinav-karti-Final', baslik: 'Final', aciklama: 'Vize ile aynı adımlarla girilir. Vize ve final girilince dönem değerlendirmesi açılır.' },
@@ -373,8 +374,19 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
     roller: ['Admin', 'Dekanlik'],
     adimlar: [
       { hedef: 'yonetim-islem-excel', baslik: 'Excel\'e aktar', aciklama: 'Süzülen kayıtları denetim için Excel olarak indirir.' },
-      { hedef: 'yonetim-islem-filtre', baslik: 'Arama ve filtreler', aciklama: 'Kullanıcı, işlem, ders veya ayrıntıya göre arama; kategori, tarih aralığı ve yalnızca başarısız işlemler süzgeci.' },
-      { hedef: 'yonetim-islem-tablo', baslik: 'Kayıtlar', aciklama: 'Tarih, kullanıcı, kategori, işlem, hedef ve ayrıntı. Şifreler hiçbir kayda yazılmaz.' },
+      { hedef: 'yonetim-islem-filtre', baslik: 'Arama ve filtreler', aciklama: 'Kullanıcı, işlem, ders veya ayrıntıya göre arama; kategori, tarih aralığı, yalnızca başarısız işlemler ve yalnızca değişiklikler (önceki/yeni değeri olan kayıtlar) süzgeçleri.' },
+      { hedef: 'yonetim-islem-tablo', baslik: 'Kayıtlar', aciklama: 'Tarih, kullanıcı, kategori, işlem, hedef ve ayrıntı. Değişikliklerde önceki değer (kırmızı) ve yeni değer (yeşil) ayrı gösterilir. Şifreler hiçbir kayda yazılmaz.' },
+    ],
+  },
+  'islem-gecmisi': {
+    baslik: 'İşlem Geçmişi',
+    aciklama: 'İşlem kayıtlarının akademik hiyerarşiye göre görünümü. Öğretim elemanı kendi işlemlerini ve sorumlusu olduğu derslerdeki işlemleri (yardımcılarının yaptıkları dahil), bölüm başkanı bölümünün derslerindeki ve hesaplarındaki işlemleri, dekanlık fakültesininkileri görür. Kayıtlar değiştirilemez.',
+    roller: DERS_VERENLER,
+    adimlar: [
+      { hedef: 'islem-gecmisi-kapsam', baslik: 'Gördüğünüz kayıtlar', aciklama: 'Rolünüze göre hangi işlemleri gördüğünüzün açıklaması. Başkalarının oturum kayıtları ve IP adresleri yalnızca sistem yönetiminde görülür.' },
+      { hedef: 'islem-gecmisi-filtre', baslik: 'Arama ve filtreler', aciklama: 'Kullanıcı, işlem, ders veya değere göre arama; kategori ve tarih aralığı. "Yalnızca değişiklikler" önceki ve yeni değeri kayıtlı işlemleri listeler.' },
+      { hedef: 'islem-gecmisi-tablo', baslik: 'Kayıtlar', aciklama: 'Her değişiklikte önceki değer (kırmızı, üstü çizili) ve yeni değer (yeşil) yan yana; altında gerekçe ve ayrıntı.' },
+      { hedef: 'islem-gecmisi-excel', baslik: "Excel'e aktar", aciklama: 'Süzülen kayıtlar önceki ve yeni değer sütunlarıyla Excel olarak indirilir.' },
     ],
   },
   'yonetim-hata-kayitlari': {
@@ -426,6 +438,7 @@ export function rehberAnahtari(yol: string): string | null {
   const p = yol.replace(/\/+$/, '')
   if (p === '/panom') return 'panom'
   if (p === '/cop-kutusu') return 'cop-kutusu'
+  if (p === '/islem-gecmisi') return 'islem-gecmisi'
   if (p === '/birim') return 'birim'
   if (p === '/birim/rapor') return 'birim-rapor'
   if (p === '/birim/bologna') return 'bologna-aktarim'
@@ -446,12 +459,12 @@ export const ROL_REHBERLERI: { rol: Rol; ad: string; ozet: string; sayfalar: str
   {
     rol: 'OgretimUyesi', ad: 'Öğretim Elemanı',
     ozet: 'Derslerinin sınavlarını sisteme girer, sonuçları analiz eder, öğrenme çıktılarının başarısını ölçer, dönem raporunu hazırlar ve MÜDEK iyileştirme önlemlerini kaydeder. Dersin sorumlusu veya yardımcısı olabilir.',
-    sayfalar: ['panom', 'ders', 'sinav-1', 'sinav-2', 'sinav-3', 'sinav-4', 'sinav-5', 'analiz', 'donem', 'bologna', 'soru-bankasi', 'bilesen', 'cop-kutusu'],
+    sayfalar: ['panom', 'ders', 'sinav-1', 'sinav-2', 'sinav-3', 'sinav-4', 'sinav-5', 'analiz', 'donem', 'bologna', 'soru-bankasi', 'bilesen', 'islem-gecmisi', 'cop-kutusu'],
   },
   {
     rol: 'BolumBaskani', ad: 'Bölüm Başkanı',
     ozet: 'Kendi derslerini veren bir öğretim elemanıdır; buna ek olarak bölümün bütün derslerini izler, derslere öğretim elemanı atar, Bologna\'dan ders listesini aktarır, program çıktılarını tanımlar ve bölüm raporunu alır. Bölümünün hesap ve şifre işlemlerini yönetir.',
-    sayfalar: ['birim', 'birim-rapor', 'bologna-aktarim', 'yonetim-sifre-sifirlama', 'yonetim-kullanicilar'],
+    sayfalar: ['birim', 'birim-rapor', 'bologna-aktarim', 'islem-gecmisi', 'yonetim-sifre-sifirlama', 'yonetim-kullanicilar'],
   },
   {
     rol: 'Dekanlik', ad: 'Dekanlık',

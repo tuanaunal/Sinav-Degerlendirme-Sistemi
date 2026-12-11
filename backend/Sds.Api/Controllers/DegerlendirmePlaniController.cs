@@ -98,6 +98,8 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         var mevcut = await db.DegerlendirmeBilesenleri.Include(b => b.Notlar).Where(b => b.DersId == id).ToListAsync();
         if ((gruplu ? GrupluDogrula(istek, araGrup, mevcut) : Dogrula(istek, mevcut)) is { } hata) return BadRequest(new { mesaj = hata });
 
+        var dersOnce = await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == id);
+        var oncekiPlan = PlanOzeti(mevcut.OrderBy(m => m.SiraNo).Select(m => (m.Ad, m.Tur, m.Agirlik)), dersOnce.AraGrupAgirligi);
         var silinecek = mevcut.Where(m => istek.All(g => g.Id != m.Id)).ToList();
         var silinenNot = silinecek.Sum(b => b.Notlar.Count);
         // Sınav girişi olan bileşen plandan çıkarılamaz ve vize/finale dönüştürülemez (sınavın notu bu bileşene bağlıdır)
@@ -141,7 +143,17 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
             : (gruplu ? $"Ara sınav grubu %{araGrup}, dönem sonu grubu %{100 - araGrup}: " : "")
               + string.Join(", ", istek.Select(g => g.Tur == BilesenTuru.Bonus ? $"{Metin.Duzelt(g.Ad)} en fazla +{g.Agirlik} puan" : $"{Metin.Duzelt(g.Ad)} %{g.Agirlik}"))
               + (silinenNot > 0 ? $"; {silinenNot} not silindi" : ""));
+        HttpContext.IslemDegisimi(oncekiPlan, PlanOzeti(istek.Select(g => (Metin.Duzelt(g.Ad), g.Tur, g.Agirlik)), ders.AraGrupAgirligi));
         return await Plan(id);
+    }
+
+    /// <summary>İşlem kaydı için planın tek satırlık özeti (ör. "Ara %40: Vize %100; Final %60")</summary>
+    private static string PlanOzeti(IEnumerable<(string Ad, BilesenTuru Tur, int Agirlik)> bilesenler, int? araGrup)
+    {
+        var l = bilesenler.ToList();
+        if (l.Count == 0) return "Plan yok (yönetmelik ağırlıkları)";
+        var metin = string.Join(", ", l.Select(b => b.Tur == BilesenTuru.Bonus ? $"{b.Ad} +{b.Agirlik}" : $"{b.Ad} %{b.Agirlik}"));
+        return araGrup is { } a ? $"Ara sınav grubu %{a}, dönem sonu %{100 - a}: {metin}" : metin;
     }
 
     [HttpGet("{bilesenId:int}/notlar")]

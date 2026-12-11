@@ -554,11 +554,19 @@ namespace Sds.Api.Data.Migrations
                     b.Property<int?>("KullaniciId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Onceki")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
                     b.Property<int?>("SinavId")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("Tarih")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Yeni")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
 
                     b.HasKey("Id");
 

@@ -37,6 +37,8 @@ public static class IslemGunluguUzantilari
     private const string HedefAnahtari = "islem.hedef";
     private const string IslemAnahtari = "islem.ad";
     private const string DersAnahtari = "islem.ders";
+    private const string OncekiAnahtari = "islem.onceki";
+    private const string YeniAnahtari = "islem.yeni";
 
     /// <summary>İşlemin kendisinin oluşturduğu dersi kayda bağlar (ör. yeni ders: işlemden önce ders numarası yoktur).</summary>
     public static void IslemDersi(this HttpContext c, int dersId) => c.Items[DersAnahtari] = dersId;
@@ -52,17 +54,29 @@ public static class IslemGunluguUzantilari
     /// <summary>İşlem adını bu istek için değiştirir (ör. "Eşleşme kaldırıldı" yerine "Eşleşme geri alındı").</summary>
     public static void IslemAdi(this HttpContext c, string islem) => c.Items[IslemAnahtari] = islem;
 
+    /// <summary>
+    /// Değişikliğin önceki ve yeni değerleri; kayıtta ayrı alanlarda tutulur ve ekranda yan yana gösterilir.
+    /// İkisi aynıysa (değişiklik yoksa) yazılmaz.
+    /// </summary>
+    public static void IslemDegisimi(this HttpContext c, string? onceki, string? yeni)
+    {
+        if (onceki == yeni) return;
+        c.Items[OncekiAnahtari] = onceki;
+        c.Items[YeniAnahtari] = yeni;
+    }
+
     internal static string? Al(this HttpContext c, string anahtar) => c.Items.TryGetValue(anahtar, out var v) ? v as string : null;
     internal static string? Ayrinti(this HttpContext c) => c.Al(AyrintiAnahtari);
     internal static string? HedefAdi(this HttpContext c) => c.Al(HedefAnahtari);
     internal static string? IslemAdiAl(this HttpContext c) => c.Al(IslemAnahtari);
+    internal static (string? Onceki, string? Yeni) Degisim(this HttpContext c) => (c.Al(OncekiAnahtari), c.Al(YeniAnahtari));
 }
 
 /// <summary>İşlem kaydını yazan servis. Filtre ve giriş gibi özel durumlar bunu kullanır.</summary>
 public class IslemGunlugu(SdsDbContext db, IHttpContextAccessor erisim)
 {
     public async Task YazAsync(IslemKategorisi kategori, string islem, string? hedef = null, string? ayrinti = null,
-        int? dersId = null, int? sinavId = null, bool basarili = true, Kullanici? kullanici = null)
+        int? dersId = null, int? sinavId = null, bool basarili = true, Kullanici? kullanici = null, string? onceki = null, string? yeni = null)
     {
         var http = erisim.HttpContext;
         if (kullanici is null && http?.User.Identity?.IsAuthenticated == true)
@@ -76,6 +90,8 @@ public class IslemGunlugu(SdsDbContext db, IHttpContextAccessor erisim)
             Islem = Kisalt(islem, 200)!,
             Hedef = Kisalt(hedef, 300),
             Ayrinti = Kisalt(ayrinti, 2000),
+            Onceki = Kisalt(onceki, 2000),
+            Yeni = Kisalt(yeni, 2000),
             DersId = dersId,
             SinavId = sinavId,
             Basarili = basarili,
@@ -116,7 +132,9 @@ public class IslemKaydiFiltresi(SdsDbContext db, IslemGunlugu gunluk) : IAsyncAc
         dersId ??= baglam.HttpContext.DersAl();
 
         var http = baglam.HttpContext;
-        await gunluk.YazAsync(etiket.Kategori, http.IslemAdiAl() ?? etiket.Islem, http.HedefAdi() ?? hedef, http.Ayrinti(), dersId, sinavId);
+        var (onceki, yeni) = http.Degisim();
+        await gunluk.YazAsync(etiket.Kategori, http.IslemAdiAl() ?? etiket.Islem, http.HedefAdi() ?? hedef, http.Ayrinti(), dersId, sinavId,
+            onceki: onceki, yeni: yeni);
     }
 
     private async Task<(int? DersId, int? SinavId, string? Hedef)> HedefiCoz(ActionExecutingContext b, IslemHedefi hedef)

@@ -271,6 +271,8 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             : istek.Sorular.OrderBy(s => s.SoruNo).Select(s => s.Puan).ToArray();
         var iptaller = IptalSorular(istek);
 
+        var oncekiAnahtar = AnahtarOzeti(await db.SinavSorulari.AsNoTracking().Where(s => s.SinavId == id).ToListAsync(),
+            await db.KitapcikSorulari.AsNoTracking().Where(k => k.SinavId == id).ToListAsync());
         var eskiEslestirme = await db.KitapcikSorulari.Where(k => k.SinavId == id && k.Kitapcik != 'A')
             .ToDictionaryAsync(k => (k.Kitapcik, k.SoruNo), k => (k.AnaSoruNo, k.SikEslemesi));
         var soruSayisiDegisti = sinav.TestSoruSayisi != n;
@@ -363,8 +365,28 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             await db.SaveChangesAsync();
             HttpContext.IslemAyrintisiEkle($"Anahtar sürümü {surumNo}");
         }
+        HttpContext.IslemDegisimi(oncekiAnahtar, AnahtarOzeti(yeniSorular, yeniAnahtar));
 
         return await Bilgi(sinav, []);
+    }
+
+    /// <summary>
+    /// İşlem kaydı için cevap anahtarının özeti: kitapçık başına doğru cevaplar, soru puanları ve iptaller
+    /// (ör. "A: CDBAE…; Puan: her soru 4; İptal: S3"). Anahtar yoksa null.
+    /// </summary>
+    public static string? AnahtarOzeti(IReadOnlyCollection<SinavSorusu> sorular, IReadOnlyCollection<KitapcikSorusu> anahtar)
+    {
+        var test = sorular.Where(s => !s.Klasik).OrderBy(s => s.SoruNo).ToList();
+        if (test.Count == 0 && anahtar.Count == 0) return null;
+        var parcalar = anahtar.GroupBy(k => k.Kitapcik).OrderBy(g => g.Key)
+            .Select(g => $"{g.Key}: " + string.Join(" ", g.OrderBy(k => k.SoruNo).Select(k => k.DogruCevap == "" ? "-" : k.DogruCevap)))
+            .ToList();
+        var puanlar = test.Select(s => s.Puan).Distinct().ToList();
+        if (test.Count > 0)
+            parcalar.Add(puanlar.Count == 1 ? $"Puan: her soru {puanlar[0]:0.##}" : "Puan: " + string.Join(" ", test.Select(s => $"S{s.SoruNo}={s.Puan:0.##}")));
+        var iptal = test.Where(s => s.Iptal).Select(s => $"S{s.SoruNo}").ToList();
+        if (iptal.Count > 0) parcalar.Add("İptal: " + string.Join(", ", iptal));
+        return string.Join("; ", parcalar);
     }
 
     /// <summary>Cevap anahtarının sürüm geçmişi (en yeni önce); her sürümde önceki sürüme göre değişenler ve anahtarın tamamı.</summary>

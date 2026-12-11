@@ -99,6 +99,7 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
         HttpContext.IslemHedefAdi(sablon.Ad);
         var sonraki = AlanOzeti(istek.Alanlar);
         HttpContext.IslemAyrintisi(onceki == sonraki ? "Alan konumları değişmedi" : $"{onceki} → {sonraki}");
+        HttpContext.IslemDegisimi(onceki, sonraki);
         return Bilgi(sablon, await db.Sinavlar.CountAsync(s => s.OptikSablonId == id));
     }
 

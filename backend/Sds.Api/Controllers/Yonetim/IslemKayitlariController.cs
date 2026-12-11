@@ -10,9 +10,14 @@ namespace Sds.Api.Controllers.Yonetim;
 
 public record IslemKaydiSatiri(
     long Id, DateTime Tarih, string KullaniciAdi, int? KullaniciId, string Kategori, string Islem, string? Hedef,
-    int? DersId, int? SinavId, string? Ayrinti, bool Basarili, string? IpAdresi);
+    int? DersId, int? SinavId, string? Ayrinti, bool Basarili, string? IpAdresi, string? Onceki = null, string? Yeni = null);
 
-public record IslemKaydiSayfasi(int Toplam, int Sayfa, int SayfaBoyutu, List<IslemKaydiSatiri> Kayitlar);
+/// <param name="Kapsam">Kullanıcının hangi kayıtları gördüğünün açıklaması (İşlem Geçmişi ekranı için)</param>
+public record IslemKaydiSayfasi(int Toplam, int Sayfa, int SayfaBoyutu, List<IslemKaydiSatiri> Kayitlar, string? Kapsam = null);
+
+/// <summary>İşlem kaydı listesinin filtreleri (yönetim ve İşlem Geçmişi ekranları ortak)</summary>
+public record IslemFiltresi(
+    string? Kategori, string? Arama, DateOnly? Baslangic, DateOnly? Bitis, bool? Basarisiz, int? DersId, bool? SadeceDegisiklik);
 
 /// <summary>
 /// İşlem kayıtları (audit log): yalnızca okunur. Kayıt ekleme işlemlerin kendisinde yapılır; güncelleme veya silme
@@ -27,30 +32,32 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
     public const int SayfaBoyutu = 50;
 
     [HttpGet]
-    public async Task<IslemKaydiSayfasi> Listele(
-        [FromQuery] string? kategori, [FromQuery] string? arama, [FromQuery] DateOnly? baslangic, [FromQuery] DateOnly? bitis,
-        [FromQuery] bool? basarisiz, [FromQuery] int? dersId, [FromQuery] int sayfa = 1)
+    public async Task<IslemKaydiSayfasi> Listele([FromQuery] IslemFiltresi filtre, [FromQuery] int sayfa = 1) =>
+        await SayfalaAsync(Filtrele(await KapsamAsync(), filtre), sayfa, _ => true);
+
+    /// <summary>Sorgunun istenen sayfası; ipGoster false olan kayıtlarda IP adresi gizlenir.</summary>
+    public static async Task<IslemKaydiSayfasi> SayfalaAsync(IQueryable<IslemKaydi> sorgu, int sayfa, Func<IslemKaydi, bool> ipGoster, string? kapsam = null)
     {
-        var sorgu = await FiltreleAsync(kategori, arama, baslangic, bitis, basarisiz, dersId);
         var toplam = await sorgu.CountAsync();
         sayfa = Math.Max(1, sayfa);
         var kayitlar = await sorgu.OrderByDescending(k => k.Tarih).ThenByDescending(k => k.Id)
             .Skip((sayfa - 1) * SayfaBoyutu).Take(SayfaBoyutu).ToListAsync();
-        return new IslemKaydiSayfasi(toplam, sayfa, SayfaBoyutu, kayitlar.Select(Satir).ToList());
+        return new IslemKaydiSayfasi(toplam, sayfa, SayfaBoyutu, kayitlar.Select(k => Satir(k, ipGoster(k))).ToList(), kapsam);
     }
 
     /// <summary>Filtreye uyan kayıtların Excel çıktısı (en fazla 10.000 satır).</summary>
     [HttpGet("excel")]
-    public async Task<IActionResult> Excel(
-        [FromQuery] string? kategori, [FromQuery] string? arama, [FromQuery] DateOnly? baslangic, [FromQuery] DateOnly? bitis,
-        [FromQuery] bool? basarisiz, [FromQuery] int? dersId)
+    public async Task<IActionResult> Excel([FromQuery] IslemFiltresi filtre) =>
+        await ExcelAsync(this, Filtrele(await KapsamAsync(), filtre), _ => true);
+
+    /// <summary>Filtreye uyan kayıtların Excel dosyası; ipGoster false olan kayıtlarda IP adresi yazılmaz.</summary>
+    public static async Task<IActionResult> ExcelAsync(ControllerBase c, IQueryable<IslemKaydi> sorgu, Func<IslemKaydi, bool> ipGoster)
     {
-        var kayitlar = await (await FiltreleAsync(kategori, arama, baslangic, bitis, basarisiz, dersId))
-            .OrderByDescending(k => k.Tarih).ThenByDescending(k => k.Id).Take(10_000).ToListAsync();
+        var kayitlar = await sorgu.OrderByDescending(k => k.Tarih).ThenByDescending(k => k.Id).Take(10_000).ToListAsync();
 
         using var kitap = new XLWorkbook();
         var sayfa = kitap.Worksheets.Add("İşlem Kayıtları");
-        string[] basliklar = ["Tarih", "Kullanıcı", "Kategori", "İşlem", "Hedef", "Ayrıntı", "Sonuç", "IP adresi"];
+        string[] basliklar = ["Tarih", "Kullanıcı", "Kategori", "İşlem", "Hedef", "Ayrıntı", "Önceki değer", "Yeni değer", "Sonuç", "IP adresi"];
         for (var i = 0; i < basliklar.Length; i++) sayfa.Cell(1, i + 1).Value = basliklar[i];
         sayfa.Row(1).Style.Font.Bold = true;
         var tr = TimeZoneInfo.FindSystemTimeZoneById(OperatingSystem.IsWindows() ? "Turkey Standard Time" : "Europe/Istanbul");
@@ -64,31 +71,37 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
             sayfa.Cell(r + 2, 4).Value = k.Islem;
             sayfa.Cell(r + 2, 5).Value = k.Hedef ?? "";
             sayfa.Cell(r + 2, 6).Value = k.Ayrinti ?? "";
-            sayfa.Cell(r + 2, 7).Value = k.Basarili ? "Başarılı" : "Başarısız";
-            sayfa.Cell(r + 2, 8).Value = k.IpAdresi ?? "";
+            sayfa.Cell(r + 2, 7).Value = k.Onceki ?? "";
+            sayfa.Cell(r + 2, 8).Value = k.Yeni ?? "";
+            sayfa.Cell(r + 2, 9).Value = k.Basarili ? "Başarılı" : "Başarısız";
+            sayfa.Cell(r + 2, 10).Value = ipGoster(k) ? k.IpAdresi ?? "" : "";
         }
         sayfa.Columns().AdjustToContents(1, Math.Min(kayitlar.Count + 1, 200));
-        sayfa.Column(6).Width = Math.Min(sayfa.Column(6).Width, 80);
+        foreach (var sutun in new[] { 6, 7, 8 }) sayfa.Column(sutun).Width = Math.Min(sayfa.Column(sutun).Width, 60);
 
         using var akis = new MemoryStream();
         kitap.SaveAs(akis);
-        return File(akis.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        return c.File(akis.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"Islem_Kayitlari_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
     }
 
-    private async Task<IQueryable<IslemKaydi>> FiltreleAsync(string? kategori, string? arama, DateOnly? baslangic, DateOnly? bitis, bool? basarisiz, int? dersId)
+    private async Task<IQueryable<IslemKaydi>> KapsamAsync()
     {
         var q = db.IslemKayitlari.AsNoTracking().AsQueryable();
         var kapsam = (await YonetimKapsami.AlAsync(db, User))!;
-        if (!kapsam.Tum)
-        {
-            var dersler = kapsam.Dersler(db);
-            var kullanicilar = kapsam.Kullanicilar(db);
-            q = q.Where(k => (k.DersId != null && dersler.Contains(k.DersId.Value)) || (k.KullaniciId != null && kullanicilar.Contains(k.KullaniciId.Value)));
-        }
+        if (kapsam.Tum) return q;
+        var dersler = kapsam.Dersler(db);
+        var kullanicilar = kapsam.Kullanicilar(db);
+        return q.Where(k => (k.DersId != null && dersler.Contains(k.DersId.Value)) || (k.KullaniciId != null && kullanicilar.Contains(k.KullaniciId.Value)));
+    }
+
+    public static IQueryable<IslemKaydi> Filtrele(IQueryable<IslemKaydi> q, IslemFiltresi f)
+    {
+        var (kategori, arama, baslangic, bitis, basarisiz, dersId, sadeceDegisiklik) = f;
         if (Enum.TryParse<IslemKategorisi>(kategori, true, out var kat)) q = q.Where(k => k.Kategori == kat);
         if (basarisiz == true) q = q.Where(k => !k.Basarili);
         if (dersId is { } d) q = q.Where(k => k.DersId == d);
+        if (sadeceDegisiklik == true) q = q.Where(k => k.Onceki != null || k.Yeni != null);
         // Tarihler Türkiye saatine göre gün olarak verilir (UTC+3)
         if (baslangic is { } b) { var t = b.ToDateTime(TimeOnly.MinValue).AddHours(-3); q = q.Where(k => k.Tarih >= t); }
         if (bitis is { } e) { var t = e.AddDays(1).ToDateTime(TimeOnly.MinValue).AddHours(-3); q = q.Where(k => k.Tarih < t); }
@@ -96,7 +109,8 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
         {
             var a = arama.Trim().ToLower();
             q = q.Where(k => k.KullaniciAdi.ToLower().Contains(a) || k.Islem.ToLower().Contains(a)
-                             || (k.Hedef != null && k.Hedef.ToLower().Contains(a)) || (k.Ayrinti != null && k.Ayrinti.ToLower().Contains(a)));
+                             || (k.Hedef != null && k.Hedef.ToLower().Contains(a)) || (k.Ayrinti != null && k.Ayrinti.ToLower().Contains(a))
+                             || (k.Onceki != null && k.Onceki.ToLower().Contains(a)) || (k.Yeni != null && k.Yeni.ToLower().Contains(a)));
         }
         return q;
     }
@@ -113,7 +127,7 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
         _ => "Not",
     };
 
-    private static IslemKaydiSatiri Satir(IslemKaydi k) => new(
+    private static IslemKaydiSatiri Satir(IslemKaydi k, bool ipGoster) => new(
         k.Id, DateTime.SpecifyKind(k.Tarih, DateTimeKind.Utc), k.KullaniciAdi, k.KullaniciId, k.Kategori.ToString(), k.Islem, k.Hedef,
-        k.DersId, k.SinavId, k.Ayrinti, k.Basarili, k.IpAdresi);
+        k.DersId, k.SinavId, k.Ayrinti, k.Basarili, ipGoster ? k.IpAdresi : null, k.Onceki, k.Yeni);
 }

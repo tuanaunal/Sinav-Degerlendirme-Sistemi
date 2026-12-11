@@ -394,6 +394,14 @@ gönderimi geri çeker, onaylanmış raporda ise bölüm başkanının revizyon 
 **İşlem kayıtları:** Girişler ve başarısız giriş denemeleri, kullanıcı/rol/şifre işlemleri, kurum ve ayar değişiklikleri,
 sınav girişi, eşleştirme ve not düzeltmeleri kimin yaptığı, ne zaman yapıldığı ve "önce → sonra" ayrıntısıyla kaydedilir.
 Kayıtlar Yönetim → İşlem Kayıtları ekranında filtrelenip Excel'e aktarılabilir; değiştirilemez ve silinemez.
+Puan düzeltme, cevap anahtarı, değerlendirme planı, ders yardımcıları, rapor durumu, kullanıcı ve kurum tanımı
+değişikliklerinde **önceki ve yeni değer** kayıtta ayrı alanlarda tutulur; ekranda yan yana gösterilir, Excel'de ayrı
+sütunlardır ve "Yalnızca değişiklikler" süzgeciyle listelenir.
+
+**İşlem Geçmişi (hiyerarşik görünüm):** Kullanıcı menüsündeki ve ders sayfasındaki **İşlem Geçmişi** kayıtları akademik
+hiyerarşiye göre gösterir: her öğretim elemanı kendi işlemlerini; dersin sorumlusu dersindeki tüm işlemleri (yardımcılarının
+yaptıkları dahil); bölüm başkanı bölümünün derslerindeki ve bölüm hesaplarının işlemlerini; dekanlık fakültesinin işlemlerini
+görür. Başkalarının oturum kayıtları (giriş, başarısız giriş) ve IP adresleri yalnızca Sistem Yönetimi'nde görülür.
 
 **Ders ekibi:** Her dersin bir **sorumlu öğretim elemanı** vardır; sorumlu, derse **yardımcı** (ör. araştırma görevlisi) ekleyebilir. **Bölüm başkanı** Bölüm Panosu'ndaki "Ekibi düzenle" ile kendi bölümünün derslerine bir veya birden fazla öğretim elemanı atar ve sorumluyu seçer (dekanlık ekibi yalnızca görür; arşivdeki dersin ekibi değiştirilemez). Sistem yöneticisi de Yönetim → Kullanıcı İşlemleri'nden atama yapabilir. Yardımcı sınav girişinin tüm adımlarını yapar ve sınavın değerlendirme metnini yazabilir (metni son kaydeden ve zamanı ekranda görünür, her kayıt işlem kaydına yazılır); dersi/sınavı silmek ve yardımcıları belirlemek sorumluya aittir.
 

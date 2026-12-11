@@ -68,6 +68,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
         if (f is null) return NotFound(new { mesaj = "Fakülte bulunamadı." });
         if (await FakulteAdiHatasi(istek.Ad, id) is { } hata) return BadRequest(new { mesaj = hata });
         HttpContext.IslemAyrintisi($"{f.Ad} → {Metin.Duzelt(istek.Ad)}");
+        HttpContext.IslemDegisimi(f.Ad, Metin.Duzelt(istek.Ad));
         f.Ad = Metin.Duzelt(istek.Ad);
         await db.SaveChangesAsync();
         HttpContext.IslemHedefAdi(f.Ad);
@@ -122,6 +123,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
         var onceFakulte = await db.Fakulteler.Where(x => x.Id == b.FakulteId).Select(x => x.Ad).FirstAsync();
         var sonraFakulte = await db.Fakulteler.Where(x => x.Id == istek.FakulteId).Select(x => x.Ad).FirstAsync();
         HttpContext.IslemAyrintisi($"{b.Ad} ({onceFakulte}) → {Metin.Duzelt(istek.Ad)} ({sonraFakulte})");
+        HttpContext.IslemDegisimi($"{b.Ad} ({onceFakulte})", $"{Metin.Duzelt(istek.Ad)} ({sonraFakulte})");
         b.FakulteId = istek.FakulteId;
         b.Ad = Metin.Duzelt(istek.Ad);
         await db.SaveChangesAsync();
@@ -273,6 +275,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
         await db.SaveChangesAsync();
         HttpContext.IslemHedefAdi(DonemAdi(d));
         HttpContext.IslemAyrintisi($"{DurumAdi(eski)} → {DurumAdi(d.Durum)}");
+        HttpContext.IslemDegisimi(DurumAdi(eski), DurumAdi(d.Durum));
         return Ok(new { mesaj = $"{DonemAdi(d)} dönemi: {DurumAdi(d.Durum)}." });
     }
 
@@ -313,7 +316,11 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
         foreach (var d in donemler) d.Guncel = d.Id == id;
         await db.SaveChangesAsync();
         HttpContext.IslemHedefAdi(DonemAdi(secilen));
-        if (eski is not null) HttpContext.IslemAyrintisi($"{DonemAdi(eski)} → {DonemAdi(secilen)}");
+        if (eski is not null)
+        {
+            HttpContext.IslemAyrintisi($"{DonemAdi(eski)} → {DonemAdi(secilen)}");
+            HttpContext.IslemDegisimi(DonemAdi(eski), DonemAdi(secilen));
+        }
         return Ok(new { mesaj = $"Güncel dönem: {DonemAdi(secilen)}." });
     }
 

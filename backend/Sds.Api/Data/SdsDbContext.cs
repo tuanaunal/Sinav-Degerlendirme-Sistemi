@@ -197,6 +197,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
             e.Property(x => x.Islem).HasMaxLength(200);
             e.Property(x => x.Hedef).HasMaxLength(300);
             e.Property(x => x.Ayrinti).HasMaxLength(2000);
+            e.Property(x => x.Onceki).HasMaxLength(2000);
+            e.Property(x => x.Yeni).HasMaxLength(2000);
             e.Property(x => x.IpAdresi).HasMaxLength(45);
         });
 
