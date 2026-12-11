@@ -12,14 +12,19 @@ tıklanacağı** ve **ne söyleneceği** sırasıyla yazılıdır. Toplam süre 
 
 1. Masaüstündeki **SDS - Sınav Değerlendirme Sistemi** kısayoluna çift tıklayın. Siyah pencere veritabanını, API'yi ve arayüzü
    sırayla başlatır (20-40 saniye), ardından sistem adres çubuğu olmayan bir uygulama penceresinde giriş ekranıyla açılır.
-2. Masaüstündeki **SDS Canlı Deneme** klasörünü açık tutun. İçinde canlı denemenin iki dosyası vardır:
-   - `OBIS_Sinif_Listesi_3301751_Butunleme.xlsx`: bütünleme hakkı olan 30 öğrencinin OBİS listesi
-   - `Optik_3301751_Butunleme.txt`: optik okuyucu çıktısı (20 soru, 26 öğrenci kâğıdı ve cevap anahtarı satırı)
+2. Masaüstündeki **SDS Canlı Deneme** klasörünü açık tutun. Her sınav türü için ayrı bir alt klasör vardır; hepsi Züleyha Yılmaz
+   Acar'ın derslerinin boş bütünlemesine girilir ve her klasörde adımları anlatan `OKU_BENI - Adimlar.txt` bulunur:
+   - `1 - Çoktan Seçmeli - 3301751 Bilgisayar Mühendisliği Uygulamaları`: OBİS listesi (30 öğrenci), optik dosyası (20 soru,
+     25 kâğıt, cevap anahtarı satırı), Word soru kâğıdı
+   - `2 - Karma - 3301753 Veri Bilimi`: OBİS listesi (33 öğrenci), optik dosyası (20 test sorusu, 29 kâğıt), klasik notlar Excel'i
+     (2 soru × 10 puan), Word soru kâğıdı
+   - `3 - Açık Uçlu - 3301573 Doğal Dil İşleme Temelleri`: OBİS listesi (17 öğrenci), notlar Excel'i (5 soru × 20 puan), Word soru kâğıdı
+   Word soru kâğıtlarının sonundaki cevap anahtarı optik dosyasındaki anahtarla aynıdır.
 3. İnternet bağlantısı olsun (yapay zekâ ve Bologna canlı bağlantısı için). Yapay zekâ ücretsiz katmanda model başına günde
    20 istekle sınırlıdır; sunum günü yapay zekâyı denemelerde harcamayın.
 4. Sunumdan sonra sistemi masaüstündeki **SDS - Durdur** kısayoluyla kapatın.
 
-**Rol sırası (en az giriş-çıkış):** Öğretim Elemanı → Bölüm Başkanı → Dekanlık → Sistem Yöneticisi. Rol değiştirirken sağ üstteki
+**Rol sırası (en az giriş-çıkış):** Öğretim Elemanı → Yardımcı Öğretim Elemanı → Bölüm Başkanı → Dekanlık → Sistem Yöneticisi. Rol değiştirirken sağ üstteki
 menüden **Çıkış Yap**, sonra diğer hesapla giriş.
 
 **Her ekranda:** sağ üstteki altın renkli **Rehber** düğmesi o ekranın vurgulamalı turunu açar; kullanıcı menüsündeki
@@ -63,9 +68,9 @@ menüden **Çıkış Yap**, sonra diğer hesapla giriş.
 
 **1. Adım · Dosya Yükleme**
 - Optik form şablonu: **Standart Optik Form (varsayılan)** seçili kalsın.
-- **Optik Okuyucu Dosyası → Dosya Seç** → masaüstü `SDS Canlı Deneme` → `Optik_3301751_Butunleme.txt`
+- **Optik Okuyucu Dosyası → Dosya Seç** → masaüstü `SDS Canlı Deneme` → `1 - Çoktan Seçmeli …` → `Optik_3301751_Butunleme.txt`
 - **Sınıf Listesi → Dosya Ekle** → `OBIS_Sinif_Listesi_3301751_Butunleme.xlsx`
-- Söylenecek: "Dosya yüklenir yüklenmez okunuyor: 26 öğrenci kâğıdı, 1 cevap anahtarı satırı, 20 soru. Aşağıda her kâğıt satır satır
+- Söylenecek: "Dosya yüklenir yüklenmez okunuyor: 25 öğrenci kâğıdı, 1 cevap anahtarı satırı, 20 soru. Aşağıda her kâğıt satır satır
   görünüyor; boş bırakılan sorular ␣, iki şık işaretlenenler * ile gösteriliyor. OBİS'in orijinal listesini doğrudan okuyoruz,
   başlık satırını sistem kendisi buluyor."
 - **İleri**.
@@ -77,13 +82,13 @@ menüden **Çıkış Yap**, sonra diğer hesapla giriş.
 - **Kaydet ve İleri**.
 
 **3. Adım · Veri Eşleştirme** (sunumun en etkileyici anı)
-- Ekranda: Sınıf mevcudu 30, optik kâğıdı 26, eşleşen 24 ve **Onay Bekleyen Eşleşmeler (2)**.
+- Ekranda: Sınıf mevcudu 30, optik kâğıdı 25, eşleşen 23 ve **Onay Bekleyen Eşleşmeler (2)**.
 - Söylenecek: "İki öğrenci numarasını optik forma bir hane yanlış kodlamış. Sistem bunu fark edip listedeki en olası öğrenciyi
   öneriyor ve hangi hanenin farklı olduğunu işaretliyor. Onaylamadığımız hiçbir öneri uygulanmıyor."
 - **Tümünü Onayla (2)** → **İleri**.
 
 **4. Adım · Not Düzenleme**
-- Söylenecek: "Notlar hesaplandı: ortalama 57,5. Bir notu değiştirmek, bonus vermek veya proje puanı eklemek gerekçe istiyor;
+- Söylenecek: "Notlar hesaplandı: ortalama 65,2. Bir notu değiştirmek, bonus vermek veya proje puanı eklemek gerekçe istiyor;
   her değişiklik eski ve yeni değeriyle, kimin yaptığıyla değiştirilemez geçmişe yazılıyor."
 - (İsteğe bağlı) bir öğrencinin kalem simgesine basıp gerekçe alanını gösterin, **Vazgeç**.
 - **İleri**.
@@ -97,7 +102,7 @@ menüden **Çıkış Yap**, sonra diğer hesapla giriş.
 
 ### 1.4 Sınav Analiz Raporu (az önce girilen bütünleme)
 Yukarıdan aşağı kaydırarak:
-- Kartlar: toplam 30, giren 26, ortalama 57,5, başarı oranı ~%65.
+- Kartlar: toplam 30, giren 25, ortalama 65,2, başarı oranı %88.
 - **Puan dağılımı**, **soru bazlı başarı**, **şık dağılımı**: "Doğru cevaptan daha çok seçilen yanlış şık cevap anahtarı hatasını
   gösterir."
 - **Madde analizi**: "Her sorunun güçlük ve ayırt edicilik indeksi, sınavın Cronbach alfa güvenirliği."
@@ -110,7 +115,7 @@ Yukarıdan aşağı kaydırarak:
 
 ### 1.5 Dönem Değerlendirmesi
 Üstteki gezinti yolundan derse dönün → **Dönem Değerlendirme**.
-- Söylenecek: "Bütünleme notu finalin yerine geçti; başarısız öğrenci sayısı 25'ten 17'ye düştü. Harf notları Selçuk
+- Söylenecek: "Bütünleme notu finalin yerine geçti; bütünlemeye giren öğrencilerin dönem notları ve harf notları yeniden hesaplandı, başarısız öğrenci sayısı azaldı. Harf notları Selçuk
   Üniversitesi mutlak değerlendirme sistemiyle hesaplanıyor."
 - **Yapay Zekâ Dönem Değerlendirmesi → Yapay zekâ ile yorumla** (bir yapay zekâ isteği): "Yapay zekâ dönemi önceki dönemle
   karşılaştırarak yorumluyor; her öneri gerekçesiyle geliyor ve tek tıkla MÜDEK önlemine dönüşüyor."
@@ -120,6 +125,20 @@ Yukarıdan aşağı kaydırarak:
 - **Önceki Dönemlerle Karşılaştırma**: "2025-2026 ile 2026-2027 yan yana; öğrenme çıktısı başarılarının değişimi."
 - **Sürekli İyileştirme (MÜDEK)**: "Geçen yıl ÖÇ3 %42,6 ile eşiğin altındaydı; önlem alındı, bu yıl %66,3. MÜDEK'in istediği
   kapalı döngü kanıtı. **MÜDEK Kaydı** Excel olarak iniyor."
+
+---
+
+## 1b. Yardımcı Öğretim Elemanı (2 dakika)
+
+**Giriş:** Arş. Gör. Ahmet Erharman (`ahmet.erharman@selcuk.edu.tr`)
+
+- **Derslerim**: üç ders görünür (Makine Öğrenmesi, İşletim Sistemleri, Bilgisayar Mimarisi ve Organizasyonu); her kartta
+  "Yardımcı öğretim elemanısınız" etiketi var. "Yalnızca ekibinde olduğu dersleri görüyor; başka hocaların derslerine erişemiyor."
+- **Makine Öğrenmesi** (sorumlusu Dekan Prof. Dr. Humar Kahramanlı Örnek): ders sayfasındaki mavi bilgi kutusunu gösterin:
+  "Yardımcı sınav girişinin bütün adımlarını yapabiliyor, notları düzenleyebiliyor."
+- Farkı gösterin: kartta **çöp kutusu simgesi yok**, ders sayfasında **Yardımcıları düzenle yok**; sınav düzenlemede **Sınavı Sil**
+  görünmüyor. "Dersi ve sınavı silmek, ekibi değiştirmek sorumlu öğretim elemanına ait; yetkiler sunucuda da denetleniyor."
+- Bir sınavın **Analiz** raporunu açın: "Yardımcı da analizleri ve öğrenci kimliklerini görüyor, çünkü dersin ekibinde."
 
 ---
 
@@ -183,7 +202,9 @@ Yukarıdan aşağı kaydırarak:
 
 ## Hoca kendisi denemek isterse
 
-- **En sorunsuz yol:** yukarıdaki bütünleme denemesini hocanın kendisine yaptırın; dosyalar hazır, her adımda ne çıkacağı belli.
+- **En sorunsuz yol:** hoca hangi sınav türünü görmek isterse `SDS Canlı Deneme` klasöründeki o alt klasörü açın ve içindeki
+  `OKU_BENI - Adimlar.txt` dosyasını izleyin. Karma için Veri Bilimi, açık uçlu için Doğal Dil İşleme Temelleri bütünlemesi hazır;
+  üçü de Züleyha Yılmaz Acar hesabıyla girilir ve provası yapılmıştır.
 - **Hocanın kendi örnek dosyaları:** `ornek-veriler/hoca-ornegi/` (`Sinif_Listesi.xlsx`, `ornek_optik_cikti.txt`). Bu optik
   çıktısı için 1. adımda şablon olarak **Yönerge Örnek Formu (25 soru)** seçilmelidir.
 - **Başka örnekler:** `ornek-veriler/` klasöründe vize optiği, açık uçlu final notları, karma sınavın klasik notları, proje notları,

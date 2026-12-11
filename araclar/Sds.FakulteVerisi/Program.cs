@@ -6,7 +6,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ClosedXML.Excel;
+using DocumentFormat.OpenXml.Packaging;
 using Sds.OrnekVeri;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 
 // Selçuk Üniversitesi Teknoloji Fakültesi Bilgisayar Mühendisliği verisini çalışan sisteme, sistemin kendi API'si üzerinden aktarır:
 // hesaplar (gerçek kadro ve unvanlar), program çıktıları, Bologna aktarımı (gerçek dersler, ÖÇ'ler, ÖÇ–PÇ matrisi), ders ekipleri,
@@ -335,61 +337,246 @@ async Task SinavAsync(HttpClient c, DersCalismasi ders, string tur, char turKodu
     await c.Gonder(HttpMethod.Put, $"{s2}/ogrenme-ciktilari/eslestirme", new { eslestirmeler = (object?)null, tamamla = true, iliskiler });
 }
 
-// Sunumda canlı denenecek bütünleme sınavının dosyaları. Öğrenciler dersin dönem sonucunda başarısız veya şartlı geçen
-// öğrencileridir (bütünleme hakkı olanlar); optik dosyasında cevap anahtarı satırı bulunur, iki kâğıtta öğrenci numarası
-// bilerek bir hane hatalı kodlanmıştır (veri eşleştirme adımında sistemin önerisi gösterilir).
-//   dotnet run --project araclar/Sds.FakulteVerisi -- --canli-deneme [--ders 3301751] [--cikti <klasör>]
+// Sunumda canlı denenecek bütünleme sınavlarının dosyaları: çoktan seçmeli, karma ve açık uçlu biçimler için birer ders.
+// Öğrenciler dersin dönem sonucunda başarısız veya şartlı geçen öğrencileridir (bütünleme hakkı olanlar). Her sınav için
+// OBİS sınıf listesi, gerekiyorsa optik dosyası (cevap anahtarı satırıyla; iki kâğıtta numara bilerek bir hane hatalı),
+// klasik puanların Excel'i, sınavın Word soru kâğıdı (cevap anahtarı optikle aynı) ve adım adım giriş notu yazılır.
+//   dotnet run --project araclar/Sds.FakulteVerisi -- --canli-deneme [--cikti <klasör>]
 async Task CanliDenemeAsync()
 {
-    var dersKodu = Arg("--ders") ?? "3301751";
     var yil = Arg("--yil") ?? "2026-2027";
-    var cikti = Arg("--cikti") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "SDS Canlı Deneme");
-    var soruSayisi = int.Parse(Arg("--soru") ?? "20");
-
-    // Dersin sorumlusu hesaplar dosyasından bulunur
+    var kokCikti = Arg("--cikti") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "SDS Canlı Deneme");
     var hesaplar = File.ReadAllLines(hesapDosyasi).Where(l => l.StartsWith("| ") && l.Contains('@'))
         .Select(l => l.Split('|').Select(x => x.Trim()).ToArray()).ToDictionary(x => x[3], x => (Ad: x[1], Sifre: x[4]), StringComparer.OrdinalIgnoreCase);
-    var dersVerisi = veri["donemler"]!.AsArray().SelectMany(d => d!["dersler"]!.AsArray()).First(d => d!["kod"]!.GetValue<string>() == dersKodu)!;
-    var sorumluEposta = Arg("--egitmen") ?? dersVerisi["sorumlu"]!.GetValue<string>();
-    var c = await api.GirisAsync(sorumluEposta, Arg("--sifre") ?? hesaplar[sorumluEposta].Sifre);
 
-    var dersler = (await c.Al($"/api/dersler?akademikYil={yil}"))!.AsArray();
-    var dersId = dersler.First(d => d!["kod"]!.GetValue<string>() == dersKodu)!["id"]!.GetValue<int>();
-    var donem = (await c.Al($"/api/dersler/{dersId}/donem"))!;
-    var hakli = donem["ogrenciler"]!.AsArray().Select(o => o!)
-        .Where(o => o["durum"]!.GetValue<string>() is "Başarısız" or "Şartlı Geçer").ToList();
-    if (hakli.Count == 0) throw new InvalidOperationException($"{dersKodu} dersinde bütünleme hakkı olan öğrenci yok.");
-    var ogrenciler = hakli.Select(o =>
-    {
-        var adSoyad = o["adSoyad"]!.GetValue<string>();
-        var bosluk = adSoyad.LastIndexOf(' ');
-        var puan = o["agirlikli"] is JsonValue v ? (double)v.GetValue<decimal>() : 20;
-        return new Ogrenci(o["ogrenciNo"]!.GetValue<string>(), adSoyad[..bosluk], adSoyad[(bosluk + 1)..], (puan - 50) / 30);
-    }).OrderBy(o => o.No).ToList();
+    // Eski düzende kök klasöre yazılmış dosyalar kaldırılır (yeni dosyalar alt klasörlerde)
+    foreach (var eski in new[] { "OBIS_Sinif_Listesi_3301751_Butunleme.xlsx", "Optik_3301751_Butunleme.txt" })
+        if (File.Exists(Path.Combine(kokCikti, eski))) File.Delete(Path.Combine(kokCikti, eski));
 
-    var ders = new DersCalismasi(dersVerisi, dersId, yil, donem["donem"]?.GetValue<string>() ?? "Guz", ogrenciler, hesaplar[sorumluEposta].Ad, 0);
-    var test = TestSinavi(soruSayisi, 1, -0.2, problemli: false);
-    var girenler = ogrenciler.Where(_ => r.NextDouble() >= 0.15).ToList();
-    var optik = Encoding.GetEncoding(1254).GetString(Optik(test, girenler, '3', 0.6, 0)).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).ToList();
-    // İki kâğıtta öğrenci numarasının bir hanesi yanlış kodlanır (satır 0 cevap anahtarıdır)
-    foreach (var i in new[] { 2, Math.Max(3, optik.Count / 2) }.Where(i => i < optik.Count))
+    await HazirlaAsync("CoktanSecmeli", "3301751", "1 - Çoktan Seçmeli");
+    await HazirlaAsync("Karma", "3301753", "2 - Karma");
+    await HazirlaAsync("AcikUclu", "3301573", "3 - Açık Uçlu");
+
+    async Task HazirlaAsync(string bicim, string dersKodu, string klasorAdi)
     {
-        var satir = optik[i].ToCharArray();
-        // Listedeki başka bir öğrencinin numarasına denk gelmeyecek bir hane seçilir
-        do satir[7] = satir[7] == '9' ? '0' : (char)(satir[7] + 1);
-        while (ogrenciler.Any(o => o.No == new string(satir, 0, 9)));
-        optik[i] = new string(satir);
+        var dersVerisi = veri["donemler"]!.AsArray().SelectMany(d => d!["dersler"]!.AsArray()).First(d => d!["kod"]!.GetValue<string>() == dersKodu)!;
+        var sorumluEposta = dersVerisi["sorumlu"]!.GetValue<string>();
+        var c = await api.GirisAsync(sorumluEposta, hesaplar[sorumluEposta].Sifre);
+        var dersId = (await c.Al($"/api/dersler?akademikYil={yil}"))!.AsArray().First(d => d!["kod"]!.GetValue<string>() == dersKodu)!["id"]!.GetValue<int>();
+        var donem = (await c.Al($"/api/dersler/{dersId}/donem"))!;
+        var ogrenciler = donem["ogrenciler"]!.AsArray().Select(o => o!)
+            .Where(o => o["durum"]!.GetValue<string>() is "Başarısız" or "Şartlı Geçer")
+            .Select(o =>
+            {
+                var adSoyad = o["adSoyad"]!.GetValue<string>();
+                var bosluk = adSoyad.LastIndexOf(' ');
+                var puan = o["agirlikli"] is JsonValue v ? (double)v.GetValue<decimal>() : 20;
+                return new Ogrenci(o["ogrenciNo"]!.GetValue<string>(), adSoyad[..bosluk], adSoyad[(bosluk + 1)..], (puan - 50) / 30);
+            }).OrderBy(o => o.No).ToList();
+        if (ogrenciler.Count == 0) throw new InvalidOperationException($"{dersKodu} dersinde bütünleme hakkı olan öğrenci yok.");
+        var ders = new DersCalismasi(dersVerisi, dersId, yil, "Guz", ogrenciler, hesaplar[sorumluEposta].Ad, 0);
+        var girenler = ogrenciler.Where(_ => r.NextDouble() >= 0.15).ToList();
+        var klasor = Path.Combine(kokCikti, $"{klasorAdi} - {dersKodu} {ders.Ad}");
+        Directory.CreateDirectory(klasor);
+        var dosyaKoku = $"{dersKodu}_Butunleme";
+        File.WriteAllBytes(Path.Combine(klasor, $"OBIS_Sinif_Listesi_{dosyaKoku}.xlsx"), SinifListesi(ders, ogrenciler, "butunleme"));
+
+        var sorular = CanliSorular(dersKodu);
+        var test = sorular.Where(s => s.Secenekler is not null).ToList();
+        var klasik = sorular.Where(s => s.Secenekler is null).ToList();
+        // Çoktan seçmeli sorularda doğru şıkkın yeri rastgele seçilir; Word'deki anahtar ile optikteki anahtar aynıdır
+        var yerlesik = test.Select(s =>
+        {
+            var harf = "ABCDE"[r.Next(5)];
+            var siklar = s.Secenekler!.Skip(1).ToList();
+            siklar.Insert("ABCDE".IndexOf(harf), s.Secenekler![0]);
+            return (s.Metin, s.Puan, Siklar: siklar, Dogru: harf);
+        }).ToList();
+
+        if (test.Count > 0)
+        {
+            var t = TestSinavi(test.Count, 1, -0.2, problemli: false);
+            t = t with
+            {
+                Sorular = t.Sorular.Select((s, i) =>
+                {
+                    var d = yerlesik[i].Dogru;
+                    return s with { Dogru = d, GucluCeldirici = s.GucluCeldirici == d ? "ABCDE".First(h => h != d) : s.GucluCeldirici };
+                }).ToList(),
+            };
+            var optik = Encoding.GetEncoding(1254).GetString(Optik(t, girenler, '3', 0.6, 0)).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).ToList();
+            foreach (var i in new[] { 2, Math.Max(3, optik.Count / 2) }.Where(i => i < optik.Count))
+            {
+                var satir = optik[i].ToCharArray();
+                do satir[7] = satir[7] == '9' ? '0' : (char)(satir[7] + 1);
+                while (ogrenciler.Any(o => o.No == new string(satir, 0, 9)));
+                optik[i] = new string(satir);
+            }
+            File.WriteAllBytes(Path.Combine(klasor, $"Optik_{dosyaKoku}.txt"), Encoding.GetEncoding(1254).GetBytes(string.Join("\r\n", optik) + "\r\n"));
+        }
+        if (klasik.Count > 0)
+        {
+            var ad = bicim == "Karma" ? $"Klasik_Notlar_{dosyaKoku}.xlsx" : $"Notlar_{dosyaKoku}.xlsx";
+            File.WriteAllBytes(Path.Combine(klasor, ad),
+                KlasikNotlar(ders, bicim == "Karma" ? girenler : ogrenciler, girenler, klasik.Select(k => k.Puan).ToList(), test.Count + 1, 0.4, "butunleme"));
+        }
+
+        // Sınavın Word soru kâğıdı
+        var satirlar = new List<(string Metin, bool Kalin)>
+        {
+            ("SELÇUK ÜNİVERSİTESİ TEKNOLOJİ FAKÜLTESİ", true),
+            ($"{dersKodu} {ders.Ad} – Bütünleme Sınavı{(test.Count > 0 ? " (A Kitapçığı)" : "")}", true),
+            ($"Süre {(bicim == "AcikUclu" ? 90 : 75)} dakikadır. Toplam {sorular.Count} soru, 100 puan.", false),
+            ("", false),
+        };
+        var no = 1;
+        foreach (var s in yerlesik)
+        {
+            satirlar.Add(($"{no++}. {s.Metin} ({s.Puan:0.#} puan)", false));
+            for (var k = 0; k < 5; k++) satirlar.Add(($"{"ABCDE"[k]}) {s.Siklar[k]}", false));
+            satirlar.Add(("", false));
+        }
+        if (klasik.Count > 0 && test.Count > 0) satirlar.Add(("KLASİK SORULAR", true));
+        foreach (var s in klasik) { satirlar.Add(($"{no++}. {s.Metin} ({s.Puan:0.#} puan)", false)); satirlar.Add(("", false)); }
+        if (test.Count > 0)
+        {
+            satirlar.Add(("CEVAP ANAHTARI (A Kitapçığı)", true));
+            for (var i = 0; i < yerlesik.Count; i += 5)
+                satirlar.Add((string.Join("   ", yerlesik.Skip(i).Take(5).Select((s, j) => $"{i + j + 1}-{s.Dogru}")), false));
+        }
+        WordYaz(Path.Combine(klasor, $"Soru_Kagidi_{dosyaKoku}.docx"), satirlar);
+
+        // Adım adım giriş notu
+        var not = new StringBuilder();
+        var bicimAdi = bicim switch { "CoktanSecmeli" => "Çoktan Seçmeli", "Karma" => "Karma (Test + Klasik)", _ => "Açık Uçlu" };
+        not.AppendLine($"{dersKodu} {ders.Ad.ToUpper(Tr)} · BÜTÜNLEME · {bicimAdi.ToUpper(Tr)}");
+        not.AppendLine(new string('=', 70));
+        not.AppendLine($"Giriş: {hesaplar[sorumluEposta].Ad} ({sorumluEposta}) – şifre 'Giriş Bilgileri.txt' dosyasında");
+        not.AppendLine($"Bütünleme hakkı olan {ogrenciler.Count} öğrenci; sınava giren {girenler.Count} öğrenci. {sorular.Count} soru, toplam 100 puan.");
+        not.AppendLine();
+        not.AppendLine($"Başlangıç: Derslerim → {ders.Ad} → Bütünleme kartı → Yeni Sınav Girişi → {bicimAdi}");
+        not.AppendLine();
+        if (bicim == "AcikUclu")
+        {
+            not.AppendLine($"1. Sınıf Listesi : Dosya Ekle → OBIS_Sinif_Listesi_{dosyaKoku}.xlsx → İleri");
+            not.AppendLine($"2. Soru Sayısı   : Soru sayısı {klasik.Count}, her soru {klasik[0].Puan:0} puan (toplam 100) → İleri");
+            not.AppendLine($"3. Not Yükleme   : (İsterseniz önce 'Şablonu İndir' ile sistemin şablonunu gösterin)");
+            not.AppendLine($"                   Dosya Seç → Notlar_{dosyaKoku}.xlsx (şablonun doldurulmuş hâli) → Notları Yükle → İleri");
+            not.AppendLine("4. Not Düzenleme : notları gösterin → İleri");
+            not.AppendLine("5. Öğrenme Çıktıları : her soru için bir çıktı hücresine tıklayın → Kaydet ve Analizi Gör");
+            not.AppendLine();
+            not.AppendLine($"Soru_Kagidi_{dosyaKoku}.docx: sınavın soru kâğıdı. İsterseniz 1. adımda 'Soru Dosyası'na yükleyin; 5. adımda");
+            not.AppendLine("'Yapay Zekâ ile Öner' soru–çıktı eşleştirmesini bu dosyadan önerir (bir yapay zekâ isteği).");
+        }
+        else
+        {
+            not.AppendLine($"1. Dosya Yükleme : Optik form şablonu 'Standart Optik Form (varsayılan)' kalsın");
+            not.AppendLine($"                   Optik Okuyucu Dosyası → Dosya Seç → Optik_{dosyaKoku}.txt");
+            not.AppendLine($"                   Sınıf Listesi → Dosya Ekle → OBIS_Sinif_Listesi_{dosyaKoku}.xlsx → İleri");
+            if (bicim == "Karma")
+            {
+                not.AppendLine($"2. Anahtar ve Klasik : Maksimum Puan {test.Sum(s => s.Puan):0}, Soru Sayısı {test.Count}");
+                not.AppendLine("                   Kitapçık A → Optikten seç → (A Kitapçık) CEVAP ANAHTARI → Kaydet ve İleri");
+                not.AppendLine($"                   Altta 'Klasik Sorular': Klasik soru sayısı {klasik.Count}, puanları {string.Join(" ve ", klasik.Select(k => k.Puan.ToString("0")))} (toplam 100) → Klasik Soruları Kaydet ve İleri");
+                not.AppendLine("3. Veri Eşleştirme : 'Onay Bekleyen Eşleşmeler' → Tümünü Onayla → İleri");
+                not.AppendLine($"4. Not Düzenleme : üstteki 'Klasik Soru Notları' kartı → Notları Yükle → Klasik_Notlar_{dosyaKoku}.xlsx → İleri");
+            }
+            else
+            {
+                not.AppendLine($"2. Cevap Anahtarı : Maksimum Puan 100, Soru Sayısı {test.Count}");
+                not.AppendLine("                   Kitapçık A → Optikten seç → (A Kitapçık) CEVAP ANAHTARI → Kaydet ve İleri");
+                not.AppendLine("3. Veri Eşleştirme : iki kâğıtta numara bilerek bir hane hatalı → 'Tümünü Onayla (2)' → İleri");
+                not.AppendLine("4. Not Düzenleme : notları gösterin → İleri");
+            }
+            not.AppendLine("5. Öğrenme Çıktıları : her soru için bir çıktı hücresine tıklayın (ör. 1-4 ÖÇ1, 5-8 ÖÇ2 …) → Kaydet ve Analizi Gör");
+            not.AppendLine();
+            not.AppendLine($"Soru_Kagidi_{dosyaKoku}.docx: sınavın Word soru kâğıdı; sonundaki cevap anahtarı optikle aynıdır. İsterseniz 1. adımda");
+            not.AppendLine("'Soru Dosyası'na yükleyin: 2. adımda 'Soru Dosyasından Ayrıştır' anahtarı yapay zekâyla önerir (bir yapay zekâ isteği).");
+        }
+        not.AppendLine();
+        not.AppendLine("Sınav bir kez girildikten sonra aynı bütünleme için yeniden 'Yeni Sınav Girişi' yapılamaz. Prova ettiyseniz sunumdan önce");
+        not.AppendLine("bütünleme → Sınavı Düzenle → 4. adım → Sınavı Sil, ardından Çöp Kutusu → Kalıcı Sil ile kaldırın.");
+        File.WriteAllText(Path.Combine(klasor, "OKU_BENI - Adimlar.txt"), not.ToString(), new UTF8Encoding(true));
+        Log($"{klasorAdi}: {dersKodu} {ders.Ad} – {ogrenciler.Count} öğrenci, {girenler.Count} giren, {test.Count} test + {klasik.Count} klasik soru");
     }
-
-    Directory.CreateDirectory(cikti);
-    var listeYolu = Path.Combine(cikti, $"OBIS_Sinif_Listesi_{dersKodu}_Butunleme.xlsx");
-    var optikYolu = Path.Combine(cikti, $"Optik_{dersKodu}_Butunleme.txt");
-    File.WriteAllBytes(listeYolu, SinifListesi(ders, ogrenciler, "butunleme"));
-    File.WriteAllBytes(optikYolu, Encoding.GetEncoding(1254).GetBytes(string.Join("\r\n", optik) + "\r\n"));
-    Log($"{dersKodu} {ders.Ad}: bütünleme hakkı olan {ogrenciler.Count} öğrenci, sınava giren {girenler.Count}, {soruSayisi} soru");
-    Log($"Sınıf listesi: {listeYolu}");
-    Log($"Optik dosyası: {optikYolu}");
 }
+
+static void WordYaz(string yol, List<(string Metin, bool Kalin)> satirlar)
+{
+    using var belge = WordprocessingDocument.Create(yol, DocumentFormat.OpenXml.WordprocessingDocumentType.Document);
+    var ana = belge.AddMainDocumentPart();
+    var govde = new W.Body();
+    foreach (var (metin, kalin) in satirlar)
+    {
+        var ozellik = new W.RunProperties(new W.RunFonts { Ascii = "Calibri", HighAnsi = "Calibri" }, new W.FontSize { Val = kalin ? "24" : "22" });
+        if (kalin) ozellik.Append(new W.Bold());
+        govde.Append(new W.Paragraph(new W.Run(ozellik, new W.Text(metin) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })));
+    }
+    ana.Document = new W.Document(govde);
+    ana.Document.Save();
+}
+
+// Canlı deneme sınavlarının soruları: (metin, puan, şıklar – ilki doğru cevap; klasik soruda null)
+static List<(string Metin, decimal Puan, string[]? Secenekler)> CanliSorular(string dersKodu) => dersKodu switch
+{
+    "3301751" =>
+    [
+        ("Yazılım geliştirme yaşam döngüsünde gereksinimlerin toplandığı aşama hangisidir?", 5, ["Analiz", "Bakım", "Test", "Dağıtım", "Kodlama"]),
+        ("Sürüm kontrol sistemlerinde değişikliklerin kalıcı olarak kaydedilmesine ne ad verilir?", 5, ["Commit", "Merge", "Clone", "Fork", "Revert"]),
+        ("Bir mühendislik probleminin kapsamını ve kısıtlarını yazılı olarak tanımlayan belge hangisidir?", 5, ["Gereksinim analizi belgesi", "Kullanıcı kılavuzu", "Test raporu", "Sürüm notu", "Lisans sözleşmesi"]),
+        ("Çevik (Agile) yazılım geliştirmede kısa ve sabit süreli geliştirme döngüsüne ne ad verilir?", 5, ["Sprint", "Milestone", "Baseline", "Release", "Backlog"]),
+        ("İlişkisel veritabanlarında bir tablodaki her satırı benzersiz biçimde tanımlayan alan hangisidir?", 5, ["Birincil anahtar", "Yabancı anahtar", "İndeks", "Görünüm", "Tetikleyici"]),
+        ("Web uygulamalarında istemci ile sunucu arasındaki veri alışverişinde yaygın kullanılan hafif veri biçimi hangisidir?", 5, ["JSON", "BMP", "MP3", "EXE", "ISO"]),
+        ("Bir yazılımın en küçük birimlerinin tek tek sınandığı test türü hangisidir?", 5, ["Birim testi", "Kabul testi", "Yük testi", "Sistem testi", "Alfa testi"]),
+        ("Mühendislik projelerinde iş paketlerini ve sürelerini zaman çizelgesi üzerinde gösteren diyagram hangisidir?", 5, ["Gantt şeması", "ER diyagramı", "Durum diyagramı", "Histogram", "Pasta grafiği"]),
+        ("Bir projenin uygulanabilirliğinin teknik, ekonomik ve zaman açısından incelendiği çalışmaya ne denir?", 5, ["Fizibilite analizi", "Kod gözden geçirme", "Regresyon testi", "Refaktör", "Dağıtım planı"]),
+        ("Nesne yönelimli tasarımda bir sınıfın iç verisini dış erişime kapatıp yöntemlerle sunmasına ne denir?", 5, ["Kapsülleme", "Kalıtım", "Çok biçimlilik", "Soyutlama", "Aşırı yükleme"]),
+        ("Mühendislik etiğinde başkasına ait bir çalışmayı kaynak göstermeden kullanmaya ne ad verilir?", 5, ["İntihal", "Atıf", "Lisanslama", "Alıntı", "Patent"]),
+        ("Bulut bilişimde altyapının (sunucu, depolama, ağ) hizmet olarak sunulduğu model hangisidir?", 5, ["IaaS", "SaaS", "PaaS", "FaaS", "DaaS"]),
+        ("Bir sistemin aynı anda çok sayıda kullanıcı altında nasıl davrandığını ölçen test türü hangisidir?", 5, ["Yük testi", "Birim testi", "Kullanılabilirlik testi", "Statik analiz", "Smoke testi"]),
+        ("Gömülü sistemlerde algılayıcıdan gelen analog sinyali sayısala çeviren birim hangisidir?", 5, ["ADC", "DAC", "PWM", "UART", "GPIO"]),
+        ("Teknik raporda yapılan çalışmanın amacını, yöntemini ve sonuçlarını kısaca özetleyen bölüm hangisidir?", 5, ["Özet", "Kaynakça", "Ekler", "İçindekiler", "Teşekkür"]),
+        ("Takım çalışmasında görevlerin durumunu sütunlar hâlinde (yapılacak, yapılıyor, bitti) izleyen yöntem hangisidir?", 5, ["Kanban panosu", "Akış şeması", "Karar tablosu", "UML sınıf diyagramı", "PERT ağı"]),
+        ("Bir yazılım hatasının kaydedilip izlendiği sistemlere genel olarak ne ad verilir?", 5, ["Hata takip sistemi", "Derleyici", "Yorumlayıcı", "Paket yöneticisi", "Hata ayıklayıcı"]),
+        ("Kullanıcı arayüzü tasarımında ürünün erken ve etkileşimli bir ön modeline ne denir?", 5, ["Prototip", "Sürüm adayı", "Yama", "Arşiv", "Kaynak kod"]),
+        ("Sürekli entegrasyonda (CI) her kod değişikliğinden sonra otomatik olarak yapılan işlem hangisidir?", 5, ["Derleme ve testlerin çalıştırılması", "Sunucunun kapatılması", "Veritabanının silinmesi", "Lisans yenilenmesi", "Kullanıcı hesaplarının açılması"]),
+        ("Bir mühendislik tasarımında maliyet, güvenlik ve standartlar gibi sınırlamalara ne ad verilir?", 5, ["Gerçekçi kısıtlar", "İşlevsel gereksinimler", "Kullanıcı hikâyeleri", "Kabul ölçütleri", "Tasarım desenleri"]),
+    ],
+    "3301753" =>
+    [
+        ("Veri biliminde ham verinin analize hazır hâle getirilmesi sürecine ne ad verilir?", 4, ["Veri ön işleme", "Veri görselleştirme", "Model dağıtımı", "Hiperparametre ayarı", "Veri ambarlama"]),
+        ("Bir veri kümesinde merkezi eğilimi aykırı değerlerden en az etkilenerek gösteren ölçü hangisidir?", 4, ["Medyan", "Aritmetik ortalama", "Varyans", "Açıklık", "Standart sapma"]),
+        ("Pandas kütüphanesinde iki boyutlu, satır ve sütun etiketli veri yapısı hangisidir?", 4, ["DataFrame", "Series", "ndarray", "Tensor", "Dictionary"]),
+        ("Eksik değerlerin sütunun ortalamasıyla doldurulmasına ne ad verilir?", 4, ["Ortalama ile atama (imputation)", "Normalizasyon", "Örnekleme", "Kodlama", "Ayrıklaştırma"]),
+        ("Kategorik bir değişkeni her kategori için ayrı 0/1 sütunlarına dönüştüren yöntem hangisidir?", 4, ["One-hot kodlama", "Min-max ölçekleme", "Etiket yumuşatma", "PCA", "Z-skoru"]),
+        ("Gözetimli öğrenmede çıktısı sürekli bir sayı olan problem türü hangisidir?", 4, ["Regresyon", "Sınıflandırma", "Kümeleme", "Birliktelik kuralı", "Boyut indirgeme"]),
+        ("K-ortalamalar (k-means) algoritması hangi öğrenme türüne örnektir?", 4, ["Gözetimsiz öğrenme", "Gözetimli öğrenme", "Pekiştirmeli öğrenme", "Yarı gözetimli öğrenme", "Transfer öğrenme"]),
+        ("Modelin eğitim verisinde çok başarılı, yeni veride başarısız olmasına ne ad verilir?", 4, ["Aşırı öğrenme (overfitting)", "Eksik öğrenme", "Düzenlileştirme", "Erken durdurma", "Çapraz doğrulama"]),
+        ("Veri kümesini k parçaya bölüp her parçayı sırayla test kümesi olarak kullanan yöntem hangisidir?", 4, ["k-katlı çapraz doğrulama", "Bootstrap", "Holdout", "Grid search", "Bagging"]),
+        ("Doğru pozitiflerin, pozitif tahmin edilen örneklerin tamamına oranı hangi metriktir?", 4, ["Kesinlik (precision)", "Duyarlılık (recall)", "Doğruluk (accuracy)", "F1-skoru", "Özgüllük"]),
+        ("İki sayısal değişken arasındaki doğrusal ilişkinin yönünü ve gücünü gösteren katsayı hangisidir?", 4, ["Pearson korelasyon katsayısı", "Varyans", "Entropi", "Gini indeksi", "Kappa"]),
+        ("Temel bileşenler analizi (PCA) hangi amaçla kullanılır?", 4, ["Boyut indirgeme", "Sınıflandırma", "Veri temizleme", "Eksik değer doldurma", "Zaman serisi tahmini"]),
+        ("Karar ağaçlarında düğüm bölmesi için kullanılan saflık ölçülerinden biri hangisidir?", 4, ["Gini indeksi", "R-kare", "Ortalama mutlak hata", "Ölçekleme katsayısı", "Öğrenme oranı"]),
+        ("Birden çok karar ağacının oylamasıyla tahmin yapan topluluk yöntemi hangisidir?", 4, ["Rastgele orman (random forest)", "Lojistik regresyon", "k-en yakın komşu", "Naive Bayes", "Destek vektör makinesi"]),
+        ("Özellikleri 0–1 aralığına dönüştüren ölçekleme yöntemi hangisidir?", 4, ["Min-max normalizasyonu", "Z-skoru standardizasyonu", "Logaritmik dönüşüm", "One-hot kodlama", "Binning"]),
+        ("Kutu grafiği (box plot) en çok hangi bilgiyi göstermek için kullanılır?", 4, ["Dağılım ve aykırı değerler", "Zaman içindeki eğilim", "Kategori oranları", "Coğrafi dağılım", "Ağ ilişkileri"]),
+        ("Lojistik regresyonun çıktısı neyi ifade eder?", 4, ["Bir sınıfa ait olma olasılığını", "Sürekli bir tahmin değerini", "Küme numarasını", "Hata kareleri toplamını", "Özellik önem sırasını"]),
+        ("Dengesiz veri kümelerinde azınlık sınıfı için sentetik örnek üreten yöntem hangisidir?", 4, ["SMOTE", "PCA", "Dropout", "Batch normalization", "Grid search"]),
+        ("Python'da veri görselleştirme için yaygın kullanılan kütüphane hangisidir?", 4, ["Matplotlib", "NumPy", "Requests", "Flask", "Pytest"]),
+        ("Karışıklık matrisinde pozitif olduğu hâlde negatif tahmin edilen örneklere ne denir?", 4, ["Yanlış negatif", "Yanlış pozitif", "Doğru pozitif", "Doğru negatif", "Destek"]),
+        ("Bir e-ticaret sitesinin müşteri verisinde eksik ve aykırı değerler bulunmaktadır. Bu veriyi modellemeye hazırlamak için izleyeceğiniz adımları gerekçeleriyle açıklayınız.", 10, null),
+        ("Doğruluk (accuracy) metriğinin bir sınıflandırma modelini değerlendirmede yetersiz kaldığı bir durumu örnekle açıklayınız; bu durumda hangi metrikleri kullanırsınız?", 10, null),
+    ],
+    "3301573" =>
+    [
+        ("Doğal dil işlemede metin ön işleme adımlarını (tokenizasyon, durak sözcüklerin çıkarılması, kök ve gövde bulma) Türkçe bir örnek cümle üzerinde açıklayınız.", 20, null),
+        ("Türkçenin eklemeli yapısı doğal dil işleme uygulamalarında hangi güçlüklere yol açar? Morfolojik analizin bu güçlükleri gidermedeki rolünü tartışınız.", 20, null),
+        ("TF-IDF yöntemini tanımlayınız; bir belge koleksiyonunda bir sözcüğün TF-IDF değerinin nasıl hesaplandığını formülüyle gösteriniz.", 20, null),
+        ("Kelime gömmeleri (word2vec vb.) ile kelime torbası (bag-of-words) gösterimini karşılaştırınız; anlamsal benzerliğin nasıl yakalandığını açıklayınız.", 20, null),
+        ("Bir duygu analizi sistemi tasarlayınız: veri toplama, etiketleme, öznitelik çıkarma, model seçimi ve değerlendirme adımlarını açıklayınız.", 20, null),
+    ],
+    _ => throw new ArgumentException($"{dersKodu} için canlı deneme soruları tanımlı değil."),
+};
 
 async Task BilesenNotlariAsync(HttpClient c, DersCalismasi ders)
 {
