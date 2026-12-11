@@ -107,6 +107,70 @@ public class BolognaCanliTestleri(BolognaUygulamasi uygulama) : IClassFixture<Bo
         uygulama.Kaynak.Ulasilamaz = false;
     }
 
+    /// <summary>
+    /// Bologna'daki öğretim elemanı sistemdeki hesapla eşleşir; ekibi olmayan derse onayla sorumlu olarak atanır, mevcut ekip
+    /// değiştirilmez; bulunamayan ad önerilmez.
+    /// </summary>
+    [Fact]
+    public async Task BolognaOgretimElemani_EslesirVeOnaylaSorumluAtanir()
+    {
+        var baskan = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
+        await baskan.PutAsJsonAsync("/api/birim/bologna/kaynak", new BolognaKaynakKaydi("teknoloji_fakultesi-bilgisayar_muhendisligi"));
+        int elifId, mehmetId;
+        using (var db = uygulama.Veritabani())
+        {
+            elifId = db.Kullanicilar.Single(k => k.Eposta == "elif.yildirim@selcuk.edu.tr").Id;
+            mehmetId = db.Kullanicilar.Single(k => k.Eposta == "mehmet.kaya@selcuk.edu.tr").Id;
+        }
+        uygulama.Kaynak.Dersler.Clear();
+        uygulama.Kaynak.Dersler.AddRange([
+            new BolognaDersVerisi("3301799", "Bitirme Çalışması", 7, 2, 6, 0, 4, false, [], "ELİF YILDIRIM"),
+            new BolognaDersVerisi("3301597", "Görüntü İşleme", 5, 3, 5, 3, 0, true, [], "Prof. Dr. Bilinmeyen Kişi"),
+        ]);
+
+        async Task<AktarimOnizleme> Onizle() =>
+            (await (await baskan.PostAsJsonAsync("/api/birim/bologna/canli/onizle", new BolognaCanliIstek("2026-2027", "Guz"))).Content.ReadFromJsonAsync<AktarimOnizleme>())!;
+        var o = await Onizle();
+        var bitirme = o.Dersler.Single(d => d.Kod == "3301799");
+        Assert.Equal(("Atanacak", elifId, "Dr. Öğr. Üyesi Elif Yıldırım"), (bitirme.EkipDurumu, bitirme.OnerilenEgitmenId!.Value, bitirme.OnerilenEgitmen));
+        var goruntu = o.Dersler.Single(d => d.Kod == "3301597");
+        Assert.Equal(("Bulunamadi", (int?)null), (goruntu.EkipDurumu, goruntu.OnerilenEgitmenId));
+
+        var sonuc = (await (await baskan.PostAsJsonAsync("/api/birim/bologna/canli/uygula",
+            new BolognaCanliIstek("2026-2027", "Guz", Secilenler: ["3301799", "3301597"], EkipAta: true))).Content.ReadFromJsonAsync<AktarimSonucu>())!;
+        Assert.Equal((2, 1), (sonuc.Acilan, sonuc.EkipAtanan));
+        using (var db = uygulama.Veritabani())
+        {
+            var e = db.DersEgitmenleri.Where(x => x.Ders.Kod == "3301799" && x.Ders.AkademikYil == "2026-2027").ToList();
+            Assert.Equal((elifId, EgitmenGorevi.Sorumlu), (Assert.Single(e).KullaniciId, e[0].Gorev));
+            Assert.False(db.DersEgitmenleri.Any(x => x.Ders.Kod == "3301597"));
+        }
+
+        // Bilgileri aynı, ekibi olmayan ders: yalnızca sorumlu ataması için seçilebilir; ekibi olan dersin sorumlusu değişmez
+        uygulama.Kaynak.Dersler[1] = uygulama.Kaynak.Dersler[1] with { OgretimElemani = "MEHMET KAYA" };
+        uygulama.Kaynak.Dersler[0] = uygulama.Kaynak.Dersler[0] with { OgretimElemani = "Dr. Öğr. Üyesi Mehmet KAYA" };
+        o = await Onizle();
+        Assert.Equal(("Ayni", "Atanacak"), (o.Dersler.Single(d => d.Kod == "3301597").Durum, o.Dersler.Single(d => d.Kod == "3301597").EkipDurumu));
+        bitirme = o.Dersler.Single(d => d.Kod == "3301799");
+        Assert.Equal(("Farkli", "Dr. Öğr. Üyesi Elif Yıldırım"), (bitirme.EkipDurumu, bitirme.MevcutSorumlu));
+        sonuc = (await (await baskan.PostAsJsonAsync("/api/birim/bologna/canli/uygula",
+            new BolognaCanliIstek("2026-2027", "Guz", Secilenler: ["3301799", "3301597"], EkipAta: true))).Content.ReadFromJsonAsync<AktarimSonucu>())!;
+        Assert.Equal(1, sonuc.EkipAtanan);
+        using (var db = uygulama.Veritabani())
+        {
+            Assert.Equal(mehmetId, db.DersEgitmenleri.Single(x => x.Ders.Kod == "3301597").KullaniciId);
+            Assert.Equal(elifId, db.DersEgitmenleri.Single(x => x.Ders.Kod == "3301799").KullaniciId);
+        }
+    }
+
+    [Theory]
+    [InlineData("Dr. Öğr. Üyesi Züleyha YILMAZ ACAR", "zuleyha yilmaz acar")]
+    [InlineData("SELAHATTİN ALAN", "selahattin alan")]
+    [InlineData("Prof.Dr. Şakir Taşdemir", "sakir tasdemir")]
+    [InlineData("Öğr. Gör. Dr. İlker Özkan", "ilker ozkan")]
+    public void EgitmenAdi_UnvansizVeTurkceKarakterdenBagimsizKarsilastirilir(string ad, string anahtar) =>
+        Assert.Equal(anahtar, EgitmenEslestirici.Anahtar(ad));
+
     /// <summary>Bologna Bilgi Paketi sayfalarının yapısı (ders planı satırı ve ders ayrıntısı) doğru ayrıştırılır.</summary>
     [Fact]
     public void BolognaSayfalari_Ayristirilir()

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, CloudDownload, Download, FileUp, Globe, Loader2, Save, Upload } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, CloudDownload, Download, FileUp, Globe, Loader2, Save, Upload, UserCheck } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import { Uyari } from '../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
@@ -20,10 +20,18 @@ interface AktarimSatiri {
   oncekiDonem: string | null
   hatalar: string[]
   ciktiSayisi: number
+  /** Bologna'daki öğretim elemanı adı ve sistemdeki eşleşmesi */
+  ogretimElemani: string | null
+  ekipDurumu: EkipDurumu | null
+  onerilenEgitmenId: number | null
+  onerilenEgitmen: string | null
+  mevcutSorumlu: string | null
 }
 
+type EkipDurumu = 'Atanacak' | 'Ayni' | 'Farkli' | 'Bulunamadi' | 'Belirsiz'
+
 interface AktarimOnizleme { akademikYil: string; donem: string; ogretimTuru: string; dersler: AktarimSatiri[]; uyarilar: string[] }
-interface AktarimSonucu { acilan: number; guncellenen: number; atlanan: number; uyarilar: string[] }
+interface AktarimSonucu { acilan: number; guncellenen: number; atlanan: number; uyarilar: string[]; ekipAtanan: number }
 interface BolognaKaynak { adres: string; programKodu: string | null; tamAdres: string | null }
 
 const durumBilgisi: Record<Durum, { ad: string; renk: string; secilebilir: boolean }> = {
@@ -52,6 +60,10 @@ export default function BolognaAktarim() {
   const [secili, setSecili] = useState<Set<string>>(new Set())
   const [acik, setAcik] = useState<Record<string, boolean>>({})
   const [sonuc, setSonuc] = useState<AktarimSonucu | null>(null)
+  // Bologna'daki öğretim elemanı, ekibi olmayan derse sorumlu olarak atansın mı
+  const [ekipAta, setEkipAta] = useState(true)
+  /** Bilgileri aynı ders yalnızca sorumlu ataması için seçilebilir */
+  const secilebilir = (d: AktarimSatiri) => durumBilgisi[d.durum].secilebilir || (ekipAta && d.durum === 'Ayni' && d.ekipDurumu === 'Atanacak')
   const dosyaGirdisi = useRef<HTMLInputElement>(null)
   // Önizlemenin kaynağı: Bologna sistemi (canlı) veya Excel şablonu; uygulama aynı kaynakla yapılır
   const [kaynakTuru, setKaynakTuru] = useState<'canli' | 'excel'>('canli')
@@ -75,6 +87,7 @@ export default function BolognaAktarim() {
     f.append('donem', donem)
     f.append('ogretimTuru', ogretimTuru)
     if (secilenler) f.append('secilenler', secilenler.join(','))
+    if (secilenler) f.append('ekipAta', String(ekipAta))
     return f
   }
 
@@ -84,7 +97,7 @@ export default function BolognaAktarim() {
       setKaynakTuru('excel')
       setOnizleme(o)
       setSonuc(null)
-      setSecili(new Set(o.dersler.filter((d) => durumBilgisi[d.durum].secilebilir).map((d) => d.kod)))
+      setSecili(new Set(o.dersler.filter(secilebilir).map((d) => d.kod)))
     },
   })
   // Canlı: Bologna'da açılmamış seçmeliler de "Yeni" gelir; yalnızca değişenler hazır seçilir, açılacak yeni dersleri başkan işaretler
@@ -94,17 +107,17 @@ export default function BolognaAktarim() {
       setKaynakTuru('canli')
       setOnizleme(o)
       setSonuc(null)
-      setSecili(new Set(o.dersler.filter((d) => d.durum === 'Degisen').map((d) => d.kod)))
+      setSecili(new Set(o.dersler.filter((d) => d.durum === 'Degisen' || (ekipAta && d.durum === 'Ayni' && d.ekipDurumu === 'Atanacak')).map((d) => d.kod)))
     },
   })
   const uygula = useMutation({
     mutationFn: async () => (kaynakTuru === 'canli'
-      ? await api.post<AktarimSonucu>('/birim/bologna/canli/uygula', { akademikYil: yil, donem, ogretimTuru, secilenler: [...secili] })
+      ? await api.post<AktarimSonucu>('/birim/bologna/canli/uygula', { akademikYil: yil, donem, ogretimTuru, secilenler: [...secili], ekipAta })
       : await api.post<AktarimSonucu>('/birim/bologna/uygula', form([...secili]))).data,
     onSuccess: (s) => {
       setSonuc(s)
       setOnizleme(null)
-      bildir(`${s.acilan} ders açıldı, ${s.guncellenen} ders güncellendi.`)
+      bildir(`${s.acilan} ders açıldı, ${s.guncellenen} ders güncellendi${s.ekipAtanan > 0 ? `, ${s.ekipAtanan} derse sorumlu atandı` : ''}.`)
       queryClient.invalidateQueries({ queryKey: ['birim'] })
       queryClient.invalidateQueries({ queryKey: ['birim-raporu'] })
     },
@@ -188,8 +201,9 @@ export default function BolognaAktarim() {
       {sonuc && (
         <div className="mt-5">
           <Uyari tur="basari">
-            <b>{sonuc.acilan}</b> ders açıldı, <b>{sonuc.guncellenen}</b> ders güncellendi{sonuc.atlanan > 0 && <>, {sonuc.atlanan} ders atlandı</>}.
-            Yeni açılan derslere öğretim elemanını <Link to="/birim" className="font-semibold underline">Bölüm Panosu</Link>'ndaki "Ekibi düzenle" ile atayın.
+            <b>{sonuc.acilan}</b> ders açıldı, <b>{sonuc.guncellenen}</b> ders güncellendi{sonuc.atlanan > 0 && <>, {sonuc.atlanan} ders atlandı</>}
+            {sonuc.ekipAtanan > 0 && <>, <b>{sonuc.ekipAtanan}</b> derse Bologna'daki öğretim elemanı sorumlu olarak atandı</>}.
+            Sorumlusu atanmamış derslere öğretim elemanını <Link to="/birim" className="font-semibold underline">Bölüm Panosu</Link>'ndaki "Ekibi düzenle" ile atayın.
             {sonuc.uyarilar.length > 0 && <ul className="mt-1 list-disc pl-5">{sonuc.uyarilar.map((u) => <li key={u}>{u}</li>)}</ul>}
           </Uyari>
         </div>
@@ -212,7 +226,7 @@ export default function BolognaAktarim() {
             <thead className="text-left text-xs font-semibold text-selcuk-metin-soluk">
               <tr className="border-b border-slate-100">
                 <th className="w-10 px-5 py-2" /><th className="py-2 pr-3">Ders</th><th className="px-3 py-2">Yarıyıl</th><th className="px-3 py-2">Durum</th>
-                <th className="px-3 py-2">Değişiklikler</th>
+                <th className="px-3 py-2">Değişiklikler</th><th className="px-3 py-2">Öğretim elemanı (Bologna)</th>
               </tr>
             </thead>
             <tbody>
@@ -221,7 +235,7 @@ export default function BolognaAktarim() {
                 return (
                   <tr key={d.kod} className="border-b border-slate-100 align-top last:border-0">
                     <td className="px-5 py-2.5">
-                      {b.secilebilir && (
+                      {secilebilir(d) && (
                         <input type="checkbox" aria-label={`${d.kod} aktar`} checked={secili.has(d.kod)}
                           onChange={(e) => setSecili((s) => { const n = new Set(s); if (e.target.checked) n.add(d.kod); else n.delete(d.kod); return n })} />
                       )}
@@ -244,14 +258,22 @@ export default function BolognaAktarim() {
                       )}
                       {acik[d.kod] && <ul className="mt-1 list-disc space-y-0.5 pl-5">{d.degisiklikler.map((x) => <li key={x}>{x}</li>)}</ul>}
                     </td>
+                    <td className="px-3 py-2.5 text-xs"><EkipOnerisi d={d} ata={ekipAta} /></td>
                   </tr>
                 )
               })}
             </tbody>
           </table>
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 px-5 py-3">
+            {onizleme.dersler.some((d) => d.ekipDurumu === 'Atanacak') && (
+              <label data-rehber="bologna-aktarim-ekip" className="mr-auto flex items-center gap-2 text-sm"
+                title="Bologna'daki öğretim elemanı sistemde bulunduysa ve dersin ekibi yoksa sorumlu olarak atanır. Mevcut ekip değiştirilmez.">
+                <input type="checkbox" className="h-4 w-4 accent-selcuk-mavi" checked={ekipAta} onChange={(e) => setEkipAta(e.target.checked)} />
+                Bologna'daki öğretim elemanlarını sorumlu olarak ata ({onizleme.dersler.filter((d) => d.ekipDurumu === 'Atanacak').length} ders)
+              </label>
+            )}
             {uygula.isError && <span className="text-sm text-red-600">{hataMesaji(uygula.error)}</span>}
-            <button className="text-xs font-semibold text-selcuk-mavi" onClick={() => setSecili(new Set(onizleme.dersler.filter((d) => durumBilgisi[d.durum].secilebilir).map((d) => d.kod)))}>Yeni ve değişenlerin tümünü seç</button>
+            <button className="text-xs font-semibold text-selcuk-mavi" onClick={() => setSecili(new Set(onizleme.dersler.filter(secilebilir).map((d) => d.kod)))}>Seçilebilenlerin tümünü seç</button>
             <button className="text-xs font-semibold text-selcuk-mavi" onClick={() => setSecili(new Set())}>Seçimi temizle</button>
             <span className="text-xs text-selcuk-metin-soluk">{secili.size} ders seçildi</span>
             <button data-rehber="bologna-aktarim-uygula" className="btn-birincil" disabled={secili.size === 0 || uygula.isPending} onClick={() => uygula.mutate()}>
@@ -262,4 +284,29 @@ export default function BolognaAktarim() {
       )}
     </Sayfa>
   )
+}
+
+/** Bologna'daki öğretim elemanı ve sistemdeki eşleşmesi: atanacak, zaten sorumlu, başka sorumlu var, bulunamadı veya belirsiz */
+function EkipOnerisi({ d, ata }: { d: AktarimSatiri; ata: boolean }) {
+  if (!d.ogretimElemani) return <span className="text-slate-400">—</span>
+  const ad = <div className="text-selcuk-metin-soluk">{d.ogretimElemani}</div>
+  switch (d.ekipDurumu) {
+    case 'Atanacak':
+      return (
+        <>
+          {ad}
+          <div className={`mt-0.5 inline-flex items-center gap-1 font-semibold ${ata ? 'text-emerald-700' : 'text-selcuk-metin-soluk'}`}>
+            <UserCheck className="h-3.5 w-3.5" /> {d.onerilenEgitmen} {ata ? 'sorumlu atanacak' : '(atanmayacak)'}
+          </div>
+        </>
+      )
+    case 'Ayni':
+      return <>{ad}<div className="mt-0.5 text-selcuk-metin-soluk">Zaten dersin sorumlusu.</div></>
+    case 'Farkli':
+      return <>{ad}<div className="mt-0.5 text-amber-700">Dersin sorumlusu {d.mevcutSorumlu ?? 'başka bir öğretim elemanı'}; ekip değiştirilmez.</div></>
+    case 'Belirsiz':
+      return <>{ad}<div className="mt-0.5 text-amber-700">Bu adda birden çok hesap var; ekibi elle atayın.</div></>
+    default:
+      return <>{ad}<div className="mt-0.5 text-amber-700">Sistemde bu adda öğretim elemanı yok.</div></>
+  }
 }

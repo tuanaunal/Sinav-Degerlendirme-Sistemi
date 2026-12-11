@@ -161,16 +161,17 @@ public class BirimController(SdsDbContext db) : ControllerBase
     [RequestSizeLimit(DosyalarController.EnBuyukBoyut)]
     [Islem(IslemKategorisi.Ders, "Bologna'dan dersler aktarıldı")]
     public async Task<ActionResult<AktarimSonucu>> BolognaUygula([FromForm] IFormFile dosya, [FromForm] string akademikYil, [FromForm] string donem,
-        [FromForm] string? ogretimTuru, [FromForm] string? secilenler)
+        [FromForm] string? ogretimTuru, [FromForm] string? secilenler, [FromForm] bool ekipAta = false)
     {
         var (bolum, d, t, veri, hata) = await BolognaHazirlaAsync(dosya, akademikYil, donem, ogretimTuru);
         if (hata is not null) return hata;
         var kodlar = (secilenler ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(k => k.ToUpperInvariant()).ToHashSet();
         if (kodlar.Count == 0) return BadRequest(new { mesaj = "Aktarılacak ders seçilmedi." });
-        var sonuc = await BolognaAktarimServisi.UygulaAsync(db, bolum!, akademikYil, d, t, veri!.Value.Dersler, veri.Value.Hatalar, veri.Value.Uyarilar, kodlar);
+        var sonuc = await BolognaAktarimServisi.UygulaAsync(db, bolum!, akademikYil, d, t, veri!.Value.Dersler, veri.Value.Hatalar, veri.Value.Uyarilar, kodlar, ekipAta);
         HttpContext.IslemHedefAdi($"{bolum!.Ad} — {KuralServisi.DonemAdi(akademikYil, d)} ({(t == OgretimTuru.IkinciOgretim ? "İÖ" : "NÖ")})");
-        HttpContext.IslemAyrintisi($"{sonuc.Acilan} ders açıldı, {sonuc.Guncellenen} ders güncellendi" + (sonuc.Uyarilar.Count > 0 ? "; " + string.Join(" ", sonuc.Uyarilar) : ""));
+        HttpContext.IslemAyrintisi($"{sonuc.Acilan} ders açıldı, {sonuc.Guncellenen} ders güncellendi" + EkipMetni(sonuc)
+                                   + (sonuc.Uyarilar.Count > 0 ? "; " + string.Join(" ", sonuc.Uyarilar) : ""));
         return sonuc;
     }
 
@@ -225,12 +226,14 @@ public class BirimController(SdsDbContext db) : ControllerBase
         if (kodlar.Count == 0) return BadRequest(new { mesaj = "Aktarılacak ders seçilmedi." });
         var (bolum, d, t, veri, hata) = await BolognaCanliHazirlaAsync(istek, kaynak, iptal);
         if (hata is not null) return hata;
-        var sonuc = await BolognaAktarimServisi.UygulaAsync(db, bolum!, istek.AkademikYil, d, t, veri!, [], [], kodlar);
+        var sonuc = await BolognaAktarimServisi.UygulaAsync(db, bolum!, istek.AkademikYil, d, t, veri!, [], [], kodlar, istek.EkipAta == true);
         HttpContext.IslemHedefAdi($"{bolum!.Ad} — {KuralServisi.DonemAdi(istek.AkademikYil, d)} ({(t == OgretimTuru.IkinciOgretim ? "İÖ" : "NÖ")})");
         HttpContext.IslemAyrintisi($"Bologna sisteminden (canlı, {bolum.BolognaProgramKodu}): {sonuc.Acilan} ders açıldı, {sonuc.Guncellenen} ders güncellendi"
-                                   + (sonuc.Uyarilar.Count > 0 ? "; " + string.Join(" ", sonuc.Uyarilar) : ""));
+                                   + EkipMetni(sonuc) + (sonuc.Uyarilar.Count > 0 ? "; " + string.Join(" ", sonuc.Uyarilar) : ""));
         return sonuc;
     }
+
+    private static string EkipMetni(AktarimSonucu s) => s.EkipAtanan > 0 ? $", {s.EkipAtanan} derse Bologna'daki öğretim elemanı sorumlu olarak atandı" : "";
 
     private async Task<(Bolum?, Donem, OgretimTuru, List<BolognaDersVerisi>?, ActionResult?)> BolognaCanliHazirlaAsync(
         BolognaCanliIstek istek, IBolognaKaynagi kaynak, CancellationToken iptal)
@@ -337,4 +340,4 @@ public class BirimController(SdsDbContext db) : ControllerBase
 public record BolognaKaynakBilgisi(string Adres, string? ProgramKodu, string? TamAdres);
 public record BolognaKaynakKaydi(string ProgramKodu);
 /// <summary>Canlı aktarım isteği; Secilenler yalnızca uygulamada (aktarılacak ders kodları).</summary>
-public record BolognaCanliIstek(string AkademikYil, string Donem, string? OgretimTuru = null, List<string>? Secilenler = null);
+public record BolognaCanliIstek(string AkademikYil, string Donem, string? OgretimTuru = null, List<string>? Secilenler = null, bool? EkipAta = null);

@@ -176,7 +176,8 @@ public static partial class BolognaSayfasi
             return new BolognaCiktiVerisi(i + 1, a.Length > 500 ? a[..497] + "…" : a, pcler.Select((p, k) => (p, k)).ToDictionary(x => x.p, x => x.k == 0 ? 4 : 3));
         }).ToList();
         var kredi = d.Teorik is { } t && d.Uygulama is { } u ? t + u / 2m : (decimal?)null;
-        return new BolognaDersVerisi(s.Kod, Baslik(s.Ad), d.Yariyil ?? KoddanYariyil(s.Kod), kredi, d.Akts ?? s.Akts, d.Teorik, d.Uygulama, s.Secmeli, ciktilar);
+        return new BolognaDersVerisi(s.Kod, Baslik(s.Ad), d.Yariyil ?? KoddanYariyil(s.Kod), kredi, d.Akts ?? s.Akts, d.Teorik, d.Uygulama, s.Secmeli, ciktilar,
+            s.Koordinator is { Length: > 0 } k ? k : null);
     }
 
     /// <summary>"VERi HABERLEŞMESi VE AĞLAR" → "Veri Haberleşmesi ve Ağlar".</summary>

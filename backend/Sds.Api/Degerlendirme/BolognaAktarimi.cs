@@ -10,20 +10,26 @@ namespace Sds.Api.Degerlendirme;
 public record BolognaCiktiVerisi(int Sira, string Aciklama, Dictionary<int, int> Katkilar);
 
 /// <summary>Bir dersin Bologna bilgileri (karşılaştırma ve aktarım için biçimden bağımsız).</summary>
+/// <param name="OgretimElemani">Bologna'daki koordinatör/öğretim elemanı adı (unvanıyla); ekip önerisi için</param>
 public record BolognaDersVerisi(string Kod, string Ad, int? Yariyil, decimal? Kredi, decimal? Akts, int? Teorik, int? Uygulama, bool Secmeli,
-    List<BolognaCiktiVerisi> Ciktilar);
+    List<BolognaCiktiVerisi> Ciktilar, string? OgretimElemani = null);
 
 /// <summary>
 /// Toplu aktarım önizlemesinde bir ders. Durum: Yeni (bu dönemde yok), Degisen, Ayni, BaskaDonem (yarıyılı seçilen döneme ait
 /// değil), Hatali, Cakisma (aynı kod başka bölümde açılmış). Degisiklikler: bu dönemdeki kayda göre; ders bu dönem yeniyse
 /// OncekiDonem'deki kayda göre (bilgi amaçlı).
 /// </summary>
+/// <param name="EkipDurumu">
+/// Bologna'daki öğretim elemanına göre ekip önerisi: Atanacak (sistemde bulundu, dersin ekibi yok: sorumlu olarak atanabilir),
+/// Ayni (zaten sorumlusu), Farkli (dersin başka bir sorumlusu var; değiştirilmez), Bulunamadi, Belirsiz; Bologna'da ad yoksa null.
+/// </param>
 public record AktarimSatiri(string Kod, string Ad, int? Yariyil, string Durum, int? DersId, List<string> Degisiklikler, string? OncekiDonem,
-    List<string> Hatalar, int CiktiSayisi);
+    List<string> Hatalar, int CiktiSayisi, string? OgretimElemani = null, string? EkipDurumu = null, int? OnerilenEgitmenId = null,
+    string? OnerilenEgitmen = null, string? MevcutSorumlu = null);
 
 public record AktarimOnizleme(string AkademikYil, string Donem, string OgretimTuru, List<AktarimSatiri> Dersler, List<string> Uyarilar);
 
-public record AktarimSonucu(int Acilan, int Guncellenen, int Atlanan, List<string> Uyarilar);
+public record AktarimSonucu(int Acilan, int Guncellenen, int Atlanan, List<string> Uyarilar, int EkipAtanan = 0);
 
 /// <summary>
 /// Bologna bilgilerinin karşılaştırılması. Yönerge (madde 23): "Bologna güncellemesinde eski ve yeni bilgiler karşılaştırılır,
@@ -87,7 +93,7 @@ public static class BolognaAktarimServisi
     public const string DersSayfasi = "Dersler";
     public const string CiktiSayfasi = "Öğrenme Çıktıları";
     public const string ProgramSayfasi = "Program Çıktıları";
-    private static readonly string[] DersBasliklari = ["Ders Kodu", "Ders Adı", "Yarıyıl", "Teorik", "Uygulama", "Kredi", "AKTS", "Tür (Zorunlu/Seçmeli)"];
+    private static readonly string[] DersBasliklari = ["Ders Kodu", "Ders Adı", "Yarıyıl", "Teorik", "Uygulama", "Kredi", "AKTS", "Tür (Zorunlu/Seçmeli)", "Öğretim Elemanı"];
 
     /// <summary>Yarıyıla göre dönem: tek yarıyıllar güz, çiftler bahar.</summary>
     public static Donem YariyilDonemi(int yariyil) => yariyil % 2 == 1 ? Donem.Guz : Donem.Bahar;
@@ -103,6 +109,10 @@ public static class BolognaAktarimServisi
         foreach (var s in sonlar)
         {
             var v = await BolognaKarsilastirici.DersVerisiAsync(db, s.Id);
+            // Son dönemdeki sorumlu öğretim elemanı şablonda hazır gelir
+            var sorumlu = await db.DersEgitmenleri.AsNoTracking().Where(e => e.DersId == s.Id && e.Gorev == EgitmenGorevi.Sorumlu)
+                .Select(e => (e.Kullanici.Unvan + " " + e.Kullanici.Ad + " " + e.Kullanici.Soyad).Trim()).FirstOrDefaultAsync();
+            v = v with { OgretimElemani = sorumlu };
             // Yarıyılı girilmemiş ders: sınıfı ve döneminden hesaplanır (ör. 2. sınıf güz → 3. yarıyıl)
             if (v.Yariyil is null)
             {
@@ -126,11 +136,12 @@ public static class BolognaAktarimServisi
             if (v.Kredi is { } k) ds.Cell(r, 6).Value = k;
             if (v.Akts is { } a) ds.Cell(r, 7).Value = a;
             ds.Cell(r, 8).Value = v.Secmeli ? "Seçmeli" : "Zorunlu";
+            if (v.OgretimElemani is { } oe) ds.Cell(r, 9).Value = oe;
             r++;
         }
         ds.Row(1).Style.Font.Bold = true;
         ds.Row(1).Style.Fill.BackgroundColor = XLColor.FromHtml("#D9E2F3");
-        ds.Column(1).Width = 12; ds.Column(2).Width = 45; ds.Columns(3, 7).Width = 10; ds.Column(8).Width = 20;
+        ds.Column(1).Width = 12; ds.Column(2).Width = 45; ds.Columns(3, 7).Width = 10; ds.Column(8).Width = 20; ds.Column(9).Width = 35;
 
         var cs = kitap.AddWorksheet(CiktiSayfasi);
         cs.Cell(1, 1).Value = "Ders Kodu"; cs.Cell(1, 2).Value = "ÖÇ No"; cs.Cell(1, 3).Value = "Öğrenme Çıktısı";
@@ -163,6 +174,7 @@ public static class BolognaAktarimServisi
             "Dersler sayfası: her satır bir ders. Ders Kodu, Ders Adı ve Yarıyıl zorunludur.",
             "Yarıyıl tekse güz, çiftse bahar dönemine aittir; aktarımda yalnızca seçilen döneme ait yarıyıllar işlenir. Sınıf = (yarıyıl + 1) / 2.",
             "Tür: Zorunlu veya Seçmeli. Kredi ulusal kredidir; AKTS ayrı sütundadır.",
+            "Öğretim Elemanı (isteğe bağlı): dersin sorumlusu, unvanıyla veya unvansız (ör. Dr. Öğr. Üyesi Ayşe Demir). Sistemdeki hesapla eşleşirse ve dersin ekibi yoksa sorumlu olarak önerilir.",
             "Öğrenme Çıktıları sayfası: her satır bir çıktı. Aynı dersin çıktıları ÖÇ No 1'den başlayarak ardışık yazılır.",
             "PÇ sütunları katkı düzeyidir: boş/0 yok, 1 çok az, 2 az, 3 orta, 4 yüksek, 5 çok yüksek.",
             "Yükledikten sonra her ders mevcut kayıtla karşılaştırılır; yalnızca onayladığınız dersler açılır veya güncellenir.",
@@ -211,7 +223,8 @@ public static class BolognaAktarimServisi
             var tur = satir.Cell(8).GetString().Trim();
             dersler[kod] = new BolognaDersVerisi(kod, ad, yariyil, Sayi(satir.Cell(6), kod, "Kredi", 0, 30, false), Sayi(satir.Cell(7), kod, "AKTS", 0, 60, false),
                 (int?)Sayi(satir.Cell(4), kod, "Teorik saat", 0, 40, true), (int?)Sayi(satir.Cell(5), kod, "Uygulama saati", 0, 40, true),
-                tur.StartsWith("Seç", StringComparison.OrdinalIgnoreCase) || tur.StartsWith("Sec", StringComparison.OrdinalIgnoreCase), []);
+                tur.StartsWith("Seç", StringComparison.OrdinalIgnoreCase) || tur.StartsWith("Sec", StringComparison.OrdinalIgnoreCase), [],
+                satir.Cell(9).GetString().Trim() is { Length: > 0 } oe ? (oe.Length > 150 ? oe[..150] : oe) : null);
         }
         if (dersler.Count == 0) throw new InvalidOperationException($"\"{DersSayfasi}\" sayfasında ders bulunamadı.");
 
@@ -265,6 +278,24 @@ public static class BolognaAktarimServisi
         var kodlar = veriler.Select(v => v.Kod).ToList();
         var mevcutlar = await db.Dersler.AsNoTracking().Where(d => kodlar.Contains(d.Kod)).Select(d => new { d.Id, d.Kod, d.BolumId, d.AkademikYil, d.Donem, d.OgretimTuru }).ToListAsync();
         var hedefAnahtar = KuralServisi.DonemAnahtari(yil, donem);
+        var adaylar = await EgitmenEslestirici.AdaylarAsync(db);
+        var mevcutIdler = mevcutlar.Select(m => m.Id).ToList();
+        var sorumlular = (await db.DersEgitmenleri.AsNoTracking().Where(e => mevcutIdler.Contains(e.DersId))
+                .Select(e => new { e.DersId, e.KullaniciId, e.Gorev, Ad = (e.Kullanici.Unvan + " " + e.Kullanici.Ad + " " + e.Kullanici.Soyad).Trim() }).ToListAsync())
+            .GroupBy(e => e.DersId).ToDictionary(g => g.Key, g => g.ToList());
+        // Bologna'daki öğretim elemanına göre ekip önerisi (yalnızca bu dönemdeki ders veya açılacak ders için)
+        AktarimSatiri Ekip(AktarimSatiri s, BolognaDersVerisi v)
+        {
+            var es = EgitmenEslestirici.Bul(v.OgretimElemani, adaylar, bolum.Id);
+            if (es is null) return s;
+            var ekip = s.DersId is { } id && sorumlular.TryGetValue(id, out var l) ? l : [];
+            var sorumlu = ekip.FirstOrDefault(e => e.Gorev == EgitmenGorevi.Sorumlu);
+            var durum = es.Durum != "Bulundu" ? es.Durum
+                : sorumlu is not null ? (sorumlu.KullaniciId == es.KullaniciId ? "Ayni" : "Farkli")
+                : ekip.Count > 0 ? "Farkli"
+                : "Atanacak";
+            return s with { OgretimElemani = v.OgretimElemani, EkipDurumu = durum, OnerilenEgitmenId = es.KullaniciId, OnerilenEgitmen = es.Ad, MevcutSorumlu = sorumlu?.Ad };
+        }
         var satirlar = new List<AktarimSatiri>();
         foreach (var v in veriler.OrderBy(x => x.Yariyil ?? 99).ThenBy(x => x.Kod))
         {
@@ -279,29 +310,40 @@ public static class BolognaAktarimServisi
             if (bu is not null)
             {
                 var f = BolognaKarsilastirici.Karsilastir(await BolognaKarsilastirici.DersVerisiAsync(db, bu.Id), v);
-                satirlar.Add(new(v.Kod, v.Ad, v.Yariyil, f.Count == 0 ? "Ayni" : "Degisen", bu.Id, f, null, [], v.Ciktilar.Count));
+                satirlar.Add(Ekip(new(v.Kod, v.Ad, v.Yariyil, f.Count == 0 ? "Ayni" : "Degisen", bu.Id, f, null, [], v.Ciktilar.Count), v));
                 continue;
             }
             var onceki = mevcutlar.Where(m => m.Kod == v.Kod && m.BolumId == bolum.Id && KuralServisi.DonemAnahtari(m.AkademikYil, m.Donem) < hedefAnahtar)
                 .OrderByDescending(m => KuralServisi.DonemAnahtari(m.AkademikYil, m.Donem)).ThenBy(m => m.OgretimTuru == tur ? 0 : 1).FirstOrDefault();
-            satirlar.Add(new(v.Kod, v.Ad, v.Yariyil, "Yeni", null,
+            satirlar.Add(Ekip(new(v.Kod, v.Ad, v.Yariyil, "Yeni", null,
                 onceki is null ? [] : BolognaKarsilastirici.Karsilastir(await BolognaKarsilastirici.DersVerisiAsync(db, onceki.Id), v),
-                onceki is null ? null : KuralServisi.DonemAdi(onceki.AkademikYil, onceki.Donem), [], v.Ciktilar.Count));
+                onceki is null ? null : KuralServisi.DonemAdi(onceki.AkademikYil, onceki.Donem), [], v.Ciktilar.Count), v));
         }
         return new AktarimOnizleme(yil, donem.ToString(), tur.ToString(), satirlar, uyarilar);
     }
 
-    /// <summary>Seçilen yeni dersleri açar, değişenleri günceller. Önizlemedeki kurallar yeniden uygulanır (istemciye güvenilmez).</summary>
+    /// <summary>
+    /// Seçilen yeni dersleri açar, değişenleri günceller. Önizlemedeki kurallar yeniden uygulanır (istemciye güvenilmez).
+    /// ekipAta: Bologna'daki öğretim elemanı sistemde bulunan ve ekibi olmayan seçili derslere sorumlu olarak atanır
+    /// (bilgileri aynı olan ders de seçilebilir); mevcut ekip hiçbir zaman değiştirilmez.
+    /// </summary>
     public static async Task<AktarimSonucu> UygulaAsync(SdsDbContext db, Bolum bolum, string yil, Donem donem, OgretimTuru tur,
-        List<BolognaDersVerisi> veriler, Dictionary<string, List<string>> hatalar, List<string> uyarilar, ISet<string> secilenler)
+        List<BolognaDersVerisi> veriler, Dictionary<string, List<string>> hatalar, List<string> uyarilar, ISet<string> secilenler, bool ekipAta = false)
     {
         var onizleme = await OnizleAsync(db, bolum, yil, donem, tur, veriler, hatalar, uyarilar);
         var pc = await db.ProgramCiktilari.Where(p => p.BolumId == bolum.Id).ToDictionaryAsync(p => p.SiraNo, p => p.Id);
-        int acilan = 0, guncellenen = 0, atlanan = 0;
+        int acilan = 0, guncellenen = 0, atlanan = 0, ekipAtanan = 0;
         var notlar = new List<string>();
         foreach (var s in onizleme.Dersler)
         {
             if (!secilenler.Contains(s.Kod)) continue;
+            var ata = ekipAta && s.EkipDurumu == "Atanacak" && s.OnerilenEgitmenId is not null;
+            if (ata && s.Durum == "Ayni")
+            {
+                db.DersEgitmenleri.Add(new DersEgitmen { DersId = s.DersId!.Value, KullaniciId = s.OnerilenEgitmenId!.Value, Gorev = EgitmenGorevi.Sorumlu });
+                ekipAtanan++;
+                continue;
+            }
             if (s.Durum is not ("Yeni" or "Degisen")) { atlanan++; continue; }
             var v = veriler.First(x => x.Kod == s.Kod);
             if (s.Durum == "Yeni")
@@ -317,6 +359,7 @@ public static class BolognaAktarimServisi
                     foreach (var (no, dz) in c.Katkilar) oc.Katkilar.Add(new CiktiKatkisi { OgrenmeCiktisi = oc, ProgramCiktisiId = pc[no], Duzey = dz });
                     d.OgrenmeCiktilari.Add(oc);
                 }
+                if (ata) { d.Egitmenler.Add(new DersEgitmen { Ders = d, KullaniciId = s.OnerilenEgitmenId!.Value, Gorev = EgitmenGorevi.Sorumlu }); ekipAtanan++; }
                 db.Dersler.Add(d);
                 acilan++;
                 continue;
@@ -324,6 +367,7 @@ public static class BolognaAktarimServisi
             var ders = await db.Dersler.Include(x => x.OgrenmeCiktilari).ThenInclude(c => c.Katkilar).FirstAsync(x => x.Id == s.DersId);
             ders.Ad = v.Ad; ders.Yariyil = v.Yariyil; ders.Sinif = (v.Yariyil!.Value + 1) / 2; ders.Kredi = v.Kredi; ders.Akts = v.Akts;
             ders.TeorikSaat = v.Teorik; ders.UygulamaSaat = v.Uygulama; ders.Secmeli = v.Secmeli;
+            if (ata) { db.DersEgitmenleri.Add(new DersEgitmen { DersId = ders.Id, KullaniciId = s.OnerilenEgitmenId!.Value, Gorev = EgitmenGorevi.Sorumlu }); ekipAtanan++; }
             var kullanilan = (await db.SoruOgrenmeCiktilari.Where(x => x.OgrenmeCiktisi.DersId == ders.Id).Select(x => x.OgrenmeCiktisiId).Distinct().ToListAsync()).ToHashSet();
             foreach (var eski in ders.OgrenmeCiktilari.Where(c => v.Ciktilar.All(y => y.Sira != c.SiraNo)).ToList())
             {
@@ -349,6 +393,6 @@ public static class BolognaAktarimServisi
             guncellenen++;
         }
         await db.SaveChangesAsync();
-        return new AktarimSonucu(acilan, guncellenen, atlanan, notlar);
+        return new AktarimSonucu(acilan, guncellenen, atlanan, notlar, ekipAtanan);
     }
 }

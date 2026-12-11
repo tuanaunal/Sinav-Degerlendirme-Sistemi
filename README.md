@@ -373,6 +373,11 @@ dönem ve öğretim türü için karşılaştırılır: her ders **Yeni** (bu d�
 **Değişen** (alan alan eski → yeni), **Aynı**, **Başka dönem** (tek yarıyıllar güz, çiftler bahar), **Hatalı** veya **Çakışma** olarak
 gösterilir. Bölüm başkanı seçtiklerini onaylayınca dersler açılır veya güncellenir; sınav sorusuyla ilişkili öğrenme çıktısı silinmez,
 geçmiş ve arşivdeki dönemlerin kayıtları değişmez. Aktarım işlem kaydına yazılır.
+**Ekip önerisi:** Bologna'daki dersin koordinatörü/öğretim elemanı (canlı listede "Koordinatör", şablonda isteğe bağlı
+"Öğretim Elemanı" sütunu; şablon son dönemdeki sorumluyla dolu gelir) sistemdeki hesaplarla eşleştirilir: unvanlar, büyük/küçük
+harf ve Türkçe karakter farkları yok sayılır. Eşleşen öğretim elemanı, ekibi olmayan derse **sorumlu olarak önerilir**; bölüm
+başkanı "Bologna'daki öğretim elemanlarını sorumlu olarak ata" seçeneğiyle onaylar (bilgileri aynı olan ders de yalnızca atama
+için seçilebilir). Dersin mevcut ekibi hiçbir zaman değiştirilmez; bulunamayan veya aynı adda birden çok hesabı olan ad önerilmez.
 Liste iki yoldan gelir: **Bologna sisteminden (canlı)** — bölümün Bologna Bilgi Paketi adresi (ör.
 `https://bolognayeni.selcuk.edu.tr/teknoloji_fakultesi-bilgisayar_muhendisligi/dersler`) bir kez kaydedilir, "Bologna'dan Getir"
 düğmesi ders listesini, öğrenme çıktılarını ve program çıktısı ilişkilerini doğrudan sitedeki ders sayfalarından okur (yalnızca

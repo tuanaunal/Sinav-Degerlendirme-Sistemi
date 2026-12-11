@@ -158,6 +158,14 @@ public class BolognaAktarimTestleri(TestUygulamasi uygulama) : IClassFixture<Tes
             Assert.Equal((1, 6), (satir.Cell(3).GetValue<int>(), satir.Cell(7).GetValue<int>()));
             Assert.Contains(wb.Worksheet(BolognaAktarimServisi.CiktiSayfasi).RowsUsed(), r => r.Cell(1).GetString() == "BLG101" && r.Cell(3).GetString() == "Hata ayıklama araçlarını kullanır.");
             Assert.DoesNotContain(ds.RowsUsed(), r => r.Cell(1).GetString() == "BLG401");
+            // Öğretim Elemanı sütunu dersin son dönemdeki sorumlusuyla dolu gelir; okunurken ekip önerisine aktarılır
+            Assert.Equal("Öğretim Elemanı", ds.Cell(1, 9).GetString());
+            Assert.Equal("Dr. Öğr. Üyesi Elif Yıldırım", ds.RowsUsed().Single(r => r.Cell(1).GetString() == "3301104").Cell(9).GetString());
+            using var ms = new MemoryStream();
+            wb.SaveAs(ms);
+            ms.Position = 0;
+            var okunan = BolognaAktarimServisi.Oku(ms, [1, 2]).Dersler;
+            Assert.Equal("Dr. Öğr. Üyesi Elif Yıldırım", okunan.Single(d => d.Kod == "3301104").OgretimElemani);
         }
         Assert.Equal(HttpStatusCode.Forbidden, (await dekanlik.GetAsync("/api/birim/bologna/sablon")).StatusCode);
     }

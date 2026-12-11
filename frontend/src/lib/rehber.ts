@@ -300,6 +300,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
       { hedef: 'bologna-aktarim-getir', baslik: 'Bologna\'dan Getir', aciklama: 'Ders listesi ve her dersin ayrıntı sayfası okunur, birkaç saniyede karşılaştırma tablosu hazırlanır.' },
       { hedef: 'bologna-aktarim-excel', baslik: 'Excel şablonuyla', aciklama: 'Bologna sitesine ulaşılamazsa aynı karşılaştırma Excel şablonuyla yapılır; şablon bölümün en güncel bilgileriyle dolu iner.' },
       { hedef: 'bologna-aktarim-karsilastirma', baslik: 'Karşılaştırma', aciklama: 'Her ders Yeni, Değişen (alan alan eski → yeni), Aynı, Başka dönem, Hatalı veya Çakışma olarak gösterilir. Değişen dersler hazır seçili gelir.' },
+      { hedef: 'bologna-aktarim-ekip', baslik: 'Öğretim elemanı önerisi', aciklama: "Bologna'daki dersin öğretim elemanı sistemdeki hesapla eşleşirse ve dersin ekibi yoksa sorumlu olarak önerilir. Seçenek işaretliyken onaylanan derslere atanır; mevcut ekip değiştirilmez, bulunamayan adlar için ekibi Bölüm Panosu'ndan atayın." },
       { hedef: 'bologna-aktarim-uygula', baslik: 'Seçilenleri uygula', aciklama: 'Onaylanan dersler açılır veya güncellenir. Sınav sorusuyla ilişkili öğrenme çıktısı silinmez, geçmiş dönemler değişmez; aktarım işlem kaydına yazılır.' },
     ],
   },
