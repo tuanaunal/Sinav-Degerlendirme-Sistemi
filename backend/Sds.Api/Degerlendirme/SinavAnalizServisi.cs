@@ -116,5 +116,38 @@ public static class SinavAnalizServisi
         return [Ornek("Yuksek", sirali[^1]), Ornek("Orta", orta), Ornek("Dusuk", sirali[0])];
     }
 
+    public const int EnFazlaOrnek = 5;
+
+    /// <summary>
+    /// Grup başına seçilebilir sayıda örnek kâğıt (İÖK): Yüksek = en yüksek puanlı N öğrenci, Düşük = en düşük puanlı N öğrenci,
+    /// Orta = kalanlar arasından medyana en yakın N öğrenci. Bir öğrenci yalnızca bir grupta yer alır; sınava girenler 3N'den azsa
+    /// N kısaltılır (en az 1). Eşitlikte numarası küçük olan önce gelir. Puanlar 100 üzerinden, tam sayıya yuvarlanarak karşılaştırılır.
+    /// </summary>
+    public static (int Sayi, decimal Medyan, List<(string Duzey, SinavSonucu Sonuc, decimal Puan)> Secim) OrnekSecimi(
+        List<SinavSonucu> girenler, decimal maksimumPuan, int istenen)
+    {
+        if (girenler.Count == 0 || maksimumPuan <= 0) return (0, 0, []);
+        var n = Math.Clamp(Math.Min(istenen, girenler.Count / 3), 1, EnFazlaOrnek);
+        var puanli = girenler.Select(g => (g, p: Math.Round(g.DuzeltilmisPuan(maksimumPuan) * 100 / maksimumPuan, MidpointRounding.AwayFromZero)))
+            .OrderBy(x => x.g.Ogrenci.OgrenciNo, StringComparer.Ordinal).ToList();
+        var sirali = puanli.Select(x => x.p).Order().ToList();
+        var medyan = sirali.Count % 2 == 1 ? sirali[sirali.Count / 2] : (sirali[sirali.Count / 2 - 1] + sirali[sirali.Count / 2]) / 2;
+        var secilen = new HashSet<int>();
+        var sonuc = new List<(string, SinavSonucu, decimal)>();
+        void Sec(string duzey, IEnumerable<(SinavSonucu g, decimal p)> sira)
+        {
+            foreach (var x in sira.Where(x => !secilen.Contains(x.g.Id)).Take(n))
+            {
+                secilen.Add(x.g.Id);
+                sonuc.Add((duzey, x.g, x.p));
+            }
+        }
+        Sec("Yuksek", puanli.OrderByDescending(x => x.p));
+        Sec("Dusuk", puanli.OrderBy(x => x.p));
+        Sec("Orta", puanli.OrderBy(x => Math.Abs(x.p - medyan)).ThenBy(x => x.p));
+        var sira = new Dictionary<string, int> { ["Yuksek"] = 0, ["Orta"] = 1, ["Dusuk"] = 2 };
+        return (n, medyan, sonuc.OrderBy(x => sira[x.Item1]).ThenByDescending(x => x.Item3).ToList());
+    }
+
     public static decimal Yuzde(int pay, int payda) => payda == 0 ? 0 : Math.Round(pay * 100m / payda, 1);
 }

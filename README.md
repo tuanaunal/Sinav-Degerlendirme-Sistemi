@@ -269,6 +269,12 @@ Dersin öğretim elemanı kendi arşivi için kimlikli formu/raporu indirebilir;
 yüksek / orta / düşük başarıyı temsil eden örnek kâğıtlar gösterilir; öğrenci incelemesinden öğrenciye özel performans raporu
 (puanlar, soru soru cevaplar ve sınıf karşılaştırması, öğrenme çıktısı başarısı) indirilir.
 
+**Örnek kâğıtlar:** Her başarı grubundan kaç kâğıt seçileceği (1-5) analiz ekranında belirlenir. Yüksek = en yüksek puanlı N,
+düşük = en düşük puanlı N, orta = kalanlar arasından medyana en yakın N öğrenci; bir öğrenci tek grupta yer alır, sınava girenler
+azsa sayı kısalır. Her kâğıtta soru soru verilen cevap, doğru cevap, doğru/yanlış/boş (açık uçluda tam/kısmi/puan yok) ve puan
+görülür. **Örnek Kâğıt Raporu** (PDF, Word, Excel) seçim kuralını, özet tabloyu ve her kâğıdın dökümünü içerir; eğitmen için
+kimlikli (indirme işlem kaydına yazılır), bölüm başkanı ve dekanlık için kimlikler gizlidir.
+
 **Öğrenme çıktısı analizi:** Her çıktı için ölçen soru sayısı, toplam puan (paylarla), başarı oranı, ilişkili öğrenci sayısı ve
 durum (Eşiğin üstünde / Eşiğin altında / Yetersiz veri / Ölçülmedi) gösterilir; satır açılınca başarının soru soru nasıl
 hesaplandığı görülür. Öğrenme çıktısı ve program çıktısı eşikleri ile "yeterli veri" için en az öğrenci sayısı notlandırma

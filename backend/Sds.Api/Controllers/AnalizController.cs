@@ -41,6 +41,14 @@ public record SinavAnaliziYaniti(
 /// <summary>Yüksek, orta (medyana en yakın) ve düşük başarıyı temsil eden örnek kâğıt (İÖK); Duzey: Yuksek, Orta, Dusuk.</summary>
 public record OrnekKagit(string Duzey, int SonucId, string OgrenciNo, string AdSoyad, decimal Puan);
 
+/// <summary>Bir başarı grubunun örnek kâğıtları (Duzey: Yuksek, Orta, Dusuk) ve seçim kuralı.</summary>
+public record OrnekKagitGrubu(string Duzey, string Ad, string Kural, List<OgrenciAnalizi> Kagitlar);
+/// <summary>
+/// Seçilebilir sayıda örnek kâğıt: her kâğıtta öğrencinin soru soru cevabı, doğru cevap, doğru/yanlış/boş ve puanı. Sayi: grup başına
+/// gerçekte seçilen kâğıt (sınava girenler azsa istenenden az olabilir). Puanlar 100 üzerindendir.
+/// </summary>
+public record OrnekKagitlarYaniti(int Istenen, int Sayi, int Giren, decimal Medyan, decimal MaksimumPuan, bool KimlikGizli, List<OrnekKagitGrubu> Gruplar);
+
 public record OgrenciSorusu(int SoruNo, string? Verilen, string? DogruCevap, bool? DogruMu, decimal Puan, decimal MaksPuan);
 public record OgrenciAnalizi(
     int SonucId, string OgrenciNo, string AdSoyad, bool SinavaGirdi, char? Kitapcik,
@@ -121,6 +129,57 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
             egitmen ? s.Ogrenci.AdSoyad : "(kimlik gizli)", s.SinavaGirdi, s.Kitapcik, s.HamPuan, duzeltilmis,
             duzeltilmis is { } d ? HarfNotu.Bul(d * 100 / sinav.MaksimumPuan, harfler)?.Harf : null,
             s.Eklemeler.Sum(e => e.Puan), detay, ogrenciCiktilari, !egitmen);
+    }
+
+    /// <summary>
+    /// Örnek kâğıtlar: yüksek, orta ve düşük başarı gruplarının her birinden seçilen sayıda (1-5) öğrencinin kâğıdı; cevaplar,
+    /// doğru cevaplar, doğru/yanlış ve puanlar. Dersin eğitmeni kimlikleri görür, diğerleri için gizlidir.
+    /// </summary>
+    [HttpGet("ornek-kagitlar")]
+    public async Task<ActionResult<OrnekKagitlarYaniti>> OrnekKagitlar(int id, int sayi = 1)
+    {
+        var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
+        if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Örnek kâğıtlar için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
+        if (sayi is < 1 or > SinavAnalizServisi.EnFazlaOrnek)
+            return BadRequest(new { mesaj = $"Grup başına örnek kâğıt sayısı 1 ile {SinavAnalizServisi.EnFazlaOrnek} arasında olmalıdır." });
+        var girenler = (await db.SinavSonuclari.AsNoTracking().Include(s => s.Ogrenci).Include(s => s.Eklemeler)
+            .Where(s => s.SinavId == id).ToListAsync()).Where(s => s.SinavaGirdi).ToList();
+        var (n, medyan, secim) = SinavAnalizServisi.OrnekSecimi(girenler, sinav.MaksimumPuan, sayi);
+        var gruplar = new List<OrnekKagitGrubu>();
+        foreach (var (duzey, ad, kural) in new[]
+        {
+            ("Yuksek", "Yüksek başarı", $"En yüksek puanı alan {n} öğrenci"),
+            ("Orta", "Orta başarı", $"Medyana ({medyan:0.##}) en yakın {n} öğrenci"),
+            ("Dusuk", "Düşük başarı", $"En düşük puanı alan {n} öğrenci"),
+        })
+        {
+            var kagitlar = new List<OgrenciAnalizi>();
+            foreach (var x in secim.Where(x => x.Duzey == duzey))
+                if ((await Ogrenci(id, x.Sonuc.Id)).Value is { } o) kagitlar.Add(o);
+            gruplar.Add(new OrnekKagitGrubu(duzey, ad, kural, kagitlar));
+        }
+        var egitmen = await db.EgitmenMiAsync(sinav.DersId, User.KullaniciId());
+        return new OrnekKagitlarYaniti(sayi, n, girenler.Count, medyan, sinav.MaksimumPuan, !egitmen, gruplar);
+    }
+
+    /// <summary>
+    /// Örnek kâğıt raporu (PDF, Word veya Excel; varsayılan PDF): seçim kuralı, özet tablo ve her kâğıdın soru soru dökümü.
+    /// Eğitmen için kimlikli (işlem kaydına yazılır), diğer roller için kimlikler gizlidir.
+    /// </summary>
+    [HttpGet("ornek-kagitlar/rapor")]
+    public async Task<IActionResult> OrnekKagitRaporu(int id, int sayi = 1, string? bicim = null)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        var yanit = await OrnekKagitlar(id, sayi);
+        if (yanit.Value is not { } ok) return yanit.Result!;
+        var sinav = (await db.Sinavlar.AsNoTracking().FirstAsync(s => s.Id == id));
+        var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.OrnekKagitlar(await RaporDersi(sinav.DersId), analiz, ok), b);
+        if (!ok.KimlikGizli)
+            await gunluk.YazAsync(IslemKategorisi.Sinav, "Örnek kâğıt raporu indirildi", await SinavHedefi(sinav),
+                $"Grup başına {ok.Sayi} kâğıt ({RaporBicimleri.Uzanti(b).ToUpperInvariant()})", sinav.DersId, sinav.Id);
+        return File(icerik, mime, ad);
     }
 
     /// <summary>Sınav Başarısı Analiz ve Değerlendirme Formu (Analiz, Liste, İÖK Kağıt sayfaları).</summary>

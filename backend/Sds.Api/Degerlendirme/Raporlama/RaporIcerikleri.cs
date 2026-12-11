@@ -116,6 +116,72 @@ public static class RaporIcerikleri
     // ------------------------------------------------------------------------------------------------ Öğrenci performans
 
     /// <summary>Öğrenci performans raporu: bireysel rapordur, kimliklidir (yalnızca dersin öğretim elemanı indirir).</summary>
+    /// <summary>Sorunun sonucu: Doğru, Yanlış, Boş, İptal; açık uçlu (puanlı) soruda Tam, Kısmi, Puan yok.</summary>
+    private static string SoruSonucu(OgrenciSorusu q, SoruAnalizi? s) =>
+        s?.Iptal == true ? "İptal"
+        : q.DogruCevap is null ? (q.Puan >= q.MaksPuan ? "Tam" : q.Puan > 0 ? "Kısmi" : "Puan yok")
+        : q.DogruMu == true ? "Doğru" : q.Verilen is null ? "Boş" : "Yanlış";
+
+    /// <summary>
+    /// Örnek Kâğıt Raporu: seçim kuralı, yüksek/orta/düşük başarı gruplarının özet tablosu ve her kâğıdın soru soru dökümü
+    /// (verilen cevap, doğru cevap, sonuç, puan, sınıf başarısı).
+    /// </summary>
+    public static RaporBelgesi OrnekKagitlar(Ders ders, SinavAnaliziYaniti analiz, OrnekKagitlarYaniti ok)
+    {
+        var tur = analiz.Genel.SinavAdi is { Length: > 0 } sa ? sa : SinavTuruAdi(analiz.Genel.Tur);
+        var sinif = analiz.Sorular.ToDictionary(q => q.SoruNo);
+        string Yuzluk(OgrenciAnalizi o) => o.DuzeltilmisPuan is { } dp && ok.MaksimumPuan > 0 ? Sayi(Math.Round(dp * 100 / ok.MaksimumPuan, 1)) : "-";
+        string Sayim(OgrenciAnalizi o)
+        {
+            var sonuclar = o.Sorular.Select(q => SoruSonucu(q, sinif.GetValueOrDefault(q.SoruNo))).ToList();
+            var parca = new List<string>();
+            foreach (var (k, ad) in new[] { ("Doğru", "D"), ("Yanlış", "Y"), ("Boş", "B"), ("Tam", "Tam"), ("Kısmi", "Kısmi"), ("Puan yok", "0 puan") })
+                if (sonuclar.Count(x => x == k) is > 0 and var c) parca.Add($"{ad} {c}");
+            return string.Join(" · ", parca);
+        }
+
+        var bolumler = new List<RaporBolumu>
+        {
+            new("Seçim Kuralı", [
+                new RaporBilgileri([
+                    ("Sınava Giren", ok.Giren.ToString()), ("Grup Başına Kâğıt", ok.Sayi == ok.Istenen ? ok.Sayi.ToString() : $"{ok.Sayi} (istenen {ok.Istenen})"),
+                    ("Sınıf Ortalaması", Sayi(analiz.Ozet.Ortalama)), ("Medyan", Sayi(ok.Medyan)),
+                ]),
+                new RaporParagrafi(string.Join(" ", ok.Gruplar.Select(g => $"{g.Ad}: {g.Kural}."))
+                    + " Bir öğrenci yalnızca bir grupta yer alır; puanlar 100 üzerindendir.", true),
+            ]),
+            new("Özet", [new RaporTablosu(["DÜZEY", "ÖĞRENCİ NO", "AD SOYAD", "KİTAPÇIK", "PUAN", "100 ÜZERİNDEN", "HARF", "SORU SONUÇLARI"],
+                ok.Gruplar.SelectMany(g => g.Kagitlar.Select(o => new[]
+                {
+                    g.Ad, o.OgrenciNo, o.AdSoyad, o.Kitapcik?.ToString() ?? "-", $"{Sayi(o.DuzeltilmisPuan)} / {Sayi(ok.MaksimumPuan)}",
+                    Yuzluk(o), o.HarfNotu ?? "-", Sayim(o),
+                })).ToList(), [1.4f, 1.3f, 2, 1, 1.2f, 1, 0.8f, 2.5f], "Sınava giren öğrenci yok.")]),
+        };
+        foreach (var g in ok.Gruplar)
+            for (var i = 0; i < g.Kagitlar.Count; i++)
+            {
+                var o = g.Kagitlar[i];
+                bolumler.Add(new($"{g.Ad} {i + 1}: {o.OgrenciNo} {o.AdSoyad}", [
+                    new RaporParagrafi($"Kitapçık {o.Kitapcik?.ToString() ?? "-"} · Ham puan {Sayi(o.HamPuan)}"
+                        + (o.Eklemeler == 0 ? "" : $" · Eklemeler +{Sayi(o.Eklemeler)}")
+                        + $" · Sınav notu {Sayi(o.DuzeltilmisPuan)} / {Sayi(ok.MaksimumPuan)} (100 üzerinden {Yuzluk(o)}) · Harf {o.HarfNotu ?? "-"} · {Sayim(o)}", true),
+                    new RaporTablosu(["SORU", "VERİLEN CEVAP", "DOĞRU CEVAP", "SONUÇ", "PUAN", "MAKS.", "SINIF BAŞARISI"],
+                        o.Sorular.Select(q =>
+                        {
+                            var s = sinif.GetValueOrDefault(q.SoruNo);
+                            return new[]
+                            {
+                                $"S{q.SoruNo}", q.DogruCevap is null ? "Açık uçlu" : q.Verilen ?? "Boş", q.DogruCevap ?? "-",
+                                SoruSonucu(q, s), Sayi(q.Puan), Sayi(q.MaksPuan), s is null ? "-" : Yuzde(s.BasariOrani),
+                            };
+                        }).ToList(), [1, 1.4f, 1.4f, 1.2f, 1, 1, 1.4f]),
+                ]));
+            }
+        return new RaporBelgesi("Örnek Kâğıt Raporu", RaporUstBilgisi.Olustur(ders, tur), bolumler,
+            $"{ders.Kod}_{Ascii(SinavAnahtari.DosyaAdi(tur))}_Ornek_Kagitlar",
+            AltNot: ok.KimlikGizli ? "Öğrenci kimlikleri gizlidir." : "Kimlikli rapordur; kişisel veri içerir, yalnızca ders ekibi ve birim arşivi içindir.");
+    }
+
     public static RaporBelgesi Ogrenci(Ders ders, SinavAnaliziYaniti analiz, OgrenciAnalizi o, decimal maksimumPuan)
     {
         var tur = analiz.Genel.SinavAdi is { Length: > 0 } sa ? sa : SinavTuruAdi(analiz.Genel.Tur);
@@ -131,7 +197,7 @@ public static class RaporIcerikleri
             return new[]
             {
                 $"S{q.SoruNo}", puanli ? "-" : q.Verilen ?? "Boş", q.DogruCevap ?? "-",
-                s?.Iptal == true ? "İptal" : puanli ? (q.Puan >= q.MaksPuan ? "Tam" : q.Puan > 0 ? "Kısmi" : "Puan yok") : q.DogruMu == true ? "Doğru" : q.Verilen is null ? "Boş" : "Yanlış",
+                SoruSonucu(q, s),
                 Sayi(q.Puan), Sayi(q.MaksPuan), s is null ? "-" : Yuzde(s.BasariOrani),
                 s is null || s.Iptal ? "" : oran < 50 && s.BasariOrani >= 70 ? "Sınıfın çoğu yaptı; tekrar edilmeli"
                     : oran >= 50 && s.BasariOrani < 30 ? "Sınıfın çoğunun zorlandığı soru" : "",

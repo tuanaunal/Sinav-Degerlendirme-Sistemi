@@ -9,6 +9,7 @@ import ProgramCiktisiBasarisi, { type ProgramCiktisiAnalizi } from '../../compon
 import IyilestirmeOnerileri from './IyilestirmeOnerileri'
 import RaporGonderimKarti from '../../components/RaporGonderimKarti'
 import RaporIndir from '../../components/RaporIndir'
+import OrnekKagitlar from '../../components/OrnekKagitlar'
 import SinavSoruBankasi from '../../components/SinavSoruBankasi'
 import YzUyarisi from '../../components/YzUyarisi'
 import { Uyari } from '../../components/form'
@@ -264,26 +265,8 @@ export default function SinavAnalizi() {
       {a.maddeAnalizi && <MaddeAnaliziBolumu sorular={a.sorular} ozet={a.maddeAnalizi} />}
 
       {a.ornekKagitlar && a.ornekKagitlar.length > 0 && (
-        <section data-rehber="analiz-ornek-kagitlar" className="kart mt-5 p-5">
-          <h2 className="font-bold">Örnek Kâğıtlar (İyi / Orta / Kötü)</h2>
-          <p className="text-sm text-selcuk-metin-soluk">Ders dosyasında arşivlenecek, yüksek, orta (medyana en yakın) ve düşük başarıyı temsil eden kâğıtlar.</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            {a.ornekKagitlar.map((o) => (
-              <div key={o.duzey} className="rounded-xl border border-slate-200 p-4">
-                <div className={`text-[11px] font-bold uppercase tracking-wide ${o.duzey === 'Yuksek' ? 'text-emerald-700' : o.duzey === 'Orta' ? 'text-amber-700' : 'text-red-700'}`}>
-                  {o.duzey === 'Yuksek' ? 'Yüksek başarı' : o.duzey === 'Orta' ? 'Orta başarı' : 'Düşük başarı'}
-                </div>
-                <div className="mt-1 font-semibold">{o.adSoyad}</div>
-                <div className="font-mono text-xs text-selcuk-metin-soluk">{o.ogrenciNo}</div>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-2xl font-bold text-selcuk-lacivert">{puanYaz(o.puan)}</span>
-                  <button className="btn-ikincil px-2.5 py-1 text-xs"
-                    onClick={() => { setSeciliOgrenci(o.sonucId); document.getElementById('ogrenci-incelemesi')?.scrollIntoView({ behavior: 'smooth' }) }}>İncele</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+        <OrnekKagitlar sinavId={sinav.data!.id} onHata={setIndirHata}
+          incele={(id) => { setSeciliOgrenci(id); document.getElementById('ogrenci-incelemesi')?.scrollIntoView({ behavior: 'smooth' }) }} />
       )}
 
       {acikUclu && (

@@ -129,10 +129,24 @@ public class UctanUcaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         var ogrenci = await Oku<OgrenciAnalizi>(await elif.GetAsync($"{v}/analiz/ogrenci/{analiz.OrnekKagitlar[0].SonucId}"));
         Assert.Equal(25, ogrenci.Sorular.Count);
         Assert.NotNull(ogrenci.Ciktilar);
+        // Grup başına seçilebilir sayıda örnek kâğıt: ayrık gruplar, yüksek ≥ orta ≥ düşük, soru soru cevap ve puan
+        var ornekler = await Oku<OrnekKagitlarYaniti>(await elif.GetAsync($"{v}/analiz/ornek-kagitlar?sayi=3"));
+        Assert.Equal((3, false), (ornekler.Sayi, ornekler.KimlikGizli));
+        Assert.Equal(["Yuksek", "Orta", "Dusuk"], ornekler.Gruplar.Select(g => g.Duzey));
+        Assert.All(ornekler.Gruplar, g => Assert.Equal(3, g.Kagitlar.Count));
+        var tumu = ornekler.Gruplar.SelectMany(g => g.Kagitlar).ToList();
+        Assert.Equal(9, tumu.Select(k => k.SonucId).Distinct().Count());
+        Assert.True(ornekler.Gruplar[0].Kagitlar.Min(k => k.DuzeltilmisPuan) >= ornekler.Gruplar[1].Kagitlar.Max(k => k.DuzeltilmisPuan));
+        Assert.True(ornekler.Gruplar[1].Kagitlar.Min(k => k.DuzeltilmisPuan) >= ornekler.Gruplar[2].Kagitlar.Max(k => k.DuzeltilmisPuan));
+        Assert.All(tumu, k => Assert.Equal(25, k.Sorular.Count(q => q.DogruCevap is not null)));
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.GetAsync($"{v}/analiz/ornek-kagitlar?sayi=6")).StatusCode);
         // Rapor bölüm başkanlığına gönderilmeden bölüm başkanı analizi göremez; gönderilince kimlik gizli görür
         Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync($"{v}/analiz")).StatusCode);
         await elif.SinavRaporunuGonderAsync(vize.Id);
         Assert.True((await Oku<SinavAnaliziYaniti>(await baskan.GetAsync($"{v}/analiz"))).KimlikGizli);
+        var baskanOrnek = await Oku<OrnekKagitlarYaniti>(await baskan.GetAsync($"{v}/analiz/ornek-kagitlar?sayi=2"));
+        Assert.True(baskanOrnek.KimlikGizli);
+        Assert.All(baskanOrnek.Gruplar.SelectMany(g => g.Kagitlar), k => Assert.Equal("(kimlik gizli)", k.AdSoyad));
         // Gönderilmiş rapor kilitlidir; değerlendirmeye devam etmek için ekip gönderimi geri çeker
         Assert.Equal(HttpStatusCode.Conflict, (await elif.PutAsJsonAsync($"{v}/degerlendirme", new DegerlendirmeKaydi("Deneme"))).StatusCode);
         Assert.True((await elif.PostAsJsonAsync($"{v}/rapor-gonderimi/geri-cek", new { })).IsSuccessStatusCode);
@@ -181,6 +195,9 @@ public class UctanUcaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
             ($"{v}/analiz/rapor?bicim=docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
             ($"{v}/analiz/rapor?bicim=xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
             ($"{v}/analiz/ogrenci/{analiz.OrnekKagitlar[0].SonucId}/rapor?bicim=docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+            ($"{v}/analiz/ornek-kagitlar/rapor?sayi=3", "application/pdf"),
+            ($"{v}/analiz/ornek-kagitlar/rapor?sayi=2&bicim=docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+            ($"{v}/analiz/ornek-kagitlar/rapor?sayi=1&bicim=xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
             ($"/api/dersler/{ders.Id}/donem/rapor", "application/pdf"),
             ($"/api/dersler/{ders.Id}/donem/cikti-raporu?bicim=xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
             ($"/api/dersler/{ders.Id}/onlemler/rapor?bicim=docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
