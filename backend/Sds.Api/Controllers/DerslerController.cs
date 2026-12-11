@@ -11,7 +11,7 @@ namespace Sds.Api.Controllers;
 
 /// <summary>Yol: adres anahtarı ("vize" veya "bilesen-12"); Ad: görünen ad; BilesenId: bileşen sınavında plan bileşeni.</summary>
 public record SinavOzeti(int Id, string Tur, string Format, string Durum, int TamamlananAdim, DateTime GuncellemeTarihi,
-    string Yol = "", string Ad = "", int? BilesenId = null);
+    string Yol = "", string Ad = "", int? BilesenId = null, string RaporDurumu = "Taslak");
 
 /// <summary>Gorevim: kullanıcının bu dersteki görevi ("Sorumlu" / "Yardimci"); dersin eğitmeni değilse null.</summary>
 public record DersKarti(
@@ -25,7 +25,8 @@ public record YardimciAdayi(int Id, string TamAd, string? Bolum);
 public record DersDetayi(
     int Id, string Kod, string Ad, string AkademikYil, string Donem, string OgretimTuru, int Sinif,
     List<string> Egitmenler, List<SinavOzeti> Sinavlar, bool DonemDegerlendirmeAcik, string Bolum = "", string Fakulte = "",
-    bool Duzenleyebilir = true, string? Gorevim = null, List<DersEgitmeni>? Ekip = null, string DonemDurumu = "Acik");
+    bool Duzenleyebilir = true, string? Gorevim = null, List<DersEgitmeni>? Ekip = null, string DonemDurumu = "Acik",
+    string DonemRaporDurumu = "Taslak");
 
 /// <summary>BolumId verilmezse dersi açan öğretim elemanının bölümü kullanılır.</summary>
 public record YeniDers(string Kod, string Ad, string AkademikYil, Donem Donem, OgretimTuru OgretimTuru, int Sinif, int? BolumId = null);
@@ -100,7 +101,8 @@ public class DerslerController(SdsDbContext db) : ControllerBase
             Egitmenler(d), Sinavlar(d), DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler), d.Bolum.Ad, d.Bolum.Fakulte.Ad,
             d.AkademikDonem?.Durum != Domain.DonemDurumu.Arsiv && d.Egitmenler.Any(e => e.KullaniciId == User.KullaniciId()), Gorevim(d),
             d.Egitmenler.OrderBy(e => e.Gorev).ThenBy(e => e.Kullanici.Ad)
-                .Select(e => new DersEgitmeni(e.KullaniciId, e.Kullanici.TamAd, e.Gorev.ToString())).ToList(), (d.AkademikDonem?.Durum ?? Domain.DonemDurumu.Acik).ToString());
+                .Select(e => new DersEgitmeni(e.KullaniciId, e.Kullanici.TamAd, e.Gorev.ToString())).ToList(), (d.AkademikDonem?.Durum ?? Domain.DonemDurumu.Acik).ToString(),
+            d.DonemRaporDurumu.ToString());
     }
 
     /// <summary>"Yeni Ders Ekle": dersi oluşturan öğretim üyesi otomatik olarak eğitmeni olur.</summary>
@@ -248,6 +250,6 @@ public class DerslerController(SdsDbContext db) : ControllerBase
     private static List<SinavOzeti> Sinavlar(Ders d) => d.Sinavlar
         .OrderBy(s => s.Tur).ThenBy(s => s.BilesenAdi)
         .Select(s => new SinavOzeti(s.Id, s.Tur.ToString(), s.Format.ToString(), s.Durum.ToString(), s.TamamlananAdim, s.GuncellemeTarihi,
-            SinavAnahtari.Yol(s), SinavAnahtari.Ad(s), s.BilesenId))
+            SinavAnahtari.Yol(s), SinavAnahtari.Ad(s), s.BilesenId, s.RaporDurumu.ToString()))
         .ToList();
 }

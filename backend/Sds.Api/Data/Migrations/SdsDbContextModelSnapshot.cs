@@ -305,6 +305,12 @@ namespace Sds.Api.Data.Migrations
                     b.Property<int>("Donem")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("DonemRaporDurumTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DonemRaporDurumu")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Kod")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1238,6 +1244,45 @@ namespace Sds.Api.Data.Migrations
                     b.ToTable("PuanEklemeleri");
                 });
 
+            modelBuilder.Entity("Sds.Api.Domain.RaporHareketi", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("DersId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Durum")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("KullaniciAdi")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("KullaniciId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Not")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int?>("SinavId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Tarih")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DersId", "SinavId", "Tarih");
+
+                    b.ToTable("RaporHareketleri");
+                });
+
             modelBuilder.Entity("Sds.Api.Domain.SifreSifirlamaTalebi", b =>
                 {
                     b.Property<int>("Id")
@@ -1357,6 +1402,12 @@ namespace Sds.Api.Data.Migrations
 
                     b.Property<bool>("PuanlariDinamikDagit")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("RaporDurumTarihi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RaporDurumu")
+                        .HasColumnType("integer");
 
                     b.Property<string>("SilenAdi")
                         .HasMaxLength(150)
@@ -2035,6 +2086,17 @@ namespace Sds.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("SinavSonucu");
+                });
+
+            modelBuilder.Entity("Sds.Api.Domain.RaporHareketi", b =>
+                {
+                    b.HasOne("Sds.Api.Domain.Ders", "Ders")
+                        .WithMany()
+                        .HasForeignKey("DersId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ders");
                 });
 
             modelBuilder.Entity("Sds.Api.Domain.SifreSifirlamaTalebi", b =>

@@ -17,6 +17,8 @@ export interface SinavOzeti {
   /** Görünen ad: Vize, Final, Bütünleme veya bileşenin adı (ör. Kısa Sınav 1) */
   ad: string
   bilesenId: number | null
+  /** Sınav raporunun bölüm başkanlığına gönderim durumu */
+  raporDurumu: RaporDurumu
 }
 
 export interface DersKarti {
@@ -45,6 +47,21 @@ export interface DersDetayi extends DersKarti {
   duzenleyebilir: boolean
   /** Sorumlu önce, ardından yardımcılar */
   ekip: { id: number; tamAd: string; gorev: EgitmenGorevi }[]
+  /** Dönem raporunun bölüm başkanlığına gönderim durumu */
+  donemRaporDurumu: RaporDurumu
+}
+
+/** Raporun bölüm başkanlığına gönderim durumu */
+export type RaporDurumu = 'Taslak' | 'Gonderildi' | 'RevizyonIstendi' | 'Onaylandi'
+
+/** Bölüm başkanlığı ve dekanlığın görebildiği durumlar */
+export const raporBirimeAcik = (d?: RaporDurumu) => d === 'Gonderildi' || d === 'Onaylandi'
+
+export const raporDurumuGorunumu: Record<RaporDurumu, { ad: string; kisa: string; renk: string }> = {
+  Taslak: { ad: 'Taslak (gönderilmedi)', kisa: 'Taslak', renk: 'bg-slate-100 text-slate-600' },
+  Gonderildi: { ad: 'Bölüm başkanlığına gönderildi', kisa: 'Onay bekliyor', renk: 'bg-blue-100 text-blue-800' },
+  RevizyonIstendi: { ad: 'Revizyon istendi', kisa: 'Revizyon istendi', renk: 'bg-amber-100 text-amber-800' },
+  Onaylandi: { ad: 'Bölüm başkanlığınca onaylandı', kisa: 'Onaylandı', renk: 'bg-emerald-100 text-emerald-800' },
 }
 
 /** Ders sayfalarının kök bağlantısı: eğitmen için ders panosu, salt okunur görüntüleyen için birim panosu. */

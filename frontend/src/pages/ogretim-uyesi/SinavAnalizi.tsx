@@ -7,6 +7,7 @@ import {
 import Sayfa from '../../components/layout/Sayfa'
 import ProgramCiktisiBasarisi, { type ProgramCiktisiAnalizi } from '../../components/ProgramCiktisiBasarisi'
 import IyilestirmeOnerileri from './IyilestirmeOnerileri'
+import RaporGonderimKarti from '../../components/RaporGonderimKarti'
 import RaporIndir from '../../components/RaporIndir'
 import SinavSoruBankasi from '../../components/SinavSoruBankasi'
 import YzUyarisi from '../../components/YzUyarisi'
@@ -171,6 +172,7 @@ export default function SinavAnalizi() {
       </div>
       {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}
       {a.kimlikGizli && <div className="mt-3"><Uyari tur="bilgi">Öğrenci kimlikleri gizlidir (numara kısmen, ad yerine takma ad). Kimlikli veriler yalnızca dersin öğretim elemanlarına açıktır.</Uyari></div>}
+      {sinav.data.durum === 'Tamamlandi' && <RaporGonderimKarti tur="sinav" id={sinav.data.id} />}
 
       {/* İstatistik kartları */}
       <div data-rehber="analiz-kartlar" className={`mt-5 grid grid-cols-2 gap-3 ${acikUclu ? 'lg:grid-cols-4' : 'md:grid-cols-3 xl:grid-cols-6'}`}>

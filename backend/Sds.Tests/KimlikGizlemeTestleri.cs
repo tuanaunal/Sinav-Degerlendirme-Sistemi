@@ -59,7 +59,14 @@ public class KimlikGizlemeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         Assert.Equal(Math.Round(a.Ozet.EnYuksek!.Value, MidpointRounding.AwayFromZero), a.OrnekKagitlar[0].Puan);
         Assert.Equal(Math.Round(a.Ozet.EnDusuk!.Value, MidpointRounding.AwayFromZero), a.OrnekKagitlar[2].Puan);
 
-        // Bölüm başkanı aynı analizi kimliksiz görür
+        // Bölüm başkanı aynı analizi (rapor gönderildikten sonra) kimliksiz görür
+        // Rapor yalnızca tamamlanmış sınav için gönderilir (bu test not düzenleme adımında kalan sınavı tamamlanmış sayar)
+        using (var vt = uygulama.Veritabani())
+        {
+            vt.Sinavlar.Single(s => s.Id == id).Durum = Sds.Api.Domain.SinavDurumu.Tamamlandi;
+            vt.SaveChanges();
+        }
+        await elif.SinavRaporunuGonderAsync(id);
         var b = (await baskan.GetFromJsonAsync<SinavAnaliziYaniti>($"/api/sinavlar/{id}/analiz"))!;
         Assert.True(b.KimlikGizli);
         Assert.All(b.Ogrenciler, o => { Assert.Contains("*", o.OgrenciNo); Assert.StartsWith("Öğrenci ", o.AdSoyad); });

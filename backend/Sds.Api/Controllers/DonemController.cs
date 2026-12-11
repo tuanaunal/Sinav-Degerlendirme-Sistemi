@@ -190,7 +190,7 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
     {
         var a = await DonemAnalizServisi.HesaplaAsync(db, ders);
         var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
-        var erisilebilir = (await gorulebilir.Where(d => d.Kod == ders.Kod).Select(d => d.Id).ToListAsync()).ToHashSet();
+        var erisilebilir = (await BirimErisimi.RaporuAcikDersler(gorulebilir.Where(d => d.Kod == ders.Kod), User.KullaniciId()).Select(d => d.Id).ToListAsync()).ToHashSet();
         var onceki = DonemYorumu.OncekiDonem(await KarsilastirmaServisi.HesaplaAsync(db, ders, erisilebilir));
         var esik = (await KuralServisi.DersIcinAsync(db, ders)).CiktiBasariEsigi;
         return (a, onceki, esik);
@@ -200,8 +200,11 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
     {
         // Eğitmen, bölüm başkanı (bölümünün dersi) ve dekanlık (fakültesinin dersi) görebilir
         var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
-        var ders = await gorulebilir.AsNoTracking().Include(d => d.Sinavlar).Include(d => d.Bilesenler).FirstOrDefaultAsync(d => d.Id == id);
+        var ders = await gorulebilir.AsNoTracking().Include(d => d.Sinavlar).Include(d => d.Bilesenler).Include(d => d.Egitmenler)
+            .FirstOrDefaultAsync(d => d.Id == id);
         if (ders is null) return (null, NotFound(new { mesaj = "Ders bulunamadı." }));
+        // Bölüm başkanlığı ve dekanlık dönem raporunu öğretim elemanı gönderdikten sonra görür
+        if (!BirimErisimi.DonemRaporuAcik(ders, User.KullaniciId())) return (null, StatusCode(403, new { mesaj = BirimErisimi.GonderilmediHatasi, gonderilmedi = true }));
         if (!DerslerController.DonemDegerlendirmeAcikMi(ders.Sinavlar, ders.Bilesenler))
             return (null, BadRequest(new { mesaj = ders.Bilesenler.Count > 0 && ders.Bilesenler.All(b => b.Tur != BilesenTuru.Vize)
                 ? "Dönem değerlendirmesi için final veya bütünleme sınav girişinin tamamlanması gerekir."

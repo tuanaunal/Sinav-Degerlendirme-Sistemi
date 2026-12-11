@@ -17,7 +17,7 @@ import { anaSayfaYolu, useAuth } from '../../auth/AuthContext'
 import { donemAdi, ogretimTuruKisa } from '../../lib/bicim'
 import {
   dersKokYolu,
-  dersSorgulari, sinavFormatiAdi, sinavTuruAdi, sinavTuruYolu,
+  dersSorgulari, raporBirimeAcik, raporDurumuGorunumu, sinavFormatiAdi, sinavTuruAdi, sinavTuruYolu,
   type DersDetayi, type SinavOzeti, type SinavTuru,
 } from '../../lib/dersler'
 
@@ -133,7 +133,8 @@ export default function DersDetay() {
       {!d.duzenleyebilir && d.donemDurumu !== 'Arsiv' && (
         <div className="mt-4">
           <Uyari tur="bilgi">
-            Bu dersi salt okunur görüntülüyorsunuz: tamamlanmış sınavların analizini ve dönem raporunu inceleyebilirsiniz.
+            Bu dersi salt okunur görüntülüyorsunuz: öğretim elemanının bölüm başkanlığına gönderdiği sınav analizlerini ve dönem raporunu
+            inceleyebilirsiniz; gönderilmemiş (taslak) raporlar görünmez.
             Sınav girişi ve not değişikliği dersin eğitmenine aittir.
           </Uyari>
         </div>
@@ -178,7 +179,9 @@ function SinavKarti({ ders, tur, sinav, yeniGiris }: { ders: DersDetayi; tur: Si
   const tamamlandi = sinav?.durum === 'Tamamlandi'
   const taslak = sinav?.durum === 'Taslak'
 
-  const analiz = { ad: 'Analiz', Ikon: ChartColumn, aktif: tamamlandi, git: () => navigate(`${taban}/analiz`) }
+  // Ekipte olmayan (bölüm başkanı, dekanlık) analizi rapor bölüm başkanlığına gönderildikten sonra açabilir
+  const raporAcik = !!ders.gorevim || raporBirimeAcik(sinav?.raporDurumu)
+  const analiz = { ad: raporAcik || !tamamlandi ? 'Analiz' : 'Analiz (rapor henüz gönderilmedi)', Ikon: ChartColumn, aktif: tamamlandi && raporAcik, git: () => navigate(`${taban}/analiz`) }
   // Salt okunur görüntüleyen (bölüm başkanı, dekanlık) yalnızca analizi açabilir
   const menu = !ders.duzenleyebilir ? [analiz] : [
     { ad: 'Yeni Sınav Girişi', Ikon: Plus, aktif: !sinav, git: () => yeniGiris() },
@@ -205,8 +208,13 @@ function SinavKarti({ ders, tur, sinav, yeniGiris }: { ders: DersDetayi; tur: Si
         </span>
         <span className="mt-2 text-xs">
           {tamamlandi ? (
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">
-              Girildi · {sinavFormatiAdi[sinav.format]}
+            <span className="flex flex-col items-center gap-1">
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">
+                Girildi · {sinavFormatiAdi[sinav.format]}
+              </span>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${raporDurumuGorunumu[sinav.raporDurumu].renk}`}>
+                Rapor: {raporDurumuGorunumu[sinav.raporDurumu].kisa}
+              </span>
             </span>
           ) : taslak ? (
             <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">
@@ -250,7 +258,12 @@ function DonemKarti({ ders }: { ders: DersDetayi }) {
       <span className={`mt-4 font-semibold ${ders.donemDegerlendirmeAcik ? '' : 'text-slate-400'}`}>Dönem Değerlendirme</span>
       <span className="mt-2 flex items-center gap-1 text-xs text-selcuk-metin-soluk">
         {ders.donemDegerlendirmeAcik ? (
-          'Harf notları ve dönem raporu'
+          <span className="flex flex-col items-center gap-1">
+            Harf notları ve dönem raporu
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${raporDurumuGorunumu[ders.donemRaporDurumu].renk}`}>
+              Rapor: {raporDurumuGorunumu[ders.donemRaporDurumu].kisa}
+            </span>
+          </span>
         ) : (
           <>
             <Lock className="h-3.5 w-3.5" /> Vize ve final (veya bütünleme) girilince açılır
@@ -260,7 +273,8 @@ function DonemKarti({ ders }: { ders: DersDetayi }) {
     </>
   )
 
-  return ders.donemDegerlendirmeAcik ? (
+  // Ekipte olmayan (bölüm başkanı, dekanlık) dönem raporunu gönderildikten sonra açabilir
+  return ders.donemDegerlendirmeAcik && (!!ders.gorevim || raporBirimeAcik(ders.donemRaporDurumu)) ? (
     <Link data-rehber="donem-karti" to={`/dersler/${ders.id}/donem`} className="kart flex flex-col items-center px-5 pb-5 pt-7 text-center transition-shadow hover:shadow-md">
       {icerik}
     </Link>

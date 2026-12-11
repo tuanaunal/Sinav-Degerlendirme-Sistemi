@@ -23,7 +23,8 @@ public class KarsilastirmaController(SdsDbContext db) : ControllerBase
         var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
         var ders = await gorulebilir.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id);
         if (ders is null) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
-        var erisilebilir = (await gorulebilir.Where(d => d.Kod == ders.Kod).Select(d => d.Id).ToListAsync()).ToHashSet();
+        // Bölüm başkanlığı ve dekanlık yalnızca bölüm başkanlığına gönderilmiş dönem raporlarını karşılaştırır
+        var erisilebilir = (await BirimErisimi.RaporuAcikDersler(gorulebilir.Where(d => d.Kod == ders.Kod), User.KullaniciId()).Select(d => d.Id).ToListAsync()).ToHashSet();
         return await KarsilastirmaServisi.HesaplaAsync(db, ders, erisilebilir);
     }
 

@@ -89,10 +89,20 @@ public class IyilestirmeTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
         Assert.Contains(yeni, o => o.Id == kendi.Id);
         Assert.Contains(yeni, o => o.Id == digerleri[0].Id && o.DuzenlenmisMetin == "Soruyu bir sonraki sınavda yeniden yazacağım.");
 
-        // Bölüm başkanı yalnızca kabul edilen / düzenlenen önerileri görür
+        // Bölüm başkanı (rapor gönderildikten sonra) yalnızca kabul edilen / düzenlenen önerileri görür
+        // Rapor yalnızca tamamlanmış sınav için gönderilir (bu test not düzenleme adımında kalan sınavı tamamlanmış sayar)
+        using (var vt = uygulama.Veritabani())
+        {
+            vt.Sinavlar.Single(s => s.Id == id).Durum = Sds.Api.Domain.SinavDurumu.Tamamlandi;
+            vt.SaveChanges();
+        }
+        await elif.SinavRaporunuGonderAsync(id);
         var baskanGorur = (await baskan.GetFromJsonAsync<List<OneriBilgisi>>(yol))!;
         Assert.Equal(3, baskanGorur.Count);
         Assert.All(baskanGorur, o => Assert.Contains(o.Durum, new[] { "Kabul", "Duzenlendi" }));
+        // Gönderilmiş raporun önerileri değiştirilemez; ekip gönderimi geri çekince yeniden düzenler
+        Assert.Equal(HttpStatusCode.Conflict, (await elif.DeleteAsync($"{yol}/{kendi.Id}")).StatusCode);
+        Assert.True((await elif.PostAsJsonAsync($"/api/sinavlar/{id}/rapor-gonderimi/geri-cek", new { })).IsSuccessStatusCode);
 
         // Resmi formda kabul edilen öneriler sayfası
         using (var wb = new XLWorkbook(new MemoryStream(await elif.GetByteArrayAsync($"/api/sinavlar/{id}/resmi-form"))))

@@ -63,11 +63,12 @@ npm run dev
 powershell -ExecutionPolicy Bypass -File scripts\kisayol-olustur.ps1
 ```
 
-Sunumda canlı denenecek bütünleme sınavının dosyaları (OBİS listesi ve optik çıktısı) aktarılmış veritabanındaki bir dersten
-üretilir ve masaüstündeki "SDS Canlı Deneme" klasörüne yazılır; sunum akışı `docs/SUNUM_REHBERI.md` dosyasındadır:
+Sunumda canlı denenecek üç bütünleme sınavının (çoktan seçmeli, karma, açık uçlu) dosyaları aktarılmış veritabanındaki derslerden
+üretilir ve masaüstündeki "SDS Canlı Deneme" klasöründe her biri ayrı bir alt klasöre yazılır: OBİS sınıf listesi, optik dosyası,
+klasik puanların Excel'i, Word soru kâğıdı (cevap anahtarı optikle aynı) ve adım adım giriş notu. Sunum akışı `docs/SUNUM_REHBERI.md`:
 
 ```powershell
-dotnet run --project araclar/Sds.FakulteVerisi -- --canli-deneme --ders 3301751
+dotnet run --project araclar/Sds.FakulteVerisi -- --canli-deneme
 ```
 
 ## Docker ile çalıştırma
@@ -361,6 +362,14 @@ düğmesi ders listesini, öğrenme çıktılarını ve program çıktısı ili�
 Sınav analizi ve dönem raporunda her program çıktısının başarısı, katkı veren öğrenme çıktılarının başarılarının katkı
 düzeyiyle ağırlıklı ortalaması olarak hesaplanır; %50 hedefinin altında kalan çıktılar işaretlenir, otomatik değerlendirme
 metnine ve Excel raporlarının "Program Çıktıları" sayfasına yazılır.
+
+**Raporların bölüm başkanlığına gönderilmesi:** Sınav analiz raporu ve dönem değerlendirme raporu oluşturulduğu anda bölüm
+başkanlığına açılmaz. Dersin ekibi raporu inceleyip **Bölüm Başkanlığına Gönder** der; bölüm başkanı raporu **onaylar** veya
+gerekçesini yazarak **revizyon ister**. Durumlar Taslak → Gönderildi → (Revizyon İstendi) → Onaylandı olarak izlenir; her geçiş
+kimin yaptığı ve notuyla geçmişe ve işlem kaydına yazılır. Bölüm başkanlığı ve dekanlık yalnızca gönderilmiş raporları görür
+(panoda taslak raporların yalnızca durumu görünür; bölüm/fakülte raporundaki ortalamalar gönderilmiş dönem raporlarından
+hesaplanır). Gönderilmiş veya onaylanmış raporu etkileyen her değişiklik sunucuda tek bir filtreyle reddedilir: ekip önce
+gönderimi geri çeker, onaylanmış raporda ise bölüm başkanının revizyon istemesi gerekir.
 
 **İşlem kayıtları:** Girişler ve başarısız giriş denemeleri, kullanıcı/rol/şifre işlemleri, kurum ve ayar değişiklikleri,
 sınav girişi, eşleştirme ve not düzeltmeleri kimin yaptığı, ne zaman yapıldığı ve "önce → sonra" ayrıntısıyla kaydedilir.

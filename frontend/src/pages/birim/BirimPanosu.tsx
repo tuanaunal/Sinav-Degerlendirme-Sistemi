@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, Building2, CalendarRange, CheckCircle2, ClipboardCheck, Clock, FileSpreadsheet, GraduationCap, ListChecks, Loader2, Users } from 'lucide-react'
+import { BookOpen, Building2, Send, CalendarRange, CheckCircle2, ClipboardCheck, Clock, FileSpreadsheet, GraduationCap, ListChecks, Loader2, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import ProgramCiktilariPenceresi from '../../components/ProgramCiktilariPenceresi'
 import EkipPenceresi from '../../components/EkipPenceresi'
@@ -9,7 +9,7 @@ import { Uyari } from '../../components/form'
 import { useAuth } from '../../auth/AuthContext'
 import { api, hataMesaji } from '../../lib/api'
 import { donemAdi, ogretimTuruKisa } from '../../lib/bicim'
-import { sinavTuruAdi, sinavTuruYolu, type SinavTuru } from '../../lib/dersler'
+import { raporDurumuGorunumu, sinavTuruAdi, sinavTuruYolu, type RaporDurumu, type SinavTuru } from '../../lib/dersler'
 import { puanYaz, yuzdeYaz } from '../../lib/sinav'
 
 interface BirimSinavi {
@@ -21,6 +21,9 @@ interface BirimSinavi {
   toplam: number | null
   ortalama: number | null
   basariOrani: number | null
+  raporDurumu: RaporDurumu
+  /** Sonuçlar bu kullanıcıya açık mı (rapor gönderilmiş veya kendisi dersin ekibinde) */
+  raporAcik: boolean
 }
 
 interface BirimDersi {
@@ -33,6 +36,8 @@ interface BirimDersi {
   egitmenler: string[]
   sinavlar: BirimSinavi[]
   donemDegerlendirmeAcik: boolean
+  donemRaporDurumu: RaporDurumu
+  donemRaporuAcik: boolean
 }
 
 interface BirimBolumu {
@@ -52,6 +57,7 @@ interface BirimOzeti {
   tamamlananSinav: number
   devamEdenSinav: number
   bolumler: BirimBolumu[]
+  onayBekleyenRapor: number
 }
 
 const turler: SinavTuru[] = ['Vize', 'Final', 'Butunleme']
@@ -115,6 +121,7 @@ export default function BirimPanosu() {
             <Ozet etiket="Ders" deger={o.dersSayisi} Ikon={BookOpen} />
             <Ozet etiket="Tamamlanan sınav" deger={o.tamamlananSinav} Ikon={CheckCircle2} />
             <Ozet etiket="Girişi devam eden" deger={o.devamEdenSinav} Ikon={Clock} />
+            {!dekanlik && <Ozet etiket="Onay bekleyen rapor" deger={o.onayBekleyenRapor} Ikon={Send} />}
           </div>
 
           <div className="mt-6 space-y-5">
@@ -188,10 +195,13 @@ function BolumKarti({ bolum, programDuzenle }: { bolum: BirimBolumu; programDuze
                   </td>
                   {turler.map((t) => <td key={t} className="px-3 py-3"><SinavHucresi ders={d} sinav={d.sinavlar.find((s) => s.tur === t)} /></td>)}
                   <td className="px-3 py-3">
-                    {d.donemDegerlendirmeAcik ? (
-                      <Link data-rehber="birim-donem-raporu" to={`/dersler/${d.id}/donem`} className="inline-flex items-center gap-1 text-xs font-semibold text-selcuk-mavi hover:underline">
-                        <FileSpreadsheet className="h-3.5 w-3.5" /> Rapor
+                    {d.donemDegerlendirmeAcik && d.donemRaporuAcik ? (
+                      <Link data-rehber="birim-donem-raporu" to={`/dersler/${d.id}/donem`} className="inline-flex flex-col gap-1 text-xs font-semibold text-selcuk-mavi hover:underline">
+                        <span className="inline-flex items-center gap-1"><FileSpreadsheet className="h-3.5 w-3.5" /> Rapor</span>
+                        <span className={`w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold no-underline ${raporDurumuGorunumu[d.donemRaporDurumu].renk}`}>{raporDurumuGorunumu[d.donemRaporDurumu].kisa}</span>
                       </Link>
+                    ) : d.donemDegerlendirmeAcik ? (
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${raporDurumuGorunumu[d.donemRaporDurumu].renk}`}>{raporDurumuGorunumu[d.donemRaporDurumu].kisa}</span>
                     ) : (
                       <span className="text-xs text-slate-400">—</span>
                     )}
@@ -210,6 +220,9 @@ function SinavHucresi({ ders, sinav }: { ders: BirimDersi; sinav?: BirimSinavi }
   if (!sinav) return <span className="text-xs text-slate-400">Girilmedi</span>
   if (sinav.durum !== 'Tamamlandi')
     return <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Devam ediyor</span>
+  // Rapor bölüm başkanlığına gönderilmeden sonuçlar görünmez; yalnızca durum gösterilir
+  if (!sinav.raporAcik)
+    return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${raporDurumuGorunumu[sinav.raporDurumu].renk}`}>{raporDurumuGorunumu[sinav.raporDurumu].ad}</span>
   return (
     <Link data-rehber="birim-sinav-hucresi" to={`/dersler/${ders.id}/sinav/${sinavTuruYolu(sinav.tur)}/analiz`} className="group block rounded-lg px-1 -mx-1 hover:bg-selcuk-zemin">
       <div className="whitespace-nowrap text-xs text-selcuk-metin-soluk">Ort. <b className="text-selcuk-metin">{sinav.ortalama === null ? '—' : puanYaz(sinav.ortalama)}</b></div>

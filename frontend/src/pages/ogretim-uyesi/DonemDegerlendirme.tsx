@@ -8,6 +8,7 @@ import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
 import RaporIndir from '../../components/RaporIndir'
 import DonemYapayZekaYorumu from '../../components/DonemYapayZekaYorumu'
+import RaporGonderimKarti from '../../components/RaporGonderimKarti'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
 import { dersKokYolu, dersSorgulari } from '../../lib/dersler'
 import { puanYaz, yuzdeYaz } from '../../lib/sinav'
@@ -126,6 +127,7 @@ export default function DonemDegerlendirme() {
         </div>
       </div>
       {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}
+      <RaporGonderimKarti tur="donem" id={Number(dersId)} />
 
       <div data-rehber="donem-kartlar" className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kart etiket="Toplam Öğrenci" deger={`${o.toplam}`} Ikon={Users} renk="bg-blue-50 text-selcuk-mavi" />

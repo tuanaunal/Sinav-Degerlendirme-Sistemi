@@ -33,6 +33,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
     public DbSet<OptikSablon> OptikSablonlari => Set<OptikSablon>();
     public DbSet<Fakulte> Fakulteler => Set<Fakulte>();
     public DbSet<IslemKaydi> IslemKayitlari => Set<IslemKaydi>();
+    public DbSet<RaporHareketi> RaporHareketleri => Set<RaporHareketi>();
     public DbSet<HataKaydi> HataKayitlari => Set<HataKaydi>();
     public DbSet<CevapAnahtariSurumu> CevapAnahtariSurumleri => Set<CevapAnahtariSurumu>();
     public DbSet<OptikSablonSurumu> OptikSablonSurumleri => Set<OptikSablonSurumu>();
@@ -82,6 +83,13 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<RaporHareketi>(e =>
+        {
+            e.HasIndex(x => new { x.DersId, x.SinavId, x.Tarih });
+            e.Property(x => x.Not).HasMaxLength(1000);
+            e.Property(x => x.KullaniciAdi).HasMaxLength(200);
+            e.HasOne(x => x.Ders).WithMany().HasForeignKey(x => x.DersId).OnDelete(DeleteBehavior.Cascade);
+        });
         b.Entity<Kullanici>(e =>
         {
             e.HasIndex(x => x.Eposta).IsUnique();

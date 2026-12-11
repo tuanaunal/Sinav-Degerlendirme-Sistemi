@@ -146,9 +146,12 @@ public class DonemYorumuTestleri(SahteGeminiUygulamasi uygulama) : IClassFixture
             Assert.Contains($"{son.DenetlenenSayi} sayıdan {son.Tutarsizliklar.Count} tanesi", metin);
         }
 
+        // Bölüm başkanı dönem yorumunu rapor gönderildikten sonra görür; gönderilmiş raporun yorumu değiştirilemez
         var baskan = await uygulama.GirisYapmisIstemciAsync("ahmet.arslan@selcuk.edu.tr", "ahmet.arslan20101*");
+        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync($"/api/dersler/{id}/donem/yorum")).StatusCode);
+        await elif.DersRaporlariniGonderAsync(id);
         Assert.Equal(hatali.CagriId, (await baskan.GetFromJsonAsync<DonemYorumuYaniti>($"/api/dersler/{id}/donem/yorum"))!.CagriId);
-        Assert.Contains((await baskan.PostAsync($"/api/dersler/{id}/donem/yorum", null)).StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.NotFound });
+        Assert.Contains((await baskan.PostAsync($"/api/dersler/{id}/donem/yorum", null)).StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.NotFound, HttpStatusCode.Conflict });
 
         // Öneri sürekli iyileştirme önlemine dönüştürülür (bir kez); başka dersin yorum çağrısı kabul edilmez
         var o = y.Oneriler[0];

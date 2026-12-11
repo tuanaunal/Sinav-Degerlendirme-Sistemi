@@ -129,8 +129,13 @@ public class UctanUcaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         var ogrenci = await Oku<OgrenciAnalizi>(await elif.GetAsync($"{v}/analiz/ogrenci/{analiz.OrnekKagitlar[0].SonucId}"));
         Assert.Equal(25, ogrenci.Sorular.Count);
         Assert.NotNull(ogrenci.Ciktilar);
-        // Bölüm başkanı analizi kimlik gizli görür
+        // Rapor bölüm başkanlığına gönderilmeden bölüm başkanı analizi göremez; gönderilince kimlik gizli görür
+        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync($"{v}/analiz")).StatusCode);
+        await elif.SinavRaporunuGonderAsync(vize.Id);
         Assert.True((await Oku<SinavAnaliziYaniti>(await baskan.GetAsync($"{v}/analiz"))).KimlikGizli);
+        // Gönderilmiş rapor kilitlidir; değerlendirmeye devam etmek için ekip gönderimi geri çeker
+        Assert.Equal(HttpStatusCode.Conflict, (await elif.PutAsJsonAsync($"{v}/degerlendirme", new DegerlendirmeKaydi("Deneme"))).StatusCode);
+        Assert.True((await elif.PostAsJsonAsync($"{v}/rapor-gonderimi/geri-cek", new { })).IsSuccessStatusCode);
 
         // ---- Aşama 6: yapay zekâ destekli değerlendirme ve iyileştirme ----
         var oneriler = await Oku<List<OneriBilgisi>>(await elif.PostAsync($"{v}/oneriler/uret", null));

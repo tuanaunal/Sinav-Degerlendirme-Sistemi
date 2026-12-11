@@ -18,6 +18,9 @@ public class Sinav
     public SinavDurumu Durum { get; set; } = SinavDurumu.Taslak;
     /// <summary>Sihirbazda en son tamamlanan adım (0-5)</summary>
     public int TamamlananAdim { get; set; }
+    /// <summary>Sınav analiz raporunun bölüm başkanlığına gönderim durumu</summary>
+    public RaporDurumu RaporDurumu { get; set; } = RaporDurumu.Taslak;
+    public DateTime? RaporDurumTarihi { get; set; }
     public DateOnly? Tarih { get; set; }
     /// <summary>Toplam soru sayısı (karma sınavda test + klasik)</summary>
     public int SoruSayisi { get; set; }

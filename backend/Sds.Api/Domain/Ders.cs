@@ -29,6 +29,9 @@ public class Ders
     /// <summary>Çöp kutusu: silinen ders bu tarihten itibaren gizlenir, süre dolana kadar geri alınabilir</summary>
     public DateTime? SilinmeTarihi { get; set; }
     public string? SilenAdi { get; set; }
+    /// <summary>Dönem değerlendirme raporunun bölüm başkanlığına gönderim durumu</summary>
+    public RaporDurumu DonemRaporDurumu { get; set; } = RaporDurumu.Taslak;
+    public DateTime? DonemRaporDurumTarihi { get; set; }
 
     public List<DersEgitmen> Egitmenler { get; set; } = [];
     public List<OgrenmeCiktisi> OgrenmeCiktilari { get; set; } = [];

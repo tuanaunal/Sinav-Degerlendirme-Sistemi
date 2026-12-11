@@ -73,8 +73,8 @@ public class RolTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamasi
         var ders = await baskan.GetFromJsonAsync<DersDetayi>($"/api/dersler/{DersId("3301104")}");
         Assert.False(ders!.Duzenleyebilir);
         Assert.Equal(HttpStatusCode.OK, (await baskan.GetAsync($"/api/dersler/{DersId("3301104")}/sinavlar/vize")).StatusCode);
-        // Analiz uç noktasına erişir (sınav henüz analiz aşamasında olmadığı için 400, erişim yoksa 404 olurdu)
-        Assert.Equal(HttpStatusCode.BadRequest, (await baskan.GetAsync($"/api/sinavlar/{sinavId}/analiz")).StatusCode);
+        // Raporu öğretim elemanı bölüm başkanlığına göndermeden analize erişemez (403: "henüz gönderilmedi")
+        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync($"/api/sinavlar/{sinavId}/analiz")).StatusCode);
 
         // Giriş işlemleri yalnızca eğitmene aittir
         Assert.Equal(HttpStatusCode.NotFound, (await baskan.GetAsync($"/api/sinavlar/{sinavId}/cevap-anahtari")).StatusCode);
@@ -103,7 +103,8 @@ public class RolTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamasi
         var dekanlik = await Dekanlik();
 
         Assert.False((await dekanlik.GetFromJsonAsync<DersDetayi>($"/api/dersler/{DersId("3302205")}"))!.Duzenleyebilir);
-        Assert.Equal(HttpStatusCode.BadRequest, (await dekanlik.GetAsync($"/api/sinavlar/{sinavId}/analiz")).StatusCode);
+        // Rapor bölüm başkanlığına gönderilmeden dekanlık da analizi göremez
+        Assert.Equal(HttpStatusCode.Forbidden, (await dekanlik.GetAsync($"/api/sinavlar/{sinavId}/analiz")).StatusCode);
 
         // Dekan da ders verebilir: ders panosunda yalnızca kendisine atanmış dersler (burada yok) görünür. Ders açamaz; atanmadığı
         // dersin sınav girişine ve değerlendirmesine erişemez (yalnızca okur)

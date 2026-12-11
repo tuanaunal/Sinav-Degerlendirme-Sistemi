@@ -61,12 +61,20 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
     public async Task<ActionResult<SinavAnaliziYaniti>> Getir(int id)
     {
         var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
-        if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        if (sinav is null) return await GonderilmediMiAsync(id) ? StatusCode(403, new { mesaj = BirimErisimi.GonderilmediHatasi, gonderilmedi = true })
+            : NotFound(new { mesaj = "Sınav bulunamadı." });
         if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Analiz için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
         return await db.EgitmenMiAsync(sinav.DersId, User.KullaniciId())
             ? analiz
             : Gizle(analiz);
+    }
+
+    /// <summary>Sınav kullanıcının görebildiği bir derste ama raporu henüz bölüm başkanlığına gönderilmemiş mi</summary>
+    private async Task<bool> GonderilmediMiAsync(int sinavId)
+    {
+        var dersler = await db.GorulebilirDerslerAsync(User.KullaniciId());
+        return await db.Sinavlar.AnyAsync(s => s.Id == sinavId && dersler.Any(d => d.Id == s.DersId));
     }
 
     private static SinavAnaliziYaniti Gizle(SinavAnaliziYaniti a)

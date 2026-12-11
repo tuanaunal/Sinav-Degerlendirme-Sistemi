@@ -34,7 +34,8 @@ public class BirimRaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         var diger = new Bolum { FakulteId = fakulteId, Ad = "Rapor Test Bölümü" };
         db.Bolumler.Add(diger);
 
-        var a = new Ders { Kod = "9990261", Ad = "Tamam Dersi", AkademikYil = Yil, Donem = Donem.Guz, Sinif = 2, BolumId = bolumId };
+        var a = new Ders { Kod = "9990261", Ad = "Tamam Dersi", AkademikYil = Yil, Donem = Donem.Guz, Sinif = 2, BolumId = bolumId,
+            DonemRaporDurumu = RaporDurumu.Gonderildi }; // dönem raporu bölüm başkanlığına gönderilmiş
         a.Egitmenler.Add(new DersEgitmen { KullaniciId = elifId });
         var oc = new OgrenmeCiktisi { SiraNo = 1, Aciklama = "Tamam dersi çıktısı." };
         a.OgrenmeCiktilari.Add(oc);
@@ -102,7 +103,8 @@ public class BirimRaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         Assert.False(db.Tamamlandi);
         var eksikler = db.Kalemler.Where(k => !k.Tamam).Select(k => $"{k.Ad}|{k.Ayrinti}").ToList();
         Assert.Equal(["Öğretim elemanı|Atanmadı", "Vize sınavı|giriş 2/5 adımda", "Ödev notları|girilmedi", "Final sınavı|girilmedi",
-            "Soru–çıktı eşleştirmesi|tamamlanan sınav yok", "Dönem değerlendirmesi|harf notları oluşmadı"], eksikler);
+            "Soru–çıktı eşleştirmesi|tamamlanan sınav yok", "Dönem değerlendirmesi|harf notları oluşmadı",
+            "Rapor bölüm başkanlığına gönderildi|taslak"], eksikler);
         Assert.Equal(0, db.TamamlanmaYuzdesi);
 
         // Sonuçlar dersin dönem değerlendirmesiyle aynı

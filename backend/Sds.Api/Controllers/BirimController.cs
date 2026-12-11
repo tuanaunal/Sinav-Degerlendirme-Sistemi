@@ -9,11 +9,12 @@ using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers;
 
-public record BirimSinavi(int Id, string Tur, string Format, string Durum, int? Giren, int? Toplam, decimal? Ortalama, decimal? BasariOrani);
+public record BirimSinavi(int Id, string Tur, string Format, string Durum, int? Giren, int? Toplam, decimal? Ortalama, decimal? BasariOrani,
+    string RaporDurumu = "Taslak", bool RaporAcik = false);
 
 public record BirimDersi(
     int Id, string Kod, string Ad, string Donem, int Sinif, string OgretimTuru, List<string> Egitmenler,
-    List<BirimSinavi> Sinavlar, bool DonemDegerlendirmeAcik);
+    List<BirimSinavi> Sinavlar, bool DonemDegerlendirmeAcik, string DonemRaporDurumu = "Taslak", bool DonemRaporuAcik = false);
 
 public record EkipUyesi(int Id, string TamAd, string Gorev);
 public record EgitmenAdayi(int Id, string TamAd, string? Bolum, bool KendiBolumu);
@@ -23,7 +24,7 @@ public record BirimBolumu(int Id, string Ad, string Fakulte, string? Baskan, Lis
 
 public record BirimOzeti(
     string Kapsam, string Rol, string AkademikYil, List<string> Yillar,
-    int DersSayisi, int TamamlananSinav, int DevamEdenSinav, List<BirimBolumu> Bolumler);
+    int DersSayisi, int TamamlananSinav, int DevamEdenSinav, List<BirimBolumu> Bolumler, int OnayBekleyenRapor = 0);
 
 /// <summary>
 /// Birim panosu: bölüm başkanı kendi bölümünün, dekanlık fakültesindeki tüm bölümlerin derslerini ve sınav sonuçlarını
@@ -71,16 +72,20 @@ public class BirimController(SdsDbContext db) : ControllerBase
         foreach (var d in dersler)
         {
             var sinavlar = new List<BirimSinavi>();
+            var ekipte = d.Egitmenler.Any(e => e.KullaniciId == k.Id);
             foreach (var s in d.Sinavlar.OrderBy(x => x.Tur))
             {
-                // Özet istatistik yalnızca tamamlanmış sınavlarda gösterilir
-                SinavAnaliziYaniti? a = s.Durum == SinavDurumu.Tamamlandi ? await SinavAnalizServisi.HesaplaAsync(db, s) : null;
+                // Özet istatistik yalnızca tamamlanmış ve raporu bölüm başkanlığına gönderilmiş sınavlarda gösterilir
+                // (dersin ekibindeyse kendi taslağını da görür)
+                var acik = ekipte && s.Durum == SinavDurumu.Tamamlandi || RaporDurumlari.BirimeAcik(s.RaporDurumu);
+                SinavAnaliziYaniti? a = s.Durum == SinavDurumu.Tamamlandi && acik ? await SinavAnalizServisi.HesaplaAsync(db, s) : null;
                 sinavlar.Add(new BirimSinavi(s.Id, s.Tur.ToString(), s.Format.ToString(), s.Durum.ToString(),
-                    a?.Ozet.Giren, a?.Ozet.Toplam, a?.Ozet.Ortalama, a?.BasariOrani));
+                    a?.Ozet.Giren, a?.Ozet.Toplam, a?.Ozet.Ortalama, a?.BasariOrani, s.RaporDurumu.ToString(), acik));
             }
             satirlar[d.Id] = new BirimDersi(d.Id, d.Kod, d.Ad, d.Donem.ToString(), d.Sinif, d.OgretimTuru.ToString(),
                 d.Egitmenler.Select(e => e.Kullanici.TamAd).OrderBy(x => x).ToList(), sinavlar,
-                DerslerController.DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler));
+                DerslerController.DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler), d.DonemRaporDurumu.ToString(),
+                ekipte || RaporDurumlari.BirimeAcik(d.DonemRaporDurumu));
         }
 
         var kapsam = k.Rol == KullaniciRolu.Dekanlik ? k.Fakulte!.Ad : $"{k.Bolum!.Ad} Bölümü";
@@ -88,7 +93,8 @@ public class BirimController(SdsDbContext db) : ControllerBase
         return new BirimOzeti(kapsam, k.Rol.ToString(), yil, yillar.OrderDescending().ToList(), dersler.Count,
             tumSinavlar.Count(s => s.Durum == SinavDurumu.Tamamlandi), tumSinavlar.Count(s => s.Durum != SinavDurumu.Tamamlandi),
             bolumler.Select(b => new BirimBolumu(b.Id, b.Ad, b.Fakulte.Ad, baskanlar.FirstOrDefault(x => x.BolumId == b.Id)?.TamAd,
-                dersler.Where(d => d.BolumId == b.Id).Select(d => satirlar[d.Id]).ToList())).ToList());
+                dersler.Where(d => d.BolumId == b.Id).Select(d => satirlar[d.Id]).ToList())).ToList(),
+            tumSinavlar.Count(s => s.RaporDurumu == RaporDurumu.Gonderildi) + dersler.Count(d => d.DonemRaporDurumu == RaporDurumu.Gonderildi));
     }
     /// <summary>
     /// Dersin öğretim elemanı ekibi ve atanabilecek öğretim elemanları. Yönerge (bölüm başkanlığı): "Derslere bir veya birden fazla

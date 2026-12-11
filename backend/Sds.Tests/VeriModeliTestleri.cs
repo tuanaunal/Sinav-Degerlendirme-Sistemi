@@ -52,7 +52,8 @@ public class VeriModeliTestleri
 
         var tablolar = db.Model.GetEntityTypes().Select(t => t.GetTableName()).ToList();
 
-        Assert.Equal(38, tablolar.Count);
+        Assert.Equal(39, tablolar.Count);
+        Assert.Contains("RaporHareketleri", tablolar);
         Assert.Contains("CevapAnahtariSurumleri", tablolar);
         Assert.Contains("OptikSablonSurumleri", tablolar);
         Assert.Contains("HataKayitlari", tablolar);

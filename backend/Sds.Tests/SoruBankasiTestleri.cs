@@ -115,6 +115,7 @@ public class SoruBankasiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
         Assert.Contains("en büyük", e.Metin);
 
         // Gizlilik: bölüm başkanı istatistikleri görür, metni göremez; sınav işlemleri ve düzenleme yalnızca eğitmene
+        await elif.SinavRaporunuGonderAsync(yeniSinav);
         var bb = (await baskan.GetFromJsonAsync<BankaListesi>($"/api/soru-bankasi/dersler/{yeniDers}"))!;
         Assert.False(bb.MetinGorunur);
         Assert.All(bb.Sorular, s => Assert.Null(s.Metin));

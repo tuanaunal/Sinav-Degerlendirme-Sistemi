@@ -158,7 +158,9 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         Assert.Contains("Ortalama", excel);
         Assert.Equal(400, (int)(await elif.GetAsync($"/api/sinavlar/{vizeId}/analiz/rapor?bicim=odt")).StatusCode);
 
-        // Bölüm başkanı sınav raporunu indirir; öğrenci performans raporunu indiremez
+        // Gönderilmeden bölüm başkanı raporu indiremez; gönderilince sınav raporunu indirir, öğrenci performans raporunu indiremez
+        Assert.Equal(HttpStatusCode.NotFound, (await baskan.GetAsync($"/api/sinavlar/{vizeId}/analiz/rapor?bicim=docx")).StatusCode);
+        await elif.SinavRaporunuGonderAsync(vizeId);
         Assert.True((await baskan.GetAsync($"/api/sinavlar/{vizeId}/analiz/rapor?bicim=docx")).IsSuccessStatusCode);
         var sonucId = analiz.Ogrenciler.First(o => o.OgrenciNo == "990250001").SonucId;
         Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync($"/api/sinavlar/{vizeId}/analiz/ogrenci/{sonucId}/rapor")).StatusCode);
@@ -189,6 +191,8 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         Assert.Contains("DERS ÖĞRENME ÇIKTISI RAPORU", cikti);
         Assert.Contains("ÖÇ1", cikti);
         Assert.Contains($"%{Sayi(donem.Ciktilar[0].DonemBasarisi!.Value)}", cikti);
+        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync($"/api/dersler/{dersId}/donem/cikti-raporu")).StatusCode);
+        await elif.DersRaporlariniGonderAsync(dersId);
         Assert.True((await baskan.GetAsync($"/api/dersler/{dersId}/donem/cikti-raporu")).IsSuccessStatusCode);
 
         // İyileştirme raporu: önlemler ve kabul edilmiş öneriler

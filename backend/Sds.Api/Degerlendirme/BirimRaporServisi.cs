@@ -83,6 +83,10 @@ public static class BirimRaporServisi
             tamam.Count == 0 ? "tamamlanan sınav yok" : eslesmesiz.Count > 0 ? $"eksik: {string.Join(", ", eslesmesiz)}" : null));
         var acik = DerslerController.DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler);
         kalemler.Add(new("Dönem değerlendirmesi", acik, acik ? null : "harf notları oluşmadı"));
+        // Rapor oluşturulduğu anda resmî sayılmaz: öğretim elemanı bölüm başkanlığına gönderir, bölüm başkanı onaylar
+        kalemler.Add(new("Rapor bölüm başkanlığına gönderildi", RaporDurumlari.BirimeAcik(d.DonemRaporDurumu),
+            d.DonemRaporDurumu switch { RaporDurumu.Onaylandi => "onaylandı", RaporDurumu.Gonderildi => "onay bekliyor",
+                RaporDurumu.RevizyonIstendi => "revizyon istendi", _ => "taslak" }));
         return kalemler;
     }
 
@@ -115,7 +119,9 @@ public static class BirimRaporServisi
         {
             var kalemler = Kalemler(d, eslesmeli);
             int? ogrenci = null; decimal? ortalama = null, basari = null; int olculen = 0, hedefAlti = 0;
-            if (DerslerController.DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler))
+            // Sonuçlar yalnızca bölüm başkanlığına gönderilmiş dönem raporlarından alınır (taslak resmî rapor sayılmaz)
+            if (DerslerController.DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler)
+                && (RaporDurumlari.BirimeAcik(d.DonemRaporDurumu) || d.Egitmenler.Any(e => e.KullaniciId == k.Id)))
             {
                 try
                 {

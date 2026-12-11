@@ -30,6 +30,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IslemGunlugu>();
 builder.Services.AddScoped<IslemKaydiFiltresi>();
 builder.Services.AddScoped<ArsivKorumasi>();
+builder.Services.AddScoped<RaporKilidi>();
 // Yedekleme ve veri kurtarma; günlük otomatik yedek ve çöp kutusu temizliği
 builder.Services.AddSingleton<YedekDeposu>();
 builder.Services.AddSingleton<IYedekSaglayici, PgYedekSaglayici>();
@@ -102,7 +103,7 @@ var kurumsalAyar = builder.Configuration.GetSection("KurumsalKimlik").Get<Kurums
 builder.Services.AddSingleton(kurumsalAyar);
 builder.Services.AddSingleton<IKurumsalKimlik, LdapKimlikDogrulayici>();
 
-builder.Services.AddControllers(o => { o.Filters.AddService<ArsivKorumasi>(); o.Filters.AddService<IslemKaydiFiltresi>(); })
+builder.Services.AddControllers(o => { o.Filters.AddService<ArsivKorumasi>(); o.Filters.AddService<RaporKilidi>(); o.Filters.AddService<IslemKaydiFiltresi>(); })
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
