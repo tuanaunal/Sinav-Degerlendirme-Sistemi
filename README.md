@@ -109,6 +109,15 @@ Yönergenin 8. bölümündeki dokuz kabul kriterinin her biri otomatik testlerle
 (`dotnet test Sds.Tests --filter Kabul=K4`). Kriter → çözüm → test → arayüzde gösterim eşleştirmesi:
 [docs/KABUL_KRITERLERI.md](docs/KABUL_KRITERLERI.md). Güvenlik ve kişisel veri: [docs/KVKK.md](docs/KVKK.md).
 
+## Teslim belgeleri
+
+- **Yapılan düzeltmeler** ("Tespit edilen eksiklik – Yapılan düzeltme – Son durum"): [docs/teslim/DUZELTMELER.md](docs/teslim/DUZELTMELER.md)
+- **Rol bazlı kullanıcı kılavuzları** (ekran görüntülü PDF): [Dekanlık](docs/teslim/kilavuzlar/1-Dekanlik-Kilavuzu.pdf),
+  [Bölüm Başkanlığı](docs/teslim/kilavuzlar/2-Bolum-Baskanligi-Kilavuzu.pdf), [Öğretim Elemanı](docs/teslim/kilavuzlar/3-Ogretim-Elemani-Kilavuzu.pdf),
+  [Yardımcı Öğretim Elemanı](docs/teslim/kilavuzlar/4-Yardimci-Ogretim-Elemani-Kilavuzu.pdf), [Sistem Yöneticisi](docs/teslim/kilavuzlar/5-Sistem-Yoneticisi-Kilavuzu.pdf).
+  Kılavuzlardaki ekran ve düğme açıklamaları, uygulamadaki Rehber turlarıyla aynı kaynaktan (`frontend/src/lib/rehber.ts`) gelir.
+- **Tanıtım videosu senaryosu:** [docs/teslim/VIDEO_SENARYOSU.md](docs/teslim/VIDEO_SENARYOSU.md) · **Teslim e-postası taslağı:** [docs/teslim/TESLIM_EPOSTASI.md](docs/teslim/TESLIM_EPOSTASI.md)
+
 ## Gerçek fakülte verisiyle kurulum (Selçuk Teknoloji Fakültesi Bilgisayar Mühendisliği)
 
 `araclar/Sds.FakulteVerisi` sistemi, bölümün herkese açık kaynaklarındaki gerçek işleyişle doldurur: akademik kadro ve unvanlar

@@ -313,8 +313,8 @@ function YardimciSecimi({ ders, kapat }: { ders: DersDetayi; kapat: () => void }
     <Modal baslik="Yardımcı Öğretim Elemanları" aciklama={`${ders.kod} · ${ders.ad}`} kapat={kapat}>
       <div className="space-y-3">
         <p className="text-sm text-selcuk-metin-soluk">
-          Yardımcılar sınav girişinin tüm adımlarını yapabilir. Dersi ve sınavı silmek, değerlendirme metnini yazmak ve yardımcıları
-          belirlemek sizde kalır.
+          Yardımcılar sınav girişinin ve değerlendirmenin tüm adımlarını (not düzenleme, çıktı eşleştirme, değerlendirme metni, raporu
+          gönderme) yapabilir; işlemleri kendi adlarıyla kaydedilir. Dersi ve sınavı silmek, değerlendirme planı ve yardımcıları belirlemek sizde kalır.
         </p>
         {kaydet.isError && <Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari>}
         <input
