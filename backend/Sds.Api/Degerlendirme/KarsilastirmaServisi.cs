@@ -55,7 +55,9 @@ public static class KarsilastirmaServisi
                 catch (InvalidOperationException) { }
             }
             analizler[d.Id] = a;
-            if (d.Bilesenler.Count > 0) planlar[d.Id] = string.Join(", ", d.Bilesenler.OrderBy(b => b.SiraNo).Select(b => $"{b.Ad} %{b.Agirlik}"));
+            if (d.Bilesenler.Count > 0) planlar[d.Id] = d.AraGrupAgirligi is null
+                ? string.Join(", ", d.Bilesenler.OrderBy(b => b.SiraNo).Select(b => $"{b.Ad} %{b.Agirlik}")) // eski (grupsuz) plan
+                : PlanHesabi.Aciklama(PlanHesabi.Coz(d.Bilesenler, d.AraGrupAgirligi));
             else
             {
                 var k = await KuralServisi.DersIcinAsync(db, d);

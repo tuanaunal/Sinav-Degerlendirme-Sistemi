@@ -167,9 +167,13 @@ public static class RaporIcerikleri
     // ------------------------------------------------------------------------------------------------- Dönem raporu
 
     private static RaporBolumu DonemGenel(DonemAnaliziYaniti a) => new("Değerlendirme Planı", [
-        new RaporTablosu(["BİLEŞEN", "TÜR", "AĞIRLIK"],
-            (a.Genel.Plan is { Count: > 0 } plan ? plan : [new PlanBileseni("Vize", "Vize", a.Genel.VizeAgirligi), new PlanBileseni("Final", "Final", a.Genel.FinalAgirligi)])
-            .Select(p => new[] { p.Ad, p.Tur, $"%{p.Agirlik}" }).ToList()),
+        new RaporTablosu(["GRUP", "BİLEŞEN", "GRUP İÇİ", "DÖNEM NOTUNA ETKİSİ"],
+            (a.Genel.Plan is { Count: > 0 } plan ? plan
+                : [new PlanBileseni("Vize", "Vize", 100, "AraSinav", 100, a.Genel.VizeAgirligi), new PlanBileseni("Final", "Final", 100, "DonemSonu", 100, a.Genel.FinalAgirligi)])
+            .Select(p => p.Grup == "Bonus"
+                ? new[] { "Bonus (ek puan)", p.Ad, "—", $"en fazla +{p.Agirlik} puan" }
+                : new[] { p.Grup == "DonemSonu" ? $"Dönem Sonu Grubu (%{a.Genel.FinalAgirligi})" : $"Ara Sınav Grubu (%{a.Genel.VizeAgirligi})", p.Ad, $"%{p.GrupIci:0.##}", $"%{p.Etkin:0.##}" })
+            .ToList()),
         new RaporParagrafi($"Final alt sınırı {a.Genel.FinalAltSiniri}, geçme sınırı {a.Genel.GecmeSiniri}. " +
                            (a.Genel.KuralSurumNo > 0 ? $"Notlandırma kural sürümü {a.Genel.KuralSurumNo} ({a.Genel.KuralYururluk})." : ""), true),
     ]);

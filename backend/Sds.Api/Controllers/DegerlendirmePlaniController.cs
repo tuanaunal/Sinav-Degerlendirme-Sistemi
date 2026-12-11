@@ -1,4 +1,6 @@
+using System.Text.Json;
 using ClosedXML.Excel;
+using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,17 +17,24 @@ namespace Sds.Api.Controllers;
 /// sınavı olan bileşenin notu sınavdan gelir, Excel'den girilmez.
 /// </summary>
 public record BilesenBilgisi(int Id, string Tur, string Ad, int Agirlik, int SiraNo, bool SinavBileseni, int NotSayisi,
-    string? SinavYolu = null, string? SinavDurumu = null, int SinavAdimi = 0, string? SinavFormati = null);
+    string? SinavYolu = null, string? SinavDurumu = null, int SinavAdimi = 0, string? SinavFormati = null,
+    string Grup = "AraSinav", decimal GrupIci = 0, decimal Etkin = 0);
 
 /// <summary>OzelPlan false ise ders yönetmelikteki vize/final ağırlıklarıyla değerlendirilir (Bilesenler bu varsayılanı gösterir).</summary>
-public record DegerlendirmePlani(bool OzelPlan, bool Duzenleyebilir, bool NotGirebilir, int OgrenciSayisi, List<BilesenBilgisi> Bilesenler);
+/// <summary>Gruplu plan: AraGrupAgirligi + DonemSonuGrupAgirligi = 100; Gruplu false ise plan grup ayrımı olmadan kaydedilmiş (eski) plandır.</summary>
+public record DegerlendirmePlani(bool OzelPlan, bool Duzenleyebilir, bool NotGirebilir, int OgrenciSayisi, List<BilesenBilgisi> Bilesenler,
+    int AraGrupAgirligi = 0, int DonemSonuGrupAgirligi = 0, bool Gruplu = false, string? Aciklama = null);
 
-public record BilesenKaydi(int? Id, BilesenTuru Tur, string Ad, int Agirlik);
+/// <summary>Grup: AraSinav, DonemSonu veya Bonus. Agirlik: grup içi yüzde; bonusta dönem notuna eklenebilecek en yüksek puan.</summary>
+public record BilesenKaydi(int? Id, BilesenTuru Tur, string Ad, int Agirlik, DegerlendirmeGrubu? Grup = null);
+/// <summary>Gruplu plan kaydı: ara sınav grubunun dönem notuna katkısı (dönem sonu grubu = 100 - bu) ve bileşenler.</summary>
+public record PlanKaydi(int? AraGrupAgirligi, List<BilesenKaydi>? Bilesenler);
 
 public record BilesenNotSatiri(string OgrenciNo, string AdSoyad, decimal? Puan);
 /// <summary>SinavYolu doluysa bileşenin notu sınav girişinden gelir; bu ekrandan not girilmez.</summary>
+/// <summary>Bonus: bileşen ek puandır; notlar 0 ile EnYuksekNot (bonus sınırı) arasında girilir.</summary>
 public record BilesenNotlari(int BilesenId, string Ad, int Agirlik, List<BilesenNotSatiri> Ogrenciler, List<NotDegisiklikBilgisi>? Degisiklikler = null,
-    string? SinavYolu = null);
+    string? SinavYolu = null, bool Bonus = false, int EnYuksekNot = 100);
 /// <summary>Kaydedilecek notlar; mevcut bir not değişiyor veya siliniyorsa gerekçe zorunludur.</summary>
 public record BilesenNotKaydi(List<BilesenNotSatiri> Notlar, string? Gerekce = null);
 
@@ -47,7 +56,7 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
     {
         [BilesenTuru.Vize] = "Ara Sınav (Vize)", [BilesenTuru.Final] = "Final", [BilesenTuru.KisaSinav] = "Kısa Sınav",
         [BilesenTuru.Odev] = "Ödev", [BilesenTuru.Proje] = "Proje", [BilesenTuru.Laboratuvar] = "Laboratuvar",
-        [BilesenTuru.Uygulama] = "Uygulama", [BilesenTuru.Sunum] = "Sunum",
+        [BilesenTuru.Uygulama] = "Uygulama", [BilesenTuru.Sunum] = "Sunum", [BilesenTuru.Bonus] = "Bonus (ek puan)",
     };
 
     [HttpGet]
@@ -65,15 +74,29 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
     [HttpPut]
     [Authorize(Policy = Yetki.OgretimUyesi)]
     [Islem(IslemKategorisi.Ders, "Değerlendirme planı kaydedildi", IslemHedefi.Ders)]
-    public async Task<ActionResult<DegerlendirmePlani>> Kaydet(int id, List<BilesenKaydi> istek)
+    public async Task<ActionResult<DegerlendirmePlani>> Kaydet(int id, [FromBody] JsonElement govde, [FromServices] IOptions<JsonOptions> json)
     {
+        // Gövde gruplu plan nesnesi ({araGrupAgirligi, bilesenler}) veya eski biçimde bileşen dizisi olabilir
+        List<BilesenKaydi> istek;
+        int? araGrup = null;
+        var gruplu = govde.ValueKind == JsonValueKind.Object;
+        try
+        {
+            if (gruplu)
+            {
+                var p = govde.Deserialize<PlanKaydi>(json.Value.JsonSerializerOptions);
+                (istek, araGrup) = (p?.Bilesenler ?? [], p?.AraGrupAgirligi);
+            }
+            else istek = govde.ValueKind == JsonValueKind.Array ? govde.Deserialize<List<BilesenKaydi>>(json.Value.JsonSerializerOptions) ?? [] : [];
+        }
+        catch (JsonException) { return BadRequest(new { mesaj = "Plan biçimi geçersiz." }); }
         if (!await db.SorumluMuAsync(id, User.KullaniciId()))
             return await db.EgitmenMiAsync(id, User.KullaniciId())
                 ? StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi })
                 : NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
         istek ??= [];
         var mevcut = await db.DegerlendirmeBilesenleri.Include(b => b.Notlar).Where(b => b.DersId == id).ToListAsync();
-        if (Dogrula(istek, mevcut) is { } hata) return BadRequest(new { mesaj = hata });
+        if ((gruplu ? GrupluDogrula(istek, araGrup, mevcut) : Dogrula(istek, mevcut)) is { } hata) return BadRequest(new { mesaj = hata });
 
         var silinecek = mevcut.Where(m => istek.All(g => g.Id != m.Id)).ToList();
         var silinenNot = silinecek.Sum(b => b.Notlar.Count);
@@ -102,8 +125,11 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
             b.Tur = g.Tur;
             b.Ad = Metin.Duzelt(g.Ad);
             b.Agirlik = g.Agirlik;
+            b.Grup = gruplu ? g.Grup!.Value : DegerlendirmeGrubu.Belirtilmemis;
             b.SiraNo = i + 1;
         }
+        var ders = await db.Dersler.FirstAsync(d => d.Id == id);
+        ders.AraGrupAgirligi = gruplu && istek.Count > 0 ? araGrup : null;
         // Bileşen yeniden adlandırıldıysa sınavındaki ad da güncellenir
         foreach (var s in sinavlilar)
             if (mevcut.FirstOrDefault(m => m.Id == s.BilesenId) is { } yeni) s.BilesenAdi = yeni.Ad;
@@ -112,7 +138,9 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
 
         HttpContext.IslemAyrintisi(istek.Count == 0
             ? "Plan kaldırıldı; yönetmelik ağırlıkları kullanılacak"
-            : string.Join(", ", istek.Select(g => $"{Metin.Duzelt(g.Ad)} %{g.Agirlik}")) + (silinenNot > 0 ? $"; {silinenNot} not silindi" : ""));
+            : (gruplu ? $"Ara sınav grubu %{araGrup}, dönem sonu grubu %{100 - araGrup}: " : "")
+              + string.Join(", ", istek.Select(g => g.Tur == BilesenTuru.Bonus ? $"{Metin.Duzelt(g.Ad)} en fazla +{g.Agirlik} puan" : $"{Metin.Duzelt(g.Ad)} %{g.Agirlik}"))
+              + (silinenNot > 0 ? $"; {silinenNot} not silindi" : ""));
         return await Plan(id);
     }
 
@@ -144,7 +172,8 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         foreach (var s in istek)
         {
             if (string.IsNullOrWhiteSpace(s.OgrenciNo)) return BadRequest(new { mesaj = "Öğrenci numarası boş olamaz." });
-            if (s.Puan is < 0 or > 100) return BadRequest(new { mesaj = $"{s.OgrenciNo}: not 0 ile 100 arasında olmalıdır." });
+            if (s.Puan < 0 || s.Puan > EnYuksekNot(b))
+                return BadRequest(new { mesaj = $"{s.OgrenciNo}: not 0 ile {EnYuksekNot(b)} arasında olmalıdır." });
         }
         if (istek.GroupBy(s => s.OgrenciNo.Trim()).FirstOrDefault(g => g.Count() > 1) is { } tekrar)
             return BadRequest(new { mesaj = $"{tekrar.Key} numaralı öğrenci birden fazla kez yazılmış." });
@@ -199,6 +228,7 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         var liste = await Notlar(id, bilesenId);
         if (liste.Value is not { } l) return liste.Result!;
         var ders = await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == id);
+        var b = (await DigerBilesen(id, bilesenId))!;
 
         using var kitap = new XLWorkbook();
         var ws = kitap.Worksheets.Add("Notlar");
@@ -212,10 +242,12 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
             ws.Cell(i + 2, 2).Value = l.Ogrenciler[i].AdSoyad;
             if (l.Ogrenciler[i].Puan is { } p) ws.Cell(i + 2, 3).Value = p;
         }
-        ws.Range(2, 3, Math.Max(l.Ogrenciler.Count + 1, 2), 3).CreateDataValidation().Decimal.Between(0, 100);
+        ws.Range(2, 3, Math.Max(l.Ogrenciler.Count + 1, 2), 3).CreateDataValidation().Decimal.Between(0, EnYuksekNot(b));
         ws.Columns().AdjustToContents();
         ws.Column(3).Width = 10;
-        ws.Cell(l.Ogrenciler.Count + 3, 2).Value = $"{ders.Kod} {ders.Ad} — {l.Ad} (%{l.Agirlik}). Notlar 100 üzerinden; boş bırakılan öğrencinin notu girilmemiş sayılır.";
+        ws.Cell(l.Ogrenciler.Count + 3, 2).Value = b.Tur == BilesenTuru.Bonus
+            ? $"{ders.Kod} {ders.Ad} — {l.Ad}: dönem notuna eklenecek ek puan (0-{b.Agirlik}); dönem notu 100'ü geçemez. Boş bırakılan öğrenciye ek puan verilmez."
+            : $"{ders.Kod} {ders.Ad} — {l.Ad} (grup içi %{l.Agirlik}). Notlar 100 üzerinden; boş bırakılan öğrencinin notu girilmemiş sayılır.";
         ws.Cell(l.Ogrenciler.Count + 3, 2).Style.Font.Italic = true;
 
         using var akis = new MemoryStream();
@@ -258,9 +290,9 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         foreach (var r in okunan)
         {
             var eski = mevcut.GetValueOrDefault(r.OgrenciNo);
-            if (r.Not is { } p && (p < 0 || p > 100))
+            if (r.Not is { } p && (p < 0 || p > EnYuksekNot(b)))
             {
-                satirlar.Add(new NotOnizlemeSatiri(r.OgrenciNo, r.AdSoyad, eski?.Puan, null, "Hatali", "Not 0 ile 100 arasında olmalıdır"));
+                satirlar.Add(new NotOnizlemeSatiri(r.OgrenciNo, r.AdSoyad, eski?.Puan, null, "Hatali", $"Not 0 ile {EnYuksekNot(b)} arasında olmalıdır"));
                 continue;
             }
             var durum = r.Not is null
@@ -300,11 +332,53 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         var gecmis = await NotlarController.GecmisListesi(db.NotDegisiklikleri.Where(d => d.BilesenId == b.Id));
         return new BilesenNotlari(b.Id, b.Ad, b.Agirlik, hepsi.OrderBy(o => o.OgrenciNo)
             .Select(o => new BilesenNotSatiri(o.OgrenciNo, o.AdSoyad, notlar.FirstOrDefault(n => n.OgrenciId == o.Id)?.Puan)).ToList(), gecmis,
-            await SinavYoluAsync(b));
+            await SinavYoluAsync(b), b.Tur == BilesenTuru.Bonus, EnYuksekNot(b));
+    }
+
+    /// <summary>Bileşen notunun üst sınırı: bonusta en fazla ek puan, diğerlerinde 100</summary>
+    private static int EnYuksekNot(DegerlendirmeBileseni b) => b.Tur == BilesenTuru.Bonus ? b.Agirlik : 100;
+
+    /// <summary>
+    /// Gruplu planın kuralları: ara sınav grubu ve dönem sonu grubunun ağırlıkları toplamı %100; her grubun bileşenlerinin grup
+    /// içi ağırlıkları toplamı %100; final dönem sonu grubunda (tam bir tane), vize ara sınav grubunda (en fazla bir tane); bonus
+    /// en fazla bir tane ve en fazla 20 puan.
+    /// </summary>
+    private static string? GrupluDogrula(List<BilesenKaydi> istek, int? araGrup, List<DegerlendirmeBileseni> mevcut)
+    {
+        if (istek.Count == 0) return null;
+        if (istek.Count > 12) return "En fazla 12 bileşen tanımlanabilir.";
+        foreach (var g in istek)
+        {
+            var ad = Metin.Duzelt(g.Ad);
+            if (!Enum.IsDefined(g.Tur)) return "Geçersiz bileşen türü.";
+            if (ad.Length is < 2 or > 50) return "Bileşen adı 2-50 karakter olmalıdır.";
+            if (g.Id is { } bid && mevcut.All(m => m.Id != bid)) return $"{ad}: bileşen bu derse ait değil.";
+            if (g.Grup is not (DegerlendirmeGrubu.AraSinav or DegerlendirmeGrubu.DonemSonu or DegerlendirmeGrubu.Bonus))
+                return $"{ad}: bileşenin grubu (ara sınav, dönem sonu veya bonus) seçilmelidir.";
+            if ((g.Tur == BilesenTuru.Bonus) != (g.Grup == DegerlendirmeGrubu.Bonus)) return $"{ad}: bonus yalnızca bonus grubunda tanımlanır.";
+            if (g.Tur == BilesenTuru.Final && g.Grup != DegerlendirmeGrubu.DonemSonu) return "Final dönem sonu grubunda olmalıdır.";
+            if (g.Tur == BilesenTuru.Vize && g.Grup != DegerlendirmeGrubu.AraSinav) return "Vize (ara sınav) ara sınav grubunda olmalıdır.";
+            if (g.Grup == DegerlendirmeGrubu.Bonus ? g.Agirlik is < 1 or > 20 : g.Agirlik is < 1 or > 100)
+                return g.Grup == DegerlendirmeGrubu.Bonus ? $"{ad}: bonus 1 ile 20 puan arasında olmalıdır." : $"{ad}: grup içi ağırlık 1 ile 100 arasında olmalıdır.";
+        }
+        var ara = istek.Where(g => g.Grup == DegerlendirmeGrubu.AraSinav).ToList();
+        var son = istek.Where(g => g.Grup == DegerlendirmeGrubu.DonemSonu).ToList();
+        if (araGrup is not { } a || a is < 0 or > 99) return "Ara sınav grubunun ağırlığı 0 ile 99 arasında olmalıdır (dönem sonu grubu = 100 - ara sınav grubu).";
+        if (ara.Count == 0 && a != 0) return "Ara sınav grubunda bileşen yoksa grubun ağırlığı %0 olmalıdır.";
+        if (ara.Count > 0 && a == 0) return "Ara sınav grubunda bileşen varken grubun ağırlığı %0 olamaz.";
+        if (ara.Count > 0 && ara.Sum(g => g.Agirlik) is var at and not 100) return $"Ara sınav grubundaki ağırlıkların toplamı %100 olmalıdır (şu an %{at}).";
+        if (son.Sum(g => g.Agirlik) is var st and not 100) return $"Dönem sonu grubundaki ağırlıkların toplamı %100 olmalıdır (şu an %{st}).";
+        if (istek.Count(g => g.Tur == BilesenTuru.Final) != 1) return "Planda tam olarak bir final bileşeni bulunmalıdır (bütünleme finalin yerine geçer).";
+        if (istek.Count(g => g.Tur == BilesenTuru.Vize) > 1) return "Planda en fazla bir vize (ara sınav) bulunabilir; diğer sınavlar için Kısa Sınav türünü kullanın.";
+        if (istek.Count(g => g.Tur == BilesenTuru.Bonus) > 1) return "Planda en fazla bir bonus bileşeni bulunabilir.";
+        if (istek.GroupBy(g => Metin.Duzelt(g.Ad).ToLowerInvariant()).FirstOrDefault(x => x.Count() > 1) is { } t)
+            return $"\"{Metin.Duzelt(t.First().Ad)}\" adı birden fazla bileşende kullanılmış.";
+        return null;
     }
 
     private static string? Dogrula(List<BilesenKaydi> istek, List<DegerlendirmeBileseni> mevcut)
     {
+        if (istek.Any(g => g.Tur == BilesenTuru.Bonus)) return "Bonus yalnızca gruplu planda tanımlanabilir.";
         if (istek.Count == 0) return null;
         if (istek.Count > 12) return "En fazla 12 bileşen tanımlanabilir.";
         foreach (var g in istek)
@@ -326,7 +400,7 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
     private async Task<DegerlendirmePlani> Plan(int dersId)
     {
         var bilesenler = await db.DegerlendirmeBilesenleri.AsNoTracking().Where(b => b.DersId == dersId).OrderBy(b => b.SiraNo)
-            .Select(b => new { b.Id, b.Tur, b.Ad, b.Agirlik, b.SiraNo, Sayi = b.Notlar.Count }).ToListAsync();
+            .Select(b => new { b.Id, b.Tur, b.Ad, b.Agirlik, b.SiraNo, b.Grup, Sayi = b.Notlar.Count }).ToListAsync();
         var ogrenciSayisi = await db.SinavSonuclari.Where(s => s.Sinav.DersId == dersId).Select(s => s.OgrenciId).Distinct().CountAsync();
         var sorumlu = await db.SorumluMuAsync(dersId, User.KullaniciId());
         var egitmen = sorumlu || await db.EgitmenMiAsync(dersId, User.KullaniciId());
@@ -335,16 +409,23 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
             var ayar = await KuralServisi.DersIcinAsync(db, await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == dersId));
             return new DegerlendirmePlani(false, sorumlu, egitmen, ogrenciSayisi,
             [
-                new(0, nameof(BilesenTuru.Vize), "Vize", ayar.VizeAgirligi, 1, true, 0),
-                new(0, nameof(BilesenTuru.Final), "Final", ayar.FinalAgirligi, 2, true, 0),
-            ]);
+                new(0, nameof(BilesenTuru.Vize), "Vize", 100, 1, true, 0, Grup: nameof(DegerlendirmeGrubu.AraSinav), GrupIci: 100, Etkin: ayar.VizeAgirligi),
+                new(0, nameof(BilesenTuru.Final), "Final", 100, 2, true, 0, Grup: nameof(DegerlendirmeGrubu.DonemSonu), GrupIci: 100, Etkin: ayar.FinalAgirligi),
+            ], ayar.VizeAgirligi, ayar.FinalAgirligi, true, $"Ara Sınav Grubu %{ayar.VizeAgirligi} (Vize %100); Dönem Sonu Grubu %{ayar.FinalAgirligi} (Final %100)");
         }
         var sinavlar = await db.Sinavlar.AsNoTracking().Where(s => s.DersId == dersId && s.BilesenId != null).ToListAsync();
+        var araGrup = await db.Dersler.Where(d => d.Id == dersId).Select(d => d.AraGrupAgirligi).FirstAsync();
+        var varliklar = bilesenler.Select(b => new DegerlendirmeBileseni { Id = b.Id, Tur = b.Tur, Ad = b.Ad, Agirlik = b.Agirlik, SiraNo = b.SiraNo, Grup = b.Grup }).ToList();
+        var cozulmus = PlanHesabi.Coz(varliklar, araGrup);
+        var oranlar = cozulmus.Ara.Bilesenler.Concat(cozulmus.DonemSonu.Bilesenler).ToDictionary(x => x.Bilesen.Id);
         return new DegerlendirmePlani(true, sorumlu, egitmen, ogrenciSayisi, bilesenler.Select(b =>
         {
             var s = sinavlar.FirstOrDefault(x => x.BilesenId == b.Id);
+            var o = oranlar.GetValueOrDefault(b.Id);
+            var grup = varliklar.First(v => v.Id == b.Id).EtkinGrup;
             return new BilesenBilgisi(b.Id, b.Tur.ToString(), b.Ad, b.Agirlik, b.SiraNo, b.Tur is BilesenTuru.Vize or BilesenTuru.Final, b.Sayi,
-                s is null ? null : SinavAnahtari.Yol(s), s?.Durum.ToString(), s?.TamamlananAdim ?? 0, s?.Format.ToString());
-        }).ToList());
+                s is null ? null : SinavAnahtari.Yol(s), s?.Durum.ToString(), s?.TamamlananAdim ?? 0, s?.Format.ToString(),
+                grup.ToString(), Math.Round(o?.GrupIci ?? 0, 2), Math.Round(o?.Etkin ?? 0, 2));
+        }).ToList(), cozulmus.Ara.Agirlik, cozulmus.DonemSonu.Agirlik, araGrup is not null, PlanHesabi.Aciklama(cozulmus));
     }
 }

@@ -16,7 +16,8 @@ public record DonemGenelBilgi(
     int VizeAgirligi, int FinalAgirligi, int FinalAltSiniri, int GecmeSiniri, List<PlanBileseni>? Plan = null, bool OzelPlan = false,
     int KuralSurumNo = 0, string? KuralYururluk = null);
 
-public record PlanBileseni(string Ad, string Tur, int Agirlik);
+/// <summary>Grup: AraSinav, DonemSonu veya Bonus. GrupIci: grup içi yüzde; Etkin: dönem notuna yansıyan yüzde. Bonusta Agirlik en fazla ek puandır.</summary>
+public record PlanBileseni(string Ad, string Tur, int Agirlik, string Grup = "AraSinav", decimal GrupIci = 0, decimal Etkin = 0);
 public record BilesenPuani(string Ad, decimal? Puan);
 
 public record DonemOzeti(
@@ -30,7 +31,8 @@ public record DonemSinavIstatistigi(
 /// <summary>Bir öğrencinin dönem sonucu. Etkin sınav: bütünlemeye girdiyse bütünleme, girmediyse final.</summary>
 public record DonemOgrencisi(
     string OgrenciNo, string AdSoyad, decimal? Vize, decimal? Final, decimal? Butunleme, bool ButunlemeListesinde,
-    string? EtkinSinav, decimal Agirlikli, string Harf, string Durum, string? Aciklama, List<BilesenPuani>? Bilesenler = null);
+    string? EtkinSinav, decimal Agirlikli, string Harf, string Durum, string? Aciklama, List<BilesenPuani>? Bilesenler = null,
+    decimal? AraGrup = null, decimal? DonemSonuGrup = null, decimal? Bonus = null);
 
 public record CiktiSinavBasarisi(string Sinav, int SoruSayisi, decimal? Basari);
 public record DonemCiktisi(int SiraNo, string Aciklama, List<CiktiSinavBasarisi> Sinavlar, decimal? DonemBasarisi);

@@ -35,7 +35,11 @@ public static class DonemRaporUretici
         };
         // Değerlendirme planı varsa bileşenler, yoksa yönetmelikteki vize/final ağırlıkları
         var agirlikSatirlari = g.OzelPlan && g.Plan is { Count: > 0 } plan
-            ? new[] { ("Değ. Planı", string.Join(", ", plan.Select(b => $"{b.Ad} %{b.Agirlik}"))) }
+            ? new[]
+            {
+                ("Ara Sınav Grubu", $"% {g.VizeAgirligi} ({string.Join(", ", plan.Where(b => b.Grup == "AraSinav").Select(b => $"{b.Ad} %{b.GrupIci:0.##}"))})"),
+                ("Dönem Sonu Grubu", $"% {g.FinalAgirligi} ({string.Join(", ", plan.Where(b => b.Grup == "DonemSonu").Select(b => $"{b.Ad} %{b.GrupIci:0.##}"))})"),
+            }.Concat(plan.Where(b => b.Grup == "Bonus").Select(b => ("Bonus", $"{b.Ad}: en fazla +{b.Agirlik} puan, not 100'ü geçemez"))).ToArray()
             : [("Vize Ağırlığı", $"% {g.VizeAgirligi}"), ("Final Ağırlığı", $"% {g.FinalAgirligi}")];
         var esaslar = agirlikSatirlari.Concat(new (string, string)[]
         {
@@ -142,9 +146,14 @@ public static class DonemRaporUretici
         if (g.OzelPlan && g.Plan is { Count: > 0 } bilesenler)
         {
             var wb2 = wb.AddWorksheet("Bileşen Notları");
-            var sonSutun = 3 + bilesenler.Count + 1;
+            // Sütunlar: bileşenler (dönem notuna etkisiyle), grup puanları, bonus ve ağırlıklı ortalama
+            var bonusVar = bilesenler.Any(b => b.Grup == "Bonus");
+            var grupSutunu = 3 + bilesenler.Count + 1;
+            var sonSutun = grupSutunu + 2;
             UstBilgi(wb2, baslik, "Ek", Math.Max(sonSutun, 6), FormAdi);
-            Basliklar(wb2, 8, 1, ["S.N", "ÖĞR. NO", "ÖĞRENCİ ADI SOYADI", .. bilesenler.Select(b => $"{b.Ad.ToUpper(Tr)} (%{b.Agirlik})"), "AĞIRLIKLI ORT."]);
+            Basliklar(wb2, 8, 1, ["S.N", "ÖĞR. NO", "ÖĞRENCİ ADI SOYADI",
+                .. bilesenler.Select(b => b.Grup == "Bonus" ? $"{b.Ad.ToUpper(Tr)} (EN FAZLA +{b.Agirlik})" : $"{b.Ad.ToUpper(Tr)} (%{b.Etkin:0.##})"),
+                $"ARA SINAV GRUBU (%{g.VizeAgirligi})", $"DÖNEM SONU GRUBU (%{g.FinalAgirligi})", "AĞIRLIKLI ORT."]);
             var br = 9;
             foreach (var s in a.Ogrenciler)
             {
@@ -153,14 +162,16 @@ public static class DonemRaporUretici
                 wb2.Cell(br, 3).Value = s.AdSoyad;
                 for (var i = 0; i < bilesenler.Count; i++)
                 {
-                    var p = s.Bilesenler?.ElementAtOrDefault(i)?.Puan;
+                    var p = s.Bilesenler?.FirstOrDefault(x => x.Ad == bilesenler[i].Ad)?.Puan;
                     if (p is { } v) { wb2.Cell(br, 4 + i).Value = v; wb2.Cell(br, 4 + i).Style.NumberFormat.Format = "0.##"; }
                     else
                     {
                         wb2.Cell(br, 4 + i).Value = "-";
-                        if (bilesenler[i].Tur is not ("Vize" or "Final")) wb2.Cell(br, 4 + i).Style.Fill.SetBackgroundColor(XLColor.FromHtml("#FEF3C7"));
+                        if (bilesenler[i].Tur is not ("Vize" or "Final" or "Bonus")) wb2.Cell(br, 4 + i).Style.Fill.SetBackgroundColor(XLColor.FromHtml("#FEF3C7"));
                     }
                 }
+                if (s.AraGrup is { } ag) { wb2.Cell(br, grupSutunu).Value = ag; wb2.Cell(br, grupSutunu).Style.NumberFormat.Format = "0.00"; }
+                if (s.DonemSonuGrup is { } dg) { wb2.Cell(br, grupSutunu + 1).Value = dg; wb2.Cell(br, grupSutunu + 1).Style.NumberFormat.Format = "0.00"; }
                 wb2.Cell(br, sonSutun).Value = s.Agirlikli;
                 wb2.Cell(br, sonSutun).Style.NumberFormat.Format = "0.00";
                 wb2.Cell(br, sonSutun).Style.Font.SetBold();
@@ -171,7 +182,9 @@ public static class DonemRaporUretici
             wb2.Range(8, 1, 8, sonSutun).Style.Alignment.SetWrapText();
             wb2.Row(8).Height = 30;
             wb2.SheetView.FreezeRows(8);
-            wb2.Cell(br + 1, 1).Value = "Final sütunu etkin sınavdır (bütünlemeye giren öğrencide bütünleme). Sarı hücre: notu girilmemiş, dönem notunda 0 sayıldı.";
+            wb2.Cell(br + 1, 1).Value = "Final sütunu etkin sınavdır (bütünlemeye giren öğrencide bütünleme). Sarı hücre: notu girilmemiş, dönem notunda 0 sayıldı. "
+                + "Başlıktaki yüzde bileşenin dönem notuna etkisidir. Dönem notu = ara sınav grubu × grup ağırlığı + dönem sonu grubu × grup ağırlığı"
+                + (bonusVar ? " + bonus (en fazla 100)." : ".");
             wb2.Cell(br + 1, 1).Style.Font.SetItalic().Font.SetFontSize(9);
             wb2.Column(1).Width = 5; wb2.Column(2).Width = 12; wb2.Column(3).Width = 26;
             for (var c = 4; c <= sonSutun; c++) wb2.Column(c).Width = 11;

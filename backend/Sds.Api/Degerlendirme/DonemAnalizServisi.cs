@@ -50,9 +50,11 @@ public static class DonemAnalizServisi
         if (!ozelPlan)
             plan =
             [
-                new DegerlendirmeBileseni { Tur = BilesenTuru.Vize, Ad = "Vize", Agirlik = ayar.VizeAgirligi, SiraNo = 1 },
-                new DegerlendirmeBileseni { Tur = BilesenTuru.Final, Ad = "Final", Agirlik = ayar.FinalAgirligi, SiraNo = 2 },
+                new DegerlendirmeBileseni { Tur = BilesenTuru.Vize, Ad = "Vize", Agirlik = 100, SiraNo = 1, Grup = DegerlendirmeGrubu.AraSinav },
+                new DegerlendirmeBileseni { Tur = BilesenTuru.Final, Ad = "Final", Agirlik = 100, SiraNo = 2, Grup = DegerlendirmeGrubu.DonemSonu },
             ];
+        // Gruplu plan: ara sınav grubu ve dönem sonu grubu (grup içi ağırlıklar) + ayrı bonus
+        var cozulmus = PlanHesabi.Coz(plan, ozelPlan ? ders.AraGrupAgirligi : ayar.VizeAgirligi);
         var digerIdler = plan.Where(b => !b.SinavBileseni).Select(b => b.Id).ToList();
         var bilesenNotlari = await db.BilesenNotlari.AsNoTracking().Include(n => n.Ogrenci).Where(n => digerIdler.Contains(n.BilesenId)).ToListAsync();
         foreach (var n in bilesenNotlari) ogrenciler.TryAdd(n.OgrenciId, n.Ogrenci);
@@ -77,8 +79,16 @@ public static class DonemAnalizServisi
                 BilesenTuru.Final => etkin,
                 _ => BilesenPuani(b.Id, o.Id),
             })).ToList();
-            var agirlikli = Math.Round(plan.Zip(bilesenPuanlari).Sum(x => (x.Second.Puan ?? 0) * x.First.Agirlik) / 100, 2, MidpointRounding.AwayFromZero);
-            var eksikler = plan.Zip(bilesenPuanlari).Where(x => !x.First.SinavBileseni && x.Second.Puan is null).Select(x => x.First).ToList();
+            var puanTablosu = plan.Zip(bilesenPuanlari).ToDictionary(x => x.First, x => x.Second.Puan);
+            decimal? PuanOf(DegerlendirmeBileseni b) => puanTablosu.GetValueOrDefault(b);
+            var agirlikli = PlanHesabi.DonemNotu(cozulmus, PuanOf);
+            decimal? Yuvarla(decimal? v) => v is null ? null : Math.Round(v.Value, 2, MidpointRounding.AwayFromZero);
+            var araGrup = Yuvarla(PlanHesabi.GrupPuani(cozulmus.Ara, PuanOf));
+            var sonGrup = Yuvarla(PlanHesabi.GrupPuani(cozulmus.DonemSonu, PuanOf));
+            decimal? bonus = cozulmus.Bonuslar.Count == 0 ? null : PlanHesabi.BonusPuani(cozulmus, PuanOf);
+            // Bonus girilmemişse 0 sayılır, eksik not değildir
+            var eksikler = plan.Zip(bilesenPuanlari).Where(x => !x.First.SinavBileseni && x.First.EtkinGrup != DegerlendirmeGrubu.Bonus && x.Second.Puan is null)
+                .Select(x => x.First).ToList();
             // Bileşen sınavına girmeyen öğrenci "girmedi", notu hiç girilmeyen bileşen "notu girilmemiş" olarak yazılır
             var girmedi = eksikler.Where(b => bilesenSinavPuanlari.TryGetValue(b.Id, out var sp) && sp.ContainsKey(o.Id)).Select(b => b.Ad).ToList();
             var eksik = eksikler.Select(b => b.Ad).Except(girmedi).ToList();
@@ -109,7 +119,8 @@ public static class DonemAnalizServisi
             }
 
             return new DonemOgrencisi(o.OgrenciNo, o.AdSoyad, vize, final, but, Listede(SinavTuru.Butunleme, o.Id), etkinAd,
-                agirlikli, harf.Harf, harf.Durum, aciklama, ozelPlan ? bilesenPuanlari : null);
+                agirlikli, harf.Harf, harf.Durum, aciklama, ozelPlan ? bilesenPuanlari : null,
+                ozelPlan ? araGrup : null, ozelPlan ? sonGrup : null, bonus);
         }).ToList();
 
         var agirliklar = satirlar.Select(s => s.Agirlikli).ToList();
@@ -155,9 +166,13 @@ public static class DonemAnalizServisi
         }).ToList();
 
         var genel = new DonemGenelBilgi(ders.Kod, ders.Ad, ders.AkademikYil, ders.Donem.ToString(), ders.OgretimTuru.ToString(), ders.Sinif,
-            ogretimUyeleri, plan.Where(b => b.Tur == BilesenTuru.Vize).Sum(b => b.Agirlik), plan.Where(b => b.Tur == BilesenTuru.Final).Sum(b => b.Agirlik),
+            ogretimUyeleri, cozulmus.Ara.Agirlik, cozulmus.DonemSonu.Agirlik,
             ayar.FinalAltSiniri, KuralServisi.GecmeSiniri(ayar),
-            plan.Select(b => new PlanBileseni(b.Ad, b.Tur.ToString(), b.Agirlik)).ToList(), ozelPlan,
+            cozulmus.Ara.Bilesenler.Concat(cozulmus.DonemSonu.Bilesenler)
+                .Select(x => new PlanBileseni(x.Bilesen.Ad, x.Bilesen.Tur.ToString(), x.Bilesen.Agirlik, x.Bilesen.EtkinGrup.ToString(),
+                    Math.Round(x.GrupIci, 2), Math.Round(x.Etkin, 2)))
+                .Concat(cozulmus.Bonuslar.Select(b => new PlanBileseni(b.Ad, b.Tur.ToString(), b.Agirlik, nameof(DegerlendirmeGrubu.Bonus), 0, 0)))
+                .ToList(), ozelPlan,
             ayar.SurumNo, KuralServisi.DonemAdi(ayar.YururlukAkademikYil, ayar.YururlukDonem));
         var programCiktilari = await ProgramCiktisiHesabi.HesaplaAsync(db, ders.Id,
             donemCiktilari.ToDictionary(c => c.SiraNo, c => c.DonemBasarisi), ayar.ProgramCiktisiEsigi);

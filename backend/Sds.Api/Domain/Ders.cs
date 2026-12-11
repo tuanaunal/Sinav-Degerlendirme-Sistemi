@@ -29,6 +29,11 @@ public class Ders
     /// <summary>Çöp kutusu: silinen ders bu tarihten itibaren gizlenir, süre dolana kadar geri alınabilir</summary>
     public DateTime? SilinmeTarihi { get; set; }
     public string? SilenAdi { get; set; }
+    /// <summary>
+    /// Değerlendirme planında Ara Sınav Grubunun dönem notuna katkı yüzdesi (Dönem Sonu Grubu = 100 - bu). Boşsa yönetmelikteki
+    /// vize ağırlığı (plan yoksa) veya eski plandaki ara bileşenlerin toplamı kullanılır.
+    /// </summary>
+    public int? AraGrupAgirligi { get; set; }
     /// <summary>Dönem değerlendirme raporunun bölüm başkanlığına gönderim durumu</summary>
     public RaporDurumu DonemRaporDurumu { get; set; } = RaporDurumu.Taslak;
     public DateTime? DonemRaporDurumTarihi { get; set; }

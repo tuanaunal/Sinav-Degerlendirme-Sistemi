@@ -88,6 +88,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             bilesen = await db.DegerlendirmeBilesenleri.FirstOrDefaultAsync(b => b.Id == bid && b.DersId == dersId);
             if (bilesen is null) return NotFound(new { mesaj = "Değerlendirme planında bu bileşen bulunamadı." });
             if (bilesen.SinavBileseni) return BadRequest(new { mesaj = "Vize ve final için sınav girişi kendi kartından yapılır." });
+            if (bilesen.Tur == BilesenTuru.Bonus) return BadRequest(new { mesaj = "Bonus (ek puan) için sınav girişi yapılmaz; ek puanlar not ekranından girilir." });
             var notSayisi = await db.BilesenNotlari.CountAsync(n => n.BilesenId == bid);
             if (notSayisi > 0 && !await db.Sinavlar.AnyAsync(s => s.BilesenId == bid))
                 return Conflict(new { mesaj = $"{bilesen.Ad} için Excel'den {notSayisi} not girilmiş. Sınav girişi yapmak için önce bu notları silin; ikisi birlikte kullanılamaz." });

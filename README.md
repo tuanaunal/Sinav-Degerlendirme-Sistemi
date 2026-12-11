@@ -331,10 +331,16 @@ gerekçeyle geçmişe yazılır. Notu değiştirmeyen kayıtlar gerekçe istemez
 Excel not şablonundan (S26…) puanlanır; öğrencinin sınav puanı ikisinin toplamıdır. Klasik soru puanları cevap anahtarından
 sonra, klasik notlar eşleştirmeden sonra girilir; cevap anahtarı değişince test kısmı yeniden hesaplanır, klasik puanlar korunur.
 
-**Değerlendirme planı:** Her dersin dönem notu bileşenleri ve ağırlıkları (ör. Vize %30, Ödev 1 %20, Final %50) ders
-sayfasında tanımlanır; plan yoksa yönetmelikteki vize/final ağırlıkları kullanılır. Vize ve final notu sınav girişinden gelir
-(bütünleme finalin yerine geçer); ödev, proje, kısa sınav gibi bileşenlerin notları Excel şablonuyla (önce önizlenir) veya
-tabloda elle girilir. Notu girilmemiş bileşen dönem notunda 0 sayılır ve işaretlenir.
+**Değerlendirme planı (gruplu):** Dönem notu iki gruptan oluşur: **Ara Sınav Grubu** (ör. vize %70, proje %20, kısa sınav
+%10) ve **Dönem Sonu Grubu** (ör. final %100). Her grubun içindeki ağırlıklar %100'e tamamlanır; grupların dönem notuna etkisi
+de toplam %100'dür (ör. ara grup %40, dönem sonu grubu %60). Grup puanı, grup içi ağırlıklarla ortalamadır; dönem notu =
+ara grup puanı × grup ağırlığı + dönem sonu grup puanı × grup ağırlığı. İsteğe bağlı **Bonus (ek puan)** ayrı tanımlanır:
+öğrenciye 0 ile belirlenen sınır (en fazla 20) arasında puan eklenir, dönem notu 100'ü geçemez; bonusu olmayan öğrenci eksik
+not sayılmaz. Plan yoksa yönetmelikteki vize/final ağırlıkları kullanılır; grup ayrımı olmadan kaydedilmiş eski planlar
+aynı sonucu verecek biçimde gruplar hâlinde gösterilir. Vize ve final notu sınav girişinden gelir (bütünleme dönem sonu
+grubundaki finalin yerine geçer); ödev, proje, kısa sınav gibi bileşenlerin notları Excel şablonuyla (önce önizlenir) veya
+tabloda elle girilir. Notu girilmemiş bileşen dönem notunda 0 sayılır ve işaretlenir. Dönem raporu, Excel'in Bileşen Notları
+sayfası ve dönem tablosu grup puanlarını ve bonusu ayrı sütunlarda gösterir.
 
 **Bileşen sınavları:** Kısa sınav, ödev, proje, uygulama gibi bir bileşen sınavla değerlendiriliyorsa plan kartındaki **Sınav
 girişi yap** ile vize ve finaldeki aynı adımlardan geçer (çoktan seçmeli, açık uçlu veya karma; cevap anahtarı, eşleştirme, not

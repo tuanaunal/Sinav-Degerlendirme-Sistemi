@@ -53,7 +53,8 @@ public class KuralSurumTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         Assert.Equal(1, (await admin.GetFromJsonAsync<NotlandirmaBilgisi>("/api/ayarlar/notlandirma"))!.SurumNo);
         var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         var plan = (await elif.GetFromJsonAsync<DegerlendirmePlani>($"/api/dersler/{dersId}/degerlendirme-plani"))!;
-        Assert.Equal([40, 60], plan.Bilesenler.Select(b => b.Agirlik));
+        Assert.Equal([40m, 60m], plan.Bilesenler.Select(b => b.Etkin));
+        Assert.Equal((40, 60), (plan.AraGrupAgirligi, plan.DonemSonuGrupAgirligi));
 
         // Yürürlük döneminden itibaren yeni sürüm, öncesinde eski sürüm geçerlidir
         using (var db = uygulama.Veritabani())
@@ -87,7 +88,7 @@ public class KuralSurumTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         Assert.Equal(gecmisDersSayisi, liste.Single(s => s.SurumNo == 1).DersSayisi);
         Assert.Equal(ilk.DersSayisi - gecmisDersSayisi, liste.Single(s => s.Id == buDonem.Id).DersSayisi);
         plan = (await elif.GetFromJsonAsync<DegerlendirmePlani>($"/api/dersler/{dersId}/degerlendirme-plani"))!;
-        Assert.Equal([50, 50], plan.Bilesenler.Select(b => b.Agirlik));
+        Assert.Equal([50m, 50m], plan.Bilesenler.Select(b => b.Etkin));
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.DeleteAsync($"{Yol}/{buDonem.Id}")).StatusCode);
     }
 }

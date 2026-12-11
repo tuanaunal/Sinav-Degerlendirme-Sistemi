@@ -209,7 +209,8 @@ public class DonemTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         Assert.Contains("Notu girilmemiş: Ödev 1", s["990000006"].Aciklama);
         Assert.Equal([("Vize", (decimal?)80), ("Ödev 1", 100), ("Final", 90)], s["990000001"].Bilesenler!.Select(b => (b.Ad, b.Puan)));
         Assert.True(a.Genel.OzelPlan);
-        Assert.Equal((30, 50), (a.Genel.VizeAgirligi, a.Genel.FinalAgirligi));
+        // Eski (grupsuz) plan: vize + ödev ara sınav grubunu (%50), final dönem sonu grubunu (%50) oluşturur
+        Assert.Equal((50, 50), (a.Genel.VizeAgirligi, a.Genel.FinalAgirligi));
 
         using (var rapor = new XLWorkbook(new MemoryStream(await elif.GetByteArrayAsync($"/api/dersler/{dersId}/donem/excel"))))
             Assert.Equal("ÖDEV 1 (%20)", rapor.Worksheet("Bileşen Notları").Cell(8, 5).GetString());
@@ -220,6 +221,64 @@ public class DonemTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         Assert.Empty(uygulama.Veritabani().BilesenNotlari.Where(n => n.BilesenId == odev.Id));
         a = (await elif.GetFromJsonAsync<DonemAnaliziYaniti>($"/api/dersler/{dersId}/donem"))!;
         Assert.Equal(86m, a.Ogrenciler.Single(x => x.OgrenciNo == "990000001").Agirlikli);
+    }
+
+    [Fact]
+    public async Task GrupluPlan_GrupPuanlariVeBonusIleHesaplanir()
+    {
+        var (elif, dersId) = await DersHazirla("9990013");
+        var yol = $"/api/dersler/{dersId}/degerlendirme-plani";
+        BilesenKaydi Ara(BilesenTuru t, string ad, int w) => new(null, t, ad, w, DegerlendirmeGrubu.AraSinav);
+        var final = new BilesenKaydi(null, BilesenTuru.Final, "Final", 100, DegerlendirmeGrubu.DonemSonu);
+        var bonus = new BilesenKaydi(null, BilesenTuru.Bonus, "Bonus", 5, DegerlendirmeGrubu.Bonus);
+
+        // Doğrulama: grup içi toplamlar %100, final dönem sonu grubunda, bonus en fazla 20 puan, grup ağırlığı zorunlu
+        foreach (var hatali in new[]
+        {
+            new PlanKaydi(40, [Ara(BilesenTuru.Vize, "Vize", 70), Ara(BilesenTuru.Proje, "Proje", 20), final]),
+            new PlanKaydi(40, [Ara(BilesenTuru.Vize, "Vize", 100), new(null, BilesenTuru.Final, "Final", 100, DegerlendirmeGrubu.AraSinav)]),
+            new PlanKaydi(40, [Ara(BilesenTuru.Vize, "Vize", 100), final, bonus with { Agirlik = 25 }]),
+            new PlanKaydi(null, [Ara(BilesenTuru.Vize, "Vize", 100), final]),
+            new PlanKaydi(40, [Ara(BilesenTuru.Vize, "Vize", 100), final with { Grup = null }]),
+        })
+            Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync(yol, hatali)).StatusCode);
+
+        // Ara sınav grubu %40 (vize %70, proje %30), dönem sonu grubu %60 (final %100), en fazla +5 bonus
+        var plan = (await (await elif.PutAsJsonAsync(yol, new PlanKaydi(40,
+            [Ara(BilesenTuru.Vize, "Vize", 70), Ara(BilesenTuru.Proje, "Proje", 30), final, bonus]))).Content.ReadFromJsonAsync<DegerlendirmePlani>())!;
+        Assert.True(plan.Gruplu);
+        Assert.Equal((40, 60), (plan.AraGrupAgirligi, plan.DonemSonuGrupAgirligi));
+        Assert.Equal([28m, 12m, 60m, 0m], plan.Bilesenler.Select(b => b.Etkin));
+        var proje = plan.Bilesenler.Single(b => b.Ad == "Proje");
+        var bon = plan.Bilesenler.Single(b => b.Ad == "Bonus");
+        Assert.Equal(("Bonus", 5), (bon.Grup, (await elif.GetFromJsonAsync<BilesenNotlari>($"{yol}/{bon.Id}/notlar"))!.EnYuksekNot));
+
+        (await elif.PutAsJsonAsync($"{yol}/{proje.Id}/notlar", new BilesenNotKaydi([new("990000001", "", 100)]))).EnsureSuccessStatusCode();
+        // Bonus notu sınırı aşamaz
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync($"{yol}/{bon.Id}/notlar", new BilesenNotKaydi([new("990000001", "", 6)]))).StatusCode);
+        (await elif.PutAsJsonAsync($"{yol}/{bon.Id}/notlar", new BilesenNotKaydi([new("990000001", "", 5), new("990000003", "", 3)]))).EnsureSuccessStatusCode();
+        // Bonus sınavı açılamaz
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/bilesen-{bon.Id}/dosyalar",
+            new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } })).StatusCode);
+
+        var a = (await elif.GetFromJsonAsync<DonemAnaliziYaniti>($"/api/dersler/{dersId}/donem"))!;
+        var s = a.Ogrenciler.ToDictionary(x => x.OgrenciNo);
+        // Ara grup: 80×0,7 + 100×0,3 = 86 → ×0,4 = 34,4; final 90 × 0,6 = 54; +5 bonus = 93,4
+        Assert.Equal((86m, 90m, 5m, 93.4m), (s["990000001"].AraGrup!.Value, s["990000001"].DonemSonuGrup!.Value, s["990000001"].Bonus!.Value, s["990000001"].Agirlikli));
+        // Büt finalin yerine: ara 35 × 0,4 = 14; büt 70 × 0,6 = 42; +3 bonus = 59
+        Assert.Equal((70m, 59m), (s["990000003"].DonemSonuGrup!.Value, s["990000003"].Agirlikli));
+        // Bonusu girilmeyen öğrenci eksik not sayılmaz; proje eksikliği yazılır
+        Assert.Equal(0m, s["990000006"].Bonus);
+        Assert.DoesNotContain("Bonus", s["990000006"].Aciklama ?? "");
+        Assert.Contains("Proje", s["990000006"].Aciklama ?? "");
+        Assert.Equal((40, 60), (a.Genel.VizeAgirligi, a.Genel.FinalAgirligi));
+        Assert.Equal([("Vize", "AraSinav", 70m), ("Proje", "AraSinav", 30m), ("Final", "DonemSonu", 100m), ("Bonus", "Bonus", 0m)],
+            a.Genel.Plan!.Select(b => (b.Ad, b.Grup, b.GrupIci)));
+
+        using var rapor = new XLWorkbook(new MemoryStream(await elif.GetByteArrayAsync($"/api/dersler/{dersId}/donem/excel")));
+        var ws = rapor.Worksheet("Bileşen Notları");
+        Assert.Equal(["VİZE (%28)", "PROJE (%12)", "FİNAL (%60)", "BONUS (EN FAZLA +5)", "ARA SINAV GRUBU (%40)"],
+            Enumerable.Range(4, 5).Select(c => ws.Cell(8, c).GetString()));
     }
 
     [Fact]

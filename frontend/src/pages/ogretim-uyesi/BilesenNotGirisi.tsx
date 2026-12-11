@@ -65,7 +65,8 @@ export default function BilesenNotGirisi() {
     return l.ogrenciler.filter((o) => o.puan !== null && (taslak[o.ogrenciNo] ?? '') !== String(o.puan)).length
   }, [l, taslak])
 
-  const gecersiz = taslak ? Object.entries(taslak).filter(([, v]) => v !== '' && (isNaN(Number(v.replace(',', '.'))) || Number(v.replace(',', '.')) < 0 || Number(v.replace(',', '.')) > 100)).map(([k]) => k) : []
+  const enYuksek = l?.enYuksekNot ?? 100
+  const gecersiz = taslak ? Object.entries(taslak).filter(([, v]) => v !== '' && (isNaN(Number(v.replace(',', '.'))) || Number(v.replace(',', '.')) < 0 || Number(v.replace(',', '.')) > enYuksek)).map(([k]) => k) : []
 
   const kaydet = useMutation({
     meta: { bildirim: 'Notlar kaydedildi' },
@@ -136,7 +137,7 @@ export default function BilesenNotGirisi() {
         <div>
           <h1 className="text-2xl font-bold text-selcuk-lacivert">{l.ad} Notları</h1>
           <p className="mt-1 text-sm text-selcuk-metin-soluk">
-            {ders.data?.kod} · {ders.data?.ad} · Dönem notuna katkısı %{l.agirlik} · {girilen}/{Object.keys(taslak).length} öğrencinin notu var
+            {ders.data?.kod} · {ders.data?.ad} · {l.bonus ? `Bonus: dönem notuna 0-${l.enYuksekNot} puan eklenir (not 100'ü geçemez)` : `Grup içi ağırlık %${l.agirlik}`} · {girilen}/{Object.keys(taslak).length} öğrencinin notu var
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -169,7 +170,7 @@ export default function BilesenNotGirisi() {
         {hata && <Uyari tur="hata">{hata}</Uyari>}
         {excelOku.isError && <Uyari tur="hata">{hataMesaji(excelOku.error)}</Uyari>}
         {kaydet.isError && <Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari>}
-        {gecersiz.length > 0 && <Uyari tur="hata">{gecersiz.join(', ')} numaralı öğrencilerin notu 0 ile 100 arasında bir sayı olmalıdır.</Uyari>}
+        {gecersiz.length > 0 && <Uyari tur="hata">{gecersiz.join(', ')} numaralı öğrencilerin notu 0 ile {enYuksek} arasında bir sayı olmalıdır.</Uyari>}
         {notGirebilir && mevcutDegisen > 0 && (
           <div className="kart border-l-4 border-l-amber-400 p-4">
             <p className="mb-2 text-sm"><b>{mevcutDegisen}</b> öğrencinin kayıtlı notunu değiştiriyorsunuz; kaydetmek için gerekçe yazın.</p>
@@ -234,7 +235,7 @@ export default function BilesenNotGirisi() {
         <div className="max-h-[60vh] overflow-auto border-t border-slate-100">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-slate-50 text-left text-xs text-selcuk-metin-soluk">
-              <tr><th className="px-4 py-2">Öğrenci No</th><th className="px-3 py-2">Ad Soyad</th><th className="w-36 px-3 py-2 text-center">Not (100)</th></tr>
+              <tr><th className="px-4 py-2">Öğrenci No</th><th className="px-3 py-2">Ad Soyad</th><th className="w-36 px-3 py-2 text-center">{l?.bonus ? `Ek puan (0-${enYuksek})` : 'Not (100)'}</th></tr>
             </thead>
             <tbody>
               {satirlar.map((o) => {

@@ -260,6 +260,9 @@ namespace Sds.Api.Data.Migrations
                     b.Property<int>("DersId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Grup")
+                        .HasColumnType("integer");
+
                     b.Property<int>("SiraNo")
                         .HasColumnType("integer");
 
@@ -298,6 +301,9 @@ namespace Sds.Api.Data.Migrations
                     b.Property<decimal?>("Akts")
                         .HasPrecision(4, 1)
                         .HasColumnType("numeric(4,1)");
+
+                    b.Property<int?>("AraGrupAgirligi")
+                        .HasColumnType("integer");
 
                     b.Property<int>("BolumId")
                         .HasColumnType("integer");

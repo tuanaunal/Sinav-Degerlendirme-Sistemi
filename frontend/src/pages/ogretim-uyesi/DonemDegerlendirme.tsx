@@ -18,6 +18,8 @@ interface DonemOgrencisi {
   butunlemeListesinde: boolean; etkinSinav: string | null; agirlikli: number; harf: string; durum: string; aciklama: string | null
   /** Değerlendirme planı varsa her bileşenin puanı (plan sırasıyla) */
   bilesenler: { ad: string; puan: number | null }[] | null
+  /** Gruplu plan: ara sınav grubu ve dönem sonu grubu puanları (100 üzerinden) ve bonus (ek puan) */
+  araGrup: number | null; donemSonuGrup: number | null; bonus: number | null
 }
 interface SinavIstatistigi {
   sinav: string; yol?: string; format: string; toplam: number; giren: number; ortalama: number | null; medyan: number | null
@@ -27,7 +29,8 @@ interface DonemAnalizi {
   genel: {
     dersKodu: string; dersAdi: string; akademikYil: string; donem: string; ogretimTuru: string; sinif: number; egitmenler: string[]
     vizeAgirligi: number; finalAgirligi: number; finalAltSiniri: number; gecmeSiniri: number
-    plan: { ad: string; tur: string; agirlik: number }[] | null; ozelPlan: boolean
+    /** vizeAgirligi/finalAgirligi: planda ara sınav grubu ve dönem sonu grubunun dönem notuna etkisi */
+    plan: { ad: string; tur: string; agirlik: number; grup: 'AraSinav' | 'DonemSonu' | 'Bonus'; grupIci: number; etkin: number }[] | null; ozelPlan: boolean
     /** Bu dersin döneminde yürürlükte olan notlandırma kuralı sürümü */
     kuralSurumNo: number; kuralYururluk: string | null
   }
@@ -134,7 +137,10 @@ export default function DonemDegerlendirme() {
         <Kart etiket="Ağırlıklı Ort." deger={sayi(o.agirlikliOrtalama)} Ikon={TrendingUp} renk="bg-indigo-50 text-indigo-600" />
         <Kart etiket="Başarı Oranı" deger={o.basariOrani === null ? '—' : yuzdeYaz(o.basariOrani)} Ikon={CheckCircle2} renk="bg-emerald-50 text-emerald-600" />
         <Kart etiket={g.ozelPlan ? 'Değerlendirme Planı' : 'Sınav Ağırlığı'}
-          deger={g.ozelPlan && g.plan ? g.plan.map((b) => `${b.ad} %${b.agirlik}`).join(' · ') : `Vize %${g.vizeAgirligi} · Final %${g.finalAgirligi}`}
+          deger={g.ozelPlan && g.plan
+            ? `Ara grup %${g.vizeAgirligi} · Dönem sonu %${g.finalAgirligi}${g.plan.filter((b) => b.grup === 'Bonus').map((b) => ` · +${b.agirlik} bonus`).join('')}`
+            : `Vize %${g.vizeAgirligi} · Final %${g.finalAgirligi}`}
+          baslikIpucu={g.ozelPlan && g.plan ? g.plan.map((b) => b.grup === 'Bonus' ? `${b.ad}: en fazla +${b.agirlik} puan` : `${b.ad}: grup içi %${b.grupIci}, dönem notuna %${b.etkin}`).join('\n') : undefined}
           alt={g.kuralSurumNo ? `Kural sürümü ${g.kuralSurumNo} · ${g.kuralYururluk} döneminden itibaren · alt sınır ${g.finalAltSiniri}` : undefined}
           Ikon={Scale} renk="bg-amber-50 text-amber-600" />
       </div>
@@ -231,7 +237,8 @@ export default function DonemDegerlendirme() {
       </div>
 
       <OgrenciListesi ogrenciler={a.ogrenciler} harfler={harfler} harf={harf} setHarf={setHarf}
-        digerBilesenler={g.ozelPlan ? (g.plan ?? []).filter((b) => b.tur !== 'Vize' && b.tur !== 'Final').map((b) => b.ad) : []} />
+        digerBilesenler={g.ozelPlan ? (g.plan ?? []).filter((b) => b.tur !== 'Vize' && b.tur !== 'Final' && b.grup !== 'Bonus').map((b) => b.ad) : []}
+        gruplu={g.ozelPlan} bonusVar={!!g.plan?.some((b) => b.grup === 'Bonus')} />
 
       {a.ciktilar.length > 0 && (
         <section data-rehber="donem-ogrenme-ciktilari" className="kart mt-5 p-5">
@@ -295,10 +302,12 @@ type Siralama = { alan: 'ogrenciNo' | 'adSoyad' | 'vize' | 'final' | 'butunleme'
 const etkinPuan = (s: DonemOgrencisi) => (s.etkinSinav === 'Bütünleme' ? s.butunleme : s.etkinSinav === 'Final' ? s.final : null)
 
 /** Tüm öğrenciler: harf notuna göre filtrelenir, numara veya adla aranır, sütunlara göre sıralanır. */
-function OgrenciListesi({ ogrenciler, harfler, harf, setHarf, digerBilesenler }: {
+function OgrenciListesi({ ogrenciler, harfler, harf, setHarf, digerBilesenler, gruplu = false, bonusVar = false }: {
   ogrenciler: DonemOgrencisi[]; harfler: Harf[]; harf: string | null; setHarf: (h: string | null) => void
   /** Değerlendirme planındaki sınav dışı bileşenler (ödev, proje…): vize ile final arasında ayrı sütun olarak gösterilir */
   digerBilesenler: string[]
+  /** Planlı derste ara sınav ve dönem sonu grup puanları ayrı sütunda; bonus varsa bonus sütunu */
+  gruplu?: boolean; bonusVar?: boolean
 }) {
   const [arama, setArama] = useState('')
   const [sira, setSira] = useState<Siralama>({ alan: 'agirlikli', artan: false })
@@ -355,7 +364,10 @@ function OgrenciListesi({ ogrenciler, harfler, harf, setHarf, digerBilesenler }:
               <Baslik alan="vize">Vize</Baslik>
               {digerBilesenler.map((b) => <th key={b} className="py-2 pr-3 text-center">{b}</th>)}
               <Baslik alan="final">Final</Baslik><Baslik alan="butunleme">Büt.</Baslik>
-              <Baslik alan="etkin">Etk. Sınav</Baslik><Baslik alan="agirlikli">Ağ. Ort.</Baslik><Baslik alan="harf">Harf</Baslik>
+              <Baslik alan="etkin">Etk. Sınav</Baslik>
+              {gruplu && <><th className="py-2 pr-3 text-center" title="Ara sınav grubu puanı (100 üzerinden)">Ara Grup</th><th className="py-2 pr-3 text-center" title="Dönem sonu grubu puanı (100 üzerinden; bütünlemeye girdiyse büt.)">D. Sonu</th></>}
+              {bonusVar && <th className="py-2 pr-3 text-center" title="Dönem notuna eklenen ek puan">Bonus</th>}
+              <Baslik alan="agirlikli">Ağ. Ort.</Baslik><Baslik alan="harf">Harf</Baslik>
             </tr>
           </thead>
           <tbody>
@@ -374,6 +386,11 @@ function OgrenciListesi({ ogrenciler, harfler, harf, setHarf, digerBilesenler }:
                 <td className="py-2 pr-3 text-center tabular-nums">{puanHucre(s.final, true)}</td>
                 <td className="py-2 pr-3 text-center tabular-nums">{puanHucre(s.butunleme, s.butunlemeListesinde)}</td>
                 <td className="py-2 pr-3 text-center tabular-nums" title={s.etkinSinav ?? undefined}>{puanHucre(etkinPuan(s), false)}</td>
+                {gruplu && <>
+                  <td className="py-2 pr-3 text-center tabular-nums text-blue-800">{s.araGrup === null ? '—' : puanYaz(s.araGrup)}</td>
+                  <td className="py-2 pr-3 text-center tabular-nums text-violet-800">{s.donemSonuGrup === null ? '—' : puanYaz(s.donemSonuGrup)}</td>
+                </>}
+                {bonusVar && <td className="py-2 pr-3 text-center tabular-nums text-amber-700">{s.bonus ? `+${puanYaz(s.bonus)}` : '—'}</td>}
                 <td className="py-2 pr-3 text-center">
                   <span className={`inline-block min-w-[3rem] rounded px-1.5 py-0.5 text-xs font-bold tabular-nums ${DURUM_ROZETI[s.durum]}`}>{puanYaz(s.agirlikli)}</span>
                 </td>
@@ -382,7 +399,7 @@ function OgrenciListesi({ ogrenciler, harfler, harf, setHarf, digerBilesenler }:
                 </td>
               </tr>
             ))}
-            {liste.length === 0 && <tr><td colSpan={8 + digerBilesenler.length} className="py-6 text-center text-selcuk-metin-soluk">Filtreye uyan öğrenci yok.</td></tr>}
+            {liste.length === 0 && <tr><td colSpan={8 + digerBilesenler.length + (gruplu ? 2 : 0) + (bonusVar ? 1 : 0)} className="py-6 text-center text-selcuk-metin-soluk">Filtreye uyan öğrenci yok.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -403,9 +420,9 @@ function IstatistikKutulari({ degerler }: { degerler: [string, number | null][] 
   )
 }
 
-function Kart({ etiket, deger, alt, Ikon, renk }: { etiket: string; deger: string; alt?: string; Ikon: typeof Users; renk: string }) {
+function Kart({ etiket, deger, alt, Ikon, renk, baslikIpucu }: { etiket: string; deger: string; alt?: string; Ikon: typeof Users; renk: string; baslikIpucu?: string }) {
   return (
-    <div className="kart flex items-start justify-between gap-2 p-4">
+    <div className="kart flex items-start justify-between gap-2 p-4" title={baslikIpucu}>
       <div className="min-w-0">
         <div className="text-[11px] font-bold uppercase leading-tight tracking-wide text-selcuk-metin-soluk">{etiket}</div>
         <div className="mt-1 text-xl font-bold text-selcuk-lacivert">{deger}</div>
