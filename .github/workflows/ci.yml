@@ -73,3 +73,23 @@ jobs:
         run: docker compose logs --no-color
       - if: always()
         run: docker compose down -v
+      - name: Tek konteynerli yayın imajı (Render) derleniyor
+        run: docker build -t sds-yayin .
+      - name: Yayın imajı DATABASE_URL ile boş veritabanında açılıyor
+        run: |
+          docker network create sds-ag
+          docker run -d --name sds-pg --network sds-ag -e POSTGRES_DB=sds -e POSTGRES_USER=sds -e POSTGRES_PASSWORD=ci-parolasi postgres:16-alpine
+          docker run -d --name sds-yayin --network sds-ag -p 8090:8080 \
+            -e DATABASE_URL=postgresql://sds:ci-parolasi@sds-pg/sds -e Jwt__Anahtar="$JWT_ANAHTAR" sds-yayin
+          for i in $(seq 1 60); do
+            curl -fs http://localhost:8090/api/saglik && break
+            sleep 2
+          done
+          curl -fs http://localhost:8090/api/saglik | grep -q '"kullaniciSayisi":1'
+          curl -fs http://localhost:8090/ | grep -q '<div id="root">'
+          curl -fs http://localhost:8090/dersler/1/donem | grep -q '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8090/api/dersler)" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8090/api/olmayan-adres)" = "404"
+      - name: Yayın imajı günlükleri
+        if: always()
+        run: docker logs sds-yayin 2>&1 | grep -v -i "geçici şifre" || true

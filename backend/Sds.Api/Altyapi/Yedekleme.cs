@@ -91,7 +91,7 @@ public partial class YedekDeposu(IConfiguration ayar)
 /// <summary>PostgreSQL yedekleme: pg_dump (özel biçim, -Fc) ve pg_restore. Bağlantı bilgisi uygulamanın bağlantı dizesinden alınır.</summary>
 public class PgYedekSaglayici(IConfiguration ayar, ILogger<PgYedekSaglayici> log) : IYedekSaglayici
 {
-    private NpgsqlConnectionStringBuilder Baglanti => new(ayar.GetConnectionString("Default") ?? "");
+    private NpgsqlConnectionStringBuilder Baglanti => new(CanliYayin.VeritabaniBaglantisi(ayar) ?? "");
 
     private string? Arac(string ad)
     {

@@ -1,0 +1,36 @@
+# Render Blueprint: Sınav Değerlendirme Sistemi'ni tek web servisi + PostgreSQL olarak kurar.
+# Render panelinde New → Blueprint → bu depo seçilir. Ayrıntılı adımlar: docs/teslim/CANLI_YAYIN.md
+databases:
+  - name: sds-veritabani
+    plan: free
+    region: frankfurt
+    databaseName: sds
+    user: sds
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: sds
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/saglik
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sds-veritabani
+          property: connectionString
+      # JWT imza anahtarı: Render rastgele üretir, kimse görmez
+      - key: Jwt__Anahtar
+        generateValue: true
+      # İlk sistem yöneticisinin e-postası; şifresi rastgele üretilir ve bir kez servis günlüğüne (Logs) yazılır
+      - key: IlkYonetici__Eposta
+        value: admin@selcuk.edu.tr
+      # Yapay zekâ anahtarı koda yazılmaz: kurulumda Render panelinde girilir (boş bırakılırsa sistem yapay zekâsız çalışır)
+      - key: Yz__Gemini__ApiKey
+        sync: false

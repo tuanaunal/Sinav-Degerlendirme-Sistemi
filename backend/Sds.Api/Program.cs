@@ -17,7 +17,7 @@ var builder = WebApplication.CreateBuilder(args);
 const string FrontendCors = "frontend";
 
 builder.Services.AddDbContext<SdsDbContext>(o =>
-    o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+    o.UseNpgsql(CanliYayin.VeritabaniBaglantisi(builder.Configuration)));
 
 // --- Kimlik doğrulama (JWT) ---
 var jwt = builder.Configuration.GetSection("Jwt").Get<JwtAyarlari>() ?? new JwtAyarlari();
@@ -150,12 +150,16 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// Barındırma hizmetinin ters vekili ve tek konteynerde sunulan React arayüzü (yalnızca yayın imajında wwwroot vardır)
+CanliYayin.VekilBasliklari(app);
+CanliYayin.Arayuz(app);
 app.UseCors(FrontendCors);
 app.UseAuthentication();
 // Beklenmeyen hatalar hata kaydına yazılır (kullanıcı bilgisi için kimlik doğrulamadan sonra)
 app.UseMiddleware<HataYakalayici>();
 app.UseAuthorization();
 app.MapControllers();
+CanliYayin.ArayuzYedegi(app);
 // Yalnızca testlerde: hata kaydı akışını denemek için bilerek hata veren uç nokta
 if (app.Environment.IsEnvironment("Testing"))
     app.MapGet("/api/test/hata", () => { throw new InvalidOperationException("Test amaçlı hata"); }).RequireAuthorization();

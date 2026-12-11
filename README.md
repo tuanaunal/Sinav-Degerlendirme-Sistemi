@@ -95,13 +95,22 @@ docker compose down          # durdur (veriler sds-veri biriminde kalır)
 docker compose down -v       # durdur ve veritabanını sil
 ```
 
+## Canlı yayın (Render)
+
+Kökteki `Dockerfile`, React arayüzünü derleyip API ile **tek konteynerde** sunar. `render.yaml` (Blueprint) bu servisi ve bir
+PostgreSQL 16 veritabanını Render'da kurar: Render panelinde **New → Blueprint** ile depo seçilir, istenirse Gemini anahtarı girilir.
+Veritabanı bağlantısı `DATABASE_URL` (postgres://…) ortam değişkeninden okunur. JWT anahtarı Render'da rastgele üretilir. Canlı
+sistem demo verisi olmadan kurulur; ilk sistem yöneticisinin geçici şifresi servis günlüğüne bir kez yazılır ve ilk girişte
+değiştirilmesi zorunludur. Adım adım kurulum, ilk hesapların açılması ve ücretsiz planın sınırları:
+[docs/teslim/CANLI_YAYIN.md](docs/teslim/CANLI_YAYIN.md).
+
 ## Sürekli entegrasyon
 
 Her push'ta GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) şunları çalıştırır:
 
 1. **Backend:** derleme ve xUnit testleri (örnek veri dosyalarıyla uçtan uca sınav akışları dahil)
 2. **Frontend:** ESLint ve üretim derlemesi
-3. **Docker:** imajlar derlenir, `docker compose` ile ayağa kaldırılır ve Nginx üzerinden API ile arayüzün yanıt verdiği doğrulanır
+3. **Docker:** imajlar derlenir, `docker compose` ile ayağa kaldırılır ve Nginx üzerinden API ile arayüzün yanıt verdiği doğrulanır; ayrıca tek konteynerli yayın imajı (Render) boş bir veritabanında `DATABASE_URL` ile açılıp denenir
 
 ## Kabul kriterleri
 

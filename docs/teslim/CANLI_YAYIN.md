@@ -1,0 +1,68 @@
+# Canlı yayın (Render)
+
+Sistem tek bir Docker web servisi ve bir PostgreSQL veritabanı olarak Render'da çalışır. React arayüzü API ile aynı adresten
+sunulur. Kurulum ayarları depodaki `render.yaml` (Blueprint) dosyasındadır; çoğu adım otomatiktir.
+
+> Hesap açma, ödeme bilgisi ve anahtar girme adımlarını proje sahibi kendisi yapar. API anahtarları ve şifreler GitHub'a yazılmaz.
+
+## 1. Render'da kurulum (bir kez)
+
+1. https://render.com adresinde **GitHub hesabıyla** ücretsiz hesap açın.
+2. Panelde **New → Blueprint**'i seçin, `tuanaunal/Sinav-Degerlendirme-Sistemi` deposuna erişim verin ve depoyu seçin.
+3. Render `render.yaml` dosyasını okur ve iki kaynak gösterir: **sds** (web servisi) ve **sds-veritabani** (PostgreSQL 16).
+4. **Yz__Gemini__ApiKey** alanına Google AI Studio'dan aldığınız Gemini API anahtarını yapıştırın. Boş bırakırsanız sistem
+   yapay zekâsız çalışır ve bütün işlemler elle yapılır; anahtar sonradan servisin **Environment** sekmesinden eklenebilir.
+5. **Apply** deyin. İlk derleme 5–10 dakika sürer. Durum **Live** olunca adres `https://sds-xxxx.onrender.com` biçiminde görünür.
+
+Bundan sonra `main` dalına her gönderimde Render sistemi kendiliğinden yeniden derler (`autoDeploy`).
+
+## 2. İlk sistem yöneticisi şifresi
+
+1. Render panelinde **sds → Logs** sekmesini açın.
+2. `İlk sistem yöneticisi hesabı oluşturuldu: admin@selcuk.edu.tr. Geçici şifre: …` satırındaki geçici şifreyi alın.
+   Bu satır yalnızca veritabanı ilk oluşturulduğunda bir kez yazılır.
+3. Canlı adreste `admin@selcuk.edu.tr` ve geçici şifreyle giriş yapın. Sistem sizi şifre değiştirmeye yönlendirir; yeni şifre
+   belirlemeden işlem yapılamaz.
+
+## 3. İlk hesapları oluşturma (dekanlık ve bölüm başkanı)
+
+Canlı sistem temiz kurulur. İçinde demo hesap, ders, öğrenci veya not yoktur; yalnızca fakülte/bölüm tanımı, notlandırma
+kuralları, optik form şablonu ve ilk sistem yöneticisi bulunur.
+
+1. Sistem yöneticisiyle **Sistem Yönetimi → Kurum ve Dönemler**'de güncel akademik dönemi kontrol edin.
+2. **Kullanıcı İşlemleri → Yeni Kullanıcı** ile şu hesapları açın:
+   - **Dekanlık** rolüyle bir dekanlık hesabı (Teknoloji Fakültesi),
+   - **Bölüm Başkanı** rolüyle bir bölüm başkanı hesabı (Bilgisayar Mühendisliği),
+   - isteğe bağlı olarak denemek için bir **Öğretim Elemanı** hesabı.
+3. Her hesap için ekranda **bir kez** gösterilen geçici şifreyi not alın. Bu hesaplar ilk girişte şifre değiştirmek zorundadır.
+4. Hesapların e-postalarını teslim e-postasına yazın. Geçici şifreleri e-postaya yazmayın, ayrı ve güvenli bir yoldan iletin.
+
+Bölüm başkanı daha sonra **Bologna'dan Dersleri Getir** ile dersleri ve öğretim elemanlarını aktarabilir.
+
+## 4. Ücretsiz planın sınırları
+
+- Ücretsiz web servisi bir süre kullanılmazsa uyku moduna geçer. Uykudan sonraki ilk açılış yaklaşık bir dakika sürebilir;
+  sonraki istekler normal hızdadır. Hocaya bağlantıyı gönderirken bu bilgiyi eklemek yararlı olur.
+- Render'ın ücretsiz PostgreSQL veritabanının bir kullanım süresi vardır. Değerlendirme süresince yeterlidir; güncel süreyi Render
+  panelinde kontrol edin. Süre bitmeden **Yönetim → Yedekleme**'den yedek alınabilir.
+- Konteynerin diski kalıcı değildir. Yönetim → Yedekleme ile alınan yedekleri ekrandan **indirin**; servis yeniden başlayınca
+  sunucudaki yedek dosyaları silinir.
+
+## 5. Sorun giderme
+
+| Belirti | Çözüm |
+|---|---|
+| Derleme hatası (Events / Logs) | Aynı imaj her gönderimde GitHub Actions'ta da derlenip denenir; CI yeşilse Render'da **Manual Deploy → Clear build cache & deploy** deneyin. |
+| `Jwt:Anahtar en az 32 bayt olmalıdır` | Environment sekmesinde `Jwt__Anahtar` tanımlı olmalı (Blueprint rastgele üretir). |
+| Yapay zekâ "anahtar yok" diyor | Environment sekmesine `Yz__Gemini__ApiKey` ekleyip servisi yeniden başlatın. |
+| Geçici yönetici şifresi kayboldu | Veritabanında yönetici zaten var. Sıfırlamak için veritabanını silip yeniden oluşturmak gerekir; bu yüzden şifreyi ilk girişte hemen değiştirin. |
+
+## Diğer barındırma seçenekleri
+
+Kökteki `Dockerfile` her Docker destekli hizmette (Koyeb, Railway, Fly.io vb.) aynı şekilde çalışır. Gereken ortam değişkenleri:
+
+- `DATABASE_URL` (postgres://… biçiminde) veya `ConnectionStrings__Default`,
+- `Jwt__Anahtar` (en az 32 karakter),
+- isteğe bağlı olarak `Yz__Gemini__ApiKey`.
+
+Konteyner 8080 portunu dinler.

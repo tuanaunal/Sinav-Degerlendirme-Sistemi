@@ -240,7 +240,7 @@ yapılandırmasında (user-secrets / ortam değişkeni) tutulur. Böylece verita
 | Gereksinim | Durum |
 |---|---|
 | GitHub bağlantısı, README (kurulum, teknolojiler, yapılandırma, entegrasyonlar) | Hazır |
-| Canlı sistem bağlantısı | Yayına alınıyor (bağlantı teslim e-postasında) |
+| Canlı sistem bağlantısı | Render için hazır (`render.yaml`, `docs/teslim/CANLI_YAYIN.md`); bağlantı teslim e-postasında |
 | Düzeltmelerin açıklanması | Bu belge |
 | Sesli tanıtım videosu | Senaryo hazır (`VIDEO_SENARYOSU.md`); kayıt Google Drive'da paylaşılacak |
 | Rol bazlı kullanıcı kılavuzları | `kilavuzlar/` klasöründe PDF |
