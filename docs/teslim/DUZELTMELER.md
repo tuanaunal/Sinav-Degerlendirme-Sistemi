@@ -17,12 +17,13 @@ yönetim yetkisiyle erişmemeli; yardımcı öğretim elemanı yalnızca atandı
 üzerinden de yapılamamalı.
 
 **Yapılan düzeltme:**
-- Üç akademik rol yönergedeki tanımlarla uygulandı. Ayrıca isteğe bağlı **Sistem Yöneticisi** rolü var (madde 12).
-  - **Dekanlık:** dönem açma, kapatma ve arşivleme; bölüm başkanı atama; optik form ana şablonları; harf notu ve notlandırma
-    kuralları. Fakülteye özel kural ve şablon tanımlanabilir; ortak ayarlar bütün bölümlere uygulanır.
-  - **Bölüm başkanı:** Bologna'dan ders aktarma, derslere öğretim elemanı ve sorumlu atama, bölüm hesaplarını yönetme. Yalnızca
-    kendi bölümünde çalışır.
+- Üç akademik rol yönergedeki tanımlarla uygulandı. Ayrıca isteğe bağlı **Bilgi İşlem** rolü var (madde 12).
+  - **Dekanlık:** dönem açma, kapatma ve arşivleme; bölümler ve bölüm başkanları; optik form şablonları; harf notu ve
+    notlandırma kuralları; öğrencilerin KVKK talepleri. Tanımlar fakültenin bütün bölümlerinde geçerlidir.
+  - **Bölüm başkanı:** Bologna'dan ders aktarma, derslere öğretim elemanı ve sorumlu atama, bölümünün öğretim elemanı
+    hesaplarını yönetme. Yalnızca kendi bölümünde çalışır.
   - **Öğretim elemanı:** yalnızca ekibinde olduğu derslerin sınav, not, çıktı eşleştirmesi ve raporlarını yönetir.
+- Hesaplar basamaklıdır: herkes yalnızca bir alt basamağın hesaplarını açar, düzenler ve şifresini sıfırlar.
 - Dersin sorumlusu derse **yardımcı öğretim elemanı** ekleyip çıkarabilir. Yardımcı o dersin sınav ve değerlendirme işlemlerinin
   tamamını yapar. Dersi/sınavı silmek, değerlendirme planı ve yardımcıları belirlemek sorumluya aittir.
 - Yetki her uç noktada **sunucuda** denetlenir: rol politikaları, ders ekibi kontrolü, birim (bölüm/fakülte) kapsamı. Arşiv ve
@@ -41,11 +42,12 @@ erişememesi testlerle doğrulanıyor (`RolTestleri`, `YardimciTestleri`, `Fakul
 **Yapılan düzeltme:**
 - Kurumsal kimlik servisi olmadığı için sistem kendi hesaplarını yönetir. LDAP bağlantısı hazır ama varsayılan olarak kapalıdır.
 - Yeni açılan her hesaba ve onaylanan her şifre sıfırlamaya **rastgele, tek kullanımlık geçici şifre** üretilir.
-  - Geçici şifre yöneticiye yalnızca bir kez gösterilir; veritabanında yalnızca BCrypt özeti tutulur.
+  - Geçici şifre hesabı açan kişiye yalnızca bir kez gösterilir; veritabanında yalnızca BCrypt özeti tutulur.
   - Ortak veya kurala dayalı tahmin edilebilir şifre kullanılmaz.
 - Geçici şifreyle giren kullanıcı **şifre değiştirmeden hiçbir işlem yapamaz**. Bu kural sunucu politikasıyla uygulanır.
-- İlk sistem yöneticisinin şifresi kurulumda rastgele üretilir ve ilk girişte değiştirilmesi zorunludur.
-- "Şifremi unuttum" talebi yöneticiye/bölüm başkanına düşer; onaylanınca yine geçici şifre üretilir.
+- İlk bilgi işlem hesabının şifresi kurulumda rastgele üretilir ve ilk girişte değiştirilmesi zorunludur.
+- "Şifremi unuttum" talebi bir üst basamağa düşer (öğretim elemanınınki bölüm başkanına, bölüm başkanınınki dekanlığa,
+  dekanlığınki bilgi işleme); onaylanınca yine geçici şifre üretilir.
 
 **Son durum:** Tamamlandı. Şifreler hiçbir işlem kaydına yazılmaz.
 
@@ -60,7 +62,7 @@ ayrıştırma, elle giriş ve optik verideki anahtar kaydı. Anahtar onaylanmada
   1. **Yapay zekâyla** soru dosyasından: soru, seçenek, doğru cevap ve puan önerilir. Belgede olmayan cevap uydurulmaz, boş
      bırakılır.
   2. **Elle**, cevap anahtarı düzenleyicisinden.
-  3. **Optik dosyadaki cevap anahtarı satırından** ("Optikten yükle").
+  3. **Optik dosyadaki cevap anahtarı satırından** ("Optikten seç").
 - Üç yolda da anahtar düzenleyicide öğretim elemanına gösterilir. Öğretim elemanı **kaydedip onaylamadan** öğrenci eşleştirmesi
   ve puanlama yapılmaz.
 - Notlar hesaplandıktan sonra anahtar değişirse etkilenen öğrenciler listelenir ve gerekçe istenir. Anahtarın her hâli sürüm
@@ -75,9 +77,10 @@ manuel işlemler çalışmalı.
 
 **Yapılan düzeltme:**
 - Sağlayıcıdan bağımsız bir yapay zekâ katmanı kuruldu: **Google Gemini** (ücretsiz katman), Anthropic Claude ve anahtarsız yerel
-  "Deneme" sağlayıcısı. Sistem yöneticisi sağlayıcıyı ekrandan seçer.
+  "Deneme" sağlayıcısı. Bilgi işlem sağlayıcıyı ekrandan seçer.
 - Yapay zekâ şu işlerde kullanılır:
   - soru dosyasından soru ve cevap anahtarı ayrıştırma,
+  - A, B, C… kitapçıklarının soru ve şık eşleştirmesi,
   - soru–öğrenme çıktısı eşleştirme önerisi,
   - sınav değerlendirme metni taslağı,
   - iyileştirme önerileri,
@@ -85,8 +88,9 @@ manuel işlemler çalışmalı.
 - Öğrenci adı/numarası ve öğretim elemanı adları gönderilmeden önce takma adlarla değiştirilir (kimliksizleştirme).
 - Taslaktaki sayılar analizle karşılaştırılır; uyuşmayanlar işaretlenir.
 - Her çağrı model ve sürümüyle değiştirilemez kayda yazılır.
-- API anahtarları koda ve veritabanına yazılmaz: geliştirmede `dotnet user-secrets`, sunucuda ortam değişkeni kullanılır. Yapay
-  Zekâ Ayarları ekranı anahtarın tanımlı olup olmadığını gösterir ve bağlantıyı test eder.
+- API anahtarı koda ve GitHub'a yazılmaz. Bilgi işlem anahtarı **Yapay Zekâ → API Anahtarları** bölümünden girer, değiştirir
+  veya siler ve bağlantıyı dener. Anahtar AES-256-GCM ile şifreli saklanır; ekranda yalnızca son dört karakteri görünür.
+  İstenirse anahtar sunucu ayarından da verilebilir (`dotnet user-secrets` veya ortam değişkeni).
 - Servise ulaşılamazsa anlaşılır bir mesaj gösterilir. Bütün işlemler (elle anahtar, elle eşleştirme, kendi metnini yazma)
   yapay zekâ olmadan çalışmaya devam eder.
 
@@ -119,7 +123,8 @@ yolunu önerir.
 gösterilmeli ve indirilebilmeli.
 
 **Yapılan düzeltme:**
-- Analiz ekranında her gruptan kaç kâğıt seçileceği **1–5 arasında** belirlenir.
+- Analiz ekranında her gruptan kaç kâğıt seçileceği **1–10 arasında** belirlenir; seçim sınava kaydedilir ve
+  Sınav Raporu'nda da kullanılır.
   - Yüksek ve düşük grup uçlardan, orta grup medyana en yakın öğrencilerden seçilir.
   - Gruplar birbiriyle örtüşmez.
 - Her kâğıtta öğrencinin cevapları, doğru/yanlış/boş durumu, soru puanları ve toplam puan görünür.
@@ -158,7 +163,7 @@ kaydedilmeli; kayıtlar görüntülenip filtrelenip indirilebilmeli; hiyerarşiy
   - Öğretim elemanı kendi işlemlerini ve sorumlusu olduğu derslerdeki yardımcı işlemlerini görür.
   - Bölüm başkanı bölümünün derslerindeki ve hesaplarındaki işlemleri görür.
   - Dekanlık fakültesindeki işlemleri görür.
-  - Kategori, tarih, arama ve "yalnızca değişiklikler" süzgeçleri vardır; Excel'e indirilir.
+  - Kategori, tarih, arama ve "yalnızca değişiklikler" süzgeçleri vardır; PDF, Word ve Excel olarak indirilir.
 - Yardımcının işlemleri kendi kullanıcı kimliğiyle kaydedilir.
 
 **Son durum:** Tamamlandı.
@@ -169,16 +174,16 @@ kaydedilmeli; kayıtlar görüntülenip filtrelenip indirilebilmeli; hiyerarşiy
 son onay öğretim elemanında olmalı, analizler tek soru üzerinden yapılmalı.
 
 **Yapılan düzeltme:**
-- Her kitapçığın sorusu A kitapçığındaki karşılığıyla eşlenir.
-- Şıklar karıştırıldıysa **şık eşlemesi** girilir (ör. CABDE).
-- Sistem uyuşmayan doğru cevapları kırmızıyla işaretler; "Anahtardan öner" cevap anahtarından önerilen eşlemeyi getirir.
-  Eşlenen sorunun doğru cevabı A'nınkiyle uyuşmazsa kayıt reddedilir.
-- Son kayıt ve onay öğretim elemanındadır.
+- Cevap Anahtarı adımında her kitapçığın sorusu ve şıkları A kitapçığındaki karşılığıyla eşlenir.
+- Kitapçığın soru dosyası (PDF veya Word) yüklenirse **yapay zekâ eşleştirmeyi önerir**. Emin olmadığı satırlar sarı, doğru
+  cevabı uyuşmayanlar kırmızı görünür.
+- Öğretim elemanı her satırı **elle** değiştirebilir veya bütün tabloyu yapay zekâ olmadan doldurabilir.
+- **Anahtarını A'dan Çıkar** düğmesi kitapçığın doğru cevaplarını A kitapçığının anahtarından hesaplar.
+- Önerilen eşleştirme öğretim elemanı onaylamadan kaydedilmez. Doğru cevaplar uyuşmuyorsa kayıt reddedilir.
 - Puanlama her öğrencinin kendi kitapçık anahtarıyla yapılır. Cevaplar A kitapçığı şıklarına çevrilerek saklanır; böylece soru
   analizi, şık dağılımı ve öğrenme çıktısı raporu bütün kitapçıklar için tek soru üzerinden hesaplanır.
 
-**Son durum:** Tamamlandı. Öneri yapay zekâyla değil cevap anahtarından yapılır, çünkü kitapçıkların ayrı soru metinleri sisteme
-yüklenmez. Öneri yalnızca doğru şıkkın yerini bildiğinden diğer şıkların kâğıttan kontrolü ekranda hatırlatılır.
+**Son durum:** Tamamlandı (`KitapcikEslestirmeTestleri`, `SikEslemesiTestleri`).
 
 ### 10. Sınavın genel yapay zekâ destekli değerlendirmesi
 
@@ -190,7 +195,8 @@ bölümü olmalı.
   genel başarı, zorlanılan konular ve sorular, başarılı ve eksik kalan öğrenme çıktıları, iyileştirme önerileri.
 - Taslaktaki sayılar analizle denetlenir. Taslak kaydedilmez; öğretim elemanı istediği gibi düzenler, ekler, çıkarır veya kendi
   metnini yazar.
-- Kaydedilen metin resmî sınav raporuna girer; taslağın yapay zekâdan geldiği ve modeli raporda belirtilir.
+- Kaydedilen metin resmî sınav raporuna girer. İndirilen raporda yapay zekâ veya model adı geçmez; taslağın hangi modelle
+  hazırlandığı yalnızca sistemin içinde izlenir.
 - Dönem değerlendirmesi için de aynı yapı vardır.
 
 **Son durum:** Tamamlandı.
@@ -201,38 +207,49 @@ bölümü olmalı.
 durumlarıyla izlenmeli.
 
 **Yapılan düzeltme:**
-- Sınav analiz raporu ve dönem değerlendirme raporu için **Bölüm Başkanlığına Gönder** eklendi.
+- Sınav analiz raporu ve dönem değerlendirme raporu için **Bölüm Başkanlığına Gönderim** kartı eklendi.
+- **İncele ve Gönder** raporun gidecek hâlini ve otomatik kontrolleri gösterir. Öğretim elemanı raporu incelediğini
+  onaylamadan gönderemez.
 - Durumlar: Taslak → Gönderildi → Revizyon İstendi → Onaylandı. Bölüm başkanı gerekçeyle revizyon ister veya onaylar.
 - Bölüm başkanlığı ve dekanlık yalnızca gönderilmiş raporları görür; bölüm/fakülte ortalamaları yalnızca gönderilmiş raporlardan
-  hesaplanır. Karşılaştırma, sürekli iyileştirme ve soru bankası ekranları da gönderilmemiş raporun sonuçlarını göstermez.
+  hesaplanır. Karşılaştırma, sürekli iyileştirme, soru bankası ve bileşen notu ekranları da gönderilmemiş raporun sonuçlarını göstermez.
 - Gönderilmiş raporu etkileyen her değişiklik sunucuda engellenir (önce gönderim geri çekilir). Her geçiş geçmişe ve işlem kaydına
   yazılır.
 
 **Son durum:** Tamamlandı.
 
-### 12. İsteğe bağlı Sistem Yöneticisi (Bilgi İşlem)
+### 12. İsteğe bağlı Sistem Yöneticisi (sistemde: Bilgi İşlem)
 
 **Tespit edilen eksiklik:** İsteğe bağlı teknik yönetici rolü: dekanlık hesapları, yönetici şifre sıfırlama, teknik ayarlar,
 API anahtarı yönetim ekranı. Akademik değerlendirme yetkisi olmamalı.
 
 **Yapılan düzeltme:**
-- **Sistem Yöneticisi** rolü fakülte ve dekanlık hesaplarını oluşturur, yönetici şifrelerini sıfırlar.
-- Teknik ayarları yönetir: yapay zekâ sağlayıcısı, yedekleme/geri yükleme, KVKK araçları, çöp kutusu, hata kayıtları.
-- Ders açamaz, not giremez, akademik raporları düzenleyemez.
-- Yapay Zekâ Ayarları ekranı sağlayıcıyı seçer, anahtarın tanımlı olup olmadığını gösterir ve bağlantıyı test eder.
+- **Bilgi İşlem** rolü fakülteleri ve dekanlık hesaplarını oluşturur, dekanlık şifrelerini sıfırlar.
+- Teknik ayarları yönetir: yapay zekâ sağlayıcısı ve API anahtarı, yedekleme/geri yükleme, işlem ve hata kayıtları.
+- Ders, öğrenci ve not görmez; akademik raporlara erişemez.
+- Anahtarı şifreleyen gizli değer veritabanında değil sunucu ayarındadır. Bu yüzden veritabanı yedeği tek başına API anahtarını
+  açığa çıkarmaz.
 
-**Son durum:** Tamamlandı. Güvenlik gereği **anahtarın kendisi ekrandan girilmez**: anahtar veritabanına yazılmaz, sunucunun gizli
-yapılandırmasında (user-secrets / ortam değişkeni) tutulur. Böylece veritabanı yedeğiyle veya ekran üzerinden sızamaz.
+**Son durum:** Tamamlandı.
 
 ---
 
 ## B. Proje incelemesinde bize özel iletilen eksiklikler
 
-> Bu bölüm, hocamızın bireysel geri bildirimi geldiğinde aynı düzende doldurulacaktır.
-
-| Tespit edilen eksiklik | Yapılan düzeltme | Son durum |
-|---|---|---|
-| … | … | … |
+| # | Tespit edilen eksiklik | Yapılan düzeltme | Son durum |
+|---|---|---|---|
+| 1 | Bilgi işlemin ekranında gereğinden fazla bölüm var; hesaplar basamak basamak açılmalı. | Bilgi işlem yalnızca fakülteleri, dekanlık hesaplarını ve teknik işleri (yapay zekâ, yedekleme, kayıtlar) görür; ders, öğrenci ve not görmez. Herkes yalnızca bir alt basamağın hesaplarını yönetir: bilgi işlem → dekanlık → bölüm başkanı → öğretim elemanı. | Tamamlandı |
+| 2 | Yapay zekâ API anahtarı arayüzden girilip değiştirilebilmeli. | **Yapay Zekâ → API Anahtarları** bölümünde anahtar girilir, değiştirilir, silinir ve denenir. Anahtar şifreli saklanır; ekranda yalnızca son dört karakteri görünür. | Tamamlandı |
+| 3 | Yüksek, orta ve düşük gruplarda kaç öğrencinin gösterileceğini öğretim elemanı seçmeli. | Her grup için 1–10 arasında sayı seçilir. Seçim sınava kaydedilir; ekranda ve raporda aynı sayı kullanılır. | Tamamlandı |
+| 4 | A, B, C kitapçıkları olan sınavda soruları ve doğru cevapları yapay zekâ eşleştirmeli. | Her kitapçığın soru dosyası yüklenir. Yapay zekâ B, C… kitapçığındaki her sorunun ve şıkkın A'daki karşılığını önerir; doğru cevaplar A'nın anahtarından hesaplanır. | Tamamlandı |
+| 5 | Rapor bölüm başkanına hemen gitmemeli; öğretim elemanı son düzeltmeleri yapıp onayladıktan sonra göndermeli. | **İncele ve Gönder** penceresinde raporun gidecek hâli ve otomatik kontroller (eksik metin, uyuşmayan sayı, eşleştirilmemiş soru) görünür. "Raporu inceledim" kutusu işaretlenmeden rapor gönderilemez; bu kural sunucuda da denetlenir. | Tamamlandı |
+| 6 | İndirilen raporlarda yapay zekâ, API veya model adı geçmemeli. | Bu ifadeler indirilen bütün raporlardan kaldırıldı. Hangi metinde yapay zekâdan yararlanıldığı yalnızca sistemin içinde izlenir. | Tamamlandı |
+| 7 | Öğretim elemanı soruların yerini elle de belirleyebilmeli. | Kitapçık eşleştirme tablosunda her sorunun ve şıkkın karşılığı elle değiştirilebilir. Yapay zekâ kullanılmadan bütün tablo elle doldurulabilir. | Tamamlandı |
+| 8 | Her analiz PDF veya Word olarak, resmî Selçuk düzeninde indirilebilmeli. | Raporların tamamı ve her bölümü ayrı ayrı PDF, Word ve Excel olarak iner. PDF ve Word belgeleri resmî yazı düzenindedir (üniversite başlığı, Times New Roman, imza alanı). | Tamamlandı |
+| 9 | Dekanlık ile bölüm başkanlığı iç içe bir hiyerarşide olmalı. | Dekanlık bölümleri ve bölüm başkanlarını yönetir; seçtiği bölümün başkanının gördüğü ekranı salt okunur açar. | Tamamlandı |
+| 10 | Raporları herkes görmemeli; bölüm başkanı ve dekanlık ancak öğretim elemanı onayladıktan sonra görmeli. | Gönderilmeyen raporun yalnızca durumu görünür, sonuçları görünmez. Bileşen notları da dönem raporu gönderilmeden açılmaz. Bölüm ve fakülte ortalamaları yalnızca gönderilmiş raporlardan hesaplanır. | Tamamlandı |
+| 11 | Optik form şablonlarını ve harf notu kurallarını dekanlık belirlemeli. | İkisi de bilgi işlemden alınıp **Dekanlık İşlemleri**'ne taşındı; tanımlar fakültenin bütün bölümlerinde geçerlidir. | Tamamlandı |
+| 12 | Dekanlık ekranı işlemler ve izleme olarak ayrılmalı. | Ekran iki bölümdür: **Dekanlık İşlemleri** (yönetim) ve **Bölümleri İzleme** (salt okunur). İsteyen dekanlık yalnızca işlemler bölümünü kullanabilir (Ekran Tercihi). | Tamamlandı |
 
 ---
 
@@ -250,9 +267,6 @@ yapılandırmasında (user-secrets / ortam değişkeni) tutulur. Böylece verita
 
 ## D. Tamamlanamayan veya sınırlı işlevler
 
-- **Yapay zekâ API anahtarının ekrandan girilmesi:** Bilinçli olarak yapılmadı. Anahtar sunucu yapılandırmasında tutulur;
-  ekran durumunu gösterir ve test eder (madde 12).
-- **Kitapçık şık eşlemesinde yapay zekâ önerisi:** Kitapçıkların ayrı soru metinleri sisteme yüklenmediği için öneri cevap
-  anahtarından yapılır (madde 9).
+- **Yapay zekâ kotası:** Gemini'nin ücretsiz katmanında günlük istek sınırı vardır. Sınır dolunca bütün işlemler elle yapılabilir.
 - **Canlı Bologna aktarımı:** Bologna sitesine erişime bağlıdır; erişilemezse Excel şablonuyla aynı akış kullanılır.
 - **Kurumsal kimlik doğrulama (LDAP):** Bağlantı hazırdır ama üniversitenin servis bilgisi olmadığından kapalıdır.

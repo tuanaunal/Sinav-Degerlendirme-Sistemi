@@ -23,7 +23,7 @@ Yönerge (madde 58): *KVKK ve kurum bilgi güvenliği kurallarına uyulur; yedek
 
 ## Hak talepleri (KVKK m.11)
 
-- **Bilgi talebi:** Yönetim → KVKK → öğrenci numarası → *Veri Dökümü* (Excel: öğrenci, sınav sonuçları, bileşen notları, not değişiklikleri).
+- **Bilgi talebi:** Dekanlık İşlemleri → KVKK → öğrenci numarası → *Veri Dökümü* (Excel: öğrenci, sınav sonuçları, bileşen notları, not değişiklikleri).
 - **Silme talebi:** *Anonimleştir* (öğrenci numarası yeniden yazılarak teyit, gerekçe zorunlu). Numara `ANON-0000123`, ad
   "Anonimleştirilmiş Öğrenci" olur; sonuç, optik kayıt ve not geçmişindeki kopyalar da değişir. Not geçmişi tetikleyicisi yalnızca bu
   değişikliğe izin verir. Puanlar istatistikler bozulmasın diye kalır, kişiyle ilişkisi kopar. Geri alınamaz.

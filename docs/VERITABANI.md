@@ -81,8 +81,8 @@ talebine rastgele, tek kullanımlık bir **geçici şifre** üretilir. Geçici �
 
 | Rol | E-posta | Personel no | Şifre |
 |---|---|---|---|
-| Sistem Yöneticisi | `admin@selcuk.edu.tr` | 10001 | `admin10001*` |
-| Öğretim Elemanı + Yönetici | `elif.yildirim@selcuk.edu.tr` | 20417 | `elif.yildirim20417*` |
+| Bilgi İşlem | `admin@selcuk.edu.tr` | 10001 | `admin10001*` |
+| Öğretim Elemanı | `elif.yildirim@selcuk.edu.tr` | 20417 | `elif.yildirim20417*` |
 | Öğretim Elemanı | `mehmet.kaya@selcuk.edu.tr` | 20533 | `mehmet.kaya20533*` |
 | Bölüm Başkanı | `ahmet.arslan@selcuk.edu.tr` | 20101 | `ahmet.arslan20101*` |
 | Dekanlık | `dekanlik.teknoloji@selcuk.edu.tr` | 10002 | `dekanlik.teknoloji10002*` |

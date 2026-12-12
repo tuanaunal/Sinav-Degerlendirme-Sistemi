@@ -24,7 +24,7 @@ tıklanacağı** ve **ne söyleneceği** sırasıyla yazılıdır. Toplam süre 
    20 istekle sınırlıdır; sunum günü yapay zekâyı denemelerde harcamayın.
 4. Sunumdan sonra sistemi masaüstündeki **SDS - Durdur** kısayoluyla kapatın.
 
-**Rol sırası (en az giriş-çıkış):** Öğretim Elemanı → Yardımcı Öğretim Elemanı → Bölüm Başkanı → Dekanlık → Sistem Yöneticisi. Rol değiştirirken sağ üstteki
+**Rol sırası (en az giriş-çıkış):** Öğretim Elemanı → Yardımcı Öğretim Elemanı → Bölüm Başkanı → Dekanlık → Bilgi İşlem. Rol değiştirirken sağ üstteki
 menüden **Çıkış Yap**, sonra diğer hesapla giriş.
 
 **Her ekranda:** sağ üstteki altın renkli **Rehber** düğmesi o ekranın vurgulamalı turunu açar; kullanıcı menüsündeki
@@ -39,7 +39,7 @@ menüden **Çıkış Yap**, sonra diğer hesapla giriş.
   ölçme-değerlendirme platformu. Sınavın optik okuyucudan çıkan dosyasından başlayıp notlara, istatistiklere, öğrenme ve program
   çıktısı başarısına, resmi analiz formuna ve MÜDEK sürekli iyileştirme kaydına kadar bütün süreci yönetiyor."
 - "Sol taraftaki sayılar sistemin özeti: **6 adımlı** sınav süreci, **3 sınav biçimi** (çoktan seçmeli, açık uçlu, karma),
-  **4 kullanıcı rolü** (öğretim elemanı, bölüm başkanı, dekanlık, sistem yöneticisi)."
+  **4 kullanıcı rolü** (öğretim elemanı, bölüm başkanı, dekanlık, bilgi işlem)."
 - "Sistemdeki kadro, dersler, öğrenme çıktıları ve program çıktıları gerçek: Bologna Bilgi Paketi'nden alındı. Öğrenciler ve
   notlar yönergenin istediği gibi sentetik."
 - "Yapay zekâ analiz ve değerlendirmede aktif olarak kullanılıyor; öğrenci kimlikleri hiçbir zaman yapay zekâya gönderilmiyor."
@@ -57,8 +57,8 @@ menüden **Çıkış Yap**, sonra diğer hesapla giriş.
   yeşil girildi, sarı devam ediyor, gri girilmedi. Akademik yıl seçilerek geçmiş dönemlere dönülüyor; arşivlenmiş dönemler salt okunur."
 
 ### 1.2 Ders sayfası: Bilgisayar Mühendisliği Uygulamaları (3301751)
-- "Ders ekibi: sorumlu öğretim elemanı ve yardımcılar. Yardımcılar sınav girişinin bütün adımlarını yapabiliyor; silme ve
-  değerlendirme metnini kesinleştirme sorumluya ait."
+- "Ders ekibi: sorumlu öğretim elemanı ve yardımcılar. Yardımcılar sınav girişinin bütün adımlarını yapabiliyor; silme,
+  değerlendirme planı ve ekip sorumluya ait."
 - **Bologna Bilgileri** düğmesini kısaca gösterin: "AKTS, kredi, öğrenme çıktıları ve her çıktının program çıktılarına katkı
   düzeyi. Program çıktısı başarısı bu katkılarla hesaplanıyor." Geri dönün.
 - Vize ve Final yeşil (girilmiş), **Bütünleme gri**: "Şimdi bütünleme sınavını sizin önünüzde canlı gireceğiz."
@@ -79,6 +79,9 @@ menüden **Çıkış Yap**, sonra diğer hesapla giriş.
 - **Kitapçık A → Optikten seç** açılır listesinden **(A Kitapçık) CEVAP ANAHTARI** seçin → "20/20 cevap" olur.
 - Söylenecek: "Optik okuyucuya cevap anahtarı da okutulduğu için anahtarı elle girmiyoruz. Soru kâğıdı Word veya PDF olarak
   yüklenirse yapay zekâ anahtarı oradan da önerebiliyor. Bir soru iptal edilirse puanı herkese veriliyor."
+- (Sorulursa) "Birden çok kitapçık varsa aynı adımda **Kitapçık Eşleştirme** açılıyor: B'nin soru dosyası yüklenince yapay zekâ
+  soruları, şıkları ve doğru cevapları A ile eşleştiriyor; her satır elle değiştirilebiliyor, onaylamadan kaydedilmiyor."
+  Göstermek için `ornek-veriler/Vize_Sorulari_3301751.docx` ve `Vize_Sorulari_3301751_B_Kitapcigi.docx` kullanılabilir.
 - **Kaydet ve İleri**.
 
 **3. Adım · Veri Eşleştirme** (sunumun en etkileyici anı)
@@ -105,13 +108,20 @@ Yukarıdan aşağı kaydırarak:
 - Kartlar: toplam 30, giren 25, ortalama 65,2, başarı oranı %88.
 - **Puan dağılımı**, **soru bazlı başarı**, **şık dağılımı**: "Doğru cevaptan daha çok seçilen yanlış şık cevap anahtarı hatasını
   gösterir."
+- **Örnek kâğıtlar**: grup başına kâğıt sayısını değiştirin: "Yüksek, orta ve düşük gruptan kaç kâğıt gösterileceğini hoca
+  seçiyor, 1 ile 10 arasında; rapora da aynı sayı giriyor."
 - **Madde analizi**: "Her sorunun güçlük ve ayırt edicilik indeksi, sınavın Cronbach alfa güvenirliği."
 - **Öğrenme çıktıları** ve **program çıktısı başarısı**: "%50 eşiğinin altındakiler işaretleniyor."
 - **İyileştirme önerileri → Öneri Üret** (bir kez; daha önce üretildiyse düğme "Yeniden Üret" yazar): "Yapay zekâ istatistikleri yorumlayıp öneri yazıyor, sayılar
   analizle karşılaştırılıyor. Kabul edilen öneri tek tıkla MÜDEK önlemine dönüşüyor."
 - **Sınavın Değerlendirmesi → Yapay zekâ ile taslak oluştur**. Yapay zekâ yanıt vermezse **Otomatik metni kullan**:
   "Kurallarla üretilen metin her zaman hazır."
-- Üstte **Resmi Form**: "Bölümün Sınav Başarısı Analiz ve Değerlendirme Formu kendiliğinden dolu iniyor." İnen Excel'i açıp gösterin.
+- Üstte **Resmî Form** ve **Sınav Raporu**: "Bölümün Sınav Başarısı Analiz ve Değerlendirme Formu kendiliğinden dolu iniyor.
+  Raporlar resmî yazı düzeninde PDF, Word ve Excel olarak iniyor; yalnızca bir bölüm gerekiyorsa başlığındaki **İndir** yeterli."
+  İnen PDF'i açıp gösterin.
+- **İncele ve Gönder**: "Rapor bölüm başkanına kendiliğinden gitmiyor. Önce gidecek hâlini ve sistemin bulduğu eksikleri
+  görüyorum; 'Raporu inceledim' demeden gönder düğmesi açılmıyor." Denemeyi sürdürecekseniz **Vazgeç** ile kapatın; gönderirseniz
+  rapor kilitlenir (**Gönderimi Geri Çek** ile açılır).
 
 ### 1.5 Dönem Değerlendirmesi
 Üstteki gezinti yolundan derse dönün → **Dönem Değerlendirme**.
@@ -124,7 +134,7 @@ Yukarıdan aşağı kaydırarak:
 ### 1.6 Karşılaştırma ve MÜDEK (ders sayfasının altı)
 - **Önceki Dönemlerle Karşılaştırma**: "2025-2026 ile 2026-2027 yan yana; öğrenme çıktısı başarılarının değişimi."
 - **Sürekli İyileştirme (MÜDEK)**: "Geçen yıl ÖÇ3 %42,6 ile eşiğin altındaydı; önlem alındı, bu yıl %66,3. MÜDEK'in istediği
-  kapalı döngü kanıtı. **MÜDEK Kaydı** Excel olarak iniyor."
+  kapalı döngü kanıtı. **MÜDEK Kaydı** PDF, Word veya Excel olarak iniyor."
 
 ---
 
@@ -149,6 +159,8 @@ Yukarıdan aşağı kaydırarak:
 - **Derslerim**: "Bölüm başkanı da ders veren bir öğretim üyesi; kendi dersleri burada. Ek olarak Bölüm Panosu var."
 - **Bölüm Panosu**: "Bölümün bütün dersleri, eğitmenleri ve vize, final, bütünleme sonuçları tek tabloda. Sonuçlar salt okunur;
   hücreye tıklayınca analiz açılıyor, öğrenci kimlikleri gizli."
+  - "Hocanın göndermediği raporun sonucu burada görünmüyor; yalnızca **Taslak** yazıyor. Gönderilen raporu ben onaylıyorum veya
+    gerekçesini yazıp revizyon istiyorum."
   - **Ekibi düzenle**: "Derse öğretim elemanı atama bölüm başkanında."
   - **Program Çıktıları**: "Bölümün program çıktılarını bölüm başkanı tanımlıyor."
 - **Bologna'dan Dersleri Getir → Bologna'dan Getir**: "Selçuk Bologna Bilgi Paketi'ne canlı bağlanıyor. Bu dönemin 36 dersi
@@ -164,35 +176,41 @@ Yukarıdan aşağı kaydırarak:
 
 **Giriş:** Prof. Dr. Humar Kahramanlı Örnek (`hkahramanli@selcuk.edu.tr`)
 
-- **Fakülte Panosu**: "Dekanlık fakültedeki bütün bölümleri görüyor; özet sayılar ve her dersin sonuçları."
-- **Fakülte Raporu ve Tamamlanma Takibi**: "37 dersin 37'si tamamlanmış; ağırlıklı ortalama, hedefin altında kalan öğrenme
-  çıktıları ve program çıktısı başarıları. Kalite komisyonu ve MÜDEK raporu için hazır."
+- "Dekanlık ekranı iki bölüm: **Dekanlık İşlemleri** ve **Bölümleri İzleme**. İsteyen dekanlık **Ekran Tercihi**'nden izleme
+  bölümünü kapatabiliyor."
+- **Dekanlık İşlemleri → Bölüm Başkanları**: "Dekanlık bölüm başkanını belirliyor; bölüm başkanı da öğretim elemanlarını. Herkes
+  yalnızca bir altını yönetiyor."
+- **Notlandırma Kuralları**: "Vize-final ağırlıkları, harf aralıkları, eşikler yönetmeliğe göre ve sürümlü: yeni sürüm yürürlük
+  döneminden itibaren uygulanıyor, geçmiş dönemlerin hesabı değişmiyor."
+- **Optik Form Ayarları**: "Farklı optik formlar şablon olarak tanımlanıyor; dosyayla denenip alanların doğru okunduğu görülüyor."
+- **KVKK**: "Öğrencinin kişisel veri dökümü, kimliğin anonimleştirilmesi ve saklama süresi dolanların toplu anonimleştirilmesi."
+- **Bölümleri İzleme**: "Bölüm başkanının gördüğü ekran, salt okunur. Gönderilmeyen raporun sonucu dekanlığa da görünmüyor."
+- **Fakülte Raporu ve Tamamlanma Takibi**: "Hangi dersin raporunun gönderildiği adım adım; ağırlıklı ortalama, hedefin altında
+  kalan öğrenme çıktıları ve program çıktısı başarıları yalnızca gönderilmiş raporlardan. Kalite komisyonu ve MÜDEK için hazır."
 - **Derslerim**: "Dekanımız Makine Öğrenmesi dersini veriyor; dekan da ders verebiliyor."
-- Kullanıcı menüsü → **Dekanlık Yönetimi → Notlandırma Kuralları**: "Vize-final ağırlıkları, harf aralıkları, eşikler yönetmeliğe göre ve sürümlü:
-  yeni sürüm yürürlük döneminden itibaren uygulanıyor, geçmiş dönemlerin hesabı değişmiyor."
 - **İşlem Kayıtları**: "Kim, ne zaman, neyi değiştirdi; değiştirilemez ve silinemez. Az önce girdiğimiz bütünleme de burada."
 
 ---
 
-## 4. Sistem Yöneticisi (4 dakika)
+## 4. Bilgi İşlem (3 dakika)
 
-**Giriş:** Sistem Yöneticisi (`admin@selcuk.edu.tr`)
+**Giriş:** Bilgi İşlem (`admin@selcuk.edu.tr`)
 
-- **Kullanıcı İşlemleri**: "Hesap açma, rol verme, pasif yapma. Yeni kullanıcıya rastgele geçici şifre üretiliyor, ilk girişte
-  değiştirmek zorunlu." **Derslere Eğitmen Atama** sekmesini gösterin.
-- **Yapay Zekâ**: "Sağlayıcı Gemini veya Claude seçilebiliyor. **Bağlantı ve kimliksizleştirme testi** gönderilen metinde öğrenci
+- "Bilgi işlem yalnızca teknik işleri görüyor: ders, öğrenci ve not ekranı yok."
+- **Dekanlık Hesapları** ve **Fakülteler**: "Bilgi işlem yalnızca fakülteleri ve dekanlık hesaplarını açıyor. Yeni hesaba rastgele
+  geçici şifre üretiliyor, ilk girişte değiştirmek zorunlu."
+- **Yapay Zekâ**: "Sağlayıcı Gemini veya Claude seçilebiliyor. **API anahtarı** buradan girilip değiştiriliyor; şifreli saklanıyor,
+  yalnızca son dört karakteri görünüyor. **Bağlantı ve kimliksizleştirme testi** gönderilen metinde öğrenci
   kimliği olmadığını gösteriyor. **Çağrı kayıtları**: her yapay zekâ isteğinin kimden, ne amaçla, hangi modelle, kaç saniyede
   yapıldığı." Az önceki çağrıları gösterin.
-- **Optik Form Ayarları**: "Farklı optik formlar şablon olarak tanımlanıyor; dosyayla denenip alanların doğru okunduğu görülüyor."
 - **Yedekleme**: "Tam yedek alınıyor, **Doğrula** canlı veriye dokunmadan yedeği geçici bir veritabanında açıp denetliyor."
-- **KVKK**: "Öğrencinin kişisel veri dökümü, kimliğin anonimleştirilmesi ve saklama süresi dolanların toplu anonimleştirilmesi."
-- **Çöp Kutusu**: "Silinen ders ve sınavlar önce buraya geliyor, 30 gün içinde notları ve eşleştirmeleriyle geri alınabiliyor."
+- **İşlem Kayıtları** ve **Hata Kayıtları**: "Girişler, hesap ve sistem işlemleri; beklenmeyen hatalar koduyla bulunuyor."
 
 ---
 
 ## 5. Kapanış (1 dakika)
 
-- "Sistem ASP.NET Core 8, PostgreSQL ve React ile yazıldı; **183 otomatik test** ve yönergedeki **kabul kriterlerinin her biri
+- "Sistem ASP.NET Core 8, PostgreSQL ve React ile yazıldı; **215 otomatik test** ve yönergedeki **kabul kriterlerinin her biri
   için testler** var (docs/KABUL_KRITERLERI.md). Docker ile tek komutla kurulabiliyor."
 - "Güvenlik: rol ve ders bazında yetki, şifrelerin hiçbir kayda yazılmaması, değiştirilemez işlem kaydı, gerekçeli not değişikliği,
   yapay zekâya kimliksiz veri."

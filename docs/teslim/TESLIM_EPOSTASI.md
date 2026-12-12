@@ -31,7 +31,7 @@ Tüm hesaplarda ilk girişte şifre değiştirmek zorunludur.
 
 | Rol | Kullanıcı adı (e-posta) |
 |---|---|
-| Sistem Yöneticisi (Bilgi İşlem) | [admin@…] |
+| Bilgi İşlem (Sistem Yöneticisi) | [admin@…] |
 | Dekanlık (Teknoloji Fakültesi) | [dekanlik@…] |
 | Bölüm Başkanı (Bilgisayar Mühendisliği) | [bolumbaskani@…] |
 | Öğretim Elemanı (deneme için) | [ogretimelemani@…] |
@@ -41,35 +41,40 @@ Geçici şifreler [ayrı e-postayla / şu yolla] iletilmiştir.
 **5. Bildirilen eksiklikler ve yapılan düzeltmeler**
 Her madde "Tespit edilen eksiklik – Yapılan düzeltme – Son durum" düzeninde ekteki belgede ve depoda
 (`docs/teslim/DUZELTMELER.md`) yer almaktadır. Özetle:
-- Roller yönergeye göre ayrıldı ve her işlem sunucuda yetki denetiminden geçiyor; sorumlu öğretim elemanı yardımcı atayabiliyor.
+- Roller basamaklı hâle getirildi (bilgi işlem → dekanlık → bölüm başkanı → öğretim elemanı) ve her işlem sunucuda yetki denetiminden geçiyor; sorumlu öğretim elemanı yardımcı atayabiliyor.
 - Geçici rastgele şifre ve ilk girişte zorunlu şifre değişikliği uygulandı.
 - Soru kitapçığı (PDF/Word) yükleniyor. Cevap anahtarı üç yolla oluşturuluyor: yapay zekâ, elle, optik satırı. Onay olmadan
   değerlendirme başlamıyor.
-- Yapay zekâ (Gemini) kimliksizleştirilmiş veriyle çalışıyor; anahtarlar kodda değil, servis yokken bütün işlemler elle
-  yapılabiliyor.
+- Yapay zekâ (Gemini) kimliksizleştirilmiş veriyle çalışıyor; servis yokken bütün işlemler elle yapılabiliyor.
 - Dersler, öğrenme çıktıları ve öğretim elemanları Bologna'dan aktarılıyor; değişiklikler onayla uygulanıyor.
-- Her başarı grubundan seçilen sayıda örnek kâğıt rapora ekleniyor ve indiriliyor.
+- Yüksek, orta ve düşük başarı gruplarından gösterilecek kâğıt sayısını (1–10) öğretim elemanı seçiyor; seçim rapora da yansıyor.
 - Değerlendirme planı ara sınav ve dönem sonu gruplarıyla hesaplanıyor; bonus ayrı ve sınırlı.
 - İşlem kayıtları önceki/yeni değerlerle tutuluyor ve rol hiyerarşisine göre görülüyor.
-- Çok kitapçıklı sınavlarda soru ve şık eşlemesi yapılıyor; analizler A kitapçığına göre birleşik.
+- Çok kitapçıklı sınavlarda soruların, şıkların ve doğru cevapların eşleştirmesini yapay zekâ öneriyor. Öğretim elemanı her satırı
+  elle değiştirebiliyor; onaylanmadan kaydedilmiyor.
 - Sınavın genel değerlendirmesi yapay zekâ taslağıyla hazırlanıp öğretim elemanınca düzenleniyor.
-- Raporlar "Bölüm Başkanlığına Gönder" ile açılıyor; durumları taslak, gönderildi, revizyon istendi, onaylandı olarak izleniyor.
-- İsteğe bağlı Sistem Yöneticisi rolü teknik yönetimle sınırlı.
-- [Bize özel iletilen eksiklikler ve düzeltmeleri]
+- Rapor, öğretim elemanı önizlemeyi inceleyip onaylamadan bölüm başkanlığına gitmiyor. Gönderilmeyen raporu bölüm başkanı ve
+  dekanlık göremiyor.
+
+Proje incelemesinde bize özel ilettiğiniz 12 not için yapılanlar aynı belgenin B bölümündedir. Yukarıdakilere ek olarak:
+- Bilgi işlem ekranı sadeleştirildi: yalnızca fakülteler, dekanlık hesapları ve teknik işler.
+- Yapay zekâ API anahtarı arayüzden girilip değiştirilebiliyor; şifreli saklanıyor.
+- Dekanlık ekranı "Dekanlık İşlemleri" ve "Bölümleri İzleme" olarak ikiye ayrıldı. Optik form şablonlarını ve harf notu kurallarını
+  dekanlık belirliyor.
+- Raporların tamamı ve her bölümü resmî yazı düzeninde PDF, Word ve Excel olarak indiriliyor. Raporlarda yapay zekâ ibaresi
+  geçmiyor.
 
 **6. Sesli tanıtım videosu**
 [Google Drive bağlantısı] (bağlantının erişime açık olduğu kontrol edildi)
 
 **7. Kullanıcı kılavuzları**
-Ekte PDF olarak: Sistem Yöneticisi, Dekanlık, Bölüm Başkanı, Öğretim Elemanı ve Yardımcı Öğretim Elemanı kılavuzları.
+Ekte PDF olarak: Bilgi İşlem, Dekanlık, Bölüm Başkanı, Öğretim Elemanı ve Yardımcı Öğretim Elemanı kılavuzları.
 Sistemde ayrıca her ekranda "Rehber" düğmesiyle açılan tanıtım turu ve tüm rolleri anlatan "Sistem Rehberi" bulunmaktadır.
 
 **8. Tamamlanamayan veya sınırlı işlevler**
-- Yapay zekâ API anahtarı güvenlik gereği ekrandan girilmez; sunucu yapılandırmasında tutulur. Ekran yalnızca durumu gösterir
-  ve bağlantıyı test eder.
-- Kitapçık şık eşlemesi önerisi yapay zekâyla değil cevap anahtarından yapılır; kitapçıkların ayrı soru metinleri sisteme
-  yüklenmez.
+- Gemini'nin ücretsiz katmanında günlük istek sınırı vardır; sınır dolunca işlemler elle yapılır.
 - Canlı Bologna aktarımı Bologna sitesine erişime bağlıdır; erişilemezse Excel şablonuyla aynı akış kullanılır.
+- Üniversitenin kimlik servisine (LDAP) bağlantı hazırdır, servis bilgisi olmadığından kapalıdır.
 - [Varsa diğerleri]
 
 Saygılarımızla,

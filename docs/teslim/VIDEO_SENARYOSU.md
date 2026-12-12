@@ -6,10 +6,10 @@ Hoca yalnızca ekranlar arasında gezinmeyi değil, işlemlerin ne işe yaradı�
 
 **Hazırlık**
 - Canlı sistemde kayıt yapılacaksa öğretim elemanı için boş bir sınav ve `ornek-veriler` klasöründeki dosyalar hazır olsun
-  (OBİS listesi, optik dosya, soru kâğıdı).
+  (OBİS listesi, optik dosya, A ve B kitapçığının soru dosyaları).
 - Tarayıcı penceresi 1920×1080, yakınlaştırma %100–110. Bildirimler kapalı.
 - Kayıt aracı: Windows'ta Xbox Game Bar (Win+G) veya OBS Studio. Mikrofon sesi kayıttan önce denensin.
-- Rol sırası: Sistem Yöneticisi → Dekanlık → Bölüm Başkanı → Öğretim Elemanı → Yardımcı → Bölüm Başkanı (onay).
+- Rol sırası: Bilgi İşlem → Dekanlık → Bölüm Başkanı → Öğretim Elemanı → Yardımcı → Bölüm Başkanı (onay).
 - Video Google Drive'a yüklenip "bağlantıya sahip olan herkes görüntüleyebilir" yapılır ve gizli pencerede açılarak denenir.
 
 ---
@@ -26,23 +26,25 @@ yönetici rolü var; her rolün yapabildikleri sunucuda denetleniyor. Önce ilk 
 **Söylenecek:** "Hesaplara rastgele, tek kullanımlık geçici şifre verilir. Geçici şifreyle giren kullanıcı şifresini
 değiştirmeden hiçbir işlem yapamaz; bu kural API'de de uygulanır. Şifre sıfırlamadan sonra da aynı kural geçerlidir."
 
-## 3. Sistem Yöneticisi (2 dk)
-**Ekran:** Sistem Yönetimi → Kullanıcı İşlemleri → Yapay Zekâ Ayarları → Yedekleme → Hata Kayıtları.
+## 3. Bilgi İşlem (2 dk)
+**Ekran:** Sistem Yönetimi → Dekanlık Hesapları → Fakülteler → Yapay Zekâ (API Anahtarları) → Yedekleme → Hata Kayıtları.
 **Söylenecek:**
-- "Bilgi işlem yöneticisi fakülte ve dekanlık hesaplarını açar, yönetici şifrelerini sıfırlar. Akademik değerlendirme yetkisi
-  yoktur: ders açamaz, not giremez."
-- "Yapay zekâ ayarlarında sağlayıcı seçilir, anahtarın tanımlı olup olmadığı görülür ve bağlantı test edilir. Anahtar güvenlik
-  gereği veritabanına ya da koda yazılmaz, sunucu yapılandırmasında tutulur."
-- "Yedekleme, KVKK araçları ve hata kayıtları da teknik yönetimin parçası."
+- "Yetkiler basamak basamak ilerliyor: herkes yalnızca bir altının hesabını yönetiyor. Bilgi işlem fakülteleri ve dekanlık
+  hesaplarını açar. Ders, öğrenci ve not görmez."
+- "Yapay zekâ sağlayıcısı ve API anahtarı buradan girilir, değiştirilir ve denenir. Anahtar şifreli saklanır; ekranda yalnızca
+  son dört karakteri görünür." (Kayıt sırasında gerçek anahtar yazmayın.)
+- "Yedekleme, işlem ve hata kayıtları da teknik yönetimin parçası."
 
 ## 4. Dekanlık (2 dk)
-**Ekran:** Dekanlık Yönetimi → Kurum ve Dönemler (dönem ekle, güncel yap, kapat/arşivle) → bölüm başkanı atama → Notlandırma
-Yönetmeliği → Optik Form → İşlem Kayıtları → Fakülte Panosu.
+**Ekran:** Dekanlık İşlemleri → Bölüm Başkanları → Bölümler ve Dönemler (dönem ekle, güncel yap, kapat/arşivle) → Notlandırma
+Kuralları → Optik Form Ayarları → KVKK → Ekran Tercihi → Bölümleri İzleme → Fakülte Raporu.
 **Söylenecek:**
+- "Dekanlık ekranı iki bölümden oluşuyor: kendi işlemleri ve bölümleri izleme. İsteyen dekanlık izleme bölümünü kapatabilir."
 - "Dekanlık akademik dönemleri açar, kapatır ve arşivler. Arşivlenen dönemde hiçbir kayıt değiştirilemez ama raporlar okunur."
-- "Bölüm başkanını dekanlık atar. Harf notu aralıkları, sınav ağırlıkları ve optik form ana şablonu burada tanımlanır; ortak
-  ayarlar bütün bölümlere uygulanır, gerekirse fakülteye özel sürüm oluşturulur."
-- "Fakülte panosunda bölümlerin sonuçları ve değerlendirmelerin tamamlanma durumu izlenir."
+- "Bölüm başkanını dekanlık atar. Harf notu aralıkları, sınav ağırlıkları ve optik form şablonları burada tanımlanır ve
+  fakültenin bütün bölümlerinde geçerli olur."
+- "Bölümleri İzleme'de bölüm başkanının gördüğü ekranı salt okunur açıyorum. Öğretim elemanının göndermediği raporun sonucunu
+  dekanlık da göremez, yalnızca durumunu görür."
 
 ## 5. Bölüm Başkanı — Bologna ve ekip (3 dk)
 **Ekran:** Bölüm Panosu → Bologna'dan Dersleri Getir → önizleme → öğretim elemanı önerisi → Seçilenleri Aktar → Ekibi düzenle →
@@ -57,7 +59,7 @@ Hesap Yönetimi.
 - "Bölüm başkanı yalnızca kendi bölümünü yönetir; başka bölümün derslerine ve hesaplarına erişemez."
 
 ## 6. Öğretim Elemanı — Sınav girişi (5 dk)
-**Ekran:** Derslerim → ders sayfası → değerlendirme planı → Ara Sınav (Vize) → 6 adım.
+**Ekran:** Derslerim → ders sayfası → değerlendirme planı → Ara Sınav (Vize) → 5 adım ve analiz.
 **Söylenecek:**
 - **Değerlendirme planı:** "Ara sınav grubu %40, dönem sonu grubu %60. Grup içinde vize %70, proje %20, kısa sınav %10 gibi
   ağırlıklar ayrı tanımlanır; toplamlar sistemce denetlenir. Bonus ayrı bir ek puan, nihai not 100'ü aşamaz."
@@ -66,22 +68,29 @@ Hesap Yönetimi.
 - **1. Dosya yükleme:** "OBİS sınıf listesi, optik okuyucu dosyası ve soru kâğıdı (PDF/Word)."
 - **2. Cevap anahtarı:** "Üç yol var: yapay zekâ soru kâğıdından ayrıştırır, elle girerim ya da optikteki anahtar satırından
   yüklerim. Hangisi olursa olsun anahtar bana gösterilir; kaydedip onaylamadan değerlendirme başlamaz."
+- **Kitapçık eşleştirme (aynı adımda):** "A ve B kitapçığında sorular ve şıklar farklı sırada. B'nin soru dosyasını yüklüyorum;
+  yapay zekâ her sorunun ve şıkkın A'daki karşılığını buluyor. Yanlış bulursa satırı elle değiştiriyorum. 'Anahtarını A'dan
+  Çıkar' B'nin doğru cevaplarını hesaplıyor. Ben onaylamadan hiçbir eşleştirme kaydedilmiyor."
 - **3. Eşleştirme:** "Optik kâğıtlar sınıf listesiyle eşleştirilir; eşleşmeyenler elle düzeltilir."
 - **4. Not düzenleme:** "Puan düzeltmesi gerekçe ister ve geçmişe önceki ve yeni değerle yazılır."
 - **5. Öğrenme çıktıları:** "Her soru bir veya birden çok öğrenme çıktısına eşlenir; yapay zekâ öneri verir, son karar benim.
-  Birden çok kitapçık varsa B kitapçığının soru ve şık eşlemesi burada yapılır; analiz A'ya göre tek soru üzerinden yürür."
+  Birden çok kitapçık olsa da analiz A kitapçığına göre tek soru üzerinden yürür."
 
 ## 7. Öğretim Elemanı — Analiz ve rapor (3 dk)
 **Ekran:** Analiz Raporu → istatistikler → madde analizi → öğrenme çıktısı başarısı → Örnek Kâğıtlar (sayı seç) → Sınavın
-Değerlendirmesi (yapay zekâ taslağı, düzenle, kaydet) → Rapor indir → Bölüm Başkanlığına Gönder.
+Değerlendirmesi (yapay zekâ taslağı, düzenle, kaydet) → bir bölümün "İndir" düğmesi → Sınav Raporu (PDF, Word) → İncele ve Gönder.
 **Söylenecek:**
 - "Ortalama, medyan, standart sapma, başarı oranı; her soru için güçlük ve ayırt edicilik; her öğrenme çıktısının başarısı."
-- "Örnek kâğıtlar: her başarı grubundan kaç kâğıt alınacağını ben seçiyorum, örneğin 3. Cevaplar, doğru-yanlış ve puanlar
+- "Örnek kâğıtlar: her başarı grubundan kaç kâğıt alınacağını ben seçiyorum, 1 ile 10 arasında. Cevaplar, doğru-yanlış ve puanlar
   raporla indiriliyor."
 - "Sınavın genel değerlendirmesi: yapay zekâ analizdeki sayılara dayanan bir taslak yazıyor, sayılar analizle denetleniyor.
   Ben düzenliyorum, ekliyorum veya tamamen kendim yazıyorum. Yapay zekâ karar vermiyor, destekliyor."
-- "Rapor hazır olduğunda 'Bölüm Başkanlığına Gönder' diyorum. Göndermeden önce bölüm başkanı raporu göremez; gönderdikten
-  sonra da rapor değiştirilemez, değişiklik için gönderimi geri çekmem gerekir."
+- "Raporun tamamını veya yalnızca istediğim bölümü PDF, Word ya da Excel olarak indiriyorum. Belge resmî yazı düzeninde:
+  üniversite başlığı, numaralı bölümler, imza alanı."
+- "Rapor bölüm başkanına kendiliğinden gitmiyor. 'İncele ve Gönder' raporun gidecek hâlini ve sistemin bulduğu eksikleri
+  gösteriyor. Düzeltmem gereken bir şey varsa kapatıp düzeltiyorum. 'Raporu inceledim' demeden gönderemiyorum."
+- "Göndermeden önce bölüm başkanı ve dekanlık raporu göremez. Gönderdikten sonra rapor kilitlenir; değişiklik için gönderimi
+  geri çekmem gerekir."
 
 ## 8. Yardımcı Öğretim Elemanı (1 dk)
 **Ekran:** Yardımcı hesabıyla giriş → yalnızca atandığı ders → bir not düzeltmesi → İşlem Geçmişi.
@@ -91,8 +100,8 @@ kaydediliyor; sorumlu öğretim elemanı bunu kendi İşlem Geçmişi'nde görü
 ## 9. Bölüm Başkanı — Rapor onayı ve işlem kayıtları (1,5 dk)
 **Ekran:** Bölüm Panosu → gönderilen rapor → Revizyon iste / Onayla → İşlem Geçmişi (yalnızca değişiklikler) → Bölüm Raporu.
 **Söylenecek:** "Gönderilen raporu inceliyorum; eksik varsa gerekçeyle revizyon istiyorum, uygunsa onaylıyorum. İşlem geçmişinde
-bölümümdeki işlemleri önceki ve yeni değerleriyle görüyor, Excel'e indirebiliyorum. Dekanlık aynı ekranı fakülte kapsamında
-görür."
+bölümümdeki işlemleri önceki ve yeni değerleriyle görüyor, PDF, Word veya Excel olarak indirebiliyorum. Dekanlık aynı
+kayıtları fakülte kapsamında görür."
 
 ## 10. Kapanış (30 sn)
 **Söylenecek:** "Her ekranda sağ üstteki Rehber düğmesi o sayfanın tanıtım turunu açıyor; kullanıcı kılavuzları rol rol ayrıca

@@ -123,7 +123,7 @@ Yönergenin 8. bölümündeki dokuz kabul kriterinin her biri otomatik testlerle
 - **Yapılan düzeltmeler** ("Tespit edilen eksiklik – Yapılan düzeltme – Son durum"): [docs/teslim/DUZELTMELER.md](docs/teslim/DUZELTMELER.md)
 - **Rol bazlı kullanıcı kılavuzları** (ekran görüntülü PDF): [Dekanlık](docs/teslim/kilavuzlar/1-Dekanlik-Kilavuzu.pdf),
   [Bölüm Başkanlığı](docs/teslim/kilavuzlar/2-Bolum-Baskanligi-Kilavuzu.pdf), [Öğretim Elemanı](docs/teslim/kilavuzlar/3-Ogretim-Elemani-Kilavuzu.pdf),
-  [Yardımcı Öğretim Elemanı](docs/teslim/kilavuzlar/4-Yardimci-Ogretim-Elemani-Kilavuzu.pdf), [Sistem Yöneticisi](docs/teslim/kilavuzlar/5-Sistem-Yoneticisi-Kilavuzu.pdf).
+  [Yardımcı Öğretim Elemanı](docs/teslim/kilavuzlar/4-Yardimci-Ogretim-Elemani-Kilavuzu.pdf), [Bilgi İşlem](docs/teslim/kilavuzlar/5-Bilgi-Islem-Kilavuzu.pdf).
   Kılavuzlardaki ekran ve düğme açıklamaları, uygulamadaki Rehber turlarıyla aynı kaynaktan (`frontend/src/lib/rehber.ts`) gelir.
 - **Tanıtım videosu senaryosu:** [docs/teslim/VIDEO_SENARYOSU.md](docs/teslim/VIDEO_SENARYOSU.md) · **Teslim e-postası taslağı:** [docs/teslim/TESLIM_EPOSTASI.md](docs/teslim/TESLIM_EPOSTASI.md)
 
@@ -219,7 +219,7 @@ yapılır; metni kaydedilmemiş sorular (cevap anahtarı elle girildiyse, açık
 yüklenmiş soru dosyasından okunur: Word metni kimliksizleştirilip soru soru ayrılır, PDF öğretim elemanı kişisel veri içermediğini
 onaylarsa olduğu gibi gönderilir. Açık uçlu sınava da soru dosyası yüklenebilir (1. adımda veya öğrenme çıktıları adımında).
 
-**Yedekleme, veri kurtarma ve işlem geri alma:** Yönetim → Yedekleme ekranında veritabanının tam yedeği (pg_dump) alınır,
+**Yedekleme, veri kurtarma ve işlem geri alma:** Sistem Yönetimi → Yedekleme ekranında veritabanının tam yedeği (pg_dump) alınır,
 indirilir veya başka bir sunucudaki kopya yüklenir; her gün otomatik yedek alınır ve son 14 otomatik yedek saklanır. "Doğrula"
 yedeği geçici bir veritabanına açar, tablo sayılarını ve sürümünü raporlar, sonra geçici veritabanını siler (canlı veriye dokunmaz).
 Geri yükleme yazılı teyit ("GERİ YÜKLE") ve gerekçe ister, önce otomatik güvenlik yedeği alır ve tek işlemde yapılır; hata olursa
@@ -227,7 +227,7 @@ veritabanı değişmez. Silinen ders ve sınavlar 30 gün çöp kutusunda kalır
 silinir. Yedek klasörü `Yedekleme:Klasor` ayarıyla (Docker'da `/yedekler` birimi) belirlenir.
 
 **KVKK:** Alt bilgideki "KVKK Aydınlatma Metni" sayfası işlenen kişisel verileri, amaçları, erişimi ve saklama sürelerini gösterir
-(ayrıntı: [docs/KVKK.md](docs/KVKK.md)). Yönetim → KVKK ekranında öğrencinin kişisel veri dökümü (Excel) alınır, silme talebinde
+(ayrıntı: [docs/KVKK.md](docs/KVKK.md)). Dekanlık İşlemleri → KVKK ekranında öğrencinin kişisel veri dökümü (Excel) alınır, silme talebinde
 kimliği anonimleştirilir veya saklama süresi dolan arşiv öğrencileri toplu anonimleştirilir. Numara ve ad tüm kopyalarda (sonuç,
 optik kayıt, not geçmişi) değiştirilir; puanlar istatistikler için kimliksiz kalır.
 
@@ -283,7 +283,7 @@ girer; bölüm başkanı ve dekanlık yalnızca kabul edilenleri görür.
 resmî formun son bölümü için 5 paragraflık taslak yazar (genel başarı, zorlanılan konular ve sorular, başarılı öğrenme
 çıktıları, eksik kalan kazanımlar, iyileştirme önerileri). Taslaktaki sayılar (soru ve çıktı yüzdeleri, ortalama, medyan, standart sapma, başarı oranı) analizle
 karşılaştırılır; uyuşmayanlar listelenir. Taslak kaydedilmez; öğretim elemanı düzenleyip kaydeder. Kaydedilen metin taslaktan
-geldiyse taslağı üreten model ekranda ve sınav raporunda belirtilir.
+geldiyse taslağı üreten model yalnızca ekranda ve çağrı kayıtlarında belirtilir; indirilen raporlarda geçmez.
 
 **Yapay zekâ ile dönem değerlendirmesi:** Dönem Analiz Raporu'ndaki "Yapay Zekâ Dönem Değerlendirmesi" bölümü dönemin bütün
 sınavlarını, çıktıların dönem başarısını ve önceki değerlendirilmiş dönemi (tanımı değişen çıktılar belirtilerek) yorumlar ve en
@@ -293,7 +293,7 @@ fazla 6 gerekçeli dönem önerisi üretir; sayılar dönem analiziyle karşıla
 **Sağlayıcı dayanıklılığı ve kota:** Sağlayıcının geçici hataları (yoğunluk, dakikalık istek sınırı, 5xx, bağlantı kopması) 3 ve
 8 saniye beklenerek toplam 3 kez denenir; her deneme en fazla 90 saniye sürer. Kalıcı hatalar (geçersiz anahtar, model bulunamadı)
 denenmez. Gemini ücretsiz katmanında her model için günlük istek sınırı vardır (deneme sırasında 20); sınır dolunca sistem
-Türkçe uyarı verir, Yönetim → Yapay Zekâ ekranından başka bir model (ör. `gemini-3.5-flash-lite`) seçilebilir veya Google AI
+Türkçe uyarı verir, Sistem Yönetimi → Yapay Zekâ ekranından başka bir model (ör. `gemini-3.5-flash-lite`) seçilebilir veya Google AI
 Studio'da faturalandırma açılabilir. Varsayılan model `gemini-3.5-flash`'tır.
 
 **Kimlik gizleme ve öğrenci raporu:** Toplu raporlarda (resmi form, dönem raporu) öğrenci numarası kısmen yıldızlanır
@@ -439,7 +439,7 @@ gönderimi geri çeker, onaylanmış raporda ise bölüm başkanının revizyon 
 
 **İşlem kayıtları:** Girişler ve başarısız giriş denemeleri, kullanıcı/rol/şifre işlemleri, kurum ve ayar değişiklikleri,
 sınav girişi, eşleştirme ve not düzeltmeleri kimin yaptığı, ne zaman yapıldığı ve "önce → sonra" ayrıntısıyla kaydedilir.
-Kayıtlar Yönetim → İşlem Kayıtları ekranında filtrelenip Excel'e aktarılabilir; değiştirilemez ve silinemez.
+Kayıtlar İşlem Kayıtları ekranında filtrelenip PDF, Word veya Excel olarak indirilebilir; değiştirilemez ve silinemez.
 Puan düzeltme, cevap anahtarı, değerlendirme planı, ders yardımcıları, rapor durumu, kullanıcı ve kurum tanımı
 değişikliklerinde **önceki ve yeni değer** kayıtta ayrı alanlarda tutulur; ekranda yan yana gösterilir, Excel'de ayrı
 sütunlardır ve "Yalnızca değişiklikler" süzgeciyle listelenir.
@@ -449,7 +449,7 @@ hiyerarşiye göre gösterir: her öğretim elemanı kendi işlemlerini; dersin 
 yaptıkları dahil); bölüm başkanı bölümünün derslerindeki ve bölüm hesaplarının işlemlerini; dekanlık fakültesinin işlemlerini
 görür. Başkalarının oturum kayıtları (giriş, başarısız giriş) ve IP adresleri yalnızca Sistem Yönetimi'nde görülür.
 
-**Ders ekibi:** Her dersin bir **sorumlu öğretim elemanı** vardır; sorumlu, derse **yardımcı** (ör. araştırma görevlisi) ekleyebilir. **Bölüm başkanı** Bölüm Panosu'ndaki "Ekibi düzenle" ile kendi bölümünün derslerine bir veya birden fazla öğretim elemanı atar ve sorumluyu seçer (dekanlık ekibi yalnızca görür; arşivdeki dersin ekibi değiştirilemez). Sistem yöneticisi de Yönetim → Kullanıcı İşlemleri'nden atama yapabilir. Yardımcı sınav girişinin tüm adımlarını yapar ve sınavın değerlendirme metnini yazabilir (metni son kaydeden ve zamanı ekranda görünür, her kayıt işlem kaydına yazılır); dersi/sınavı silmek ve yardımcıları belirlemek sorumluya aittir.
+**Ders ekibi:** Her dersin bir **sorumlu öğretim elemanı** vardır; sorumlu, derse **yardımcı** (ör. araştırma görevlisi) ekleyebilir. **Bölüm başkanı** Bölüm Panosu'ndaki "Ekibi düzenle" ile kendi bölümünün derslerine bir veya birden fazla öğretim elemanı atar ve sorumluyu seçer (dekanlık ekibi yalnızca görür; arşivdeki dersin ekibi değiştirilemez). Yardımcı sınav girişinin tüm adımlarını yapar ve sınavın değerlendirme metnini yazabilir (metni son kaydeden ve zamanı ekranda görünür, her kayıt işlem kaydına yazılır); dersi/sınavı silmek ve yardımcıları belirlemek sorumluya aittir.
 
 ## Geliştirme aşamaları
 

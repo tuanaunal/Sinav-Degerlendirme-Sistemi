@@ -16,7 +16,7 @@ sunulur. Kurulum ayarları depodaki `render.yaml` (Blueprint) dosyasındadır; �
 
 Bundan sonra `main` dalına her gönderimde Render sistemi kendiliğinden yeniden derler (`autoDeploy`).
 
-## 2. İlk sistem yöneticisi şifresi
+## 2. İlk bilgi işlem (sistem yöneticisi) şifresi
 
 1. Render panelinde **sds → Logs** sekmesini açın.
 2. `İlk sistem yöneticisi hesabı oluşturuldu: admin@selcuk.edu.tr. Geçici şifre: …` satırındaki geçici şifreyi alın.
@@ -27,15 +27,17 @@ Bundan sonra `main` dalına her gönderimde Render sistemi kendiliğinden yenide
 ## 3. İlk hesapları oluşturma (dekanlık ve bölüm başkanı)
 
 Canlı sistem temiz kurulur. İçinde demo hesap, ders, öğrenci veya not yoktur; yalnızca fakülte/bölüm tanımı, notlandırma
-kuralları, optik form şablonu ve ilk sistem yöneticisi bulunur.
+kuralları, optik form şablonu ve ilk bilgi işlem hesabı bulunur.
 
-1. Sistem yöneticisiyle **Sistem Yönetimi → Kurum ve Dönemler**'de güncel akademik dönemi kontrol edin.
-2. **Kullanıcı İşlemleri → Yeni Kullanıcı** ile şu hesapları açın:
-   - **Dekanlık** rolüyle bir dekanlık hesabı (Teknoloji Fakültesi),
-   - **Bölüm Başkanı** rolüyle bir bölüm başkanı hesabı (Bilgisayar Mühendisliği),
-   - isteğe bağlı olarak denemek için bir **Öğretim Elemanı** hesabı.
-3. Her hesap için ekranda **bir kez** gösterilen geçici şifreyi not alın. Bu hesaplar ilk girişte şifre değiştirmek zorundadır.
-4. Hesapların e-postalarını teslim e-postasına yazın. Geçici şifreleri e-postaya yazmayın, ayrı ve güvenli bir yoldan iletin.
+Hesaplar basamak basamak açılır; her kademe yalnızca bir altının hesabını açabilir:
+
+1. **Bilgi işlem** hesabıyla **Dekanlık Hesapları** ekranından bir dekanlık hesabı açın (Teknoloji Fakültesi).
+2. **Dekanlık** hesabıyla girin. **Bölümler ve Dönemler**'de güncel akademik dönemi kontrol edin; **Bölüm Başkanları** ekranından
+   bir bölüm başkanı hesabı açın (Bilgisayar Mühendisliği).
+3. İsteğe bağlı: **bölüm başkanı** hesabıyla girip **Hesap Yönetimi → Öğretim Elemanları** ekranından denemek için bir öğretim
+   elemanı hesabı açın.
+4. Her hesap için ekranda **bir kez** gösterilen geçici şifreyi not alın. Bu hesaplar ilk girişte şifre değiştirmek zorundadır.
+5. Hesapların e-postalarını teslim e-postasına yazın. Geçici şifreleri e-postaya yazmayın, ayrı ve güvenli bir yoldan iletin.
 
 Bölüm başkanı daha sonra **Bologna'dan Dersleri Getir** ile dersleri ve öğretim elemanlarını aktarabilir.
 
@@ -44,8 +46,8 @@ Bölüm başkanı daha sonra **Bologna'dan Dersleri Getir** ile dersleri ve öğ
 - Ücretsiz web servisi bir süre kullanılmazsa uyku moduna geçer. Uykudan sonraki ilk açılış yaklaşık bir dakika sürebilir;
   sonraki istekler normal hızdadır. Hocaya bağlantıyı gönderirken bu bilgiyi eklemek yararlı olur.
 - Render'ın ücretsiz PostgreSQL veritabanının bir kullanım süresi vardır. Değerlendirme süresince yeterlidir; güncel süreyi Render
-  panelinde kontrol edin. Süre bitmeden **Yönetim → Yedekleme**'den yedek alınabilir.
-- Konteynerin diski kalıcı değildir. Yönetim → Yedekleme ile alınan yedekleri ekrandan **indirin**; servis yeniden başlayınca
+  panelinde kontrol edin. Süre bitmeden **Sistem Yönetimi → Yedekleme**'den yedek alınabilir.
+- Konteynerin diski kalıcı değildir. Sistem Yönetimi → Yedekleme ile alınan yedekleri ekrandan **indirin**; servis yeniden başlayınca
   sunucudaki yedek dosyaları silinir.
 
 ## 5. Sorun giderme
