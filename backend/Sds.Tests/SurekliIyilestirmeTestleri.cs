@@ -15,6 +15,7 @@ namespace Sds.Tests;
 public class SurekliIyilestirmeTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamasi>
 {
     private const string Kod = "9990024";
+    private int ioId;
 
     /// <summary>
     /// Geçen yıl (2025-2026, sınavsız) ve bu yıl (2026-2027) aynı kodlu ders. Bu yılki derste vize ve final tamamlanmış; tek soru
@@ -25,6 +26,12 @@ public class SurekliIyilestirmeTestleri(TestUygulamasi uygulama) : IClassFixture
         var db = uygulama.Veritabani();
         var elifId = db.Kullanicilar.Single(k => k.Eposta == "elif.yildirim@selcuk.edu.tr").Id;
         var bolumId = db.Bolumler.First().Id;
+        // Aynı dönemin ikinci öğretim şubesi: kayıtları normal öğretimle karışmamalıdır
+        var io = new Ders { Kod = Kod, Ad = "Önlem Test Dersi", AkademikYil = "2026-2027", Donem = Donem.Guz, OgretimTuru = OgretimTuru.IkinciOgretim, Sinif = 4, BolumId = bolumId };
+        io.Egitmenler.Add(new DersEgitmen { KullaniciId = elifId });
+        db.Dersler.Add(io);
+        await db.SaveChangesAsync();
+        ioId = io.Id;
         var gecen = new Ders { Kod = Kod, Ad = "Önlem Test Dersi", AkademikYil = "2025-2026", Donem = Donem.Guz, Sinif = 4, BolumId = bolumId };
         gecen.Egitmenler.Add(new DersEgitmen { KullaniciId = elifId });
         gecen.OgrenmeCiktilari.Add(new OgrenmeCiktisi { SiraNo = 1, Aciklama = "Algoritma tasarlar." });
@@ -80,6 +87,7 @@ public class SurekliIyilestirmeTestleri(TestUygulamasi uygulama) : IClassFixture
         Assert.Equal((60m, 20m, true, true), (buYil.SonrakiBasari!.Value, buYil.Fark!.Value, buYil.UygulamaDersiVar, buYil.TanimDegisti));
         Assert.Equal("Algoritma tasarlar ve karmaşıklığını analiz eder.", buYil.YeniHedefAciklamasi);
         Assert.True(buYil.Duzenleyebilir);
+        Assert.Empty((await elif.GetFromJsonAsync<List<OnlemBilgisi>>($"/api/dersler/{ioId}/onlemler"))!);
 
         // Önlem dönem sonucunu içerir: kaynak dönemin raporu gönderilmeden bölüm başkanı görmez; uygulama döneminin raporu
         // gönderilmeden de sonraki başarıyı görmez

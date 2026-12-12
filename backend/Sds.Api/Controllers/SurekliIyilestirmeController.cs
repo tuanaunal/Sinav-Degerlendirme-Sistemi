@@ -42,7 +42,8 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
     {
         var ders = await GorulebilirDers(id);
         if (ders is null) return NotFound(new { mesaj = "Ders bulunamadı." });
-        var onlemler = await db.Onlemler.AsNoTracking().Include(o => o.KaynakDers).Where(o => o.DersKodu == ders.Kod)
+        // Normal ve ikinci öğretim ayrı sınıflardır: dönem karşılaştırmasındaki gibi yalnızca aynı öğretim türünün kayıtları gösterilir
+        var onlemler = await db.Onlemler.AsNoTracking().Include(o => o.KaynakDers).Where(o => o.DersKodu == ders.Kod && o.KaynakDers.OgretimTuru == ders.OgretimTuru)
             .OrderByDescending(o => o.KaynakDers.AkademikYil).ThenBy(o => o.Id).ToListAsync();
         var sonuc = new List<OnlemBilgisi>();
         // Önlemler dönem analizinin sonuçlarını (başarı yüzdeleri) içerir: bölüm başkanlığı ve dekanlık, kaynak dönemin raporu
@@ -136,7 +137,7 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
     {
         var ders = await GorulebilirDers(id);
         if (ders is null) return NotFound(new { mesaj = "Ders bulunamadı." });
-        var o = await db.Onlemler.Include(x => x.KaynakDers).FirstOrDefaultAsync(x => x.Id == onlemId && x.DersKodu == ders.Kod);
+        var o = await db.Onlemler.Include(x => x.KaynakDers).FirstOrDefaultAsync(x => x.Id == onlemId && x.DersKodu == ders.Kod && x.KaynakDers.OgretimTuru == ders.OgretimTuru);
         if (o is null) return NotFound(new { mesaj = "Önlem bulunamadı." });
         if (!await DuzenleyebilirMi(o)) return StatusCode(403, new { mesaj = "Önlemi yalnızca dersin (kaynak veya uygulama dönemindeki) öğretim elemanları güncelleyebilir." });
         if (!Enum.TryParse<OnlemDurumu>(istek.Durum, out var durum)) return BadRequest(new { mesaj = "Durum Planlandi, Uygulandi veya Degerlendirildi olmalıdır." });
@@ -272,7 +273,8 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
     {
         var kullanici = User.KullaniciId();
         if (await db.EgitmenMiAsync(o.KaynakDersId, kullanici)) return true;
-        var uygulama = await db.Dersler.Where(d => d.Kod == o.DersKodu && d.AkademikYil == o.UygulamaAkademikYil && d.Donem == o.UygulamaDonemi)
+        var uygulama = await db.Dersler.Where(d => d.Kod == o.DersKodu && d.AkademikYil == o.UygulamaAkademikYil && d.Donem == o.UygulamaDonemi
+                                                  && d.OgretimTuru == o.KaynakDers.OgretimTuru)
             .Select(d => d.Id).ToListAsync();
         foreach (var d in uygulama) if (await db.EgitmenMiAsync(d, kullanici)) return true;
         return false;
@@ -281,7 +283,8 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
     private async Task<OnlemBilgisi> Bilgi(Onlem o, HashSet<int>? acik = null)
     {
         var uygulamaDersi = await db.Dersler.AsNoTracking().Include(d => d.OgrenmeCiktilari)
-            .Where(d => d.Kod == o.DersKodu && d.AkademikYil == o.UygulamaAkademikYil && d.Donem == o.UygulamaDonemi).FirstOrDefaultAsync();
+            .Where(d => d.Kod == o.DersKodu && d.AkademikYil == o.UygulamaAkademikYil && d.Donem == o.UygulamaDonemi
+                        && d.OgretimTuru == o.KaynakDers.OgretimTuru).FirstOrDefaultAsync();
         // Etki ve değerlendirme notu da uygulama döneminin sonucunu anlatır; o dönemin raporu gönderilmediyse birlikte gizlenir
         var sonucGizli = uygulamaDersi is not null && acik?.Contains(uygulamaDersi.Id) == false;
         decimal? sonraki = uygulamaDersi is null || sonucGizli ? null : await HedefBasarisi(uygulamaDersi.Id, o.HedefTuru, o.HedefNo);

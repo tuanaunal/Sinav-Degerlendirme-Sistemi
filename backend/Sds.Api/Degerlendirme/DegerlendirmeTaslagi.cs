@@ -41,6 +41,12 @@ public static class DegerlendirmeTaslagi
           0 veya "" bırak. Güçlük ve ayırt edicilik indekslerini veride yazdığı gibi iki ondalıkla yaz.
         """;
 
+    /// <summary>
+    /// Gemini bazen geçerli bir yanıt içinde metni cümlenin ortasında bırakır ("… ÖÇ3'te ("). Tamamlanmış metin cümle sonu işaretiyle
+    /// biter; bitmiyorsa yanıt bir kez daha istenir.
+    /// </summary>
+    public static bool MetinTamMi(string metin) => Regex.IsMatch(metin, @"[.!?…][""'”’)\]]*\s*$");
+
     public static JsonObject Sema()
     {
         // Dayanak öğesi iyileştirme önerileriyle aynı yapıdadır (aynı denetimden geçer)
@@ -93,8 +99,8 @@ public static class DegerlendirmeTaslagi
     // Sayı: 54 / 54,1 / 54.1
     private const string Sayi = @"(\d{1,3}(?:[.,]\d{1,2})?)";
     // Yüzdenin ardından "ile S5" / "ile ÖÇ3" geliyorsa yüzde sonraki soruya/çıktıya aittir ("%84,1 ile S1")
-    // ("%12,0 oranıyla S16" de aynı: "-yla/-la" ile biten bağlaç)
-    private const string Baglac = @"(?:'\p{L}+)?\s+(?:ile|\p{L}+y?l[ae])\s+";
+    // ("%25,5 oranı ile ÖÇ3" ve "%12,0 oranıyla S16" de aynı: "-yla/-la" ile biten bağlaç)
+    private const string Baglac = @"(?:'\p{L}+)?(?:\s+oran\p{L}*)?\s+(?:ile|\p{L}+y?l[ae])\s+";
     private const string SonrakineAitDegil = @"(?![.,]?\d)(?!" + Baglac + @"(?:S\d|ÖÇ\s?\d))";
     // Eşik değeri bir oran değildir: "%50'nin altında kalan", "%50 başarı eşiğinin" denetlenmez
     private const string EsikDegil = @"(?![.,]?\d)(?!'?\p{L}*\s+(?:başarı\s+)?(?:eşi|sınır|altında|altına|üzerinde|üstünde))";

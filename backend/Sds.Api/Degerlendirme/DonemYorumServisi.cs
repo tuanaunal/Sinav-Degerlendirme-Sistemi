@@ -12,16 +12,22 @@ public static class DonemYorumServisi
     /// <summary>Dersin son başarılı dönem yorumu, güncel dönem analiziyle yeniden denetlenmiş; yoksa null.</summary>
     public static async Task<DonemYorumuYaniti?> SonAsync(SdsDbContext db, Domain.Ders ders, int kullaniciId)
     {
-        var cagri = await db.YzCagrilari.AsNoTracking().Where(c => c.DersId == ders.Id && c.Amac == DonemYorumu.Amac && c.Basarili && c.YanitMetni != null)
-            .OrderByDescending(c => c.Id).FirstOrDefaultAsync();
-        if (cagri is null) return null;
+        var cagrilar = await db.YzCagrilari.AsNoTracking().Where(c => c.DersId == ders.Id && c.Amac == DonemYorumu.Amac && c.Basarili && c.YanitMetni != null)
+            .OrderByDescending(c => c.Id).Take(5).ToListAsync();
+        if (cagrilar.Count == 0) return null;
         var (a, onceki, _) = await VeriAsync(db, ders, kullaniciId);
-        try
+        foreach (var cagri in cagrilar)
         {
-            var y = DonemYorumu.Denetle(cagri.YanitMetni!, a, onceki);
-            return Yanit(y, cagri.YanitModeli ?? cagri.IstenenModel, cagri.Id, cagri.Tarih, cagri.KullaniciAdi, onceki);
+            try
+            {
+                var y = DonemYorumu.Denetle(cagri.YanitMetni!, a, onceki);
+                // Yarım kalmış yanıt gösterilmez; ondan önceki tamamlanmış yorum geçerlidir
+                if (DegerlendirmeTaslagi.MetinTamMi(y.Yorum))
+                    return Yanit(y, cagri.YanitModeli ?? cagri.IstenenModel, cagri.Id, cagri.Tarih, cagri.KullaniciAdi, onceki);
+            }
+            catch (YzHatasi) { }
         }
-        catch (YzHatasi) { return null; }
+        return null;
     }
 
     public static DonemYorumuYaniti Yanit(DenetlenmisDonemYorumu y, string model, long cagriId, DateTime tarih, string? yazan, OncekiDonemVerisi? onceki) =>

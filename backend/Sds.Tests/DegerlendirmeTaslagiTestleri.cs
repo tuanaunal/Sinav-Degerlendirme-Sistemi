@@ -86,6 +86,8 @@ public class DegerlendirmeTaslagiTestleri(SahteGeminiUygulamasi uygulama) : ICla
             // Gemini bazen yüzdeyi önce yazar: yüzde sonraki soruya aittir, önceki soruya yazılmaz
             $"Başarı sıralaması %{Y(s1)} ile S1 (güçlük yüksek) ve %{Y(s2)} ile S2 biçimindedir.\n" +
             $"En yüksek başarı %{Y(s1)} oranıyla S1 (p: 0,6) ve %{Y(s2)} oranıyla S2 sorularında görülmüştür.\n" +
+            // "%25,5 oranı ile ÖÇ3": yüzde, önceki cümledeki çıktıya değil sonrakine aittir
+            $"İzlenecek çıktılardan biri ÖÇ1'dir. En düşük başarı %{Y(oc2)} oranı ile ÖÇ2 için hesaplanmıştır.\n" +
             // Eşik değerleri oran sayılmaz (gerçek Gemini metinlerinden)
             "Başarı oranı %50,0'ın altında kalan ÖÇ2 ve ÖÇ1 %50 başarı eşiğinin üzerindeki çıktılar ayrıca izlenmelidir.\n" +
             $"ÖÇ2 başarısı %{Y(oc2)} ile eşiğin altında kalmıştır; ilgili konuların pekiştirilmesi önerilmektedir.",
@@ -159,5 +161,35 @@ public class DegerlendirmeTaslagiTestleri(SahteGeminiUygulamasi uygulama) : ICla
             Assert.True(t.DenetlenenSayi >= 5, $"denetlenen {t.DenetlenenSayi}");
         }
         finally { await SaglayiciAsync(YzSaglayiciTuru.Gemini); }
+    }
+
+    /// <summary>
+    /// Gerçek Gemini denemesinden: yanıt geçerli JSON olduğu hâlde metin cümlenin ortasında bitti. Yarım metin gösterilmez; yanıt bir kez
+    /// daha istenir, yine yarımsa açık bir hata verilir.
+    /// </summary>
+    [Fact]
+    [Trait("Kabul", "K8")]
+    public async Task YarimKalanTaslak_BirKezDahaIstenir_YineYarimsaHataVerilir()
+    {
+        var (_, id) = await Hazirla("9995104");
+        await SaglayiciAsync(YzSaglayiciTuru.Gemini);
+        var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
+        var s = uygulama.Saglayici;
+        const string yarim = "Sınavın genel değerlendirmesi yapılmıştır. En düşük başarı ÖÇ3'te (";
+
+        s.Sifirla();
+        s.Sira.Enqueue(Json(yarim));
+        s.Sira.Enqueue(Json("Sınavın genel değerlendirmesi yapılmıştır."));
+        var yanit = await elif.PostAsync($"/api/sinavlar/{id}/degerlendirme/taslak", null);
+        Assert.Equal("Sınavın genel değerlendirmesi yapılmıştır.", (await yanit.Content.ReadFromJsonAsync<DegerlendirmeTaslakYaniti>())!.Metin);
+        Assert.Equal(2, s.CagriSayisi);
+
+        s.Sifirla();
+        s.Sira.Enqueue(Json(yarim));
+        s.Sira.Enqueue(Json(yarim));
+        yanit = await elif.PostAsync($"/api/sinavlar/{id}/degerlendirme/taslak", null);
+        Assert.Equal(HttpStatusCode.BadRequest, yanit.StatusCode);
+        Assert.Contains("yarım", await yanit.Content.ReadAsStringAsync());
+        Assert.Equal(2, s.CagriSayisi);
     }
 }

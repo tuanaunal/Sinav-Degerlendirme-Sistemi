@@ -155,16 +155,25 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
         var (a, onceki, esik) = await DonemYorumServisi.VeriAsync(db, ders!, User.KullaniciId());
         if (a.Ozet.Toplam == 0) return BadRequest(new { mesaj = "Dönem değerlendirmesinde öğrenci yok." });
         YzSonucu sonuc;
+        DenetlenmisDonemYorumu y;
         try
         {
-            sonuc = await yz.CalistirAsync(DonemYorumu.Amac, DonemYorumu.Talimat, DonemYorumu.VeriOzeti(a, onceki, esik), await KimlikHazirlayici.DersIcinAsync(db, id, iptal),
+            var kimlik = await KimlikHazirlayici.DersIcinAsync(db, id, iptal);
+            async Task<YzSonucu> Uret() => await yz.CalistirAsync(DonemYorumu.Amac, DonemYorumu.Talimat, DonemYorumu.VeriOzeti(a, onceki, esik), kimlik,
                 DonemYorumu.Sema(), id, null, iptal, denemeYaniti: DonemYorumu.KuralTabanli(a, onceki, esik));
+            sonuc = await Uret();
+            y = DonemYorumu.Denetle(sonuc.Metin, a, onceki);
+            if (!DegerlendirmeTaslagi.MetinTamMi(y.Yorum))
+            {
+                sonuc = await Uret();
+                y = DonemYorumu.Denetle(sonuc.Metin, a, onceki);
+                if (!DegerlendirmeTaslagi.MetinTamMi(y.Yorum)) throw new YzHatasi("Yapay zekâ yorumu yarım bıraktı; lütfen yeniden deneyin.");
+            }
         }
         catch (YzHatasi e)
         {
             return BadRequest(new { mesaj = e.Message });
         }
-        var y = DonemYorumu.Denetle(sonuc.Metin, a, onceki);
         HttpContext.IslemAyrintisi($"{y.Oneriler.Count} öneri; {y.DenetlenenSayi} sayı denetlendi, {y.Tutarsizliklar.Count} tutarsız; model {sonuc.Model}, çağrı #{sonuc.CagriId}");
         var yazan = (await db.Kullanicilar.FindAsync(User.KullaniciId()))?.TamAd;
         return DonemYorumServisi.Yanit(y, sonuc.Model, sonuc.CagriId, DateTime.UtcNow, yazan, onceki);

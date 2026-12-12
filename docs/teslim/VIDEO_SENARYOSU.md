@@ -5,6 +5,13 @@ Hoca yalnızca ekranlar arasında gezinmeyi değil, işlemlerin ne işe yaradı�
 önce "neden" cümlesi var.
 
 **Hazırlık**
+- **Hazır örnek ders (yerel sistemde):** 3301751 Bilgisayar Mühendisliği Uygulamaları, 2026-2027 Güz, **İÖ** (ikinci öğretim). Sorumlusu
+  Züleyha Yılmaz Acar, yardımcısı İlker Ali Özkan. Öğrencileri kurgusaldır.
+  - *Vize:* 25 soru, A/B kitapçığı; soru dosyaları, yapay zekâ anahtarı ve eşleştirmesi, gerekçeli bir puan düzeltmesi ve
+    değerlendirme metni kayıtlı. Rapor **taslak**: İncele ve Gönder'i kayıtta siz gösterin.
+  - *İyileştirme önerileri:* 2 kabul, 1 düzenlenmiş, 1 ret; **3 öneri** kararınızı bekliyor (kayıtta karar verin).
+  - *Final:* notlar ve öğrenme çıktıları hazır, değerlendirme metni boş; yapay zekâ taslağını **canlı** göstermek için uygundur.
+  - *Plan:* vize %70, proje %20, kısa sınav %10 (ara grup %40), final %60, bonus 5; dönem değerlendirmesi açık.
 - Canlı sistemde kayıt yapılacaksa öğretim elemanı için boş bir sınav ve `ornek-veriler` klasöründeki dosyalar hazır olsun
   (OBİS listesi, optik dosya, A ve B kitapçığının soru dosyaları).
 - Tarayıcı penceresi 1920×1080, yakınlaştırma %100–110. Bildirimler kapalı.

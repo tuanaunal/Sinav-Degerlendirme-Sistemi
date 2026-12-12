@@ -319,16 +319,25 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
         var ozet = OneriUretici.VeriOzeti($"Ders: {ders.Kod} {ders.Ad}. Sınav: {SinavAnahtari.Ad(sinav)} ({sinav.Format}). " +
             $"Kayıtlı öğrenci {analiz.Ozet.Toplam}, giren {analiz.Ozet.Giren}. Medyan {analiz.Ozet.Medyan:0.##}, standart sapma {analiz.Ozet.StandartSapma:0.##}.", analiz);
         YzSonucu sonuc;
+        DenetlenmisTaslak t;
         try
         {
-            sonuc = await yz.CalistirAsync(DegerlendirmeTaslagi.Amac, DegerlendirmeTaslagi.Talimat, ozet, await KimlikHazirlayici.SinavIcinAsync(db, sinav, iptal),
+            var kimlik = await KimlikHazirlayici.SinavIcinAsync(db, sinav, iptal);
+            async Task<YzSonucu> Uret() => await yz.CalistirAsync(DegerlendirmeTaslagi.Amac, DegerlendirmeTaslagi.Talimat, ozet, kimlik,
                 DegerlendirmeTaslagi.Sema(), ders.Id, sinav.Id, iptal, denemeYaniti: DegerlendirmeTaslagi.KuralTabanli(analiz));
+            sonuc = await Uret();
+            t = DegerlendirmeTaslagi.Denetle(sonuc.Metin, analiz);
+            if (!DegerlendirmeTaslagi.MetinTamMi(t.Metin))
+            {
+                sonuc = await Uret();
+                t = DegerlendirmeTaslagi.Denetle(sonuc.Metin, analiz);
+                if (!DegerlendirmeTaslagi.MetinTamMi(t.Metin)) throw new YzHatasi("Yapay zekâ metni yarım bıraktı; lütfen yeniden deneyin.");
+            }
         }
         catch (YzHatasi e)
         {
             return BadRequest(new { mesaj = e.Message });
         }
-        var t = DegerlendirmeTaslagi.Denetle(sonuc.Metin, analiz);
         var denetlenen = t.Dayanaklar.Count + t.MetinDenetimleri.Count;
         HttpContext.IslemAyrintisi($"{t.Metin.Length} karakter; {denetlenen} sayı denetlendi, {t.Tutarsizliklar.Count} tutarsız; model {sonuc.Model}, çağrı #{sonuc.CagriId}");
         return new DegerlendirmeTaslakYaniti(t.Metin, sonuc.Model, sonuc.CagriId, t.Tutarsizliklar.Count == 0, t.Tutarsizliklar, denetlenen);
