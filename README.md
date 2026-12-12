@@ -260,7 +260,7 @@ analiz servislerinden bir kez üretilir ve üç biçim aynı modeli çizer; bu y
 Toplu raporlarda öğrenci kimlikleri gizlidir; öğrenci performans raporu ve kimlikli dönem raporu yalnızca dersin öğretim elemanına
 açıktır ve indirme işlem kaydına yazılır. Raporlar resmî yazı düzenindedir: Times New Roman (sunucuda ölçü uyumlu Liberation Serif),
 numaralı bölümler, çizgili tablolar, dağılım ve başarı grafikleri, tarih, sayfa numarası ve imza alanı (hazırlayan, onaylayan).
-Raporlarda yapay zekâ veya model adı geçmez; sayısı tutmayan yorum uyarıları yalnızca ekranda gösterilir. PDF için QuestPDF (Community lisansı), Word için OpenXML, Excel için ClosedXML kullanılır.
+Raporlarda ve indirilen işlem kayıtlarında yapay zekâ veya model adı geçmez (bilgi işlemin yapay zekâ ayarı kayıtları dışında); sayısı tutmayan yorum uyarıları yalnızca ekranda gösterilir. PDF için QuestPDF (Community lisansı), Word için OpenXML, Excel için ClosedXML kullanılır.
 
 **Bölüm bölüm indirme ve diğer belgeler:** Sınav analizi, dönem değerlendirme ve birim raporu ekranlarında bölüm başlıklarının
 yanındaki "İndir" düğmesi yalnızca o bölümü indirir (API'de `kisim`, ör. `soru-analizi`). Resmî form, sınav ve bileşen not listeleri,
@@ -449,7 +449,7 @@ hiyerarşiye göre gösterir: her öğretim elemanı kendi işlemlerini; dersin 
 yaptıkları dahil); bölüm başkanı bölümünün derslerindeki ve bölüm hesaplarının işlemlerini; dekanlık fakültesinin işlemlerini
 görür. Başkalarının oturum kayıtları (giriş, başarısız giriş) ve IP adresleri yalnızca Sistem Yönetimi'nde görülür.
 
-**Ders ekibi:** Her dersin bir **sorumlu öğretim elemanı** vardır; sorumlu, derse **yardımcı** (ör. araştırma görevlisi) ekleyebilir. **Bölüm başkanı** Bölüm Panosu'ndaki "Ekibi düzenle" ile kendi bölümünün derslerine bir veya birden fazla öğretim elemanı atar ve sorumluyu seçer (dekanlık ekibi yalnızca görür; arşivdeki dersin ekibi değiştirilemez). Yardımcı sınav girişinin tüm adımlarını yapar ve sınavın değerlendirme metnini yazabilir (metni son kaydeden ve zamanı ekranda görünür, her kayıt işlem kaydına yazılır); dersi/sınavı silmek ve yardımcıları belirlemek sorumluya aittir.
+**Ders ekibi:** Her dersin bir **sorumlu öğretim elemanı** vardır; sorumlu, derse **yardımcı** (ör. araştırma görevlisi) ekleyebilir. **Bölüm başkanı** Bölüm Panosu'ndaki "Ekibi düzenle" ile kendi bölümünün derslerine bir veya birden fazla öğretim elemanı atar ve sorumluyu seçer (dekanlık ekibi yalnızca görür; arşivdeki dersin ekibi değiştirilemez). Yardımcı, atandığı derste sorumluyla aynı sınav ve değerlendirme işlemlerini yapar: sınav girişi, değerlendirme planı, sınavı silme ve çöp kutusundan geri alma, rapor ve sınavın değerlendirme metni (metni son kaydeden ve zamanı ekranda görünür, her kayıt işlem kaydına yazılır); dersi silmek, çöp kutusundan kalıcı silmek ve yardımcıları belirlemek sorumluya aittir.
 
 ## Geliştirme aşamaları
 

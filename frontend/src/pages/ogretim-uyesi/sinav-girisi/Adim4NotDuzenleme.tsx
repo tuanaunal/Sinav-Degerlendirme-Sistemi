@@ -54,8 +54,8 @@ type Siralama = 'ogrenciNo' | 'adSoyad' | 'hamPuan' | 'duzeltilmisPuan'
 /** 4. adım: ham puanlar otomatik hesaplanmıştır; elle düzeltme, proje notu ve bonus ile nihai not oluşturulur. */
 export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: SinavBilgisi; geri: () => void; ileri: () => void }) {
   const queryClient = useQueryClient()
-  // Sınavı yalnızca dersin sorumlu öğretim elemanı silebilir; yardımcı notları düzenler
-  const sorumlu = useQuery(dersSorgulari.detay(sinav.dersId)).data?.gorevim === 'Sorumlu'
+  // Sınavı dersin ekibi (sorumlu ve yardımcılar) silebilir; silinen sınav çöp kutusundan geri alınır
+  const ekipte = !!useQuery(dersSorgulari.detay(sinav.dersId)).data?.gorevim
   const anahtar = ['notlar', sinav.id]
   const notlar = useQuery({
     queryKey: anahtar,
@@ -224,7 +224,7 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
       <div className="mt-4 flex flex-wrap gap-2">
         <RaporIndir rehber="sinav4-excel" yol={`/sinavlar/${sinav.id}/notlar/rapor`} etiket="Not Listesi" dosyaAdi="Sinav_Not_Listesi" onHata={setIndirHata}
           title="Öğrenci notları ve gerekçeli not değişiklikleri (PDF, Word, Excel); indirme işlem kaydına yazılır" />
-        {sorumlu && (
+        {ekipte && (
           <button data-rehber="sinav4-sil" className="btn bg-red-600 text-white hover:bg-red-700" onClick={() => setSilOnay(true)}>
             <Trash2 className="h-4 w-4" /> Sınavı Sil
           </button>

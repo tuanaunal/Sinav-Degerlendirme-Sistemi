@@ -95,7 +95,7 @@ Değerlendirmesi (yapay zekâ taslağı, düzenle, kaydet) → bir bölümün "�
 ## 8. Yardımcı Öğretim Elemanı (1 dk)
 **Ekran:** Yardımcı hesabıyla giriş → yalnızca atandığı ders → bir not düzeltmesi → İşlem Geçmişi.
 **Söylenecek:** "Yardımcı yalnızca atandığı dersi görüyor ve aynı sınav işlemlerini yapabiliyor. Yaptığı işlem kendi adıyla
-kaydediliyor; sorumlu öğretim elemanı bunu kendi İşlem Geçmişi'nde görüyor. Ders silme, plan ve yardımcı belirleme sorumluda."
+kaydediliyor; sorumlu öğretim elemanı bunu kendi İşlem Geçmişi'nde görüyor. Dersi silmek ve yardımcı belirlemek sorumluda."
 
 ## 9. Bölüm Başkanı — Rapor onayı ve işlem kayıtları (1,5 dk)
 **Ekran:** Bölüm Panosu → gönderilen rapor → Revizyon iste / Onayla → İşlem Geçmişi (yalnızca değişiklikler) → Bölüm Raporu.

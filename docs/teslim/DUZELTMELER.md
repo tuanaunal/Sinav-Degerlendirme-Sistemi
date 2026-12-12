@@ -25,7 +25,8 @@ yönetim yetkisiyle erişmemeli; yardımcı öğretim elemanı yalnızca atandı
   - **Öğretim elemanı:** yalnızca ekibinde olduğu derslerin sınav, not, çıktı eşleştirmesi ve raporlarını yönetir.
 - Hesaplar basamaklıdır: herkes yalnızca bir alt basamağın hesaplarını açar, düzenler ve şifresini sıfırlar.
 - Dersin sorumlusu derse **yardımcı öğretim elemanı** ekleyip çıkarabilir. Yardımcı o dersin sınav ve değerlendirme işlemlerinin
-  tamamını yapar. Dersi/sınavı silmek, değerlendirme planı ve yardımcıları belirlemek sorumluya aittir.
+  tamamını yapar (değerlendirme planı, sınavı silme ve raporu gönderme dahil). Dersi silmek, çöp kutusundan kalıcı silmek ve
+  yardımcıları belirlemek sorumluya aittir.
 - Yetki her uç noktada **sunucuda** denetlenir: rol politikaları, ders ekibi kontrolü, birim (bölüm/fakülte) kapsamı. Arşiv ve
   rapor kilidi ayrıca küresel filtrelerle uygulanır. Arayüzde gizlenen bir işlem API'ye doğrudan istek atılarak da yapılamaz
   (403/404 döner).
@@ -243,7 +244,7 @@ API anahtarı yönetim ekranı. Akademik değerlendirme yetkisi olmamalı.
 | 3 | Yüksek, orta ve düşük gruplarda kaç öğrencinin gösterileceğini öğretim elemanı seçmeli. | Her grup için 1–10 arasında sayı seçilir. Seçim sınava kaydedilir; ekranda ve raporda aynı sayı kullanılır. | Tamamlandı |
 | 4 | A, B, C kitapçıkları olan sınavda soruları ve doğru cevapları yapay zekâ eşleştirmeli. | Her kitapçığın soru dosyası yüklenir. Yapay zekâ B, C… kitapçığındaki her sorunun ve şıkkın A'daki karşılığını önerir; doğru cevaplar A'nın anahtarından hesaplanır. | Tamamlandı |
 | 5 | Rapor bölüm başkanına hemen gitmemeli; öğretim elemanı son düzeltmeleri yapıp onayladıktan sonra göndermeli. | **İncele ve Gönder** penceresinde raporun gidecek hâli ve otomatik kontroller (eksik metin, uyuşmayan sayı, eşleştirilmemiş soru) görünür. "Raporu inceledim" kutusu işaretlenmeden rapor gönderilemez; bu kural sunucuda da denetlenir. | Tamamlandı |
-| 6 | İndirilen raporlarda yapay zekâ, API veya model adı geçmemeli. | Bu ifadeler indirilen bütün raporlardan kaldırıldı. Hangi metinde yapay zekâdan yararlanıldığı yalnızca sistemin içinde izlenir. | Tamamlandı |
+| 6 | İndirilen raporlarda yapay zekâ, API veya model adı geçmemeli. | Bu ifadeler indirilen bütün akademik raporlardan ve işlem kayıtları belgesinden kaldırıldı. Yalnızca bilgi işlemin kendi ayar kayıtlarında (ör. API anahtarının değiştirilmesi) ayarın adı geçer. Hangi metinde yapay zekâdan yararlanıldığı yalnızca sistemin içinde izlenir. | Tamamlandı |
 | 7 | Öğretim elemanı soruların yerini elle de belirleyebilmeli. | Kitapçık eşleştirme tablosunda her sorunun ve şıkkın karşılığı elle değiştirilebilir. Yapay zekâ kullanılmadan bütün tablo elle doldurulabilir. | Tamamlandı |
 | 8 | Her analiz PDF veya Word olarak, resmî Selçuk düzeninde indirilebilmeli. | Raporların tamamı ve her bölümü ayrı ayrı PDF, Word ve Excel olarak iner. PDF ve Word belgeleri resmî yazı düzenindedir (üniversite başlığı, Times New Roman, imza alanı). | Tamamlandı |
 | 9 | Dekanlık ile bölüm başkanlığı iç içe bir hiyerarşide olmalı. | Dekanlık bölümleri ve bölüm başkanlarını yönetir; seçtiği bölümün başkanının gördüğü ekranı salt okunur açar. | Tamamlandı |

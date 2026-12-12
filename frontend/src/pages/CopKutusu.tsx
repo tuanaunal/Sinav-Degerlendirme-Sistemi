@@ -19,11 +19,12 @@ interface CopOgesi {
   silenAdi: string | null
   kalanGun: number
   engel: string | null
+  kaliciSilebilir: boolean
 }
 
 /**
- * Çöp kutusu: silinen ders ve sınavlar saklama süresi boyunca burada kalır ve geri alınabilir. Öğretim elemanı
- * yalnızca sorumlusu olduğu derslerin çöp kutusunu görür.
+ * Çöp kutusu: silinen ders ve sınavlar saklama süresi boyunca burada kalır ve geri alınabilir. Dersleri sorumlusu, sınavları
+ * dersin bütün ekibi görür; kalıcı silme yalnızca sorumluya açıktır.
  */
 export default function CopKutusu() {
   return (
@@ -86,9 +87,11 @@ function CopKutusuIcerigi() {
                           disabled={!!o.engel || geriAl.isPending} title={o.engel ?? 'Geri al'} onClick={() => geriAl.mutate(o)}>
                           <RotateCcw className="h-3.5 w-3.5" /> Geri Al
                         </button>
-                        <button className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50" onClick={() => { sil.reset(); setKalici(o) }}>
-                          <Trash2 className="h-3.5 w-3.5" /> Kalıcı Sil
-                        </button>
+                        {o.kaliciSilebilir && (
+                          <button className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50" onClick={() => { sil.reset(); setKalici(o) }}>
+                            <Trash2 className="h-3.5 w-3.5" /> Kalıcı Sil
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

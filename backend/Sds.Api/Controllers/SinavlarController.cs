@@ -441,7 +441,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
     private static readonly JsonSerializerOptions JsonAyari = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// "Sınavı Sil": sınavı çöp kutusuna taşır (yalnızca sorumlu öğretim elemanı). Saklama süresi içinde geri alınabilir; süre dolunca
+    /// "Sınavı Sil": sınavı çöp kutusuna taşır (dersin ekibi: sorumlu ve yardımcılar). Saklama süresi içinde geri alınabilir; süre dolunca
     /// tüm verileriyle (dosyalar, anahtar, sonuçlar, eklemeler, çıktı eşleştirmesi) kalıcı olarak silinir.
     /// </summary>
     [HttpDelete("api/sinavlar/{id:int}")]
@@ -451,7 +451,6 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
     {
         var sinav = await ErisilebilirSinav(id);
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
-        if (!await db.SorumluMuAsync(sinav.DersId, User.KullaniciId())) return StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi });
         var izlenen = await db.Sinavlar.FirstAsync(s => s.Id == id);
         izlenen.SilinmeTarihi = DateTime.UtcNow;
         izlenen.SilenAdi = (await db.Kullanicilar.FindAsync(User.KullaniciId()))?.TamAd;

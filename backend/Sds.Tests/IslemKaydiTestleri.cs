@@ -197,4 +197,36 @@ public class IslemKaydiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         db.Entry(kayit).State = EntityState.Deleted;
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
     }
+
+    [Theory]
+    [InlineData("25 soru, 25 cevap önerildi; model gemini-3.6-flash, çağrı #3", "25 soru, 25 cevap önerildi")]
+    [InlineData("Anahtar yapay zekâ önerisinden aktarıldı (çağrı #1, model gemini-3.6-flash); 0 soru değiştirildi", "Anahtar otomatik öneriden aktarıldı; 0 soru değiştirildi")]
+    [InlineData("Cevap anahtarı yapay zekâ ile ayrıştırıldı", "Cevap anahtarı otomatik olarak ayrıştırıldı")]
+    [InlineData("kaydeden: sorumlu; yapay zekâ taslağından (gemini-3.6-flash, çağrı #4)", "kaydeden: sorumlu; otomatik taslaktan")]
+    [InlineData("Vize %40, Final %60", "Vize %40, Final %60")]
+    [InlineData(null, null)]
+    public void BelgeMetni_YapayZekaVeModelBilgisiniCikarir(string? kayit, string? belge) =>
+        Assert.Equal(belge, IslemKayitlariController.BelgeMetni(kayit));
+
+    [Fact]
+    public async Task IndirilenKayitlarda_ModelAdiGecmez_EkrandaDurur()
+    {
+        var elif = await Elif();
+        using (var db = uygulama.Veritabani())
+        {
+            db.IslemKayitlari.Add(new IslemKaydi { KullaniciId = db.Kullanicilar.Single(k => k.Eposta == "elif.yildirim@selcuk.edu.tr").Id, KullaniciAdi = "Elif",
+                Kategori = IslemKategorisi.Sinav, Islem = "Belge denemesi yapay zekâ ile", Ayrinti = "3 öneri; model gemini-test, çağrı #9" });
+            await db.SaveChangesAsync();
+        }
+        var ekran = await elif.GetStringAsync("/api/islem-gecmisi?arama=Belge%20denemesi");
+        Assert.Contains("gemini-test", ekran);
+        foreach (var yol in new[] { "excel?", "rapor?bicim=excel&", "rapor?bicim=word&" })
+        {
+            using var zip = new System.IO.Compression.ZipArchive(await elif.GetStreamAsync($"/api/islem-gecmisi/{yol}arama=Belge%20denemesi"));
+            var metin = string.Concat(zip.Entries.Where(e => e.Name.EndsWith(".xml")).Select(e => new StreamReader(e.Open()).ReadToEnd()));
+            Assert.Contains("3 öneri", metin);
+            Assert.DoesNotContain("gemini", metin);
+            Assert.DoesNotContain("yapay zekâ", metin);
+        }
+    }
 }

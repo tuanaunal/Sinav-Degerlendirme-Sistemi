@@ -8,13 +8,14 @@ using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers;
 
-/// <summary>Çöp kutusundaki ders veya sınav. Engel: geri almayı engelleyen durum (ör. aynı ders yeniden açılmış); yoksa null.</summary>
+/// <summary>Çöp kutusundaki ders veya sınav. Engel: geri almayı engelleyen durum (ör. aynı ders yeniden açılmış); yoksa null.
+/// KaliciSilebilir: kalıcı silme geri alınamadığı için yalnızca dersin sorumlusuna açıktır.</summary>
 public record CopOgesi(string Tur, int Id, int DersId, string DersKodu, string DersAdi, string Donem, string? Sinav, DateTime SilinmeTarihi,
-    string? SilenAdi, int KalanGun, string? Engel);
+    string? SilenAdi, int KalanGun, string? Engel, bool KaliciSilebilir = true);
 
 /// <summary>
-/// Çöp kutusu (işlem geri alma). Öğretim elemanı sorumlusu olduğu derslerin silinen kayıtlarını görür.
-/// Geri alma ve kalıcı silme yalnızca dersin sorumlu öğretim elemanına açıktır.
+/// Çöp kutusu (işlem geri alma). Silinen dersi yalnızca sorumlusu, silinen sınavı dersin ekibi (sorumlu ve yardımcılar) görür ve
+/// geri alır. Kalıcı silme yalnızca dersin sorumlu öğretim elemanına açıktır.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -32,8 +33,10 @@ public class CopKutusuController(SdsDbContext db, IConfiguration ayar) : Control
         var silinenDersler = await dersSorgusu.Where(d => d.SilinmeTarihi != null).ToListAsync();
         var silinenSinavlar = await db.Sinavlar.IgnoreQueryFilters().AsNoTracking().Include(s => s.Ders).ThenInclude(d => d.AkademikDonem)
             .Where(s => s.SilinmeTarihi != null && s.Ders.SilinmeTarihi == null
-                        && s.Ders.Egitmenler.Any(e => e.KullaniciId == kullanici && e.Gorev == EgitmenGorevi.Sorumlu))
+                        && s.Ders.Egitmenler.Any(e => e.KullaniciId == kullanici))
             .ToListAsync();
+        var sorumluDersler = await db.DersEgitmenleri.Where(e => e.KullaniciId == kullanici && e.Gorev == EgitmenGorevi.Sorumlu)
+            .Select(e => e.DersId).ToListAsync();
 
         var liste = new List<CopOgesi>();
         foreach (var d in silinenDersler)
@@ -41,7 +44,8 @@ public class CopKutusuController(SdsDbContext db, IConfiguration ayar) : Control
                 KalanGun(d.SilinmeTarihi.Value, gun), await DersEngeliAsync(d)));
         foreach (var s in silinenSinavlar)
             liste.Add(new CopOgesi("Sinav", s.Id, s.DersId, s.Ders.Kod, s.Ders.Ad, KuralServisi.DonemAdi(s.Ders.AkademikYil, s.Ders.Donem),
-                DonemAnalizServisi.SinavAdi(s), s.SilinmeTarihi!.Value, s.SilenAdi, KalanGun(s.SilinmeTarihi.Value, gun), await SinavEngeliAsync(s)));
+                DonemAnalizServisi.SinavAdi(s), s.SilinmeTarihi!.Value, s.SilenAdi, KalanGun(s.SilinmeTarihi.Value, gun), await SinavEngeliAsync(s),
+                sorumluDersler.Contains(s.DersId)));
         return liste.OrderByDescending(x => x.SilinmeTarihi).ToList();
     }
 
@@ -64,7 +68,7 @@ public class CopKutusuController(SdsDbContext db, IConfiguration ayar) : Control
     {
         var s = await db.Sinavlar.IgnoreQueryFilters().Include(x => x.Ders).ThenInclude(d => d.AkademikDonem)
             .FirstOrDefaultAsync(x => x.Id == id && x.SilinmeTarihi != null);
-        if (s is null || !await YetkiliMiAsync(s.DersId)) return NotFound(new { mesaj = "Çöp kutusunda böyle bir sınav yok." });
+        if (s is null || !await db.EgitmenMiAsync(s.DersId, User.KullaniciId())) return NotFound(new { mesaj = "Çöp kutusunda böyle bir sınav yok." });
         if (await SinavEngeliAsync(s) is { } engel) return Conflict(new { mesaj = engel });
         s.SilinmeTarihi = null;
         s.SilenAdi = null;
@@ -87,7 +91,8 @@ public class CopKutusuController(SdsDbContext db, IConfiguration ayar) : Control
         else if (tur == "sinavlar")
         {
             var s = await db.Sinavlar.IgnoreQueryFilters().Include(x => x.Ders).FirstOrDefaultAsync(x => x.Id == id && x.SilinmeTarihi != null);
-            if (s is null || !await YetkiliMiAsync(s.DersId)) return NotFound(new { mesaj = "Çöp kutusunda böyle bir sınav yok." });
+            if (s is null || !await db.EgitmenMiAsync(s.DersId, User.KullaniciId())) return NotFound(new { mesaj = "Çöp kutusunda böyle bir sınav yok." });
+            if (!await YetkiliMiAsync(s.DersId)) return StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi });
             HttpContext.IslemHedefAdi($"{s.Ders.Kod} {s.Ders.Ad} / {DonemAnalizServisi.SinavAdi(s)}");
             await CopKutusu.SinavKaliciSilAsync(db, id);
         }

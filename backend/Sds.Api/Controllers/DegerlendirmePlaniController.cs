@@ -91,10 +91,9 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
             else istek = govde.ValueKind == JsonValueKind.Array ? govde.Deserialize<List<BilesenKaydi>>(json.Value.JsonSerializerOptions) ?? [] : [];
         }
         catch (JsonException) { return BadRequest(new { mesaj = "Plan biçimi geçersiz." }); }
-        if (!await db.SorumluMuAsync(id, User.KullaniciId()))
-            return await db.EgitmenMiAsync(id, User.KullaniciId())
-                ? StatusCode(403, new { mesaj = BirimErisimi.SorumluHatasi })
-                : NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
+        // Plan dersin ekibine açıktır: yardımcı, atandığı derste sorumluyla aynı değerlendirme işlemlerini yapar
+        if (!await db.EgitmenMiAsync(id, User.KullaniciId()))
+            return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
         istek ??= [];
         var mevcut = await db.DegerlendirmeBilesenleri.Include(b => b.Notlar).Where(b => b.DersId == id).ToListAsync();
         if ((gruplu ? GrupluDogrula(istek, araGrup, mevcut) : Dogrula(istek, mevcut)) is { } hata) return BadRequest(new { mesaj = hata });
@@ -452,12 +451,11 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         var bilesenler = await db.DegerlendirmeBilesenleri.AsNoTracking().Where(b => b.DersId == dersId).OrderBy(b => b.SiraNo)
             .Select(b => new { b.Id, b.Tur, b.Ad, b.Agirlik, b.SiraNo, b.Grup, Sayi = b.Notlar.Count }).ToListAsync();
         var ogrenciSayisi = await db.SinavSonuclari.Where(s => s.Sinav.DersId == dersId).Select(s => s.OgrenciId).Distinct().CountAsync();
-        var sorumlu = await db.SorumluMuAsync(dersId, User.KullaniciId());
-        var egitmen = sorumlu || await db.EgitmenMiAsync(dersId, User.KullaniciId());
+        var egitmen = await db.EgitmenMiAsync(dersId, User.KullaniciId());
         if (bilesenler.Count == 0)
         {
             var ayar = await KuralServisi.DersIcinAsync(db, await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == dersId));
-            return new DegerlendirmePlani(false, sorumlu, egitmen, ogrenciSayisi,
+            return new DegerlendirmePlani(false, egitmen, egitmen, ogrenciSayisi,
             [
                 new(0, nameof(BilesenTuru.Vize), "Vize", 100, 1, true, 0, Grup: nameof(DegerlendirmeGrubu.AraSinav), GrupIci: 100, Etkin: ayar.VizeAgirligi),
                 new(0, nameof(BilesenTuru.Final), "Final", 100, 2, true, 0, Grup: nameof(DegerlendirmeGrubu.DonemSonu), GrupIci: 100, Etkin: ayar.FinalAgirligi),
@@ -468,7 +466,7 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         var varliklar = bilesenler.Select(b => new DegerlendirmeBileseni { Id = b.Id, Tur = b.Tur, Ad = b.Ad, Agirlik = b.Agirlik, SiraNo = b.SiraNo, Grup = b.Grup }).ToList();
         var cozulmus = PlanHesabi.Coz(varliklar, araGrup);
         var oranlar = cozulmus.Ara.Bilesenler.Concat(cozulmus.DonemSonu.Bilesenler).ToDictionary(x => x.Bilesen.Id);
-        return new DegerlendirmePlani(true, sorumlu, egitmen, ogrenciSayisi, bilesenler.Select(b =>
+        return new DegerlendirmePlani(true, egitmen, egitmen, ogrenciSayisi, bilesenler.Select(b =>
         {
             var s = sinavlar.FirstOrDefault(x => x.BilesenId == b.Id);
             var o = oranlar.GetValueOrDefault(b.Id);

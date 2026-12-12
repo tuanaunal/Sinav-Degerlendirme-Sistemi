@@ -41,7 +41,9 @@ Geçici şifreler [ayrı e-postayla / şu yolla] iletilmiştir.
 **5. Bildirilen eksiklikler ve yapılan düzeltmeler**
 Her madde "Tespit edilen eksiklik – Yapılan düzeltme – Son durum" düzeninde ekteki belgede ve depoda
 (`docs/teslim/DUZELTMELER.md`) yer almaktadır. Özetle:
-- Roller basamaklı hâle getirildi (bilgi işlem → dekanlık → bölüm başkanı → öğretim elemanı) ve her işlem sunucuda yetki denetiminden geçiyor; sorumlu öğretim elemanı yardımcı atayabiliyor.
+- Roller basamaklı hâle getirildi (bilgi işlem → dekanlık → bölüm başkanı → öğretim elemanı) ve her işlem sunucuda yetki
+  denetiminden geçiyor. Sorumlu öğretim elemanı yardımcı atayabiliyor; yardımcı o derste aynı sınav ve değerlendirme
+  işlemlerini yapıyor.
 - Geçici rastgele şifre ve ilk girişte zorunlu şifre değişikliği uygulandı.
 - Soru kitapçığı (PDF/Word) yükleniyor. Cevap anahtarı üç yolla oluşturuluyor: yapay zekâ, elle, optik satırı. Onay olmadan
   değerlendirme başlamıyor.

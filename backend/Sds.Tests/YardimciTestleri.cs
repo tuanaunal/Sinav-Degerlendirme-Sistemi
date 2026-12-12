@@ -43,7 +43,7 @@ public class YardimciTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
 
     [Fact]
     [Trait("Kabul", "K2")]
-    public async Task Yardimci_SinavGirer_SilmeVeDegerlendirmeSorumluya()
+    public async Task Yardimci_SinavVePlanIslemleriniYapar_DersSilmeVeEkipSorumluya()
     {
         var elif = await Elif();
         var mehmet = await Mehmet();
@@ -73,10 +73,24 @@ public class YardimciTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         Assert.Equal(HttpStatusCode.OK, (await mehmet.GetAsync($"/api/sinavlar/{sinavId}/cevap-anahtari")).StatusCode);
 
         // Sorumluya ait işlemler yardımcıya kapalı
-        Assert.Equal(HttpStatusCode.Forbidden, (await mehmet.DeleteAsync($"/api/sinavlar/{sinavId}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await mehmet.DeleteAsync($"/api/dersler/{dersId}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await mehmet.PutAsJsonAsync($"/api/dersler/{dersId}/yardimcilar", new YardimciAtama([]))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await mehmet.GetAsync($"/api/dersler/{dersId}/yardimci-adaylari")).StatusCode);
+
+        // Değerlendirme planını yardımcı da düzenler
+        var plan = new { araGrupAgirligi = 40, bilesenler = new object[] {
+            new { tur = "Vize", ad = "Vize", agirlik = 80, grup = "AraSinav" }, new { tur = "Odev", ad = "Ödev", agirlik = 20, grup = "AraSinav" },
+            new { tur = "Final", ad = "Final", agirlik = 100, grup = "DonemSonu" } } };
+        var planYaniti = await mehmet.PutAsJsonAsync($"/api/dersler/{dersId}/degerlendirme-plani", plan);
+        Assert.Equal(HttpStatusCode.OK, planYaniti.StatusCode);
+        Assert.True((await planYaniti.Content.ReadFromJsonAsync<DegerlendirmePlani>())!.Duzenleyebilir);
+
+        // Sınavı yardımcı da siler ve çöp kutusundan geri alır; geri alınamayan kalıcı silme sorumludadır
+        Assert.Equal(HttpStatusCode.OK, (await mehmet.DeleteAsync($"/api/sinavlar/{sinavId}")).StatusCode);
+        Assert.False((await mehmet.GetFromJsonAsync<List<CopOgesi>>("/api/cop-kutusu"))!.Single(x => x.Tur == "Sinav" && x.Id == sinavId).KaliciSilebilir);
+        Assert.True((await elif.GetFromJsonAsync<List<CopOgesi>>("/api/cop-kutusu"))!.Single(x => x.Tur == "Sinav" && x.Id == sinavId).KaliciSilebilir);
+        Assert.Equal(HttpStatusCode.Forbidden, (await mehmet.DeleteAsync($"/api/cop-kutusu/sinavlar/{sinavId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await mehmet.PostAsync($"/api/cop-kutusu/sinavlar/{sinavId}/geri-al", null)).StatusCode);
 
         // Değerlendirme metnini yardımcı da yazar; son kaydeden ve zamanı saklanır, işlem kaydında görevi yazılır
         Assert.Equal(HttpStatusCode.NoContent, (await mehmet.PutAsJsonAsync($"/api/sinavlar/{sinavId}/degerlendirme", new { metin = "Yardımcının değerlendirmesi" })).StatusCode);

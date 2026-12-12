@@ -57,8 +57,8 @@ menüden **Çıkış Yap**, sonra diğer hesapla giriş.
   yeşil girildi, sarı devam ediyor, gri girilmedi. Akademik yıl seçilerek geçmiş dönemlere dönülüyor; arşivlenmiş dönemler salt okunur."
 
 ### 1.2 Ders sayfası: Bilgisayar Mühendisliği Uygulamaları (3301751)
-- "Ders ekibi: sorumlu öğretim elemanı ve yardımcılar. Yardımcılar sınav girişinin bütün adımlarını yapabiliyor; silme,
-  değerlendirme planı ve ekip sorumluya ait."
+- "Ders ekibi: sorumlu öğretim elemanı ve yardımcılar. Yardımcılar sorumluyla aynı sınav ve değerlendirme işlemlerini
+  yapabiliyor; dersi silmek ve ekibi belirlemek sorumluya ait."
 - **Bologna Bilgileri** düğmesini kısaca gösterin: "AKTS, kredi, öğrenme çıktıları ve her çıktının program çıktılarına katkı
   düzeyi. Program çıktısı başarısı bu katkılarla hesaplanıyor." Geri dönün.
 - Vize ve Final yeşil (girilmiş), **Bütünleme gri**: "Şimdi bütünleme sınavını sizin önünüzde canlı gireceğiz."
@@ -146,8 +146,8 @@ Yukarıdan aşağı kaydırarak:
   "Yardımcı öğretim elemanısınız" etiketi var. "Yalnızca ekibinde olduğu dersleri görüyor; başka hocaların derslerine erişemiyor."
 - **Makine Öğrenmesi** (sorumlusu Dekan Prof. Dr. Humar Kahramanlı Örnek): ders sayfasındaki mavi bilgi kutusunu gösterin:
   "Yardımcı sınav girişinin bütün adımlarını yapabiliyor, notları düzenleyebiliyor."
-- Farkı gösterin: kartta **çöp kutusu simgesi yok**, ders sayfasında **Yardımcıları düzenle yok**; sınav düzenlemede **Sınavı Sil**
-  görünmüyor. "Dersi ve sınavı silmek, ekibi değiştirmek sorumlu öğretim elemanına ait; yetkiler sunucuda da denetleniyor."
+- Farkı gösterin: kartta **çöp kutusu simgesi yok**, ders sayfasında **Yardımcıları düzenle yok**.
+  "Dersi silmek ve ekibi değiştirmek sorumlu öğretim elemanına ait; yetkiler sunucuda da denetleniyor."
 - Bir sınavın **Analiz** raporunu açın: "Yardımcı da analizleri ve öğrenci kimliklerini görüyor, çünkü dersin ekibinde."
 
 ---
@@ -210,7 +210,7 @@ Yukarıdan aşağı kaydırarak:
 
 ## 5. Kapanış (1 dakika)
 
-- "Sistem ASP.NET Core 8, PostgreSQL ve React ile yazıldı; **215 otomatik test** ve yönergedeki **kabul kriterlerinin her biri
+- "Sistem ASP.NET Core 8, PostgreSQL ve React ile yazıldı; **222 otomatik test** ve yönergedeki **kabul kriterlerinin her biri
   için testler** var (docs/KABUL_KRITERLERI.md). Docker ile tek komutla kurulabiliyor."
 - "Güvenlik: rol ve ders bazında yetki, şifrelerin hiçbir kayda yazılmaması, değiştirilemez işlem kaydı, gerekçeli not değişikliği,
   yapay zekâya kimliksiz veri."

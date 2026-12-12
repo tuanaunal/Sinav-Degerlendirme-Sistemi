@@ -117,8 +117,8 @@ export default function DersDetay() {
       {d.gorevim === 'Yardimci' && (
         <div className="mt-4">
           <Uyari tur="bilgi">
-            Bu derste yardımcı öğretim elemanısınız: sınav girişinin tüm adımlarını yapabilir ve notları düzenleyebilirsiniz.
-            Dersi veya sınavı silmek ve sınavın değerlendirme metnini yazmak sorumlu öğretim elemanına aittir.
+            Bu derste yardımcı öğretim elemanısınız: sınav girişi, notlar, değerlendirme planı ve raporlar dahil bütün sınav ve
+            değerlendirme işlemlerini yapabilirsiniz. Dersi silmek ve yardımcıları belirlemek sorumlu öğretim elemanına aittir.
           </Uyari>
         </div>
       )}

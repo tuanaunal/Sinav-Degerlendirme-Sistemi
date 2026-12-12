@@ -56,7 +56,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
     aciklama: 'Bir dersin bütün işleri bu sayfada toplanır: ders ekibi, Bologna bilgileri, soru bankası, vize, final ve bütünleme girişi, dönem değerlendirmesi, değerlendirme planı, önceki dönemlerle karşılaştırma ve MÜDEK sürekli iyileştirme kayıtları.',
     roller: DERS_VERENLER,
     adimlar: [
-      { hedef: 'ders-ekip', baslik: 'Ders ekibi', aciklama: 'Lacivert etiket dersin sorumlu öğretim elemanıdır, açık mavi etiketler yardımcılardır. Yardımcılar sınav girişinin bütün adımlarını yapabilir; değerlendirme metnini yazıp raporu da gönderebilirler. Dersi veya sınavı silmek, değerlendirme planı ve yardımcıları belirlemek sorumluya aittir. Kalabalık ekiplerde "+N yardımcı" ile tamamı açılır.' },
+      { hedef: 'ders-ekip', baslik: 'Ders ekibi', aciklama: 'Lacivert etiket dersin sorumlu öğretim elemanıdır, açık mavi etiketler yardımcılardır. Yardımcılar sınav girişinin bütün adımlarını yapabilir; değerlendirme planını düzenleyip değerlendirme metnini yazabilir ve raporu da gönderebilirler. Dersi silmek ve yardımcıları belirlemek sorumluya aittir. Kalabalık ekiplerde "+N yardımcı" ile tamamı açılır.' },
       { hedef: 'ders-bologna', baslik: 'Bologna Bilgileri', aciklama: 'Dersin AKTS, kredi, haftalık saatleri, öğrenme çıktıları ve her öğrenme çıktısının bölümün program çıktılarına katkı düzeyi (1-5). Sınav analizindeki program çıktısı başarısı bu katkılarla hesaplanır.' },
       { hedef: 'ders-soru-bankasi', baslik: 'Soru Bankası', aciklama: 'Dersin sınavlarında sorulan sorular dönemler boyunca burada birikir. Her sorunun hangi sınavlarda kullanıldığı ve güçlük, ayırt edicilik istatistikleri görülür; tekrar kullanılan sorular işaretlenir.' },
       { hedef: 'ders-islem-gecmisi', baslik: 'İşlem Geçmişi', aciklama: 'Bu dersteki işlemlerin kaydı: kim, ne zaman, neyi değiştirdi. Puan, cevap anahtarı, plan, ekip ve rapor durumu değişikliklerinde önceki ve yeni değer yan yana görülür. Sorumlu öğretim elemanı yardımcılarının işlemlerini de görür.' },
@@ -139,7 +139,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
       { hedef: 'sinav4-tablo', baslik: 'Öğrenci not tablosu', aciklama: 'Her öğrencinin doğru/yanlış/boş sayıları, ham puanı, eklemeleri, düzeltilmiş puanı ve harf notu. Sütun başlığına tıklanarak sıralanır; kalem simgesiyle not gerekçe yazılarak değiştirilir veya ham puana döndürülür. Satırlar seçilerek toplu bonus verilebilir.' },
       { hedef: 'sinav4-ozet', baslik: 'Özet istatistikler', aciklama: 'Giren öğrenci sayısı, ortalama, medyan, standart sapma, en düşük ve en yüksek not. Değişiklik yaptıkça anında güncellenir.' },
       { hedef: 'sinav4-excel', baslik: 'Not Listesi', aciklama: 'Öğrenci notlarını ve gerekçeli not değişikliklerini PDF, Word veya Excel olarak indirir. Excel dosyası OBİS aktarımına uygundur; indirme işlem kaydına yazılır.' },
-      { hedef: 'sinav4-sil', baslik: 'Sınavı sil', aciklama: 'Yalnızca sorumlu öğretim elemanı görür; gerekçe ister. Silinen sınav çöp kutusuna taşınır.' },
+      { hedef: 'sinav4-sil', baslik: 'Sınavı sil', aciklama: 'Dersin sorumlusu ve yardımcıları silebilir. Silinen sınav çöp kutusuna taşınır ve oradan geri alınabilir.' },
       { hedef: 'sinav4-ileri', baslik: 'İleri', aciklama: 'Notlar onaylanır ve öğrenme çıktıları adımına geçilir.' },
     ],
   },
@@ -438,7 +438,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
     aciklama: 'Sildiğiniz dersler ve sınavlar önce buraya taşınır. Yanlışlıkla silinen kaydı bütün notları ve eşleştirmeleriyle geri alabilirsiniz.',
     roller: DERS_VERENLER,
     adimlar: [
-      { hedef: 'cop-tablo', baslik: 'Silinen kayıtlar', aciklama: 'Kaydın türü, dersi, dönemi, silinme tarihi ve silen kişi. "Geri Al" kaydı eski yerine döndürür; "Kalıcı Sil" geri alınamaz.' },
+      { hedef: 'cop-tablo', baslik: 'Silinen kayıtlar', aciklama: 'Kaydın türü, dersi, dönemi, silinme tarihi ve silen kişi. "Geri Al" kaydı eski yerine döndürür; "Kalıcı Sil" geri alınamaz ve yalnızca dersin sorumlusuna görünür.' },
     ],
   },
 }

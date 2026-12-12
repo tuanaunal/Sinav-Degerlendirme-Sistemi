@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -64,7 +65,7 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
         var tr = TimeZoneInfo.FindSystemTimeZoneById(OperatingSystem.IsWindows() ? "Turkey Standard Time" : "Europe/Istanbul");
         for (var r = 0; r < kayitlar.Count; r++)
         {
-            var k = kayitlar[r];
+            var k = BelgeIcin(kayitlar[r]);
             sayfa.Cell(r + 2, 1).Value = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(k.Tarih, DateTimeKind.Utc), tr);
             sayfa.Cell(r + 2, 1).Style.DateFormat.Format = "dd.MM.yyyy HH:mm:ss";
             sayfa.Cell(r + 2, 2).Value = k.KullaniciAdi;
@@ -99,7 +100,7 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
         var toplam = await sorgu.CountAsync();
         var kayitlar = await sorgu.OrderByDescending(k => k.Tarih).ThenByDescending(k => k.Id).Take(RaporEkBelgeleri.EnFazlaIslemKaydi).ToListAsync();
         var kim = await db.Kullanicilar.AsNoTracking().Include(k => k.Fakulte).Include(k => k.Bolum).ThenInclude(x => x!.Fakulte).FirstAsync(k => k.Id == c.User.KullaniciId());
-        var rapor = RaporEkBelgeleri.IslemKayitlari(kayitlar.Select(k => Satir(k, ipGoster(k))).ToList(), toplam, kim.TamAd, (kim.Fakulte ?? kim.Bolum?.Fakulte)?.Ad ?? "");
+        var rapor = RaporEkBelgeleri.IslemKayitlari(kayitlar.Select(k => Satir(BelgeIcin(k), ipGoster(k))).ToList(), toplam, kim.TamAd, (kim.Fakulte ?? kim.Bolum?.Fakulte)?.Ad ?? "");
         var (icerik, mime, ad) = RaporCizici.Ciz(rapor, b);
         return c.File(icerik, mime, ad);
     }
@@ -147,6 +148,26 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
         IslemKategorisi.Sistem => "Sistem",
         _ => "Not",
     };
+
+    /// <summary>
+    /// İndirilen belgelerde yapay zekâ, model ve çağrı bilgisi yer almaz; ayrıntısı ekrandaki kayıtta izlenir. Bilgi işlemin teknik
+    /// ayar kayıtları (hangi ayarın değiştiği) olduğu gibi kalır. Kayıt izlenmeden okunduğu için veritabanı değişmez.
+    /// </summary>
+    private static IslemKaydi BelgeIcin(IslemKaydi k) => k.Kategori == IslemKategorisi.Ayar ? k : new IslemKaydi
+    {
+        Id = k.Id, Tarih = k.Tarih, KullaniciId = k.KullaniciId, KullaniciAdi = k.KullaniciAdi, Kategori = k.Kategori,
+        Islem = BelgeMetni(k.Islem)!, Hedef = k.Hedef, DersId = k.DersId, SinavId = k.SinavId, Ayrinti = BelgeMetni(k.Ayrinti),
+        Basarili = k.Basarili, IpAdresi = k.IpAdresi, Onceki = BelgeMetni(k.Onceki), Yeni = BelgeMetni(k.Yeni),
+    };
+
+    public static string? BelgeMetni(string? metin)
+    {
+        if (string.IsNullOrEmpty(metin)) return metin;
+        metin = Regex.Replace(metin, @"\s*\([^()]*çağrı #\d+[^()]*\)", "");
+        metin = Regex.Replace(metin, @"[;,]?\s*(model\s+)?[^\s,;()]+, çağrı #\d+", "");
+        return metin.Replace("yapay zekâ ile", "otomatik olarak").Replace("yapay zekâ önerisinden", "otomatik öneriden").Replace("yapay zekâ taslağından", "otomatik taslaktan")
+            .Replace("yapay zekâ", "otomatik").Replace("Yapay zekâ", "Otomatik");
+    }
 
     private static IslemKaydiSatiri Satir(IslemKaydi k, bool ipGoster) => new(
         k.Id, DateTime.SpecifyKind(k.Tarih, DateTimeKind.Utc), k.KullaniciAdi, k.KullaniciId, k.Kategori.ToString(), k.Islem, k.Hedef,
