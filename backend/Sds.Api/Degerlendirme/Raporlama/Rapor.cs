@@ -9,12 +9,14 @@ namespace Sds.Api.Degerlendirme.Raporlama;
 /// Rapor içeriği bir kez (ekranın kullandığı analiz servislerinden) üretilir; üç biçim de aynı modeli çizer. Böylece PDF, Word ve
 /// Excel'deki sayılar birbirinin ve ekranın aynısıdır.
 /// </summary>
-public record RaporBelgesi(string Baslik, RaporUstBilgisi UstBilgi, List<RaporBolumu> Bolumler, string DosyaAdi, bool Yatay = false, string? AltNot = null);
+public record RaporBelgesi(string Baslik, RaporUstBilgisi UstBilgi, List<RaporBolumu> Bolumler, string DosyaAdi, bool Yatay = false, string? AltNot = null,
+    List<RaporImzasi>? Imzalar = null);
 
 /// <summary>Her raporda aynı olan üst bilgi.</summary>
 public record RaporUstBilgisi(string AkademikYil, string Donem, string Fakulte, string Bolum, string Ders, string OgretimElemani, string SinavTuru, DateTime RaporTarihi)
 {
     public const string Kurum = "SELÇUK ÜNİVERSİTESİ";
+    public const string TumBolumler = "Tüm bölümler";
 
     /// <summary>Ders kaydından üst bilgi. Ders; Bolum.Fakulte ve Egitmenler.Kullanici yüklenmiş olmalıdır.</summary>
     public static RaporUstBilgisi Olustur(Ders ders, string sinavTuru, DateTime? tarih = null) => new(
@@ -31,7 +33,8 @@ public record RaporUstBilgisi(string AkademikYil, string Donem, string Fakulte, 
 
     /// <summary>Başlık satırları: T.C. / üniversite / fakülte / bölüm.</summary>
     public List<string> KurumSatirlari() =>
-        new[] { "T.C.", Kurum, Fakulte.ToUpper(ResmiFormUretici.Tr), Bolum.ToUpper(ResmiFormUretici.Tr) }.Where(s => s.Length > 0).ToList();
+        new[] { "T.C.", Kurum, Fakulte.ToUpper(ResmiFormUretici.Tr), Bolum is "" or TumBolumler ? "" : $"{Bolum.ToUpper(ResmiFormUretici.Tr)} BÖLÜMÜ" }
+            .Where(s => s.Length > 0).ToList();
 }
 
 public record RaporBolumu(string Baslik, List<RaporOgesi> Ogeler);
@@ -46,6 +49,14 @@ public record RaporBilgileri(List<(string Ad, string Deger)> Ciftler) : RaporOge
 
 /// <summary>Tablo. Genislikler: göreli sütun genişlikleri (verilmezse eşit).</summary>
 public record RaporTablosu(string[] Basliklar, List<string[]> Satirlar, float[]? Genislikler = null, string? BosMetin = null) : RaporOgesi;
+
+/// <summary>
+/// Sütun grafiği. Veri: etiket ve değer; Yuzde: değerler 0-100 arası başarı oranıdır. Esik: kesik çizgiyle gösterilen hedef.
+/// </summary>
+public record RaporGrafigi(string Baslik, List<(string Etiket, decimal Deger)> Veri, bool Yuzde = false, decimal? Esik = null);
+
+/// <summary>Yan yana çizilen grafikler. Üç biçimde de aynı görünür (Word ve Excel'e resim olarak eklenir).</summary>
+public record RaporGrafikleri(params RaporGrafigi[] Grafikler) : RaporOgesi;
 
 public enum RaporBicimi { Pdf, Word, Excel }
 

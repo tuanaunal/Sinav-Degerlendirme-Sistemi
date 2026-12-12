@@ -38,6 +38,8 @@ public record SinavAnaliziYaniti(
     MaddeAnaliziOzeti? MaddeAnalizi = null, CiktiEsikleri? Esikler = null, bool KimlikGizli = false,
     List<OrnekKagit>? OrnekKagitlar = null);
 
+public record OrnekSayisi(int Sayi);
+
 /// <summary>Yüksek, orta (medyana en yakın) ve düşük başarıyı temsil eden örnek kâğıt (İÖK); Duzey: Yuksek, Orta, Dusuk.</summary>
 public record OrnekKagit(string Duzey, int SonucId, string OgrenciNo, string AdSoyad, decimal Puan);
 
@@ -132,15 +134,16 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
     }
 
     /// <summary>
-    /// Örnek kâğıtlar: yüksek, orta ve düşük başarı gruplarının her birinden seçilen sayıda (1-5) öğrencinin kâğıdı; cevaplar,
-    /// doğru cevaplar, doğru/yanlış ve puanlar. Dersin eğitmeni kimlikleri görür, diğerleri için gizlidir.
+    /// Örnek kâğıtlar: yüksek, orta ve düşük başarı gruplarının her birinden seçilen sayıda (1-10) öğrencinin kâğıdı; cevaplar,
+    /// doğru cevaplar, doğru/yanlış ve puanlar. Sayı verilmezse öğretim elemanının sınav için kaydettiği sayı kullanılır. Dersin eğitmeni kimlikleri görür, diğerleri için gizlidir.
     /// </summary>
     [HttpGet("ornek-kagitlar")]
-    public async Task<ActionResult<OrnekKagitlarYaniti>> OrnekKagitlar(int id, int sayi = 1)
+    public async Task<ActionResult<OrnekKagitlarYaniti>> OrnekKagitlar(int id, [FromQuery(Name = "sayi")] int? istenen = null)
     {
         var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Örnek kâğıtlar için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
+        var sayi = istenen ?? sinav.OrnekKagitSayisi;
         if (sayi is < 1 or > SinavAnalizServisi.EnFazlaOrnek)
             return BadRequest(new { mesaj = $"Grup başına örnek kâğıt sayısı 1 ile {SinavAnalizServisi.EnFazlaOrnek} arasında olmalıdır." });
         var girenler = (await db.SinavSonuclari.AsNoTracking().Include(s => s.Ogrenci).Include(s => s.Eklemeler)
@@ -164,18 +167,36 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
     }
 
     /// <summary>
+    /// Öğretim elemanının seçtiği grup başına örnek kâğıt sayısını sınava kaydeder; Sınav Raporu ve Örnek Kâğıt Raporu bu sayıyla
+    /// hazırlanır. Raporu gönderilmiş sınavda değişmez (<see cref="RaporKilidi"/>).
+    /// </summary>
+    [HttpPut("ornek-kagitlar/sayi")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
+    public async Task<IActionResult> OrnekSayisiKaydet(int id, OrnekSayisi istek)
+    {
+        var sinav = await db.Sinavlar.FirstOrDefaultAsync(s => s.Id == id);
+        if (sinav is null || !await db.EgitmenMiAsync(sinav.DersId, User.KullaniciId())) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        if (istek.Sayi is < 1 or > SinavAnalizServisi.EnFazlaOrnek)
+            return BadRequest(new { mesaj = $"Grup başına örnek kâğıt sayısı 1 ile {SinavAnalizServisi.EnFazlaOrnek} arasında olmalıdır." });
+        sinav.OrnekKagitSayisi = istek.Sayi;
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    /// <summary>
     /// Örnek kâğıt raporu (PDF, Word veya Excel; varsayılan PDF): seçim kuralı, özet tablo ve her kâğıdın soru soru dökümü.
     /// Eğitmen için kimlikli (işlem kaydına yazılır), diğer roller için kimlikler gizlidir.
     /// </summary>
     [HttpGet("ornek-kagitlar/rapor")]
-    public async Task<IActionResult> OrnekKagitRaporu(int id, int sayi = 1, string? bicim = null)
+    public async Task<IActionResult> OrnekKagitRaporu(int id, int? sayi = null, string? bicim = null)
     {
         if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
         var yanit = await OrnekKagitlar(id, sayi);
         if (yanit.Value is not { } ok) return yanit.Result!;
         var sinav = (await db.Sinavlar.AsNoTracking().FirstAsync(s => s.Id == id));
+        var ders = await RaporDersi(sinav.DersId);
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
-        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.OrnekKagitlar(await RaporDersi(sinav.DersId), analiz, ok), b);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.OrnekKagitlar(ders, analiz, ok) with { Imzalar = [RaporImzalari.Sorumlu(ders)] }, b);
         if (!ok.KimlikGizli)
             await gunluk.YazAsync(IslemKategorisi.Sinav, "Örnek kâğıt raporu indirildi", await SinavHedefi(sinav),
                 $"Grup başına {ok.Sayi} kâğıt ({RaporBicimleri.Uzanti(b).ToUpperInvariant()})", sinav.DersId, sinav.Id);
@@ -222,7 +243,8 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
         if (detay.Value is not { } o) return detay.Result!;
         if (!o.SinavaGirdi) return BadRequest(new { mesaj = "Öğrenci sınava girmediği için performans raporu üretilemez." });
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
-        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Ogrenci(await RaporDersi(sinav.DersId), analiz, o, sinav.MaksimumPuan), b);
+        var ders = await RaporDersi(sinav.DersId);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Ogrenci(ders, analiz, o, sinav.MaksimumPuan) with { Imzalar = [RaporImzalari.Sorumlu(ders)] }, b);
         await gunluk.YazAsync(IslemKategorisi.Sinav, "Öğrenci performans raporu indirildi", await SinavHedefi(sinav),
             $"{o.OgrenciNo} {o.AdSoyad} ({RaporBicimleri.Uzanti(b).ToUpperInvariant()})", sinav.DersId, sinav.Id);
         return File(icerik, mime, ad);
@@ -243,9 +265,9 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
         var oneriler = await db.IyilestirmeOnerileri.AsNoTracking()
             .Where(o => o.SinavId == id && (o.Durum == OneriDurumu.Kabul || o.Durum == OneriDurumu.Duzenlendi)).OrderBy(o => o.Sira).ToListAsync();
         var metin = sinav.DegerlendirmeMetni ?? ResmiFormUretici.OtomatikDegerlendirme(analiz);
-        if (sinav.DegerlendirmeMetni is not null && sinav.DegerlendirmeYzModeli is { } model)
-            metin += Environment.NewLine + Environment.NewLine + $"(Bu değerlendirme, yapay zekâ ({model}) taslağından ders ekibince düzenlenerek yazılmıştır.)";
-        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Sinav(await RaporDersi(sinav.DersId), analiz, metin, oneriler), b);
+        var ders = await RaporDersi(sinav.DersId);
+        var rapor = RaporIcerikleri.Sinav(ders, analiz, metin, oneriler) with { Imzalar = await RaporImzalari.DersAsync(db, ders) };
+        var (icerik, mime, ad) = RaporCizici.Ciz(rapor, b);
         return File(icerik, mime, ad);
     }
 

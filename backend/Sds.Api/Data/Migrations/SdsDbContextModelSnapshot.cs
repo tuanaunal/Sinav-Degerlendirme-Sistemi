@@ -1415,6 +1415,9 @@ namespace Sds.Api.Data.Migrations
                     b.Property<int?>("OptikSablonSurumNo")
                         .HasColumnType("integer");
 
+                    b.Property<int>("OrnekKagitSayisi")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PuanlamaGoruntusu")
                         .HasColumnType("text");
 

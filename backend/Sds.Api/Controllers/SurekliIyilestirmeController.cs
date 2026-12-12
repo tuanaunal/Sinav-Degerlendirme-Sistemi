@@ -240,7 +240,7 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
             .Where(o => o.Sinav.DersId == id && (o.Durum == OneriDurumu.Kabul || o.Durum == OneriDurumu.Duzenlendi)
                         && (ekip || o.Sinav.RaporDurumu == RaporDurumu.Gonderildi || o.Sinav.RaporDurumu == RaporDurumu.Onaylandi))
             .OrderBy(o => o.Sinav.Tur).ThenBy(o => o.Sira).ToListAsync();
-        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Iyilestirme(ders, oneriler, onlemler), b);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Iyilestirme(ders, oneriler, onlemler) with { Imzalar = await RaporImzalari.DersAsync(db, ders) }, b);
         return File(icerik, mime, ad);
     }
 

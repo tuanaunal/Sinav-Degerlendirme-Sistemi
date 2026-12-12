@@ -3,7 +3,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ClosedXML.Excel;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Controllers;
 using Sds.Api.Data;
@@ -55,6 +57,8 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
     private static string WordMetni(byte[] icerik)
     {
         using var doc = WordprocessingDocument.Open(new MemoryStream(icerik), false);
+        // Dosya Word'ün şemasına uygun olmalı; yoksa Word "içerik okunamadı" uyarısı verir
+        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2019).Validate(doc).Select(h => $"{h.Path?.XPath}: {h.Description}").Take(5));
         var govde = doc.MainDocumentPart!.Document.Body!.Descendants<W.Paragraph>().Select(p => p.InnerText);
         var ust = doc.MainDocumentPart.HeaderParts.SelectMany(h => h.Header.Descendants<W.Paragraph>().Select(p => p.InnerText));
         return string.Join("\n", ust.Concat(govde));
@@ -102,6 +106,23 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         var iyilestirme = WordMetni(await elif.GetByteArrayAsync($"/api/dersler/{dersId}/onlemler/rapor?bicim=docx"));
         Assert.Contains("Ek uygulama saati planlandı", iyilestirme);
         Assert.Contains(oneriler[0].Baslik, iyilestirme);
+
+        // Hocanın isteği: indirilen belgelerde yapay zekâ / model adı geçmez (öneri ekranda yapay zekâ kaynaklı olsa da)
+        var sinavRaporu = WordMetni(await elif.GetByteArrayAsync($"/api/sinavlar/{vizeId}/analiz/rapor?bicim=docx"));
+        Assert.Contains(oneriler[0].Baslik, sinavRaporu);
+        string form;
+        using (var wb = new XLWorkbook(new MemoryStream(await elif.GetByteArrayAsync($"/api/sinavlar/{vizeId}/resmi-form"))))
+            form = string.Join("\n", wb.Worksheets.SelectMany(w => w.CellsUsed().Select(c => c.GetString())));
+        Assert.Contains(oneriler[0].Baslik, form);
+        foreach (var belge in new[] { iyilestirme, sinavRaporu, form })
+        {
+            Assert.DoesNotContain("yapay zek", belge, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(oneriler[0].Model!, belge);
+        }
+        // Resmî düzen: hazırlayan ve onaylayan imza alanı, numaralı bölümler
+        Assert.Contains("Hazırlayan", sinavRaporu);
+        Assert.Contains("Bölüm Başkanı", sinavRaporu);
+        Assert.Contains("1. SINAV BİLGİLERİ", sinavRaporu);
 
         // Dönem karşılaştırma raporu: seçili dönemin ortalaması ve başarı oranı
         var k = (await elif.GetFromJsonAsync<KarsilastirmaYaniti>($"/api/dersler/{dersId}/karsilastirma"))!;

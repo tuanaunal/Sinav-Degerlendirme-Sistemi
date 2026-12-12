@@ -136,14 +136,15 @@ public class DonemYorumuTestleri(SahteGeminiUygulamasi uygulama) : IClassFixture
         // Son yorum kayıttan okunur (en son üretilen); bölüm başkanı okur ama üretemez
         var son = (await elif.GetFromJsonAsync<DonemYorumuYaniti>($"/api/dersler/{id}/donem/yorum"))!;
         Assert.Equal(hatali.CagriId, son.CagriId);
-        // Dönem raporu (Word) son yorumu ekrandakiyle aynı içerir: model, yorum metni, öneriler ve denetim sonucu
+        // Dönem raporu (Word) son yorumu ekrandakiyle aynı içerir; resmî belgede yapay zekâ ve model adı geçmez
         using (var doc = WordprocessingDocument.Open(new MemoryStream(await elif.GetByteArrayAsync($"/api/dersler/{id}/donem/rapor?bicim=word")), false))
         {
             var metin = string.Join(" ", doc.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Paragraph>().Select(x => x.InnerText));
-            Assert.Contains("YAPAY ZEKÂ DÖNEM DEĞERLENDİRMESİ", metin);
-            Assert.Contains("Model: gemini-test", metin);
+            Assert.Contains("DÖNEM DEĞERLENDİRMESİ VE ÖNERİLER", metin);
+            Assert.DoesNotContain("yapay zek", metin, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("gemini", metin, StringComparison.OrdinalIgnoreCase);
             Assert.Contains(son.Yorum[..40], metin);
-            Assert.Contains($"{son.DenetlenenSayi} sayıdan {son.Tutarsizliklar.Count} tanesi", metin);
+            Assert.DoesNotContain("uyuşmuyor", metin); // sayı denetiminin uyarıları yalnızca ekranda
         }
 
         // Bölüm başkanı dönem yorumunu rapor gönderildikten sonra görür; gönderilmiş raporun yorumu değiştirilemez

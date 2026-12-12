@@ -349,7 +349,9 @@ public class BirimController(SdsDbContext db) : ControllerBase
         if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
         var sonuc = await Rapor(akademikYil, donem, bolumId);
         if (sonuc.Value is not { } r) return sonuc.Result!;
-        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Birim(r), b);
+        var rapor = RaporIcerikleri.Birim(r);
+        var fakulteRaporu = rapor.UstBilgi.Bolum == RaporUstBilgisi.TumBolumler;
+        var (icerik, mime, ad) = RaporCizici.Ciz(rapor with { Imzalar = await RaporImzalari.BirimAsync(db, r.Bolumler[0].BolumId, fakulteRaporu) }, b);
         return File(icerik, mime, ad);
     }
 }

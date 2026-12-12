@@ -139,7 +139,13 @@ public class UctanUcaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         Assert.True(ornekler.Gruplar[0].Kagitlar.Min(k => k.DuzeltilmisPuan) >= ornekler.Gruplar[1].Kagitlar.Max(k => k.DuzeltilmisPuan));
         Assert.True(ornekler.Gruplar[1].Kagitlar.Min(k => k.DuzeltilmisPuan) >= ornekler.Gruplar[2].Kagitlar.Max(k => k.DuzeltilmisPuan));
         Assert.All(tumu, k => Assert.Equal(25, k.Sorular.Count(q => q.DogruCevap is not null)));
-        Assert.Equal(HttpStatusCode.BadRequest, (await elif.GetAsync($"{v}/analiz/ornek-kagitlar?sayi=6")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.GetAsync($"{v}/analiz/ornek-kagitlar?sayi=11")).StatusCode);
+        // Seçilen sayı sınava kaydedilir: Sınav Raporu ve sayı verilmeyen istekler bu sayıyla hazırlanır; bölüm başkanı değiştiremez
+        Assert.Equal(HttpStatusCode.NoContent, (await elif.PutAsJsonAsync($"{v}/analiz/ornek-kagitlar/sayi", new OrnekSayisi(3))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync($"{v}/analiz/ornek-kagitlar/sayi", new OrnekSayisi(0))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await baskan.PutAsJsonAsync($"{v}/analiz/ornek-kagitlar/sayi", new OrnekSayisi(2))).StatusCode);
+        Assert.Equal(9, (await Oku<SinavAnaliziYaniti>(await elif.GetAsync($"{v}/analiz"))).OrnekKagitlar!.Count);
+        Assert.Equal(3, (await Oku<OrnekKagitlarYaniti>(await elif.GetAsync($"{v}/analiz/ornek-kagitlar"))).Sayi);
         // Rapor bölüm başkanlığına gönderilmeden bölüm başkanı analizi göremez; gönderilince kimlik gizli görür
         Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync($"{v}/analiz")).StatusCode);
         await elif.SinavRaporunuGonderAsync(vize.Id);
@@ -147,6 +153,7 @@ public class UctanUcaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         var baskanOrnek = await Oku<OrnekKagitlarYaniti>(await baskan.GetAsync($"{v}/analiz/ornek-kagitlar?sayi=2"));
         Assert.True(baskanOrnek.KimlikGizli);
         Assert.All(baskanOrnek.Gruplar.SelectMany(g => g.Kagitlar), k => Assert.Equal("(kimlik gizli)", k.AdSoyad));
+        Assert.Equal(HttpStatusCode.Conflict, (await elif.PutAsJsonAsync($"{v}/analiz/ornek-kagitlar/sayi", new OrnekSayisi(1))).StatusCode);
         // Gönderilmiş rapor kilitlidir; değerlendirmeye devam etmek için ekip gönderimi geri çeker
         Assert.Equal(HttpStatusCode.Conflict, (await elif.PutAsJsonAsync($"{v}/degerlendirme", new DegerlendirmeKaydi("Deneme"))).StatusCode);
         Assert.True((await elif.PostAsJsonAsync($"{v}/rapor-gonderimi/geri-cek", new { })).IsSuccessStatusCode);

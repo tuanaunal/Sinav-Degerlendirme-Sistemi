@@ -288,24 +288,23 @@ public static class ResmiFormUretici
         if (oneriler.Count > 0)
         {
             var wo = wb.AddWorksheet("İyileştirme Önerileri");
-            UstBilgi(wo, baslik, "Ek", 5, dokumanNo: AnalizDokumanNo);
-            Basliklar(wo, 8, 1, ["NO", "ÖNERİ", "GEREKÇE (ANALİZ VERİSİ)", "KAYNAK", "KARAR"]);
+            UstBilgi(wo, baslik, "Ek", 4, dokumanNo: AnalizDokumanNo);
+            Basliklar(wo, 8, 1, ["NO", "ÖNERİ", "GEREKÇE (ANALİZ VERİSİ)", "KARAR"]);
             var or2 = 9;
             foreach (var o in oneriler)
             {
                 wo.Cell(or2, 1).Value = or2 - 8;
                 wo.Cell(or2, 2).Value = $"{o.Baslik}\n{o.DuzenlenmisMetin ?? o.Metin}";
                 wo.Cell(or2, 3).Value = string.Join("\n", OneriUretici.Dayanaklar(o.DayanaklarJson).Select(OneriUretici.DayanakMetni));
-                wo.Cell(or2, 4).Value = o.OgretimElemaniYazdi ? "Öğretim elemanı" : $"Yapay zekâ ({o.Model})";
-                wo.Cell(or2, 5).Value = $"{(o.Durum == OneriDurumu.Duzenlendi ? "Düzenlenerek kabul" : "Kabul")} — {o.KararVeren}";
-                wo.Range(or2, 2, or2, 5).Style.Alignment.SetWrapText();
+                wo.Cell(or2, 4).Value = $"{(o.Durum == OneriDurumu.Duzenlendi ? "Düzenlenerek kabul" : "Kabul")} — {o.KararVeren}";
+                wo.Range(or2, 2, or2, 4).Style.Alignment.SetWrapText();
                 wo.Row(or2).Height = Math.Max(30, 14 * Math.Ceiling(((o.DuzenlenmisMetin ?? o.Metin).Length + o.Baslik.Length) / 60.0));
                 or2++;
             }
-            Cerceve(wo.Range(8, 1, or2 - 1, 5));
-            wo.Range(9, 1, or2 - 1, 5).Style.Alignment.SetVertical(XLAlignmentVerticalValues.Top);
-            wo.Column(1).Width = 6; wo.Column(2).Width = 60; wo.Column(3).Width = 30; wo.Column(4).Width = 18; wo.Column(5).Width = 24;
-            wo.Cell(or2 + 1, 1).Value = "Yapay zekâ önerileri öğretim elemanının onayıyla rapora girer; gerekçe sayıları analizle karşılaştırılmıştır.";
+            Cerceve(wo.Range(8, 1, or2 - 1, 4));
+            wo.Range(9, 1, or2 - 1, 4).Style.Alignment.SetVertical(XLAlignmentVerticalValues.Top);
+            wo.Column(1).Width = 6; wo.Column(2).Width = 60; wo.Column(3).Width = 30; wo.Column(4).Width = 34;
+            wo.Cell(or2 + 1, 1).Value = "Yalnızca dersin öğretim elemanınca kabul edilen öneriler yer alır; gerekçe sayıları sınav analizindendir.";
             wo.Cell(or2 + 1, 1).Style.Font.SetItalic().Font.SetFontSize(9);
             Sayfa(wo, XLPageOrientation.Landscape);
         }
@@ -331,8 +330,10 @@ public static class ResmiFormUretici
 
         // İptal edilen sorular herkese tam puan verdiği için zorluk sıralamasına alınmaz
         var gecerli = a.Sorular.Where(q => !q.Iptal).ToList();
-        var zor = gecerli.OrderBy(q => q.BasariOrani).Take(3).ToList();
-        var kolay = gecerli.OrderByDescending(q => q.BasariOrani).Take(3).ToList();
+        // Az sorulu sınavda aynı soru iki listede birden anılmaz
+        var adet = Math.Clamp(gecerli.Count / 2, 1, 3);
+        var zor = gecerli.OrderBy(q => q.BasariOrani).Take(adet).ToList();
+        var kolay = gecerli.OrderByDescending(q => q.BasariOrani).Take(adet).ToList();
         sb.Append($"Sınav sorularında en düşük oranda {(acikUclu ? "puan alınan" : "cevaplanan")} sorular: {string.Join(", ", zor.Select(q => $"S{q.SoruNo} (%{Sayi(q.BasariOrani)})"))}. ");
         sb.Append($"En yüksek oranda {(acikUclu ? "puan alınan" : "cevaplanan")} sorular: {string.Join(", ", kolay.Select(q => $"S{q.SoruNo} (%{Sayi(q.BasariOrani)})"))}.");
         var iptaller = a.Sorular.Where(q => q.Iptal).Select(q => $"S{q.SoruNo}").ToList();

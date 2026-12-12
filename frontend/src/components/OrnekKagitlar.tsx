@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react'
 import RaporIndir from './RaporIndir'
 import { Uyari } from './form'
@@ -43,14 +43,22 @@ function sayim(k: Kagit) {
  * soru soru verilen cevap, doğru cevap, doğru/yanlış/boş ve puan görülür; seçim kural ve dökümüyle birlikte rapor olarak indirilir.
  */
 export default function OrnekKagitlar({ sinavId, incele, onHata }: { sinavId: number; incele: (sonucId: number) => void; onHata: (m: string | null) => void }) {
-  const [sayi, setSayi] = useState(1)
+  const queryClient = useQueryClient()
+  /** null: sınav için kayıtlı sayı */
+  const [secim, setSayi] = useState<number | null>(null)
   const [acik, setAcik] = useState<number | null>(null)
   const sorgu = useQuery({
-    queryKey: ['sinav', sinavId, 'ornek-kagitlar', sayi],
-    queryFn: async () => (await api.get<OrnekKagitlarYaniti>(`/sinavlar/${sinavId}/analiz/ornek-kagitlar?sayi=${sayi}`)).data,
+    queryKey: ['sinav', sinavId, 'ornek-kagitlar', secim],
+    queryFn: async () => (await api.get<OrnekKagitlarYaniti>(`/sinavlar/${sinavId}/analiz/ornek-kagitlar${secim ? `?sayi=${secim}` : ''}`)).data,
     placeholderData: keepPreviousData,
   })
   const v = sorgu.data
+  const sayi = secim ?? v?.istenen ?? 1
+  // Öğretim elemanının seçimi sınava kaydedilir; Sınav Raporu da aynı sayıyla hazırlanır
+  const kaydet = useMutation({
+    mutationFn: async (n: number) => api.put(`/sinavlar/${sinavId}/analiz/ornek-kagitlar/sayi`, { sayi: n }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['sinav', sinavId, 'ornek-kagitlar'] }),
+  })
 
   return (
     <section data-rehber="analiz-ornek-kagitlar" className="kart mt-5 p-5">
@@ -59,19 +67,16 @@ export default function OrnekKagitlar({ sinavId, incele, onHata }: { sinavId: nu
           <h2 className="font-bold">Örnek Kâğıtlar (İyi / Orta / Kötü)</h2>
           <p className="text-sm text-selcuk-metin-soluk">
             Ders dosyasında arşivlenecek, yüksek, orta (medyana en yakın) ve düşük başarıyı temsil eden kâğıtlar; cevaplar ve puanlarıyla.
+            {v && !v.kimlikGizli && ' Seçtiğiniz sayı Sınav Raporu için de geçerlidir.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div data-rehber="analiz-ornek-sayisi" className="flex items-center gap-1 text-xs font-semibold text-selcuk-metin-soluk">
             Grup başına
-            <div className="flex overflow-hidden rounded-lg border border-slate-300" role="radiogroup" aria-label="Grup başına örnek kâğıt sayısı">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} role="radio" aria-checked={sayi === n} onClick={() => { setSayi(n); setAcik(null) }}
-                  className={`px-2.5 py-1 text-sm ${sayi === n ? 'bg-selcuk-mavi text-white' : 'bg-white text-slate-700 hover:bg-slate-50'} border-r border-slate-300 last:border-0`}>
-                  {n}
-                </button>
-              ))}
-            </div>
+            <select className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-700" aria-label="Grup başına örnek kâğıt sayısı" value={sayi}
+              onChange={(e) => { const n = Number(e.target.value); setSayi(n); setAcik(null); if (v && !v.kimlikGizli) kaydet.mutate(n) }}>
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n}>{n}</option>)}
+            </select>
             kâğıt
           </div>
           <RaporIndir rehber="analiz-ornek-raporu" yol={`/sinavlar/${sinavId}/analiz/ornek-kagitlar/rapor?sayi=${sayi}`} etiket="Örnek Kâğıt Raporu"
@@ -79,6 +84,7 @@ export default function OrnekKagitlar({ sinavId, incele, onHata }: { sinavId: nu
         </div>
       </div>
 
+      {kaydet.isError && <div className="mt-3"><Uyari tur="uyari">Seçim yalnızca bu ekranda geçerli, Sınav Raporu'na kaydedilemedi: {hataMesaji(kaydet.error)}</Uyari></div>}
       {sorgu.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(sorgu.error)}</Uyari></div>}
       {!v && sorgu.isLoading && <div className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-selcuk-mavi" /></div>}
       {v && (

@@ -56,8 +56,8 @@ public class KimlikGizlemeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         Assert.False(a.KimlikGizli);
         Assert.Contains(a.Ogrenciler, o => o.OgrenciNo.All(char.IsDigit) && o.AdSoyad.Length > 0 && !o.AdSoyad.StartsWith("Öğrenci "));
         Assert.Equal(["Yuksek", "Orta", "Dusuk"], a.OrnekKagitlar!.Select(o => o.Duzey));
-        Assert.Equal(Math.Round(a.Ozet.EnYuksek!.Value, MidpointRounding.AwayFromZero), a.OrnekKagitlar[0].Puan);
-        Assert.Equal(Math.Round(a.Ozet.EnDusuk!.Value, MidpointRounding.AwayFromZero), a.OrnekKagitlar[2].Puan);
+        Assert.Equal(Math.Round(a.Ozet.EnYuksek!.Value, 2, MidpointRounding.AwayFromZero), a.OrnekKagitlar[0].Puan);
+        Assert.Equal(Math.Round(a.Ozet.EnDusuk!.Value, 2, MidpointRounding.AwayFromZero), a.OrnekKagitlar[2].Puan);
 
         // Bölüm başkanı aynı analizi (rapor gönderildikten sonra) kimliksiz görür
         // Rapor yalnızca tamamlanmış sınav için gönderilir (bu test not düzenleme adımında kalan sınavı tamamlanmış sayar)

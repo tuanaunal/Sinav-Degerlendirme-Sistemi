@@ -20,6 +20,14 @@ public class OrnekKagitTestleri
             secim.Select(x => (x.Duzey, x.Puan)));
     }
 
+    /// <summary>Puanlar tam sayıya yuvarlanmaz: 99 alan, numarası daha büyük olsa da 98,5 alandan önce seçilir.</summary>
+    [Fact]
+    public void YarimPuanFarki_SecimdeSayilir()
+    {
+        var (_, _, secim) = SinavAnalizServisi.OrnekSecimi(Sonuclar(98.5m, 99, 60, 11.5m, 11), 100, 1);
+        Assert.Equal([("Yuksek", 99m), ("Orta", 60m), ("Dusuk", 11m)], secim.Select(x => (x.Duzey, x.Puan)));
+    }
+
     [Fact]
     public void AzOgrencide_GrupBasinaSayiKisalir()
     {

@@ -39,6 +39,8 @@ public class Sinav
     public bool BirdenFazlaDogruKabul { get; set; }
     /// <summary>B, C... kitapçıklarının A kitapçığına göre soru eşleştirmesi kaydedildi mi (5. adım)</summary>
     public bool KitapcikEslestirmeKaydedildi { get; set; }
+    /// <summary>Öğretim elemanının seçtiği, yüksek/orta/düşük başarı grubu başına örnek kâğıt sayısı (raporlarda kullanılır)</summary>
+    public int OrnekKagitSayisi { get; set; } = 1;
     /// <summary>Resmi formdaki "Sınavın Değerlendirmesi" metni (dersin sorumlu veya yardımcı öğretim elemanı yazar / düzenler)</summary>
     public string? DegerlendirmeMetni { get; set; }
     /// <summary>Değerlendirme metnini son kaydeden (ad anlık görüntüsü) ve zamanı</summary>

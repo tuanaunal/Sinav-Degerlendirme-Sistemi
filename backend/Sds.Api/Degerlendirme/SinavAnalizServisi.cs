@@ -94,41 +94,25 @@ public static class SinavAnalizServisi
 
         return new SinavAnaliziYaniti(genel, ozet, basari, gecme, dagilim, soruAnalizleri, ciktiAnalizi, harfDagilimi,
             sonuclar.Select(s => new OgrenciSecenegi(s.Id, s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad, s.SinavaGirdi)).ToList(),
-            programCiktilari, maddeOzeti, esikler, false, OrnekKagitlar(girenler, Yuzluk));
+            programCiktilari, maddeOzeti, esikler, false,
+            OrnekSecimi(girenler, sinav.MaksimumPuan, sinav.OrnekKagitSayisi).Secim
+                .Select(x => new OrnekKagit(x.Duzey, x.Sonuc.Id, x.Sonuc.Ogrenci.OgrenciNo, x.Sonuc.Ogrenci.AdSoyad, x.Puan)).ToList());
     }
 
-    /// <summary>
-    /// İÖK örnek kâğıtları: en yüksek, medyana en yakın ve en düşük puanı alan öğrenciler (eşitlikte numarası küçük olan).
-    /// Resmi formun "İÖK Kağıt" sayfasıyla aynı seçim kuralı.
-    /// </summary>
-    private static List<OrnekKagit> OrnekKagitlar(List<SinavSonucu> girenler, Func<SinavSonucu, decimal> yuzluk)
-    {
-        if (girenler.Count == 0) return [];
-        var puanli = girenler.Select(g => (g, p: Math.Round(yuzluk(g), MidpointRounding.AwayFromZero))).OrderBy(x => x.g.Ogrenci.OgrenciNo).ToList();
-        var sirali = puanli.Select(x => x.p).Order().ToList();
-        var medyan = sirali.Count % 2 == 1 ? sirali[sirali.Count / 2] : (sirali[sirali.Count / 2 - 1] + sirali[sirali.Count / 2]) / 2;
-        var orta = sirali.MinBy(p => Math.Abs(p - medyan));
-        OrnekKagit Ornek(string duzey, decimal puan)
-        {
-            var x = puanli.First(y => y.p == puan);
-            return new OrnekKagit(duzey, x.g.Id, x.g.Ogrenci.OgrenciNo, x.g.Ogrenci.AdSoyad, puan);
-        }
-        return [Ornek("Yuksek", sirali[^1]), Ornek("Orta", orta), Ornek("Dusuk", sirali[0])];
-    }
-
-    public const int EnFazlaOrnek = 5;
+    public const int EnFazlaOrnek = 10;
 
     /// <summary>
     /// Grup başına seçilebilir sayıda örnek kâğıt (İÖK): Yüksek = en yüksek puanlı N öğrenci, Düşük = en düşük puanlı N öğrenci,
     /// Orta = kalanlar arasından medyana en yakın N öğrenci. Bir öğrenci yalnızca bir grupta yer alır; sınava girenler 3N'den azsa
-    /// N kısaltılır (en az 1). Eşitlikte numarası küçük olan önce gelir. Puanlar 100 üzerinden, tam sayıya yuvarlanarak karşılaştırılır.
+    /// N kısaltılır (en az 1). Eşitlikte numarası küçük olan önce gelir. Puanlar 100 üzerinden,
+    /// iki ondalıkla karşılaştırılır (98,5 ile 99 eşit sayılmaz).
     /// </summary>
     public static (int Sayi, decimal Medyan, List<(string Duzey, SinavSonucu Sonuc, decimal Puan)> Secim) OrnekSecimi(
         List<SinavSonucu> girenler, decimal maksimumPuan, int istenen)
     {
         if (girenler.Count == 0 || maksimumPuan <= 0) return (0, 0, []);
         var n = Math.Clamp(Math.Min(istenen, girenler.Count / 3), 1, EnFazlaOrnek);
-        var puanli = girenler.Select(g => (g, p: Math.Round(g.DuzeltilmisPuan(maksimumPuan) * 100 / maksimumPuan, MidpointRounding.AwayFromZero)))
+        var puanli = girenler.Select(g => (g, p: Math.Round(g.DuzeltilmisPuan(maksimumPuan) * 100 / maksimumPuan, 2, MidpointRounding.AwayFromZero)))
             .OrderBy(x => x.g.Ogrenci.OgrenciNo, StringComparer.Ordinal).ToList();
         var sirali = puanli.Select(x => x.p).Order().ToList();
         var medyan = sirali.Count % 2 == 1 ? sirali[sirali.Count / 2] : (sirali[sirali.Count / 2 - 1] + sirali[sirali.Count / 2]) / 2;

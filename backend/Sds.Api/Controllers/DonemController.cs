@@ -98,9 +98,11 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
         try
         {
             var analiz = await DonemAnalizServisi.HesaplaAsync(db, ders!);
+            var raporDersi = await RaporDersi(id);
             if (acik) await gunluk.YazAsync(IslemKategorisi.Ders, "Kimlikli dönem raporu indirildi", $"{ders!.Kod} {ders.Ad}", RaporBicimleri.Uzanti(b).ToUpperInvariant(), dersId: ders.Id);
             else analiz = analiz with { Ogrenciler = new KimlikGizleyici().Gizle(analiz.Ogrenciler) };
-            var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Donem(await RaporDersi(id), analiz, !acik, await SonYorumAsync(ders!)), b);
+            var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Donem(raporDersi, analiz, !acik, await SonYorumAsync(ders!))
+                with { Imzalar = await RaporImzalari.DersAsync(db, raporDersi) }, b);
             return File(icerik, mime, ad);
         }
         catch (InvalidOperationException e) when (e.Message == DonemAnalizServisi.AgirlikHatasi) { return BadRequest(new { mesaj = e.Message }); }
@@ -117,7 +119,8 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
         {
             var analiz = await DonemAnalizServisi.HesaplaAsync(db, ders!);
             var esikler = CiktiHesabi.Esikler(await KuralServisi.DersIcinAsync(db, ders!));
-            var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Ciktilar(await RaporDersi(id), analiz, esikler), b);
+            var raporDersi = await RaporDersi(id);
+            var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Ciktilar(raporDersi, analiz, esikler) with { Imzalar = await RaporImzalari.DersAsync(db, raporDersi) }, b);
             return File(icerik, mime, ad);
         }
         catch (InvalidOperationException e) when (e.Message == DonemAnalizServisi.AgirlikHatasi) { return BadRequest(new { mesaj = e.Message }); }

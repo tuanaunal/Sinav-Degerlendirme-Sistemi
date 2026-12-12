@@ -38,7 +38,7 @@ public class KarsilastirmaController(SdsDbContext db) : ControllerBase
         if (sonuc.Value is not { } k) return sonuc.Result!;
         var ders = await db.Dersler.AsNoTracking().Include(d => d.Bolum).ThenInclude(x => x.Fakulte)
             .Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == id);
-        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Karsilastirma(ders, k), b);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Karsilastirma(ders, k) with { Imzalar = await RaporImzalari.DersAsync(db, ders) }, b);
         return File(icerik, mime, ad);
     }
 }

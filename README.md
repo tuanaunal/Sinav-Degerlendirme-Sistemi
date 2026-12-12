@@ -258,7 +258,9 @@ raporu, iyileştirme raporu ile bölüm ve fakülte raporları üç biçimde ind
 bulunur: akademik yıl, dönem, fakülte, bölüm, ders, öğretim elemanı, sınav türü, rapor tarihi. Rapor içeriği ekranın kullandığı
 analiz servislerinden bir kez üretilir ve üç biçim aynı modeli çizer; bu yüzden değerler ekrandakilerle ve birbirleriyle aynıdır.
 Toplu raporlarda öğrenci kimlikleri gizlidir; öğrenci performans raporu ve kimlikli dönem raporu yalnızca dersin öğretim elemanına
-açıktır ve indirme işlem kaydına yazılır. PDF için QuestPDF (Community lisansı), Word için OpenXML, Excel için ClosedXML kullanılır.
+açıktır ve indirme işlem kaydına yazılır. Raporlar resmî yazı düzenindedir: Times New Roman (sunucuda ölçü uyumlu Liberation Serif),
+numaralı bölümler, çizgili tablolar, dağılım ve başarı grafikleri, tarih, sayfa numarası ve imza alanı (hazırlayan, onaylayan).
+Raporlarda yapay zekâ veya model adı geçmez; sayısı tutmayan yorum uyarıları yalnızca ekranda gösterilir. PDF için QuestPDF (Community lisansı), Word için OpenXML, Excel için ClosedXML kullanılır.
 
 **Sürekli iyileştirme (MÜDEK):** Ders sayfasında, ders kodunun tüm dönemlerindeki önlemler listelenir: görülen sorun, hedef
 (öğrenme çıktısı, program çıktısı veya genel), kararlaştırılan önlem, uygulama dönemi, önceki başarı ve uygulama dönemindeki dönem
@@ -295,7 +297,8 @@ Dersin öğretim elemanı kendi arşivi için kimlikli formu/raporu indirebilir;
 yüksek / orta / düşük başarıyı temsil eden örnek kâğıtlar gösterilir; öğrenci incelemesinden öğrenciye özel performans raporu
 (puanlar, soru soru cevaplar ve sınıf karşılaştırması, öğrenme çıktısı başarısı) indirilir.
 
-**Örnek kâğıtlar:** Her başarı grubundan kaç kâğıt seçileceği (1-5) analiz ekranında belirlenir. Yüksek = en yüksek puanlı N,
+**Örnek kâğıtlar:** Her başarı grubundan kaç kâğıt seçileceği (1-10) analiz ekranında belirlenir;
+seçim sınava kaydedilir ve Sınav Raporu ile Örnek Kâğıt Raporu bu sayıyla hazırlanır. Yüksek = en yüksek puanlı N,
 düşük = en düşük puanlı N, orta = kalanlar arasından medyana en yakın N öğrenci; bir öğrenci tek grupta yer alır, sınava girenler
 azsa sayı kısalır. Her kâğıtta soru soru verilen cevap, doğru cevap, doğru/yanlış/boş (açık uçluda tam/kısmi/puan yok) ve puan
 görülür. **Örnek Kâğıt Raporu** (PDF, Word, Excel) seçim kuralını, özet tabloyu ve her kâğıdın dökümünü içerir; eğitmen için
