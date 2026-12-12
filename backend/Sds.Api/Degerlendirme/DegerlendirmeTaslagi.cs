@@ -113,6 +113,20 @@ public static class DegerlendirmeTaslagi
     // "ortalaması 100 üzerinden 62,7" gibi ölçek ifadeleri özet sayısı sanılmasın diye özet denetiminden önce çıkarılır
     internal static readonly Regex Olcek = new(@"\(?\s*100\s+(?:puan\s+)?üzerinden\s*\)?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+    private static readonly Regex CiktiNo = new(@"ÖÇ\s?(\d{1,2})\b", RegexOptions.Compiled);
+    private static readonly Regex CumleSonu = new(@"[.!?]\s|\n", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Verilen konumdan önce aynı cümlede anılan çıktılar. "ÖÇ4 ve ÖÇ5 … bu iki çıktının başarı oranı %75" cümlesindeki oran genel
+    /// başarı oranı değil, o çıktıların başarısıdır.
+    /// </summary>
+    internal static List<int> CumledekiCiktilar(string metin, int konum)
+    {
+        var once = metin[..konum];
+        var bas = CumleSonu.Matches(once).LastOrDefault() is { } m ? m.Index + m.Length : 0;
+        return CiktiNo.Matches(once[bas..]).Select(x => int.Parse(x.Groups[1].Value)).Distinct().ToList();
+    }
+
     internal static decimal Oku(string s) => decimal.Parse(s.Replace(',', '.'), CultureInfo.InvariantCulture);
 
     /// <summary>
@@ -147,18 +161,27 @@ public static class DegerlendirmeTaslagi
             sonuc.Add(new(m.Value.Trim(), y, c?.BasariOrani, c?.BasariOrani is { } g && Yakin(g, y)));
         }
         var ozetMetni = Olcek.Replace(metin, " ");
-        void Ozet(Regex r, decimal? gercek)
+        void Ozet(Regex r, decimal? gercek, bool ciktiOlabilir = false)
         {
             foreach (Match m in r.Matches(ozetMetni))
             {
                 var y = Oku(m.Groups[1].Value);
+                if (ciktiOlabilir && !(gercek is { } genel && Yakin(genel, y)))
+                {
+                    var nolar = CumledekiCiktilar(ozetMetni, m.Index);
+                    if (a.Ciktilar.FirstOrDefault(c => nolar.Contains(c.SiraNo) && c.BasariOrani is { } b && Yakin(b, y)) is { } cikti)
+                    {
+                        sonuc.Add(new(m.Value.Trim(), y, cikti.BasariOrani, true));
+                        continue;
+                    }
+                }
                 sonuc.Add(new(m.Value.Trim(), y, gercek, gercek is { } g && Yakin(g, y)));
             }
         }
         Ozet(Ortalama, a.Ozet.Ortalama);
         Ozet(Medyan, a.Ozet.Medyan);
         Ozet(Sapma, a.Ozet.StandartSapma);
-        Ozet(BasariOrani, a.BasariOrani);
+        Ozet(BasariOrani, a.BasariOrani, ciktiOlabilir: true);
         return sonuc;
     }
 }

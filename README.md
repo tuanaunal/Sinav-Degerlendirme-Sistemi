@@ -426,11 +426,15 @@ düzeyiyle ağırlıklı ortalaması olarak hesaplanır; %50 hedefinin altında 
 metnine ve Excel raporlarının "Program Çıktıları" sayfasına yazılır.
 
 **Raporların bölüm başkanlığına gönderilmesi:** Sınav analiz raporu ve dönem değerlendirme raporu oluşturulduğu anda bölüm
-başkanlığına açılmaz. Dersin ekibi raporu inceleyip **Bölüm Başkanlığına Gönder** der; bölüm başkanı raporu **onaylar** veya
+başkanlığına açılmaz. Dersin ekibi **İncele ve Gönder** penceresinde raporun bölüm başkanlığına gidecek halini (PDF önizlemesi) ve
+otomatik kontrolleri görür: kaydedilmemiş değerlendirme metni, metinde analizle uyuşmayan sayılar, çıktıyla eşleştirilmemiş sorular,
+kararı bekleyen öneriler; dönem raporunda ayrıca eksik notlar, gönderilmemiş sınav raporları ve dönem yorumu. Kontroller göndermeyi
+engellemez; **"Raporu inceledim, bu haliyle onaylıyorum"** kutusu işaretlenmeden ise sunucu raporu göndermez ve bu onay işlem
+kaydına yazılır. Bölüm başkanı raporu **onaylar** veya
 gerekçesini yazarak **revizyon ister**. Durumlar Taslak → Gönderildi → (Revizyon İstendi) → Onaylandı olarak izlenir; her geçiş
 kimin yaptığı ve notuyla geçmişe ve işlem kaydına yazılır. Bölüm başkanlığı ve dekanlık yalnızca gönderilmiş raporları görür
-(panoda taslak raporların yalnızca durumu görünür; bölüm/fakülte raporundaki ortalamalar gönderilmiş dönem raporlarından
-hesaplanır). Gönderilmiş veya onaylanmış raporu etkileyen her değişiklik sunucuda tek bir filtreyle reddedilir: ekip önce
+(panoda taslak raporların yalnızca durumu görünür; ödev ve proje gibi bileşenlerin notları da dönem raporuyla birlikte açılır;
+bölüm/fakülte raporundaki toplam ve ortalamalar, bakan kişi dersi kendisi verse bile yalnızca gönderilmiş dönem raporlarından hesaplanır). Gönderilmiş veya onaylanmış raporu etkileyen her değişiklik sunucuda tek bir filtreyle reddedilir: ekip önce
 gönderimi geri çeker, onaylanmış raporda ise bölüm başkanının revizyon istemesi gerekir.
 
 **İşlem kayıtları:** Girişler ve başarısız giriş denemeleri, kullanıcı/rol/şifre işlemleri, kurum ve ayar değişiklikleri,

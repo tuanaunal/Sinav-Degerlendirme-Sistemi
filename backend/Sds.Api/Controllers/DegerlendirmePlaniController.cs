@@ -161,7 +161,10 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
     public async Task<ActionResult<BilesenNotlari>> Notlar(int id, int bilesenId)
     {
         var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
-        if (!await gorulebilir.AnyAsync(d => d.Id == id)) return NotFound(new { mesaj = "Ders bulunamadı." });
+        var ders = await gorulebilir.AsNoTracking().Include(d => d.Egitmenler).FirstOrDefaultAsync(d => d.Id == id);
+        if (ders is null) return NotFound(new { mesaj = "Ders bulunamadı." });
+        // Notlar dönem raporunun parçasıdır: bölüm başkanlığı ve dekanlık, rapor gönderildikten sonra görür
+        if (!BirimErisimi.DonemRaporuAcik(ders, User.KullaniciId())) return StatusCode(403, new { mesaj = BirimErisimi.GonderilmediHatasi, gonderilmedi = true });
         var b = await DigerBilesen(id, bilesenId);
         if (b is null) return NotFound(new { mesaj = "Bu bileşenin notu ayrıca girilmez veya bileşen bulunamadı." });
         var liste = await NotListesi(b);

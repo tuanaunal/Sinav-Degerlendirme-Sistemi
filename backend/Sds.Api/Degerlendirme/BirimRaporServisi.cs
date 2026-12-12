@@ -119,9 +119,9 @@ public static class BirimRaporServisi
         {
             var kalemler = Kalemler(d, eslesmeli);
             int? ogrenci = null; decimal? ortalama = null, basari = null; int olculen = 0, hedefAlti = 0;
-            // Sonuçlar yalnızca bölüm başkanlığına gönderilmiş dönem raporlarından alınır (taslak resmî rapor sayılmaz)
-            if (DerslerController.DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler)
-                && (RaporDurumlari.BirimeAcik(d.DonemRaporDurumu) || d.Egitmenler.Any(e => e.KullaniciId == k.Id)))
+            // Sonuçlar yalnızca bölüm başkanlığına gönderilmiş dönem raporlarından alınır (taslak resmî rapor sayılmaz). Rapora bakan
+            // kişinin kendi taslakları da sayılmaz; aynı dönemin bölüm ve fakülte raporları herkeste aynı toplamı gösterir.
+            if (DerslerController.DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler) && RaporDurumlari.BirimeAcik(d.DonemRaporDurumu))
             {
                 try
                 {

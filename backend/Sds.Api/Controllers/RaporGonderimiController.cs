@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers;
@@ -11,11 +12,12 @@ public record RaporHareketiBilgisi(string Durum, string DurumAdi, string? Not, s
 public record RaporGonderimBilgisi(
     string Durum, string DurumAdi, DateTime? Tarih, bool Hazir, string? HazirDegilNedeni,
     bool Gonderebilir, bool GeriCekebilir, bool KararVerebilir, string? SonRevizyonNotu, List<RaporHareketiBilgisi> Gecmis);
-public record RaporIslemIstegi(string? Not);
+/// <summary>Incelendi: öğretim elemanının "Raporu inceledim, bu haliyle onaylıyorum" beyanı; göndermek için zorunludur.</summary>
+public record RaporIslemIstegi(string? Not, bool Incelendi = false);
 
 /// <summary>
 /// Raporların bölüm başkanlığına gönderilmesi. Sınav analiz raporu (sınav başına) ve dönem değerlendirme raporu (ders başına)
-/// oluşturulduğu anda bölüm başkanlığına açılmaz: dersin ekibi inceleyip gönderir; bölüm başkanı onaylar veya gerekçeyle
+/// oluşturulduğu anda bölüm başkanlığına açılmaz: dersin ekibi raporu inceler, onayladığını işaretleyip gönderir; bölüm başkanı onaylar veya gerekçeyle
 /// revizyon ister. Gönderilmiş veya onaylanmış raporu etkileyen değişiklikler <see cref="RaporKilidi"/> ile engellenir;
 /// ekip değişiklik için gönderimi geri çeker. Her durum değişikliği geçmişe ve işlem kaydına yazılır.
 /// </summary>
@@ -34,19 +36,19 @@ public class RaporGonderimiController(SdsDbContext db) : ControllerBase
 
     [HttpPost("api/sinavlar/{id:int}/rapor-gonderimi/gonder")]
     [Islem(IslemKategorisi.Sinav, "Sınav raporu bölüm başkanlığına gönderildi", IslemHedefi.Sinav)]
-    public Task<IActionResult> SinavGonder(int id, RaporIslemIstegi? istek) => SinavIslemiAsync(id, "gonder", istek?.Not);
+    public Task<IActionResult> SinavGonder(int id, RaporIslemIstegi? istek) => SinavIslemiAsync(id, "gonder", istek);
 
     [HttpPost("api/sinavlar/{id:int}/rapor-gonderimi/geri-cek")]
     [Islem(IslemKategorisi.Sinav, "Sınav raporu gönderimi geri çekildi", IslemHedefi.Sinav)]
-    public Task<IActionResult> SinavGeriCek(int id, RaporIslemIstegi? istek) => SinavIslemiAsync(id, "geri-cek", istek?.Not);
+    public Task<IActionResult> SinavGeriCek(int id, RaporIslemIstegi? istek) => SinavIslemiAsync(id, "geri-cek", istek);
 
     [HttpPost("api/sinavlar/{id:int}/rapor-gonderimi/revizyon")]
     [Islem(IslemKategorisi.Sinav, "Sınav raporu için revizyon istendi", IslemHedefi.Sinav)]
-    public Task<IActionResult> SinavRevizyon(int id, RaporIslemIstegi? istek) => SinavIslemiAsync(id, "revizyon", istek?.Not);
+    public Task<IActionResult> SinavRevizyon(int id, RaporIslemIstegi? istek) => SinavIslemiAsync(id, "revizyon", istek);
 
     [HttpPost("api/sinavlar/{id:int}/rapor-gonderimi/onayla")]
     [Islem(IslemKategorisi.Sinav, "Sınav raporu onaylandı", IslemHedefi.Sinav)]
-    public Task<IActionResult> SinavOnayla(int id, RaporIslemIstegi? istek) => SinavIslemiAsync(id, "onayla", istek?.Not);
+    public Task<IActionResult> SinavOnayla(int id, RaporIslemIstegi? istek) => SinavIslemiAsync(id, "onayla", istek);
 
     // ---------------------------------------------------------------- Dönem değerlendirme raporu
     [HttpGet("api/dersler/{id:int}/donem-raporu-gonderimi")]
@@ -59,40 +61,64 @@ public class RaporGonderimiController(SdsDbContext db) : ControllerBase
 
     [HttpPost("api/dersler/{id:int}/donem-raporu-gonderimi/gonder")]
     [Islem(IslemKategorisi.Ders, "Dönem raporu bölüm başkanlığına gönderildi", IslemHedefi.Ders)]
-    public Task<IActionResult> DonemGonder(int id, RaporIslemIstegi? istek) => DonemIslemiAsync(id, "gonder", istek?.Not);
+    public Task<IActionResult> DonemGonder(int id, RaporIslemIstegi? istek) => DonemIslemiAsync(id, "gonder", istek);
 
     [HttpPost("api/dersler/{id:int}/donem-raporu-gonderimi/geri-cek")]
     [Islem(IslemKategorisi.Ders, "Dönem raporu gönderimi geri çekildi", IslemHedefi.Ders)]
-    public Task<IActionResult> DonemGeriCek(int id, RaporIslemIstegi? istek) => DonemIslemiAsync(id, "geri-cek", istek?.Not);
+    public Task<IActionResult> DonemGeriCek(int id, RaporIslemIstegi? istek) => DonemIslemiAsync(id, "geri-cek", istek);
 
     [HttpPost("api/dersler/{id:int}/donem-raporu-gonderimi/revizyon")]
     [Islem(IslemKategorisi.Ders, "Dönem raporu için revizyon istendi", IslemHedefi.Ders)]
-    public Task<IActionResult> DonemRevizyon(int id, RaporIslemIstegi? istek) => DonemIslemiAsync(id, "revizyon", istek?.Not);
+    public Task<IActionResult> DonemRevizyon(int id, RaporIslemIstegi? istek) => DonemIslemiAsync(id, "revizyon", istek);
 
     [HttpPost("api/dersler/{id:int}/donem-raporu-gonderimi/onayla")]
     [Islem(IslemKategorisi.Ders, "Dönem raporu onaylandı", IslemHedefi.Ders)]
-    public Task<IActionResult> DonemOnayla(int id, RaporIslemIstegi? istek) => DonemIslemiAsync(id, "onayla", istek?.Not);
+    public Task<IActionResult> DonemOnayla(int id, RaporIslemIstegi? istek) => DonemIslemiAsync(id, "onayla", istek);
+
+    // ---------------------------------------------------------------- Göndermeden önceki kontroller
+    /// <summary>Sınav raporu gönderilmeden önceki otomatik kontroller; yalnızca dersin ekibi görür, göndermeyi engellemez.</summary>
+    [HttpGet("api/sinavlar/{id:int}/rapor-gonderimi/kontrol")]
+    public async Task<ActionResult<List<GonderimKontrolSatiri>>> SinavKontrolu(int id)
+    {
+        var sinav = await SinavAsync(id);
+        if (sinav is null || !await db.EgitmenMiAsync(sinav.DersId, User.KullaniciId())) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        if (HazirDegilNedeni(sinav.Ders, sinav) is { } neden) return BadRequest(new { mesaj = neden });
+        return await GonderimKontrolu.SinavAsync(db, sinav);
+    }
+
+    /// <summary>Dönem raporu gönderilmeden önceki otomatik kontroller; yalnızca dersin ekibi görür, göndermeyi engellemez.</summary>
+    [HttpGet("api/dersler/{id:int}/donem-raporu-gonderimi/kontrol")]
+    public async Task<ActionResult<List<GonderimKontrolSatiri>>> DonemKontrolu(int id)
+    {
+        var ders = await DersAsync(id);
+        if (ders is null || !await db.EgitmenMiAsync(id, User.KullaniciId())) return NotFound(new { mesaj = "Ders bulunamadı." });
+        if (HazirDegilNedeni(ders, null) is { } neden) return BadRequest(new { mesaj = neden });
+        try { return await GonderimKontrolu.DonemAsync(db, ders, User.KullaniciId()); }
+        catch (InvalidOperationException e) when (e.Message == DonemAnalizServisi.AgirlikHatasi) { return BadRequest(new { mesaj = e.Message }); }
+    }
 
     // ---------------------------------------------------------------- Ortak
-    private async Task<IActionResult> SinavIslemiAsync(int id, string islem, string? not)
+    public const string IncelemeHatasi = "Raporu göndermeden önce inceleyip onayladığınızı işaretleyin.";
+
+    private async Task<IActionResult> SinavIslemiAsync(int id, string islem, RaporIslemIstegi? istek)
     {
         var sinav = await SinavAsync(id);
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
-        return await IslemAsync(sinav.Ders, sinav, islem, not);
+        return await IslemAsync(sinav.Ders, sinav, islem, istek);
     }
 
-    private async Task<IActionResult> DonemIslemiAsync(int id, string islem, string? not)
+    private async Task<IActionResult> DonemIslemiAsync(int id, string islem, RaporIslemIstegi? istek)
     {
         var ders = await DersAsync(id);
         if (ders is null) return NotFound(new { mesaj = "Ders bulunamadı." });
-        return await IslemAsync(ders, null, islem, not);
+        return await IslemAsync(ders, null, islem, istek);
     }
 
-    private async Task<IActionResult> IslemAsync(Ders ders, Sinav? sinav, string islem, string? not)
+    private async Task<IActionResult> IslemAsync(Ders ders, Sinav? sinav, string islem, RaporIslemIstegi? istek)
     {
         var yetki = await YetkiAsync(ders);
         var mevcut = sinav?.RaporDurumu ?? ders.DonemRaporDurumu;
-        not = string.IsNullOrWhiteSpace(not) ? null : not.Trim();
+        var not = string.IsNullOrWhiteSpace(istek?.Not) ? null : istek.Not.Trim();
         if (not?.Length > 1000) return BadRequest(new { mesaj = "Not en fazla 1000 karakter olabilir." });
 
         RaporDurumu yeni;
@@ -103,6 +129,7 @@ public class RaporGonderimiController(SdsDbContext db) : ControllerBase
                 if (HazirDegilNedeni(ders, sinav) is { } neden) return BadRequest(new { mesaj = neden });
                 if (mevcut is not (RaporDurumu.Taslak or RaporDurumu.RevizyonIstendi))
                     return Conflict(new { mesaj = $"Rapor zaten \"{RaporDurumlari.Ad(mevcut)}\" durumunda." });
+                if (istek?.Incelendi != true) return BadRequest(new { mesaj = IncelemeHatasi });
                 yeni = RaporDurumu.Gonderildi;
                 break;
             case "geri-cek":
@@ -148,7 +175,7 @@ public class RaporGonderimiController(SdsDbContext db) : ControllerBase
             DersId = ders.Id, SinavId = sinav?.Id, Durum = yeni, Not = not, KullaniciId = kullanici.Id, KullaniciAdi = kullanici.TamAd, Tarih = simdi,
         });
         await db.SaveChangesAsync();
-        HttpContext.IslemAyrintisi($"{RaporDurumlari.Ad(mevcut)} → {RaporDurumlari.Ad(yeni)}{(not is null ? "" : $"; not: {not}")}");
+        HttpContext.IslemAyrintisi($"{RaporDurumlari.Ad(mevcut)} → {RaporDurumlari.Ad(yeni)}{(islem == "gonder" ? "; öğretim elemanı raporu inceleyip onayladı" : "")}{(not is null ? "" : $"; not: {not}")}");
         HttpContext.IslemDegisimi(RaporDurumlari.Ad(mevcut), RaporDurumlari.Ad(yeni));
         if (sinav is null) HttpContext.IslemHedefAdi($"{ders.Kod} {ders.Ad} / Dönem raporu");
 
@@ -196,7 +223,8 @@ public class RaporGonderimiController(SdsDbContext db) : ControllerBase
     private async Task<Ders?> DersAsync(int id)
     {
         var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
-        return await gorulebilir.AsNoTracking().Include(d => d.Sinavlar).Include(d => d.Bilesenler).FirstOrDefaultAsync(d => d.Id == id);
+        return await gorulebilir.AsNoTracking().Include(d => d.Sinavlar).Include(d => d.Bilesenler).Include(d => d.Egitmenler)
+            .FirstOrDefaultAsync(d => d.Id == id);
     }
 
     private async Task<Sinav?> SinavAsync(int id)

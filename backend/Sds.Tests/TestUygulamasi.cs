@@ -91,7 +91,7 @@ internal static class RaporGonderimUzantilari
 {
     public static async Task SinavRaporunuGonderAsync(this HttpClient egitmen, int sinavId)
     {
-        var y = await egitmen.PostAsJsonAsync($"/api/sinavlar/{sinavId}/rapor-gonderimi/gonder", new { });
+        var y = await egitmen.PostAsJsonAsync($"/api/sinavlar/{sinavId}/rapor-gonderimi/gonder", new Sds.Api.Controllers.RaporIslemIstegi(null, Incelendi: true));
         if (!y.IsSuccessStatusCode) throw new InvalidOperationException($"Sınav raporu gönderilemedi: {(int)y.StatusCode} {await y.Content.ReadAsStringAsync()}");
     }
 
@@ -103,7 +103,7 @@ internal static class RaporGonderimUzantilari
             await egitmen.SinavRaporunuGonderAsync(s.Id);
         if (donem && ders.DonemDegerlendirmeAcik && ders.DonemRaporDurumu is "Taslak" or "RevizyonIstendi")
         {
-            var y = await egitmen.PostAsJsonAsync($"/api/dersler/{dersId}/donem-raporu-gonderimi/gonder", new { });
+            var y = await egitmen.PostAsJsonAsync($"/api/dersler/{dersId}/donem-raporu-gonderimi/gonder", new Sds.Api.Controllers.RaporIslemIstegi(null, Incelendi: true));
             if (!y.IsSuccessStatusCode) throw new InvalidOperationException($"Dönem raporu gönderilemedi: {(int)y.StatusCode} {await y.Content.ReadAsStringAsync()}");
         }
     }

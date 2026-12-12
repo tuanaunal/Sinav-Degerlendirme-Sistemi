@@ -334,6 +334,16 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         var odevNotlari = await UcBicim(elif, $"{planYolu}/{odev.Id}/notlar/rapor");
         Assert.Contains("990770001", odevNotlari);
         Assert.Contains("85", odevNotlari);
+        // Dönem raporu gönderilmeden bölüm başkanı notları göremez; gönderilince kimlikler gizli görünür
+        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync($"{planYolu}/{odev.Id}/notlar")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync($"{planYolu}/{odev.Id}/notlar/rapor")).StatusCode);
+        async Task DonemDurumu(RaporDurumu durum)
+        {
+            using var vt = uygulama.Veritabani();
+            vt.Dersler.Single(d => d.Id == dersId).DonemRaporDurumu = durum;
+            await vt.SaveChangesAsync();
+        }
+        await DonemDurumu(RaporDurumu.Gonderildi);
         var baskanBelgesi = await UcBicim(baskan, $"{planYolu}/{odev.Id}/notlar/rapor");
         var baskanEkrani = await baskan.GetStringAsync($"{planYolu}/{odev.Id}/notlar");
         foreach (var metin in new[] { baskanBelgesi, baskanEkrani })
@@ -342,6 +352,7 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
             Assert.DoesNotContain("990770001", metin);
             Assert.DoesNotContain("RAPOR ÖĞRENCİ 1", metin);
         }
+        await DonemDurumu(RaporDurumu.Taslak);
 
         // Diğer belgeler
         Assert.Contains("Rapor çıktısı açıklaması.", await UcBicim(elif, $"/api/dersler/{dersId}/bologna/rapor"));

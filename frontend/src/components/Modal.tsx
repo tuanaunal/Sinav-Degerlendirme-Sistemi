@@ -8,12 +8,15 @@ export default function Modal({
   kapat,
   children,
   genis,
+  cokGenis,
 }: {
   baslik: string
   aciklama?: string
   kapat: () => void
   children: React.ReactNode
   genis?: boolean
+  /** Belge önizlemesi gibi geniş içerikler için */
+  cokGenis?: boolean
 }) {
   useEffect(() => {
     const tus = (e: KeyboardEvent) => e.key === 'Escape' && kapat()
@@ -35,7 +38,7 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={baslik}
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl ${genis ? 'sm:max-w-2xl' : 'sm:max-w-lg'}`}
+        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl ${cokGenis ? 'sm:max-w-6xl' : genis ? 'sm:max-w-2xl' : 'sm:max-w-lg'}`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
           <div>

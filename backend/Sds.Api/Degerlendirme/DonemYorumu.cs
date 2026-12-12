@@ -243,7 +243,8 @@ public static class DonemYorumu
     /// <summary>
     /// Metindeki sayıları dönem analiziyle karşılaştırır. Dönem metni birden çok sınavı ve önceki dönemi anar; bu yüzden bir değer,
     /// bağlamındaki adaylardan herhangi biriyle uyuşuyorsa tutarlıdır: çıktı yüzdesi o çıktının dönem, sınav veya önceki dönem
-    /// başarısıyla; ortalama dönem, sınav veya önceki dönem ortalamalarıyla; başarı oranı dönem, sınav veya önceki dönem oranlarıyla.
+    /// başarısıyla; ortalama dönem, sınav veya önceki dönem ortalamalarıyla; başarı oranı dönem, sınav veya önceki dönem oranlarıyla
+    /// ya da aynı cümlede anılan çıktıların başarısıyla.
     /// </summary>
     public static List<(string Ifade, bool Tutarli, decimal? Gercek)> MetinDenetimi(string metin, DonemAnaliziYaniti a, OncekiDonemVerisi? onceki)
     {
@@ -276,7 +277,8 @@ public static class DonemYorumu
             Ekle(m.Value, DegerlendirmeTaslagi.Oku(m.Groups[1].Value), a.Sinavlar.Select(s => s.StandartSapma).Append(a.Ozet.StandartSapma));
         var oranlar = new List<decimal?> { a.Ozet.BasariOrani, onceki?.BasariOrani }.Concat(a.Sinavlar.Select(s => s.BasariOrani))
             .Concat(onceki?.Sinavlar.Select(s => s.BasariOrani) ?? []).ToList();
-        foreach (Match m in DegerlendirmeTaslagi.BasariOrani.Matches(metin)) Ekle(m.Value, DegerlendirmeTaslagi.Oku(m.Groups[1].Value), oranlar);
+        foreach (Match m in DegerlendirmeTaslagi.BasariOrani.Matches(metin))
+            Ekle(m.Value, DegerlendirmeTaslagi.Oku(m.Groups[1].Value), oranlar.Concat(DegerlendirmeTaslagi.CumledekiCiktilar(metin, m.Index).SelectMany(CiktiAdaylari)));
         return sonuc;
     }
 

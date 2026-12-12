@@ -138,20 +138,7 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
         return await SonYorumAsync(ders!) is { } y ? y : NoContent();
     }
 
-    /// <summary>Dersin son başarılı yapay zekâ dönem yorumu, güncel dönem analiziyle yeniden denetlenmiş; yoksa null (ekran ve rapor aynısını gösterir).</summary>
-    private async Task<DonemYorumuYaniti?> SonYorumAsync(Domain.Ders ders)
-    {
-        var cagri = await db.YzCagrilari.AsNoTracking().Where(c => c.DersId == ders.Id && c.Amac == DonemYorumu.Amac && c.Basarili && c.YanitMetni != null)
-            .OrderByDescending(c => c.Id).FirstOrDefaultAsync();
-        if (cagri is null) return null;
-        var (a, onceki, _) = await YorumVerisiAsync(ders);
-        try
-        {
-            var y = DonemYorumu.Denetle(cagri.YanitMetni!, a, onceki);
-            return Yanit(y, cagri.YanitModeli ?? cagri.IstenenModel, cagri.Id, cagri.Tarih, cagri.KullaniciAdi, onceki);
-        }
-        catch (YzHatasi) { return null; }
-    }
+    private Task<DonemYorumuYaniti?> SonYorumAsync(Domain.Ders ders) => DonemYorumServisi.SonAsync(db, ders, User.KullaniciId());
 
     /// <summary>
     /// Yapay zekâ dönem değerlendirmesi: dönem sonuçlarını (sınavlar, çıktılar, önceki dönem) yorumlar ve dönem düzeyinde iyileştirme
@@ -165,7 +152,7 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
         var (ders, hata) = await DersAsync(id);
         if (hata is not null) return hata;
         if (!await db.EgitmenMiAsync(id, User.KullaniciId())) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
-        var (a, onceki, esik) = await YorumVerisiAsync(ders!);
+        var (a, onceki, esik) = await DonemYorumServisi.VeriAsync(db, ders!, User.KullaniciId());
         if (a.Ozet.Toplam == 0) return BadRequest(new { mesaj = "Dönem değerlendirmesinde öğrenci yok." });
         YzSonucu sonuc;
         try
@@ -180,22 +167,7 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
         var y = DonemYorumu.Denetle(sonuc.Metin, a, onceki);
         HttpContext.IslemAyrintisi($"{y.Oneriler.Count} öneri; {y.DenetlenenSayi} sayı denetlendi, {y.Tutarsizliklar.Count} tutarsız; model {sonuc.Model}, çağrı #{sonuc.CagriId}");
         var yazan = (await db.Kullanicilar.FindAsync(User.KullaniciId()))?.TamAd;
-        return Yanit(y, sonuc.Model, sonuc.CagriId, DateTime.UtcNow, yazan, onceki);
-    }
-
-    private static DonemYorumuYaniti Yanit(DenetlenmisDonemYorumu y, string model, long cagriId, DateTime tarih, string? yazan, OncekiDonemVerisi? onceki) =>
-        new(y.Yorum, y.Oneriler, model, cagriId, DateTime.SpecifyKind(tarih, DateTimeKind.Utc), yazan, y.Tutarsizliklar.Count == 0 && y.Oneriler.All(o => o.Tutarli),
-            y.Tutarsizliklar, y.DenetlenenSayi, onceki?.DonemAdi);
-
-    /// <summary>Dönem analizi (ekrandakiyle aynı), önceki değerlendirilmiş dönem ve çıktı başarı eşiği.</summary>
-    private async Task<(DonemAnaliziYaniti, OncekiDonemVerisi?, int)> YorumVerisiAsync(Domain.Ders ders)
-    {
-        var a = await DonemAnalizServisi.HesaplaAsync(db, ders);
-        var gorulebilir = await db.GorulebilirDerslerAsync(User.KullaniciId());
-        var erisilebilir = (await BirimErisimi.RaporuAcikDersler(gorulebilir.Where(d => d.Kod == ders.Kod), User.KullaniciId()).Select(d => d.Id).ToListAsync()).ToHashSet();
-        var onceki = DonemYorumu.OncekiDonem(await KarsilastirmaServisi.HesaplaAsync(db, ders, erisilebilir));
-        var esik = (await KuralServisi.DersIcinAsync(db, ders)).CiktiBasariEsigi;
-        return (a, onceki, esik);
+        return DonemYorumServisi.Yanit(y, sonuc.Model, sonuc.CagriId, DateTime.UtcNow, yazan, onceki);
     }
 
     private async Task<(Domain.Ders?, ActionResult?)> DersAsync(int id)

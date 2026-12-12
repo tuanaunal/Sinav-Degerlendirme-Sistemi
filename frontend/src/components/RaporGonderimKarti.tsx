@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, ChevronDown, Clock, Loader2, RotateCcw, Send, ShieldCheck, Undo2 } from 'lucide-react'
 import Modal from './Modal'
 import { Uyari } from './form'
+import GonderimOnayi from './GonderimOnayi'
 import { api, hataMesaji } from '../lib/api'
 import { raporDurumuGorunumu, type RaporDurumu } from '../lib/dersler'
 
@@ -25,8 +26,8 @@ type Islem = 'gonder' | 'geri-cek' | 'revizyon' | 'onayla'
 const tarihYaz = (t: string) => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 /**
- * Raporun bölüm başkanlığına gönderim kartı. Rapor oluşturulduğu anda bölüm başkanlığına açılmaz: dersin ekibi inceleyip
- * "Bölüm Başkanlığına Gönder" der; bölüm başkanı onaylar veya gerekçeyle revizyon ister. Gönderilmiş raporun içeriği kilitlidir.
+ * Raporun bölüm başkanlığına gönderim kartı. Rapor oluşturulduğu anda bölüm başkanlığına açılmaz: dersin ekibi raporun
+ * önizlemesini ve otomatik kontrolleri inceler, onayladığını işaretleyip gönderir; bölüm başkanı onaylar veya gerekçeyle revizyon ister. Gönderilmiş raporun içeriği kilitlidir.
  * tur: "sinav" (sınav analiz raporu) veya "donem" (dönem değerlendirme raporu).
  */
 export default function RaporGonderimKarti({ tur, id, onDegisti }: { tur: 'sinav' | 'donem'; id: number; onDegisti?: () => void }) {
@@ -39,7 +40,7 @@ export default function RaporGonderimKarti({ tur, id, onDegisti }: { tur: 'sinav
   const [gecmisAcik, setGecmisAcik] = useState(false)
 
   const islem = useMutation({
-    mutationFn: async (i: Islem) => (await api.post<RaporGonderimBilgisi>(`${yol}/${i}`, { not: not.trim() || null })).data,
+    mutationFn: async (i: Islem) => (await api.post<RaporGonderimBilgisi>(`${yol}/${i}`, { not: not.trim() || null, incelendi: i === 'gonder' })).data,
     meta: { bildirim: 'Rapor durumu güncellendi' },
     onSuccess: (b) => {
       istemci.setQueryData(anahtar, b)
@@ -58,13 +59,12 @@ export default function RaporGonderimKarti({ tur, id, onDegisti }: { tur: 'sinav
   const g = raporDurumuGorunumu[b.durum]
   const ad = tur === 'sinav' ? 'Sınav analiz raporu' : 'Dönem değerlendirme raporu'
   const aciklama: Record<RaporDurumu, string> = {
-    Taslak: `${ad} henüz taslak; bölüm başkanlığı ve dekanlık göremez. İnceleyip düzeltmelerinizi tamamladıktan sonra gönderin.`,
+    Taslak: `${ad} henüz taslak; bölüm başkanlığı ve dekanlık göremez. Son düzeltmelerinizi yapın, raporu inceleyip onaylayın ve gönderin.`,
     Gonderildi: `${ad} bölüm başkanlığına gönderildi ve onay bekliyor. Gönderilmiş raporun içeriği değiştirilemez; değişiklik için gönderimi geri çekin.`,
     RevizyonIstendi: `Bölüm başkanı düzeltme istedi. Gerekli değişiklikleri yapıp raporu yeniden gönderin.`,
     Onaylandi: `${ad} bölüm başkanlığınca onaylandı; resmî değerlendirme raporudur. Değişiklik için bölüm başkanının revizyon istemesi gerekir.`,
   }
-  const pencereBilgisi: Record<Islem, { baslik: string; aciklama: string; dugme: string; notEtiketi: string; zorunlu: boolean }> = {
-    gonder: { baslik: 'Bölüm Başkanlığına Gönder', aciklama: `${ad} bölüm başkanlığına gönderilecek. Gönderildikten sonra içerik kilitlenir.`, dugme: 'Gönder', notEtiketi: 'Bölüm başkanına not (isteğe bağlı)', zorunlu: false },
+  const pencereBilgisi: Record<Exclude<Islem, 'gonder'>, { baslik: string; aciklama: string; dugme: string; notEtiketi: string; zorunlu: boolean }> = {
     'geri-cek': { baslik: 'Gönderimi Geri Çek', aciklama: 'Rapor yeniden taslak olur ve bölüm başkanlığına kapanır; düzeltme yapabilirsiniz.', dugme: 'Geri Çek', notEtiketi: 'Neden (isteğe bağlı)', zorunlu: false },
     revizyon: { baslik: 'Revizyon İste', aciklama: 'Rapor öğretim elemanına geri döner; neyin düzeltilmesi gerektiğini yazın.', dugme: 'Revizyon İste', notEtiketi: 'Revizyon gerekçesi (en az 10 karakter)', zorunlu: true },
     onayla: { baslik: 'Raporu Onayla', aciklama: `${ad} resmî değerlendirme raporu olarak onaylanacak.`, dugme: 'Onayla', notEtiketi: 'Not (isteğe bağlı)', zorunlu: false },
@@ -84,7 +84,7 @@ export default function RaporGonderimKarti({ tur, id, onDegisti }: { tur: 'sinav
         <div className="flex flex-wrap gap-2">
           {b.gonderebilir && (
             <button data-rehber="rapor-gonder" className="btn-birincil" onClick={() => setPencere('gonder')}>
-              <Send className="h-4 w-4" /> {b.durum === 'RevizyonIstendi' ? 'Yeniden Gönder' : 'Bölüm Başkanlığına Gönder'}
+              <Send className="h-4 w-4" /> {b.durum === 'RevizyonIstendi' ? 'İncele ve Yeniden Gönder' : 'İncele ve Gönder'}
             </button>
           )}
           {b.geriCekebilir && (
@@ -131,7 +131,12 @@ export default function RaporGonderimKarti({ tur, id, onDegisti }: { tur: 'sinav
         </div>
       )}
 
-      {pencere && (
+      {pencere === 'gonder' && (
+        <GonderimOnayi tur={tur} id={id} yol={yol} raporAdi={ad} not={not} setNot={setNot} gonderiliyor={islem.isPending}
+          hata={islem.isError ? hataMesaji(islem.error) : null} gonder={() => islem.mutate('gonder')} kapat={() => { setPencere(null); islem.reset() }} />
+      )}
+
+      {pencere && pencere !== 'gonder' && (
         <Modal baslik={pencereBilgisi[pencere].baslik} aciklama={pencereBilgisi[pencere].aciklama} kapat={() => { setPencere(null); islem.reset() }}>
           <label className="block text-sm font-semibold">
             {pencereBilgisi[pencere].notEtiketi}

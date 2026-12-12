@@ -133,6 +133,15 @@ public class DonemYorumuTestleri(SahteGeminiUygulamasi uygulama) : IClassFixture
         var hatali = (await (await elif.PostAsync($"/api/dersler/{id}/donem/yorum", null)).Content.ReadFromJsonAsync<DonemYorumuYaniti>())!;
         Assert.Equal(3, hatali.Tutarsizliklar.Count);
 
+        // "bu çıktının başarı oranı": oran genel başarı oranı değil, aynı cümlede anılan çıktınındır; başka cümledeki çıktı sayılmaz
+        var vizeOc2 = a.Ciktilar.Single(c => c.SiraNo == 2).Sinavlar[0].Basari!.Value;
+        List<(string, bool Tutarli, decimal?)> Denetim(string metin) => Sds.Api.Degerlendirme.DonemYorumu.MetinDenetimi(metin, a, null);
+        const string uzun = "konusu ders boyunca birçok farklı uygulamayla ele alınmış olup bu çıktının vize sınavındaki";
+        Assert.DoesNotContain(a.Sinavlar.Select(x => x.BasariOrani).Append(a.Ozet.BasariOrani), x => Math.Abs(x!.Value - vizeOc2) <= 1);
+        Assert.Equal([true], Denetim($"ÖÇ2 {uzun} başarı oranı %{Y(vizeOc2)} olmuştur.").Select(x => x.Tutarli));
+        Assert.Equal([false], Denetim($"ÖÇ2 {uzun} başarı oranı %97,0 olmuştur.").Select(x => x.Tutarli));
+        Assert.Equal([false], Denetim($"ÖÇ2 {uzun} değerine bakılmıştır. Genel başarı oranı %{Y(vizeOc2)} olmuştur.").Select(x => x.Tutarli));
+
         // Son yorum kayıttan okunur (en son üretilen); bölüm başkanı okur ama üretemez
         var son = (await elif.GetFromJsonAsync<DonemYorumuYaniti>($"/api/dersler/{id}/donem/yorum"))!;
         Assert.Equal(hatali.CagriId, son.CagriId);

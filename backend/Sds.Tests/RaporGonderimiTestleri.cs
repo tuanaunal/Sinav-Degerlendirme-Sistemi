@@ -50,7 +50,7 @@ public class RaporGonderimiTestleri(TestUygulamasi uygulama) : IClassFixture<Tes
 
     private static async Task<RaporGonderimBilgisi> Islem(HttpClient c, string yol, string islem, string? not = null)
     {
-        var y = await c.PostAsJsonAsync($"{yol}/{islem}", new RaporIslemIstegi(not));
+        var y = await c.PostAsJsonAsync($"{yol}/{islem}", new RaporIslemIstegi(not, Incelendi: islem == "gonder"));
         Assert.True(y.IsSuccessStatusCode, $"{islem}: {(int)y.StatusCode} {await y.Content.ReadAsStringAsync()}");
         return (await y.Content.ReadFromJsonAsync<RaporGonderimBilgisi>())!;
     }
@@ -81,6 +81,25 @@ public class RaporGonderimiTestleri(TestUygulamasi uygulama) : IClassFixture<Tes
         Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PostAsJsonAsync($"{yol}/gonder", new RaporIslemIstegi(null))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await mehmet.PostAsJsonAsync($"{yol}/gonder", new RaporIslemIstegi(null))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await elif.PostAsJsonAsync($"/api/sinavlar/{finalId}/rapor-gonderimi/gonder", new RaporIslemIstegi(null))).StatusCode);
+
+        // Göndermeden önce: kontroller yalnızca ekibe açıktır; inceleme onayı işaretlenmeden sunucu göndermez
+        Assert.Equal(HttpStatusCode.NotFound, (await baskan.GetAsync($"{yol}/kontrol")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await mehmet.GetAsync($"{yol}/kontrol")).StatusCode);
+        async Task<GonderimKontrolSatiri> Kontrol(string ad) =>
+            (await elif.GetFromJsonAsync<List<GonderimKontrolSatiri>>($"{yol}/kontrol"))!.Single(x => x.Ad == ad);
+        Assert.True((await Kontrol("Değerlendirme metni")).Uyari);
+        Assert.False((await Kontrol("Soru ve öğrenme çıktısı eşleştirmesi")).Uyari);
+        Assert.True((await elif.PutAsJsonAsync($"/api/sinavlar/{vizeId}/degerlendirme", new DegerlendirmeKaydi("Sınav ortalaması 12,0 olmuştur."))).IsSuccessStatusCode);
+        Assert.False((await Kontrol("Değerlendirme metni")).Uyari);
+        var sayilar = await Kontrol("Metindeki sayılar");
+        Assert.True(sayilar.Uyari);
+        Assert.Contains("analizde 65", sayilar.Aciklama);
+        Assert.True((await elif.PutAsJsonAsync($"/api/sinavlar/{vizeId}/degerlendirme", new DegerlendirmeKaydi("Sınav ortalaması 65,0 olmuştur."))).IsSuccessStatusCode);
+        Assert.False((await Kontrol("Metindeki sayılar")).Uyari);
+        var onaysiz = await elif.PostAsJsonAsync($"{yol}/gonder", new RaporIslemIstegi("Onay kutusu işaretlenmedi"));
+        Assert.Equal(HttpStatusCode.BadRequest, onaysiz.StatusCode);
+        Assert.Contains("inceleyip onayladığınızı", await onaysiz.Content.ReadAsStringAsync());
+        Assert.Equal("Taslak", (await elif.GetFromJsonAsync<RaporGonderimBilgisi>(yol))!.Durum);
 
         // Gönderildi: bölüm başkanı ve dekanlık görür; içerik kilitlenir; bölüm başkanı onaylayabilir
         bilgi = await Islem(elif, yol, "gonder", "İnceledim, gönderiyorum.");
@@ -129,6 +148,7 @@ public class RaporGonderimiTestleri(TestUygulamasi uygulama) : IClassFixture<Tes
         Assert.Contains("Ahmet", gecmis[0].Kullanici);
         using var db = uygulama.Veritabani();
         Assert.Contains(db.IslemKayitlari.AsNoTracking().Where(k => k.SinavId == vizeId).Select(k => k.Islem).ToList(), x => x == "Sınav raporu onaylandı");
+        Assert.Contains(db.IslemKayitlari.AsNoTracking().Where(k => k.SinavId == vizeId).Select(k => k.Ayrinti).ToList(), x => x != null && x.Contains("inceleyip onayladı"));
     }
 
     [Fact]
@@ -157,6 +177,11 @@ public class RaporGonderimiTestleri(TestUygulamasi uygulama) : IClassFixture<Tes
         Assert.NotNull((await Karsilastirma(elif)).Ortalama);
         var gizli = await Karsilastirma(baskan);
         Assert.Equal((false, (decimal?)null, 0, 0), (gizli.Erisilebilir, gizli.Ortalama, gizli.Harfler.Count, gizli.Sinavlar.Count));
+        // Dönem kontrolleri: gönderilmemiş sınav raporu ve üretilmemiş dönem yorumu uyarı olarak gösterilir
+        var kontroller = (await elif.GetFromJsonAsync<List<GonderimKontrolSatiri>>($"{yol}/kontrol"))!;
+        Assert.Equal((false, true, true), (kontroller.Single(x => x.Ad == "Sınavlar ve notlar").Uyari, kontroller.Single(x => x.Ad == "Sınav raporları").Uyari,
+            kontroller.Single(x => x.Ad == "Dönem değerlendirmesi ve öneriler").Uyari));
+        Assert.Equal(HttpStatusCode.BadRequest, (await elif.PostAsJsonAsync($"{yol}/gonder", new RaporIslemIstegi(null))).StatusCode);
         bilgi = await Islem(elif, yol, "gonder");
         Assert.Equal("Gonderildi", bilgi.Durum);
         Assert.NotNull((await Karsilastirma(baskan)).Ortalama);
@@ -173,5 +198,29 @@ public class RaporGonderimiTestleri(TestUygulamasi uygulama) : IClassFixture<Tes
         await Islem(baskan, yol, "onayla");
         r = (await baskan.GetFromJsonAsync<BirimRaporu>($"/api/birim/rapor?akademikYil={Yil}"))!;
         Assert.Contains(r.Dersler.Single(d => d.DersId == dersId).Kalemler, k => k.Ad == "Rapor bölüm başkanlığına gönderildi" && k.Ayrinti == "onaylandı");
+    }
+
+    [Fact]
+    public async Task BirimRaporu_TaslakSayilmaz_DersiVerenBolumBaskanindaDaAyniToplam()
+    {
+        var (dersId, _, finalId) = await Hazirla();
+        using (var db = uygulama.Veritabani())
+        {
+            var f = db.Sinavlar.Single(s => s.Id == finalId);
+            (f.Durum, f.TamamlananAdim) = (SinavDurumu.Tamamlandi, 5);
+            // Bölüm başkanı bu dersin yardımcı öğretim elemanıdır: kendi taslağını görür ama bölüm toplamına sayılmaz
+            var baskanId = db.Kullanicilar.Single(k => k.Eposta == BaslangicVerisi.DemoBolumBaskani).Id;
+            db.Add(new DersEgitmen { DersId = dersId, KullaniciId = baskanId, Gorev = EgitmenGorevi.Yardimci });
+            db.SaveChanges();
+        }
+        var baskan = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
+        var dekanlik = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoDekanlik, "dekanlik.teknoloji10002*");
+        async Task<int?> Ogrenci(HttpClient c) =>
+            (await c.GetFromJsonAsync<BirimRaporu>($"/api/birim/rapor?akademikYil={Yil}"))!.Dersler.Single(d => d.DersId == dersId).OgrenciSayisi;
+
+        Assert.Equal(HttpStatusCode.OK, (await baskan.GetAsync($"/api/dersler/{dersId}/donem")).StatusCode);
+        Assert.Equal(((int?)null, (int?)null), (await Ogrenci(baskan), await Ogrenci(dekanlik)));
+        await Islem(baskan, $"/api/dersler/{dersId}/donem-raporu-gonderimi", "gonder");
+        Assert.Equal(((int?)4, (int?)4), (await Ogrenci(baskan), await Ogrenci(dekanlik)));
     }
 }

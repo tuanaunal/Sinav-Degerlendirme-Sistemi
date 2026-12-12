@@ -116,6 +116,11 @@ public class DegerlendirmeTaslagiTestleri(SahteGeminiUygulamasi uygulama) : ICla
         Assert.Contains(hatali.Tutarsizliklar, x => x.Contains("S9") && x.Contains("böyle bir soru"));
         Assert.Contains(hatali.Tutarsizliklar, x => x.StartsWith("ÖÇ2 başarısı"));
 
+        // "bu çıktının başarı oranı" genel başarı oranıyla değil, aynı cümlede anılan çıktıyla karşılaştırılır
+        const string uzun = "konusu ders boyunca birçok farklı uygulamayla ele alınmış olup bu çıktının sınavdaki";
+        Assert.Equal([true, false], new[] { oc2, 97m }.Select(v =>
+            DegerlendirmeTaslagi.MetinDenetimi($"ÖÇ2 {uzun} başarı oranı %{Y(v)} olmuştur.", a).Single().Tutarli));
+
         // 3) Öğretim elemanı taslağı düzenleyip kaydeder: model sınav kaydına geçer; başka sınavın taslak çağrısı kabul edilmez
         Assert.Equal(HttpStatusCode.BadRequest,
             (await elif.PutAsJsonAsync($"/api/sinavlar/{digerId}/degerlendirme", new DegerlendirmeKaydi("Metin.", t.CagriId))).StatusCode);
