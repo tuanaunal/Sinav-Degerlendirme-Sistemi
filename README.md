@@ -190,7 +190,11 @@ kayıt aranır. Şifre, token ve form içeriği kaydedilmez.
 **Yapay zekâ altyapısı:** Sağlayıcıdan bağımsız katman; yönetici Deneme (anahtarsız, ağa çıkmaz), Google Gemini veya
 Anthropic Claude arasından seçer. Gönderilen metinlerde öğrenci adı, numarası ve e-postası ile dersin öğretim elemanlarının adları takma adlarla değiştirilir (cevap anahtarı, soru–çıktı ve iyileştirme önerilerinin hepsinde), yanıtta
 geri açılır; her çağrı istenen ve yanıtı üreten model/sürümle değiştirilemez kayda yazılır. Yapay zekâ yalnızca öneri üretir,
-notları değiştirmez; öneri ekranlarında "yapay zekâ yanılabilir, nihai karar sizindir" uyarısı gösterilir. API anahtarları koda veya veritabanına yazılmaz, user-secrets ile eklenir:
+notları değiştirmez; öneri ekranlarında "yapay zekâ yanılabilir, nihai karar sizindir" uyarısı gösterilir. 
+**API anahtarı:** Bilgi işlem anahtarı **Yapay Zekâ → API Anahtarları** bölümünden girer, değiştirir veya siler. Anahtar AES-256-GCM ile
+şifrelenip saklanır, kaydedildikten sonra yalnızca son dört karakteri gösterilir; yanıtlara ve işlem kayıtlarına yazılmaz. Şifreleme
+anahtarı `Jwt:Anahtar` sunucu ayarından türetilir, veritabanı yedeği tek başına anahtarı açığa çıkarmaz (bu ayar değişirse API anahtarı
+yeniden girilir). Ekrandan girilmemişse sunucu ayarındaki anahtar kullanılır:
 
 ```powershell
 dotnet user-secrets set "Yz:Gemini:ApiKey" "<anahtar>" --project backend/Sds.Api

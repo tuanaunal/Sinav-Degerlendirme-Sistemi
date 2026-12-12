@@ -11,7 +11,7 @@ sunulur. Kurulum ayarları depodaki `render.yaml` (Blueprint) dosyasındadır; �
 2. Panelde **New → Blueprint**'i seçin, `tuanaunal/Sinav-Degerlendirme-Sistemi` deposuna erişim verin ve depoyu seçin.
 3. Render `render.yaml` dosyasını okur ve iki kaynak gösterir: **sds** (web servisi) ve **sds-veritabani** (PostgreSQL 16).
 4. **Yz__Gemini__ApiKey** alanına Google AI Studio'dan aldığınız Gemini API anahtarını yapıştırın. Boş bırakırsanız sistem
-   yapay zekâsız çalışır ve bütün işlemler elle yapılır; anahtar sonradan servisin **Environment** sekmesinden eklenebilir.
+   yapay zekâsız çalışır ve bütün işlemler elle yapılır; anahtar sonradan sistemde **Yapay Zekâ → API Anahtarları** bölümünden girilebilir.
 5. **Apply** deyin. İlk derleme 5–10 dakika sürer. Durum **Live** olunca adres `https://sds-xxxx.onrender.com` biçiminde görünür.
 
 Bundan sonra `main` dalına her gönderimde Render sistemi kendiliğinden yeniden derler (`autoDeploy`).
@@ -54,7 +54,7 @@ Bölüm başkanı daha sonra **Bologna'dan Dersleri Getir** ile dersleri ve öğ
 |---|---|
 | Derleme hatası (Events / Logs) | Aynı imaj her gönderimde GitHub Actions'ta da derlenip denenir; CI yeşilse Render'da **Manual Deploy → Clear build cache & deploy** deneyin. |
 | `Jwt:Anahtar en az 32 bayt olmalıdır` | Environment sekmesinde `Jwt__Anahtar` tanımlı olmalı (Blueprint rastgele üretir). |
-| Yapay zekâ "anahtar yok" diyor | Environment sekmesine `Yz__Gemini__ApiKey` ekleyip servisi yeniden başlatın. |
+| Yapay zekâ "anahtar yok" diyor | Bilgi işlem hesabıyla **Yapay Zekâ → API Anahtarları** bölümünden anahtarı girin. |
 | Geçici yönetici şifresi kayboldu | Veritabanında yönetici zaten var. Sıfırlamak için veritabanını silip yeniden oluşturmak gerekir; bu yüzden şifreyi ilk girişte hemen değiştirin. |
 
 ## Diğer barındırma seçenekleri

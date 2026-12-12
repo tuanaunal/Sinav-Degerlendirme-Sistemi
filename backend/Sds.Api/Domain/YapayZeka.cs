@@ -9,8 +9,8 @@ public enum YzSaglayiciTuru
 }
 
 /// <summary>
-/// Yapay zekâ ayarları (tek kayıt). API anahtarları veritabanında değil, sunucu yapılandırmasında (user-secrets / ortam
-/// değişkeni) tutulur: Yz:Gemini:ApiKey ve Yz:Claude:ApiKey.
+/// Yapay zekâ ayarları (tek kayıt). Ekrandan girilen API anahtarları yalnızca şifreli saklanır; girilmemişse sunucu
+/// ayarındakiler (Yz:Gemini:ApiKey ve Yz:Claude:ApiKey) kullanılır.
 /// </summary>
 public class YzAyari
 {
@@ -20,6 +20,10 @@ public class YzAyari
     public YzSaglayiciTuru Saglayici { get; set; } = YzSaglayiciTuru.Deneme;
     public string GeminiModeli { get; set; } = VarsayilanGeminiModeli;
     public string ClaudeModeli { get; set; } = VarsayilanClaudeModeli;
+    /// <summary>Şifreli Gemini anahtarı (bkz. YzAnahtarlari); ekrandan girilmediyse boş</summary>
+    public string? GeminiAnahtari { get; set; }
+    /// <summary>Şifreli Claude anahtarı; ekrandan girilmediyse boş</summary>
+    public string? ClaudeAnahtari { get; set; }
     public DateTime GuncellemeTarihi { get; set; } = DateTime.UtcNow;
 
     public const string VarsayilanGeminiModeli = "gemini-3.5-flash";

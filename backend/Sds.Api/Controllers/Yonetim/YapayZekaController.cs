@@ -8,8 +8,13 @@ using Sds.Api.YapayZeka;
 
 namespace Sds.Api.Controllers.Yonetim;
 
-/// <summary>Bir sağlayıcının durumu: API anahtarı yapılandırılmış mı (anahtar hiçbir zaman döndürülmez).</summary>
-public record YzSaglayiciDurumu(YzSaglayiciTuru Tur, bool Hazir, string? AnahtarAyari);
+/// <summary>
+/// Bir sağlayıcının durumu. Anahtar hiçbir zaman döndürülmez; yalnızca nereden geldiği ve tanınması için son dört karakteri bildirilir.
+/// </summary>
+public record YzSaglayiciDurumu(YzSaglayiciTuru Tur, bool Hazir, string? AnahtarAyari, YzAnahtarKaynagi Kaynak = YzAnahtarKaynagi.Yok,
+    string? SonDort = null, bool Okunamiyor = false);
+
+public record YzAnahtarKaydi(string? Anahtar);
 
 public record YzAyarBilgisi(bool Etkin, YzSaglayiciTuru Saglayici, string GeminiModeli, string ClaudeModeli,
     string EtkinModel, List<YzSaglayiciDurumu> Saglayicilar, DateTime GuncellemeTarihi);
@@ -33,7 +38,7 @@ public record YzCagriSayfasi(int Toplam, List<YzCagriSatiri> Kayitlar);
 [ApiController]
 [Route("api/yonetim/yapay-zeka")]
 [Authorize(Policy = Yetki.Yonetici)]
-public class YapayZekaController(SdsDbContext db, YzServisi yz) : ControllerBase
+public class YapayZekaController(SdsDbContext db, YzServisi yz, YzAnahtarlari anahtarlar) : ControllerBase
 {
     private const string OrnekMetin =
         "Öğrenci AYŞE DEMİR (233301001, ayse.demir@ogr.selcuk.edu.tr) 12. soruda B şıkkını işaretledi; doğru cevap D. " +
@@ -52,10 +57,9 @@ public class YapayZekaController(SdsDbContext db, YzServisi yz) : ControllerBase
         if (gemini.Length is < 3 or > 80 || claude.Length is < 3 or > 80)
             return BadRequest(new { mesaj = "Model adları 3-80 karakter olmalıdır." });
         if (istek.Etkin && !yz.Saglayici(istek.Saglayici).Hazir)
-            return BadRequest(new { mesaj = $"{istek.Saglayici} için API anahtarı sunucuda tanımlı değil; önce anahtarı ekleyin veya Deneme sağlayıcısını seçin." });
+            return BadRequest(new { mesaj = $"{istek.Saglayici} için API anahtarı tanımlı değil; önce anahtarı girin veya Deneme sağlayıcısını seçin." });
 
-        var ayar = await db.YzAyarlari.FirstOrDefaultAsync();
-        if (ayar is null) db.YzAyarlari.Add(ayar = new YzAyari());
+        var ayar = await IzlenenAyarAsync();
         HttpContext.IslemAyrintisi(
             $"Etkin: {(ayar.Etkin ? "evet" : "hayır")} → {(istek.Etkin ? "evet" : "hayır")}; Sağlayıcı: {ayar.Saglayici} → {istek.Saglayici}; " +
             $"Gemini modeli: {ayar.GeminiModeli} → {gemini}; Claude modeli: {ayar.ClaudeModeli} → {claude}");
@@ -66,6 +70,58 @@ public class YapayZekaController(SdsDbContext db, YzServisi yz) : ControllerBase
         ayar.GuncellemeTarihi = DateTime.UtcNow;
         await db.SaveChangesAsync();
         return Bilgi(ayar);
+    }
+
+    /// <summary>API anahtarını girer veya değiştirir. Anahtar şifrelenerek saklanır; yanıtta ve işlem kaydında yer almaz.</summary>
+    [HttpPut("anahtar/{tur}")]
+    [Islem(IslemKategorisi.Ayar, "Yapay zekâ API anahtarı kaydedildi")]
+    public async Task<ActionResult<YzAyarBilgisi>> AnahtarKaydet(YzSaglayiciTuru tur, YzAnahtarKaydi istek)
+    {
+        if (tur is not (YzSaglayiciTuru.Gemini or YzSaglayiciTuru.Claude)) return BadRequest(new { mesaj = "Bu sağlayıcı anahtar kullanmaz." });
+        var anahtar = (istek.Anahtar ?? "").Trim();
+        if (anahtar.Length is < 20 or > 300 || anahtar.Any(c => c is <= ' ' or > '~'))
+            return BadRequest(new { mesaj = "Anahtar geçerli görünmüyor. Sağlayıcıdan kopyaladığınız anahtarın tamamını, boşluksuz yapıştırın." });
+        var oncekiVar = anahtarlar.Durum(tur).Kaynak == YzAnahtarKaynagi.Ekran;
+        var ayar = await IzlenenAyarAsync();
+        Yaz(ayar, tur, anahtarlar.Sifrele(tur, anahtar));
+        await db.SaveChangesAsync();
+        HttpContext.IslemAyrintisi($"{tur}: anahtar {(oncekiVar ? "değiştirildi" : "eklendi")} (şifreli saklanır)");
+        return Bilgi(ayar);
+    }
+
+    /// <summary>
+    /// Ekrandan girilmiş anahtarı siler. Sunucu ayarında anahtar varsa o kullanılır; yoksa ve sağlayıcı kullanımdaysa yapay zekâ
+    /// özellikleri kapatılır (işlemler elle sürer).
+    /// </summary>
+    [HttpDelete("anahtar/{tur}")]
+    [Islem(IslemKategorisi.Ayar, "Yapay zekâ API anahtarı silindi")]
+    public async Task<ActionResult<YzAyarBilgisi>> AnahtarSil(YzSaglayiciTuru tur)
+    {
+        if (tur is not (YzSaglayiciTuru.Gemini or YzSaglayiciTuru.Claude)) return BadRequest(new { mesaj = "Bu sağlayıcı anahtar kullanmaz." });
+        var ayar = await IzlenenAyarAsync();
+        Yaz(ayar, tur, null);
+        await db.SaveChangesAsync();
+        var kapandi = ayar.Etkin && ayar.Saglayici == tur && !yz.Saglayici(tur).Hazir;
+        if (kapandi)
+        {
+            ayar.Etkin = false;
+            await db.SaveChangesAsync();
+        }
+        HttpContext.IslemAyrintisi($"{tur}: anahtar silindi{(kapandi ? "; yapay zekâ özellikleri kapatıldı" : "")}");
+        return Bilgi(ayar);
+    }
+
+    private async Task<YzAyari> IzlenenAyarAsync()
+    {
+        var ayar = await db.YzAyarlari.FirstOrDefaultAsync();
+        if (ayar is null) db.YzAyarlari.Add(ayar = new YzAyari());
+        return ayar;
+    }
+
+    private static void Yaz(YzAyari ayar, YzSaglayiciTuru tur, string? sifreli)
+    {
+        if (tur == YzSaglayiciTuru.Gemini) ayar.GeminiAnahtari = sifreli; else ayar.ClaudeAnahtari = sifreli;
+        ayar.GuncellemeTarihi = DateTime.UtcNow;
     }
 
     /// <summary>
@@ -109,7 +165,13 @@ public class YapayZekaController(SdsDbContext db, YzServisi yz) : ControllerBase
     private YzAyarBilgisi Bilgi(YzAyari a) => new(a.Etkin, a.Saglayici, a.GeminiModeli, a.ClaudeModeli, YzServisi.Model(a),
     [
         new(YzSaglayiciTuru.Deneme, true, null),
-        new(YzSaglayiciTuru.Gemini, yz.Saglayici(YzSaglayiciTuru.Gemini).Hazir, GeminiSaglayici.AnahtarAyari),
-        new(YzSaglayiciTuru.Claude, yz.Saglayici(YzSaglayiciTuru.Claude).Hazir, ClaudeSaglayici.AnahtarAyari),
+        Saglayici(YzSaglayiciTuru.Gemini),
+        Saglayici(YzSaglayiciTuru.Claude),
     ], a.GuncellemeTarihi);
+
+    private YzSaglayiciDurumu Saglayici(YzSaglayiciTuru tur)
+    {
+        var d = anahtarlar.Durum(tur);
+        return new(tur, d.Kaynak != YzAnahtarKaynagi.Yok, YzAnahtarlari.SunucuAyari(tur), d.Kaynak, d.SonDort, d.Okunamiyor);
+    }
 }

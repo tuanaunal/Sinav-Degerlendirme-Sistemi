@@ -70,6 +70,54 @@ public class YapayZekaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygu
         (await admin.PutAsJsonAsync($"{Yol}/ayarlar", new YzAyarKaydi(true, YzSaglayiciTuru.Deneme, "gemini-3.5-flash", "claude-opus-5-5"))).EnsureSuccessStatusCode();
     }
 
+    /// <summary>Hocanın isteği: API anahtarı yönetim ekranından girilir. Anahtar şifreli saklanır; yanıtta, kayıtta ve veritabanında açık görünmez.</summary>
+    [Fact]
+    public async Task Anahtar_EkrandanGirilir_SifreliSaklanir_HicbirYerdeGorunmez()
+    {
+        const string anahtar = "ornek-test-anahtari-1234567890-WXYZ";
+        var admin = await Admin();
+        var mehmet = await uygulama.GirisYapmisIstemciAsync("mehmet.kaya@selcuk.edu.tr", "mehmet.kaya20533*");
+        Assert.Equal(HttpStatusCode.Forbidden, (await mehmet.PutAsJsonAsync($"{Yol}/anahtar/Claude", new YzAnahtarKaydi(anahtar))).StatusCode);
+        foreach (var hatali in new[] { "", "kisa", "icinde bosluk olan bir anahtar metni", "türkçe-karakterli-anahtar-metni" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"{Yol}/anahtar/Claude", new YzAnahtarKaydi(hatali))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"{Yol}/anahtar/Deneme", new YzAnahtarKaydi(anahtar))).StatusCode);
+
+        var yanit = await admin.PutAsJsonAsync($"{Yol}/anahtar/Claude", new YzAnahtarKaydi($"  {anahtar}\n"));
+        var metin = await yanit.Content.ReadAsStringAsync();
+        Assert.True(yanit.IsSuccessStatusCode, metin);
+        Assert.DoesNotContain(anahtar, metin);
+        Assert.DoesNotContain("v1:", metin);
+        var durum = JsonSerializer.Deserialize<YzAyarBilgisi>(metin, J)!.Saglayicilar.Single(s => s.Tur == YzSaglayiciTuru.Claude);
+        Assert.Equal((true, YzAnahtarKaynagi.Ekran, "WXYZ", false), (durum.Hazir, durum.Kaynak, durum.SonDort, durum.Okunamiyor));
+
+        // Sağlayıcı açık anahtarı kullanır; veritabanında yalnızca şifreli hâli vardır ve her kayıtta değişir
+        var anahtarlar = uygulama.Services.GetRequiredService<YzAnahtarlari>();
+        Assert.Equal(anahtar, anahtarlar.Oku(YzSaglayiciTuru.Claude));
+        Assert.Null(anahtarlar.Oku(YzSaglayiciTuru.Gemini));
+        var kayitli = uygulama.Veritabani().YzAyarlari.Single().ClaudeAnahtari!;
+        Assert.StartsWith("v1:", kayitli);
+        Assert.DoesNotContain(anahtar, kayitli);
+        Assert.NotEqual(kayitli, anahtarlar.Sifrele(YzSaglayiciTuru.Claude, anahtar));
+        Assert.DoesNotContain(uygulama.Veritabani().IslemKayitlari.ToList(), k => $"{k.Ayrinti} {k.Hedef}".Contains("WXYZ"));
+        Assert.Contains(uygulama.Veritabani().IslemKayitlari.ToList(), k => k.Islem == "Yapay zekâ API anahtarı kaydedildi");
+
+        // Anahtar girilince sağlayıcı açılabilir; başka sağlayıcının alanına kopyalanan kayıt çözülmez
+        (await admin.PutAsJsonAsync($"{Yol}/ayarlar", new YzAyarKaydi(true, YzSaglayiciTuru.Claude, "gemini-3.5-flash", "claude-opus-5-5"))).EnsureSuccessStatusCode();
+        using (var db = uygulama.Veritabani())
+        {
+            db.YzAyarlari.Single().GeminiAnahtari = kayitli;
+            db.SaveChanges();
+        }
+        Assert.Equal(new YzAnahtarDurumu(YzAnahtarKaynagi.Yok, null, true), anahtarlar.Durum(YzSaglayiciTuru.Gemini));
+
+        // Silinince sunucuda da anahtar yoksa yapay zekâ kapanır
+        (await admin.DeleteAsync($"{Yol}/anahtar/Gemini")).EnsureSuccessStatusCode();
+        var son = (await (await admin.DeleteAsync($"{Yol}/anahtar/Claude")).Content.ReadFromJsonAsync<YzAyarBilgisi>(J))!;
+        Assert.False(son.Etkin);
+        Assert.All(son.Saglayicilar.Where(s => s.Tur != YzSaglayiciTuru.Deneme), s => Assert.False(s.Hazir));
+        (await admin.PutAsJsonAsync($"{Yol}/ayarlar", new YzAyarKaydi(true, YzSaglayiciTuru.Deneme, "gemini-3.5-flash", "claude-opus-5-5"))).EnsureSuccessStatusCode();
+    }
+
     [Fact]
     public async Task Deneme_KimliksizlestirilmisMetinGonderilir_ModelVeSurumKaydedilir_KayitDegistirilemez()
     {

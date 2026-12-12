@@ -7,13 +7,23 @@ import { tarihSaat } from '../../lib/bicim'
 
 type Saglayici = 'Deneme' | 'Gemini' | 'Claude'
 
+interface SaglayiciDurumu {
+  tur: Saglayici
+  hazir: boolean
+  anahtarAyari: string | null
+  /** Anahtar nereden geliyor: bu ekrandan girilmiş (şifreli saklanır) veya sunucu ayarı */
+  kaynak: 'Yok' | 'Ekran' | 'Sunucu'
+  sonDort: string | null
+  okunamiyor: boolean
+}
+
 interface YzAyarBilgisi {
   etkin: boolean
   saglayici: Saglayici
   geminiModeli: string
   claudeModeli: string
   etkinModel: string
-  saglayicilar: { tur: Saglayici; hazir: boolean; anahtarAyari: string | null }[]
+  saglayicilar: SaglayiciDurumu[]
   guncellemeTarihi: string
 }
 
@@ -54,7 +64,7 @@ const kutu = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-
 
 /**
  * Yapay zekâ ayarları. Yönerge: yapay zekâ yalnızca öneride bulunur; kullanılan model ve sürümü kaydedilir; gönderilen veriler
- * kimliksizleştirilir. API anahtarları sunucu yapılandırmasındadır; bu sayfa yalnızca tanımlı olup olmadığını gösterir.
+ * kimliksizleştirilir. API anahtarı buradan girilir, şifreli saklanır ve kaydedildikten sonra tamamı bir daha gösterilmez.
  */
 export default function YapayZekaAyarlari() {
   const queryClient = useQueryClient()
@@ -148,8 +158,7 @@ export default function YapayZekaAyarlari() {
         {!secili.hazir && secili.anahtarAyari && (
           <div className="mt-4">
             <Uyari tur="uyari">
-              {saglayici} için API anahtarı sunucuda tanımlı değil. Anahtar veritabanına veya koda yazılmaz; sunucu yapılandırmasına
-              <code className="mx-1 rounded bg-white px-1">{secili.anahtarAyari}</code> adıyla (ör. <code className="rounded bg-white px-1">dotnet user-secrets set</code>) eklenir ve API yeniden başlatılır.
+              {saglayici} için API anahtarı girilmemiş. Önce aşağıdaki "API Anahtarları" bölümünden anahtarı kaydedin.
             </Uyari>
           </div>
         )}
@@ -160,6 +169,16 @@ export default function YapayZekaAyarlari() {
           <button className="btn-birincil" disabled={!degisti || kaydet.isPending} onClick={() => kaydet.mutate()}>
             {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Kaydet
           </button>
+        </div>
+      </section>
+
+      <section data-rehber="yonetim-yz-anahtar" className="kart p-5 sm:p-6">
+        <h3 className="flex items-center gap-2 font-bold"><KeyRound className="h-5 w-5 text-selcuk-mavi" /> API Anahtarları</h3>
+        <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">
+          Anahtar şifrelenerek saklanır. Kaydettikten sonra tamamı bir daha gösterilmez, yalnızca son dört karakteri görünür.
+        </p>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {(['Gemini', 'Claude'] as const).map((t) => <AnahtarKarti key={t} durum={durum(t)} kullanimda={ayar.data.etkin && ayar.data.saglayici === t} />)}
         </div>
       </section>
 
@@ -229,5 +248,65 @@ export default function YapayZekaAyarlari() {
         </ul>
       </section>
     </div>
+  )
+}
+
+const anahtarKaynagi: Record<Exclude<Saglayici, 'Deneme'>, string> = { Gemini: 'Google AI Studio', Claude: 'Claude Console' }
+
+/** Bir sağlayıcının anahtarı: durum, yeni anahtar girişi ve silme. */
+function AnahtarKarti({ durum, kullanimda }: { durum: SaglayiciDurumu; kullanimda: boolean }) {
+  const queryClient = useQueryClient()
+  const [anahtar, setAnahtar] = useState('')
+  const [silOnay, setSilOnay] = useState(false)
+  const t = durum.tur as Exclude<Saglayici, 'Deneme'>
+  const yol = `/yonetim/yapay-zeka/anahtar/${t}`
+  const islendi = (d: YzAyarBilgisi) => { queryClient.setQueryData(['yz', 'ayarlar'], d); setAnahtar(''); setSilOnay(false) }
+  const kaydet = useMutation({
+    meta: { bildirim: `${t} anahtarı kaydedildi` },
+    mutationFn: async () => (await api.put<YzAyarBilgisi>(yol, { anahtar })).data,
+    onSuccess: islendi,
+  })
+  const sil = useMutation({
+    meta: { bildirim: `${t} anahtarı silindi` },
+    mutationFn: async () => (await api.delete<YzAyarBilgisi>(yol)).data,
+    onSuccess: islendi,
+  })
+  const hata = kaydet.error ?? sil.error
+  return (
+    <form className="rounded-xl border border-slate-200 p-4" autoComplete="off" onSubmit={(e) => { e.preventDefault(); kaydet.mutate() }}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <b>{t}</b>
+        {durum.hazir
+          ? <span className="flex items-center gap-1 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" /> Tanımlı{durum.sonDort && <span className="font-mono">••••{durum.sonDort}</span>}</span>
+          : <span className="text-xs font-semibold text-amber-700">Girilmemiş</span>}
+      </div>
+      <p className="mt-1 text-xs text-selcuk-metin-soluk">
+        {durum.kaynak === 'Ekran' ? 'Bu ekrandan girilen anahtar kullanılıyor.'
+          : durum.kaynak === 'Sunucu' ? 'Sunucu ayarındaki anahtar kullanılıyor. Buraya yeni anahtar girerseniz onun yerine geçer.'
+          : `Anahtar ${anahtarKaynagi[t]} üzerinden alınır.`}
+      </p>
+      {durum.okunamiyor && <div className="mt-2"><Uyari tur="uyari">Daha önce girilen anahtar bu sunucuda okunamıyor. Lütfen yeniden girin.</Uyari></div>}
+      <label className="mt-3 block text-xs font-semibold text-selcuk-metin-soluk">{durum.hazir ? 'Yeni anahtar' : 'API anahtarı'}
+        <input type="password" autoComplete="new-password" spellCheck={false} maxLength={300} className={`${kutu} mt-1`} value={anahtar}
+          onChange={(e) => setAnahtar(e.target.value)} placeholder="Anahtarı buraya yapıştırın" />
+      </label>
+      {hata && <div className="mt-3"><Uyari tur="hata">{hataMesaji(hata)}</Uyari></div>}
+      {silOnay ? (
+        <div className="mt-3 rounded-lg bg-red-50 p-3 text-sm">
+          <p>Anahtar silinsin mi? Sunucu ayarında anahtar varsa o kullanılır{kullanimda && '; yoksa yapay zekâ özellikleri kapanır'}.</p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700" disabled={sil.isPending} onClick={() => sil.mutate()}>Evet, Sil</button>
+            <button type="button" className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => setSilOnay(false)}>Vazgeç</button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 flex items-center justify-end gap-2">
+          {(durum.kaynak === 'Ekran' || durum.okunamiyor) && <button type="button" className="px-3 py-1.5 text-sm font-semibold text-red-600 hover:underline" onClick={() => setSilOnay(true)}>Anahtarı Sil</button>}
+          <button className="btn-mavi px-3 py-1.5 text-sm" disabled={!anahtar.trim() || kaydet.isPending}>
+            {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {durum.hazir ? 'Anahtarı Değiştir' : 'Anahtarı Kaydet'}
+          </button>
+        </div>
+      )}
+    </form>
   )
 }

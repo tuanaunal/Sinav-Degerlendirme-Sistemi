@@ -1740,6 +1740,10 @@ namespace Sds.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("ClaudeAnahtari")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
                     b.Property<string>("ClaudeModeli")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -1747,6 +1751,10 @@ namespace Sds.Api.Data.Migrations
 
                     b.Property<bool>("Etkin")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("GeminiAnahtari")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
 
                     b.Property<string>("GeminiModeli")
                         .IsRequired()

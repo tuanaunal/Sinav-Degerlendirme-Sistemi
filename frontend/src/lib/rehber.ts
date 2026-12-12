@@ -365,7 +365,8 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
     aciklama: 'Analiz ve değerlendirmede kullanılan yapay zekâ sağlayıcısı (Gemini veya Claude) ve modeli seçilir, bağlantı denenir, yapılan bütün çağrılar kayıt altında izlenir. Öğrenci kimlikleri hiçbir çağrıda gönderilmez.',
     roller: ['Admin'],
     adimlar: [
-      { hedef: 'yonetim-yz-saglayici', baslik: 'Sağlayıcı', aciklama: 'Yapay zekâ özelliklerinin açık olup olmadığı, sağlayıcı ve model seçimi. API anahtarı güvenlik nedeniyle sunucu ayarında tutulur, arayüzde görünmez.' },
+      { hedef: 'yonetim-yz-saglayici', baslik: 'Sağlayıcı', aciklama: 'Yapay zekâ özelliklerinin açık olup olmadığı, sağlayıcı ve model seçimi.' },
+      { hedef: 'yonetim-yz-anahtar', baslik: 'API anahtarları', aciklama: 'Sağlayıcının verdiği anahtar buraya yapıştırılır, değiştirilir veya silinir. Şifreli saklanır; kaydedildikten sonra yalnızca son dört karakteri görünür.' },
       { hedef: 'yonetim-yz-test', baslik: 'Bağlantı ve kimliksizleştirme testi', aciklama: 'Örnek bir istek gönderilir; bağlantının çalıştığı ve gönderilen metinde öğrenci kimliği bulunmadığı gösterilir.' },
       { hedef: 'yonetim-yz-kayitlar', baslik: 'Çağrı kayıtları', aciklama: 'Her yapay zekâ çağrısının zamanı, yapan kişi, amacı, modeli, süresi ve sonucu. Denetim ve maliyet takibi içindir.' },
     ],

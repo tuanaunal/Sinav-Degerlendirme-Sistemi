@@ -76,17 +76,17 @@ public class DenemeSaglayici : IYzSaglayici
 }
 
 /// <summary>Anthropic Claude (resmî C# SDK). Ret durumunda sunucu taraflı yedek model devreye girer.</summary>
-public class ClaudeSaglayici(IConfiguration yapilandirma) : IYzSaglayici
+public class ClaudeSaglayici(YzAnahtarlari anahtarlar) : IYzSaglayici
 {
     public const string AnahtarAyari = "Yz:Claude:ApiKey";
-    private string? Anahtar => yapilandirma[AnahtarAyari];
+    private string? Anahtar => anahtarlar.Oku(YzSaglayiciTuru.Claude);
     public YzSaglayiciTuru Tur => YzSaglayiciTuru.Claude;
     public bool Hazir => !string.IsNullOrWhiteSpace(Anahtar);
 
     public async Task<YzYaniti> TamamlaAsync(YzIstegi istek, string model, CancellationToken iptal = default)
     {
-        if (!Hazir) throw new YzHatasi($"Claude API anahtarı tanımlı değil ({AnahtarAyari}).");
-        AnthropicClient istemci = new() { ApiKey = Anahtar };
+        if (Anahtar is not { } anahtar) throw new YzHatasi("Claude API anahtarı tanımlı değil. Bilgi işlem anahtarı Yapay Zekâ ekranından girmelidir.");
+        AnthropicClient istemci = new() { ApiKey = anahtar };
         var parametreler = new MessageCreateParams
         {
             Model = model,
@@ -136,17 +136,17 @@ public class ClaudeSaglayici(IConfiguration yapilandirma) : IYzSaglayici
 }
 
 /// <summary>Google Gemini (resmî .NET SDK, Gemini Developer API).</summary>
-public class GeminiSaglayici(IConfiguration yapilandirma) : IYzSaglayici
+public class GeminiSaglayici(YzAnahtarlari anahtarlar) : IYzSaglayici
 {
     public const string AnahtarAyari = "Yz:Gemini:ApiKey";
-    private string? Anahtar => yapilandirma[AnahtarAyari];
+    private string? Anahtar => anahtarlar.Oku(YzSaglayiciTuru.Gemini);
     public YzSaglayiciTuru Tur => YzSaglayiciTuru.Gemini;
     public bool Hazir => !string.IsNullOrWhiteSpace(Anahtar);
 
     public async Task<YzYaniti> TamamlaAsync(YzIstegi istek, string model, CancellationToken iptal = default)
     {
-        if (!Hazir) throw new YzHatasi($"Gemini API anahtarı tanımlı değil ({AnahtarAyari}).");
-        var istemci = new Client(apiKey: Anahtar);
+        if (Anahtar is not { } anahtar) throw new YzHatasi("Gemini API anahtarı tanımlı değil. Bilgi işlem anahtarı Yapay Zekâ ekranından girmelidir.");
+        var istemci = new Client(apiKey: anahtar);
         var ayar = new GenerateContentConfig
         {
             SystemInstruction = new Google.GenAI.Types.Content { Parts = [new Part { Text = istek.Sistem }] },
@@ -194,7 +194,7 @@ public class GeminiSaglayici(IConfiguration yapilandirma) : IYzSaglayici
                 "sınır gün içinde kendiliğinden yenilenir. Beklemeden devam etmek için Yönetim → Yapay Zekâ ekranından başka bir Gemini modeli " +
                 "seçin veya Google AI Studio'da faturalandırmayı açın.", ic, gecici: false);
         if (durumKodu == 401 || durumKodu == 403 || mesaj.Contains("API key not valid", StringComparison.OrdinalIgnoreCase))
-            return new YzHatasi("Gemini API anahtarı geçersiz veya yetkisiz. Anahtarı Google AI Studio'da kontrol edip yeniden tanımlayın.", ic, gecici: false);
+            return new YzHatasi("Gemini API anahtarı geçersiz veya yetkisiz. Anahtarı Google AI Studio'da kontrol edip Yapay Zekâ ekranından yeniden girin.", ic, gecici: false);
         if (durumKodu == 404)
             return new YzHatasi($"Gemini modeli bulunamadı veya bu anahtarla kullanılamıyor (model: {model}). Yönetim → Yapay Zekâ ekranından başka bir model seçin.", ic, gecici: false);
         var ilkSatir = mesaj.Split((char)10, (char)13)[0].Trim();

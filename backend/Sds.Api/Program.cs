@@ -35,7 +35,8 @@ builder.Services.AddScoped<RaporKilidi>();
 builder.Services.AddSingleton<YedekDeposu>();
 builder.Services.AddSingleton<IYedekSaglayici, PgYedekSaglayici>();
 builder.Services.AddHostedService<SistemBakimi>();
-// Yapay zekâ: sağlayıcıdan bağımsız katman; API anahtarları yapılandırmadan (user-secrets) okunur
+// Yapay zekâ: sağlayıcıdan bağımsız katman; API anahtarı yönetim ekranından (şifreli) veya sunucu ayarından okunur
+builder.Services.AddSingleton<YzAnahtarlari>();
 builder.Services.AddSingleton<IYzSaglayici, DenemeSaglayici>();
 builder.Services.AddSingleton<IYzSaglayici, GeminiSaglayici>();
 builder.Services.AddSingleton<IYzSaglayici, ClaudeSaglayici>();

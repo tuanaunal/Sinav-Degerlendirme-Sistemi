@@ -401,6 +401,8 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
         {
             e.Property(x => x.GeminiModeli).HasMaxLength(80);
             e.Property(x => x.ClaudeModeli).HasMaxLength(80);
+            e.Property(x => x.GeminiAnahtari).HasMaxLength(600);
+            e.Property(x => x.ClaudeAnahtari).HasMaxLength(600);
         });
 
         b.Entity<YzCagrisi>(e =>
