@@ -1,3 +1,5 @@
+using System.Net.Sockets;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Sds.Api.Altyapi;
 
@@ -33,4 +35,35 @@ public class CanliYayinTestleri
     [InlineData("Host=localhost;Database=sds")]
     [InlineData("mysql://u:p@h/db")]
     public void GecersizAdres_YokSayilir(string? adres) => Assert.Null(CanliYayin.BaglantiDizesi(adres));
+
+    [Fact]
+    public async Task VeritabaniGecAcilirsa_BeklenipYenidenDenenir()
+    {
+        var sayac = 0;
+        await CanliYayin.VeritabaniHazirOluncaAsync(() => ++sayac < 3
+            ? throw new NpgsqlException("Bağlanılamadı", new SocketException((int)SocketError.ConnectionRefused))
+            : Task.CompletedTask, NullLogger.Instance, ara: TimeSpan.Zero);
+        Assert.Equal(3, sayac);
+    }
+
+    [Fact]
+    public async Task KaliciHata_BeklenmedenIletilir_GeciciHataDenemeSinirindaIletilir()
+    {
+        var sayac = 0;
+        // 28P01: şifre hatalı; beklemek sorunu çözmez
+        await Assert.ThrowsAsync<PostgresException>(() => CanliYayin.VeritabaniHazirOluncaAsync(() =>
+        {
+            sayac++;
+            throw new PostgresException("şifre hatalı", "FATAL", "FATAL", "28P01");
+        }, NullLogger.Instance, ara: TimeSpan.Zero));
+        Assert.Equal(1, sayac);
+
+        sayac = 0;
+        await Assert.ThrowsAsync<SocketException>(() => CanliYayin.VeritabaniHazirOluncaAsync(() =>
+        {
+            sayac++;
+            throw new SocketException((int)SocketError.HostNotFound);
+        }, NullLogger.Instance, deneme: 4, ara: TimeSpan.Zero));
+        Assert.Equal(4, sayac);
+    }
 }

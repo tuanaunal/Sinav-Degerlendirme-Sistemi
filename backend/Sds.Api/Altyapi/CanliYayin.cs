@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using Microsoft.AspNetCore.HttpOverrides;
 using Npgsql;
 
@@ -40,6 +41,32 @@ public static class CanliYayin
     /// <summary>ConnectionStrings:Default yoksa DATABASE_URL ortam değişkeninden üretilir.</summary>
     public static string? VeritabaniBaglantisi(IConfiguration ayar)
         => ayar.GetConnectionString("Default") is { Length: > 0 } d ? d : BaglantiDizesi(ayar["DATABASE_URL"]);
+
+    /// <summary>
+    /// Sunucu ile veritabanı aynı anda başlatıldığında (barındırma hizmeti, Docker) veritabanı henüz bağlantı kabul etmeyebilir.
+    /// Uygulama kapanmak yerine geçici bağlantı hatalarında bekleyip yeniden dener; yanlış şifre gibi kalıcı hatalar hemen iletilir.
+    /// </summary>
+    public static async Task VeritabaniHazirOluncaAsync(Func<Task> islem, ILogger gunluk, int deneme = 30, TimeSpan? ara = null)
+    {
+        for (var i = 1; ; i++)
+        {
+            try { await islem(); return; }
+            catch (Exception e) when (i < deneme && GeciciBaglantiHatasi(e))
+            {
+                gunluk.LogWarning("Veritabanı henüz hazır değil, bekleniyor ({Deneme}/{Toplam}): {Hata}", i, deneme, e.Message);
+                await Task.Delay(ara ?? TimeSpan.FromSeconds(2));
+            }
+        }
+    }
+
+    /// <summary>Sunucuya ulaşılamaması veya PostgreSQL'in açılıyor olması gibi, beklemekle geçecek hatalar</summary>
+    public static bool GeciciBaglantiHatasi(Exception? e) => e switch
+    {
+        null => false,
+        PostgresException p => p.IsTransient,
+        NpgsqlException { IsTransient: true } or SocketException or TimeoutException => true,
+        _ => GeciciBaglantiHatasi(e.InnerException),
+    };
 
     /// <summary>
     /// Yayin:VekilArkasinda açıksa ters vekilin X-Forwarded-For/Proto başlıkları kabul edilir; böylece işlem

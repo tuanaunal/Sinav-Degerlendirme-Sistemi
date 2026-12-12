@@ -93,3 +93,8 @@ jobs:
       - name: Yayın imajı günlükleri
         if: always()
         run: docker logs sds-yayin 2>&1 | grep -v -i "geçici şifre" || true
+      - name: Başarısızsa hata özeti
+        if: failure()
+        run: |
+          docker inspect -f 'durum={{.State.Status}} kod={{.State.ExitCode}}' sds-yayin | sed 's/^/::error::/' || true
+          docker logs sds-yayin 2>&1 | grep -v -i "geçici şifre" | grep -iE "exception|hazır değil" | tail -3 | cut -c1-300 | sed 's/^/::error::/' || true

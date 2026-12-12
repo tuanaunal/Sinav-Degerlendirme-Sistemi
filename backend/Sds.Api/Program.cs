@@ -135,7 +135,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<SdsDbContext>();
     if (db.Database.IsRelational())
-        await db.Database.MigrateAsync();
+        await CanliYayin.VeritabaniHazirOluncaAsync(() => db.Database.MigrateAsync(), app.Logger);
     else
         await db.Database.EnsureCreatedAsync();
     // Demo hesaplar (tahmin edilebilir şifreli) yalnızca geliştirme/test ortamında ve ayar açıkken kurulur; üretimde asla
