@@ -18,21 +18,31 @@ public record TopluAnonimlestirme(int Yil, string Teyit, string Gerekce);
 public record AnonimlestirmeOnizleme(int Yil, int OgrenciSayisi, List<string> ArsivDonemleri);
 
 /// <summary>
-/// KVKK araçları (sistem yöneticisi): öğrenci kişisel veri dökümü ve kimlik anonimleştirme. Anonimleştirme geri alınamaz; numara ve
+/// KVKK araçları (dekanlık, kendi fakültesinin öğrencileri): öğrenci kişisel veri dökümü ve kimlik anonimleştirme. Anonimleştirme geri alınamaz; numara ve
 /// ad kopyalandığı tüm kayıtlarda (optik kayıt, sonuç, not geçmişi) değiştirilir, puanlar istatistikler için kalır. Her işlem işlem
 /// kaydına yazılır; kayda öğrencinin açık kimliği değil maskeli numarası yazılır.
 /// </summary>
 [ApiController]
 [Route("api/yonetim/kvkk")]
-[Authorize(Policy = Yetki.Yonetici)]
+[Authorize(Policy = Yetki.DekanlikYonetimi)]
 public class KvkkController(SdsDbContext db, IslemGunlugu gunluk) : ControllerBase
 {
     public const string TopluTeyit = "ANONİMLEŞTİR";
 
+    /// <summary>Numarası verilen öğrenci; fakültenin hiçbir dersinde kaydı yoksa bulunamaz.</summary>
+    private async Task<Ogrenci?> OgrenciAsync(string ogrenciNo)
+    {
+        var dersler = (await YonetimKapsami.AlAsync(db, User)).Dersler(db);
+        var no = ogrenciNo.Trim();
+        return await db.Ogrenciler.AsNoTracking().FirstOrDefaultAsync(x => x.OgrenciNo == no
+            && (db.SinavSonuclari.IgnoreQueryFilters().Any(s => s.OgrenciId == x.Id && dersler.Contains(s.Sinav.DersId))
+                || db.BilesenNotlari.Any(n => n.OgrenciId == x.Id && dersler.Contains(n.Bilesen.DersId))));
+    }
+
     [HttpGet("ogrenciler/{ogrenciNo}")]
     public async Task<ActionResult<OgrenciKvkkBilgisi>> Ogrenci(string ogrenciNo)
     {
-        var o = await db.Ogrenciler.AsNoTracking().FirstOrDefaultAsync(x => x.OgrenciNo == ogrenciNo.Trim());
+        var o = await OgrenciAsync(ogrenciNo);
         if (o is null) return NotFound(new { mesaj = "Bu numarada öğrenci kaydı yok." });
         var dersler = await db.SinavSonuclari.IgnoreQueryFilters().Where(s => s.OgrenciId == o.Id)
             .Select(s => s.Sinav.Ders.Kod + " " + s.Sinav.Ders.Ad + " (" + s.Sinav.Ders.AkademikYil + ")").Distinct().ToListAsync();
@@ -45,7 +55,7 @@ public class KvkkController(SdsDbContext db, IslemGunlugu gunluk) : ControllerBa
     [HttpGet("ogrenciler/{ogrenciNo}/dokum")]
     public async Task<IActionResult> Dokum(string ogrenciNo)
     {
-        var o = await db.Ogrenciler.AsNoTracking().FirstOrDefaultAsync(x => x.OgrenciNo == ogrenciNo.Trim());
+        var o = await OgrenciAsync(ogrenciNo);
         if (o is null) return NotFound(new { mesaj = "Bu numarada öğrenci kaydı yok." });
         var icerik = await KvkkServisi.DokumAsync(db, o);
         await gunluk.YazAsync(IslemKategorisi.Sistem, "Kişisel veri dökümü alındı", KimlikGizleyici.MaskeliNo(o.OgrenciNo));
@@ -56,7 +66,7 @@ public class KvkkController(SdsDbContext db, IslemGunlugu gunluk) : ControllerBa
     [HttpPost("ogrenciler/{ogrenciNo}/anonimlestir")]
     public async Task<IActionResult> Anonimlestir(string ogrenciNo, AnonimlestirmeIstegi istek)
     {
-        var o = await db.Ogrenciler.AsNoTracking().FirstOrDefaultAsync(x => x.OgrenciNo == ogrenciNo.Trim());
+        var o = await OgrenciAsync(ogrenciNo);
         if (o is null) return NotFound(new { mesaj = "Bu numarada öğrenci kaydı yok." });
         if (o.AnonimlestirmeTarihi is not null) return BadRequest(new { mesaj = "Öğrenci zaten anonimleştirilmiş." });
         if (istek.Teyit?.Trim() != o.OgrenciNo) return BadRequest(new { mesaj = "Onaylamak için öğrenci numarasını yeniden yazın." });
@@ -72,7 +82,7 @@ public class KvkkController(SdsDbContext db, IslemGunlugu gunluk) : ControllerBa
     public async Task<ActionResult<AnonimlestirmeOnizleme>> Onizleme([FromQuery] int yil = 4)
     {
         if (yil is < 1 or > 50) return BadRequest(new { mesaj = "Saklama süresi 1–50 yıl olmalıdır." });
-        var uygun = await KvkkServisi.UygunOgrencilerAsync(db, yil);
+        var uygun = await KvkkServisi.UygunOgrencilerAsync(db, yil, (await YonetimKapsami.AlAsync(db, User)).FakulteId);
         var donemler = await db.AkademikDonemler.Where(d => d.Durum == DonemDurumu.Arsiv).OrderBy(d => d.AkademikYil).ThenBy(d => d.Donem).ToListAsync();
         return new AnonimlestirmeOnizleme(yil, uygun.Count, donemler.Select(TanimlarController.DonemAdi).ToList());
     }
@@ -83,7 +93,7 @@ public class KvkkController(SdsDbContext db, IslemGunlugu gunluk) : ControllerBa
         if (istek.Yil is < 1 or > 50) return BadRequest(new { mesaj = "Saklama süresi 1–50 yıl olmalıdır." });
         if (istek.Teyit?.Trim() != TopluTeyit) return BadRequest(new { mesaj = $"Onaylamak için \"{TopluTeyit}\" yazın." });
         if ((istek.Gerekce?.Trim().Length ?? 0) < 10) return BadRequest(new { mesaj = "Gerekçeyi yazın (en az 10 karakter)." });
-        var uygun = await KvkkServisi.UygunOgrencilerAsync(db, istek.Yil);
+        var uygun = await KvkkServisi.UygunOgrencilerAsync(db, istek.Yil, (await YonetimKapsami.AlAsync(db, User)).FakulteId);
         await KvkkServisi.AnonimlestirAsync(db, uygun);
         await gunluk.YazAsync(IslemKategorisi.Sistem, "Toplu öğrenci anonimleştirme", $"{uygun.Count} öğrenci",
             $"Saklama süresi {istek.Yil} yıl. Gerekçe: {istek.Gerekce!.Trim()}");

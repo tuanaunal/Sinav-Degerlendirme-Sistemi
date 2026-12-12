@@ -47,7 +47,7 @@ public class BirimController(SdsDbContext db) : ControllerBase
             : db.Bolumler.Where(b => b.Id == k.BolumId);
         var bolumler = await bolumSorgusu.AsNoTracking().Include(b => b.Fakulte).OrderBy(b => b.Ad).ToListAsync();
         if (bolumler.Count == 0)
-            return BadRequest(new { mesaj = "Hesabınız bir bölüme veya fakülteye bağlı değil. Sistem yöneticisine başvurun." });
+            return BadRequest(new { mesaj = "Hesabınız bir bölüme veya fakülteye bağlı değil. Bilgi işleme başvurun." });
         var bolumIdleri = bolumler.Select(b => b.Id).ToList();
 
         var guncel = await db.AkademikDonemler.Where(d => d.Guncel).Select(d => d.AkademikYil).FirstOrDefaultAsync()

@@ -12,7 +12,7 @@ interface Satir {
 }
 
 /**
- * Bölümün program çıktılarını düzenler (sistem yöneticisi veya bölüm başkanı). Sıra, derslerdeki katkı matrisinin
+ * Bölümün program çıktılarını düzenler (yalnızca bölüm başkanı). Sıra, derslerdeki katkı matrisinin
  * sütun sırasıdır; silinen çıktının derslerdeki katkı ilişkileri de silinir.
  */
 export default function ProgramCiktilariPenceresi({ bolumId, bolumAdi, kapat }: { bolumId: number; bolumAdi: string; kapat: () => void }) {

@@ -2,14 +2,15 @@ using System.Net;
 using System.Net.Http.Json;
 using Sds.Api.Controllers;
 using Sds.Api.Controllers.Yonetim;
+using Sds.Api.Data;
 using Sds.Api.Domain;
 
 namespace Sds.Tests;
 
 public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamasi>
 {
-    private Task<HttpClient> Admin() => uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");
-    private Task<HttpClient> Elif() => uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
+    private Task<HttpClient> Dekanlik() => uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoDekanlik, "dekanlik.teknoloji10002*");
+    private Task<HttpClient> Baskan() => uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
     private Task<HttpClient> Mehmet() => uygulama.GirisYapmisIstemciAsync("mehmet.kaya@selcuk.edu.tr", "mehmet.kaya20533*");
 
     [Fact]
@@ -24,22 +25,12 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
     }
 
     [Fact]
-    public async Task YoneticiYetkiliOgretimUyesi_YonetimeErisir()
-    {
-        var elif = await Elif();
-
-        var kullanicilar = await elif.GetFromJsonAsync<List<KullaniciSatiri>>("/api/yonetim/kullanicilar");
-
-        Assert.Contains(kullanicilar!, k => k.Eposta == "mehmet.kaya@selcuk.edu.tr" && k.Dersler.Count == 1);
-    }
-
-    [Fact]
     public async Task YeniOgretimUyesi_GeciciSifreyleGirerVeSifreDegistirmeliOlur()
     {
-        var admin = await Admin();
+        var baskan = await Baskan();
 
-        var yanit = await admin.PostAsJsonAsync("/api/yonetim/kullanicilar",
-            new KullaniciKaydi("Doç. Dr.", "Ali", "Veli", "Ali.Veli@selcuk.edu.tr", "12345", false));
+        var yanit = await baskan.PostAsJsonAsync("/api/yonetim/kullanicilar",
+            new KullaniciKaydi("Doç. Dr.", "Ali", "Veli", "Ali.Veli@selcuk.edu.tr", "12345"));
         Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
         var eklenen = await yanit.Content.ReadFromJsonAsync<KullaniciEklendi>();
         Assert.Equal("ali.veli@selcuk.edu.tr", eklenen!.Kullanici.Eposta);
@@ -54,21 +45,9 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
         Assert.NotEqual(eklenen.GeciciSifre, uygulama.Veritabani().Kullanicilar.Single(k => k.Eposta == "ali.veli@selcuk.edu.tr").SifreHash);
 
         // Aynı e-posta ikinci kez eklenemez
-        var tekrar = await admin.PostAsJsonAsync("/api/yonetim/kullanicilar",
-            new KullaniciKaydi("", "Ali", "Veli", "ali.veli@selcuk.edu.tr", "99999", false));
+        var tekrar = await baskan.PostAsJsonAsync("/api/yonetim/kullanicilar",
+            new KullaniciKaydi("", "Ali", "Veli", "ali.veli@selcuk.edu.tr", "99999"));
         Assert.Equal(HttpStatusCode.Conflict, tekrar.StatusCode);
-    }
-
-    [Fact]
-    public async Task YoneticiYetkisini_YalnizcaAdminVerebilir()
-    {
-        var elif = await Elif();
-        var mehmetId = uygulama.Veritabani().Kullanicilar.Single(k => k.Eposta == "mehmet.kaya@selcuk.edu.tr").Id;
-
-        var yanit = await elif.PutAsJsonAsync($"/api/yonetim/kullanicilar/{mehmetId}",
-            new KullaniciGuncelleme("Dr. Öğr. Üyesi", "Mehmet", "Kaya", "20533", YoneticiYetkisi: true, Aktif: true));
-
-        Assert.Equal(HttpStatusCode.Forbidden, yanit.StatusCode);
     }
 
     [Fact]
@@ -79,23 +58,24 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
         {
             Ad = "Zeynep", Soyad = "Ak", Eposta = "zeynep.ak@selcuk.edu.tr", PersonelNo = "45678",
             SifreHash = BCrypt.Net.BCrypt.HashPassword("UnutulanSifre1"), Rol = KullaniciRolu.OgretimUyesi, SifreDegistirmeli = false,
+            BolumId = db.Bolumler.Single(b => b.Ad == BaslangicVerisi.VarsayilanBolum).Id,
         });
         await db.SaveChangesAsync();
         await uygulama.CreateClient().PostAsJsonAsync("/api/auth/sifremi-unuttum", new SifremiUnuttumIstegi("zeynep.ak@selcuk.edu.tr"));
 
-        var admin = await Admin();
-        var talepler = await admin.GetFromJsonAsync<List<SifreTalebiSatiri>>("/api/yonetim/sifre-talepleri?durum=Bekliyor");
+        var baskan = await Baskan();
+        var talepler = await baskan.GetFromJsonAsync<List<SifreTalebiSatiri>>("/api/yonetim/sifre-talepleri?durum=Bekliyor");
         var talep = talepler!.Single(t => t.Eposta == "zeynep.ak@selcuk.edu.tr");
 
         // Talep beklerken eski şifre geçerlidir
         Assert.Equal(HttpStatusCode.OK, (await uygulama.CreateClient().PostAsJsonAsync("/api/auth/giris", new GirisIstegi("zeynep.ak@selcuk.edu.tr", "UnutulanSifre1"))).StatusCode);
 
-        var onay = await admin.PostAsync($"/api/yonetim/sifre-talepleri/{talep.Id}/onayla", null);
+        var onay = await baskan.PostAsync($"/api/yonetim/sifre-talepleri/{talep.Id}/onayla", null);
         Assert.Equal(HttpStatusCode.OK, onay.StatusCode);
         var sifirlanan = await onay.Content.ReadFromJsonAsync<SifreSifirlandi>();
         Assert.Equal("zeynep.ak@selcuk.edu.tr", sifirlanan!.Eposta);
         // İkinci kez işlenemez
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"/api/yonetim/sifre-talepleri/{talep.Id}/reddet", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await baskan.PostAsync($"/api/yonetim/sifre-talepleri/{talep.Id}/reddet", null)).StatusCode);
 
         foreach (var eski in new[] { "UnutulanSifre1", "zeynep.ak45678*" })
             Assert.Equal(HttpStatusCode.Unauthorized,
@@ -104,47 +84,26 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
         Assert.Equal(HttpStatusCode.OK, giris.StatusCode);
         Assert.True((await giris.Content.ReadFromJsonAsync<OturumYaniti>())!.Kullanici.SifreDegistirmeli);
 
-        var onaylananlar = await admin.GetFromJsonAsync<List<SifreTalebiSatiri>>("/api/yonetim/sifre-talepleri?durum=Onaylandi");
+        var onaylananlar = await baskan.GetFromJsonAsync<List<SifreTalebiSatiri>>("/api/yonetim/sifre-talepleri?durum=Onaylandi");
         Assert.Contains(onaylananlar!, t => t.Id == talep.Id && t.IsleyenKullanici != null);
-    }
-
-    [Fact]
-    public async Task EgitmenAtama_DersinEgitmenleriniDegistirir()
-    {
-        var admin = await Admin();
-        var dersler = await admin.GetFromJsonAsync<List<DersSatiri>>("/api/yonetim/dersler");
-        var veri = dersler!.Single(d => d.Kod == "3302205");
-        var elifId = uygulama.Veritabani().Kullanicilar.Single(k => k.Eposta == "elif.yildirim@selcuk.edu.tr").Id;
-        var adminId = uygulama.Veritabani().Kullanicilar.Single(k => k.Eposta == "admin@selcuk.edu.tr").Id;
-
-        // Admin'in kendi dersi olmaz
-        var hatali = await admin.PutAsJsonAsync($"/api/yonetim/dersler/{veri.Id}/egitmenler", new EgitmenAtama([adminId]));
-        Assert.Equal(HttpStatusCode.BadRequest, hatali.StatusCode);
-
-        var yanit = await admin.PutAsJsonAsync($"/api/yonetim/dersler/{veri.Id}/egitmenler",
-            new EgitmenAtama([veri.Egitmenler[0].Id, elifId]));
-        Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
-
-        var sonra = (await admin.GetFromJsonAsync<List<DersSatiri>>("/api/yonetim/dersler"))!.Single(d => d.Id == veri.Id);
-        Assert.Equal(2, sonra.Egitmenler.Count);
     }
 
     [Fact]
     public async Task Notlandirma_ToplamYuzOlmazsaReddedilir_VarsayilanlarKaydedilebilir()
     {
-        var admin = await Admin();
-        var mevcut = await admin.GetFromJsonAsync<NotlandirmaBilgisi>("/api/ayarlar/notlandirma");
+        var dekanlik = await Dekanlik();
+        var mevcut = await dekanlik.GetFromJsonAsync<NotlandirmaBilgisi>("/api/ayarlar/notlandirma");
         Assert.Equal("AA – BA – BB – CB – CC – DC – DD – FF", mevcut!.SemaAdi);
         Assert.Equal(mevcut.FinalAgirligi, mevcut.ButunlemeAgirligi);
 
         Assert.Equal(1, mevcut.SurumNo);
 
         var gelecek = DateTime.UtcNow.AddYears(2);
-        var hatali = await admin.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
+        var hatali = await dekanlik.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
             new KuralSurumuKaydi(gelecek, 50, 60, 30, mevcut.Harfler, "Senato kararı"));
         Assert.Equal(HttpStatusCode.BadRequest, hatali.StatusCode);
 
-        var dogru = await admin.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
+        var dogru = await dekanlik.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
             new KuralSurumuKaydi(gelecek, 40, 60, 30, mevcut.Harfler, "Senato kararı"));
         Assert.Equal(HttpStatusCode.OK, dogru.StatusCode);
     }

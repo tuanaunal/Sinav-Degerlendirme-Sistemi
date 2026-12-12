@@ -48,11 +48,10 @@ export default function OptikFormAyarlari() {
   const [dosyaSatirlari, setDosyaSatirlari] = useState<string[]>([])
   const [silinecek, setSilinecek] = useState<OptikSablon | null>(null)
   const [surumleri, setSurumleri] = useState<OptikSablon | null>(null)
-  // Çok fakülteli kullanım: ortak şablonları yönetici, fakülte şablonlarını yönetici veya o fakültenin dekanlığı düzenler
-  const { kullanici, yoneticiMi } = useAuth()
+  // Dekanlık kendi fakültesinin şablonlarını düzenler; sistemle gelen ortak şablonlar değiştirilemez
+  const { kullanici } = useAuth()
   const fakulteler = useQuery(tanimSorgulari.fakulteler)
-  const kendiFakultem = !yoneticiMi ? fakulteler.data?.find((f) => f.ad === kullanici?.birim)?.id ?? null : null
-  const [yeniKapsam, setYeniKapsam] = useState<number | null>(null)
+  const kendiFakultem = fakulteler.data?.find((f) => f.ad === kullanici?.birim)?.id ?? null
   const dosyaInput = useRef<HTMLInputElement>(null)
 
   const sablon = veri.data?.find((s) => s.id === secili)
@@ -79,7 +78,7 @@ export default function OptikFormAyarlari() {
     meta: { bildirim: 'Optik şablon kaydedildi' },
     mutationFn: async () =>
       secili === 'yeni'
-        ? (await api.post<OptikSablon>('/ayarlar/optik-sablonlar', { ...taslak, fakulteId: yoneticiMi ? yeniKapsam : kendiFakultem })).data
+        ? (await api.post<OptikSablon>('/ayarlar/optik-sablonlar', { ...taslak, fakulteId: kendiFakultem })).data
         : (await api.put<OptikSablon>(`/ayarlar/optik-sablonlar/${secili}`, taslak)).data,
     onSuccess: async (s) => {
       await yenile()
@@ -123,7 +122,7 @@ export default function OptikFormAyarlari() {
   }
 
   // Dekanlık ortak şablonu ve başka fakültenin şablonunu yalnızca görür
-  const duzenleyebilir = secili === 'yeni' || yoneticiMi || (!!sablon && sablon.fakulteId !== null && sablon.fakulteId === kendiFakultem)
+  const duzenleyebilir = secili === 'yeni' || (!!sablon && sablon.fakulteId !== null && sablon.fakulteId === kendiFakultem)
   const degisti = secili === 'yeni' || (!!sablon && JSON.stringify(taslakOlustur(sablon)) !== JSON.stringify(taslak))
 
   if (veri.isLoading) return <div className="kart flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
@@ -133,7 +132,7 @@ export default function OptikFormAyarlari() {
       <div className="kart p-5 sm:p-6">
         <h2 className="text-lg font-bold text-selcuk-lacivert">Optik Form Şablonları</h2>
         <p className="mt-1 text-sm text-selcuk-metin-soluk">
-          Kurumda kullanılan her optik form için alanların satırdaki konumunu bir şablon olarak kaydedin. Konumlar <b>1'den başlar</b>{' '}
+          Fakültenizde kullanılan her optik form için alanların satırdaki konumunu bir şablon olarak kaydedin. Konumlar <b>1'den başlar</b>{' '}
           ve bitiş dahildir: satırın ilk 9 karakteri öğrenci numarasıysa Başlangıç 1, Bitiş 9 girin. Öğretim üyesi optik dosyasını
           yüklerken şablonu seçer; <b>varsayılan</b> şablon önceden seçili gelir.
         </p>
@@ -205,24 +204,14 @@ export default function OptikFormAyarlari() {
               <div className="mt-3">
                 <Uyari tur="bilgi">
                   {sablon.fakulteId === null
-                    ? 'Bu ortak şablonu yalnızca sistem yöneticisi düzenleyebilir. Fakülteniz için farklı bir form kullanılıyorsa "Yeni Şablon" ile fakültenize özel şablon ekleyip fakülte varsayılanı yapabilirsiniz.'
+                    ? 'Bu ortak şablon sistemle gelir ve değiştirilemez. Fakülteniz için farklı bir form kullanılıyorsa "Yeni Şablon" ile fakültenize özel şablon ekleyip fakülte varsayılanı yapabilirsiniz.'
                     : 'Bu şablon başka bir fakülteye ait.'}
                 </Uyari>
               </div>
             )}
             {secili === 'yeni' && (
               <div className="mt-3 text-sm">
-                {yoneticiMi ? (
-                  <label className="text-xs font-semibold text-selcuk-metin-soluk">
-                    Kapsam
-                    <select className={`${kutu} mt-1 max-w-sm`} value={yeniKapsam ?? ''} onChange={(e) => setYeniKapsam(e.target.value ? Number(e.target.value) : null)}>
-                      <option value="">Ortak (tüm fakülteler)</option>
-                      {fakulteler.data?.map((f) => <option key={f.id} value={f.id}>{f.ad}</option>)}
-                    </select>
-                  </label>
-                ) : (
-                  <p className="text-xs text-selcuk-metin-soluk">Şablon <b>{kullanici?.birim}</b> için eklenecek; yalnızca fakültenizin derslerinde seçilebilir.</p>
-                )}
+                <p className="text-xs text-selcuk-metin-soluk">Şablon <b>{kullanici?.birim}</b> için eklenecek; yalnızca fakültenizin derslerinde seçilebilir.</p>
               </div>
             )}
             {sablon && sablon.kullananSinavSayisi > 0 && (

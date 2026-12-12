@@ -13,28 +13,26 @@ public record CopOgesi(string Tur, int Id, int DersId, string DersKodu, string D
     string? SilenAdi, int KalanGun, string? Engel);
 
 /// <summary>
-/// Çöp kutusu (işlem geri alma). Öğretim elemanı sorumlusu olduğu derslerin silinen kayıtlarını, sistem yöneticisi tümünü görür.
-/// Geri alma ve kalıcı silme yalnızca dersin sorumlu öğretim elemanına veya sistem yöneticisine açıktır.
+/// Çöp kutusu (işlem geri alma). Öğretim elemanı sorumlusu olduğu derslerin silinen kayıtlarını görür.
+/// Geri alma ve kalıcı silme yalnızca dersin sorumlu öğretim elemanına açıktır.
 /// </summary>
 [ApiController]
 [Authorize]
 [Route("api/cop-kutusu")]
 public class CopKutusuController(SdsDbContext db, IConfiguration ayar) : ControllerBase
 {
-    private bool Yonetici => User.HasClaim(Yetki.ClaimYonetici, "true");
-
     [HttpGet]
     public async Task<List<CopOgesi>> Listele()
     {
         var kullanici = User.KullaniciId();
         var gun = CopKutusu.SaklamaGun(ayar);
-        var dersSorgusu = db.Dersler.IgnoreQueryFilters().Include(d => d.AkademikDonem).AsNoTracking();
-        if (!Yonetici) dersSorgusu = dersSorgusu.Where(d => d.Egitmenler.Any(e => e.KullaniciId == kullanici && e.Gorev == EgitmenGorevi.Sorumlu));
+        var dersSorgusu = db.Dersler.IgnoreQueryFilters().Include(d => d.AkademikDonem).AsNoTracking()
+            .Where(d => d.Egitmenler.Any(e => e.KullaniciId == kullanici && e.Gorev == EgitmenGorevi.Sorumlu));
 
         var silinenDersler = await dersSorgusu.Where(d => d.SilinmeTarihi != null).ToListAsync();
         var silinenSinavlar = await db.Sinavlar.IgnoreQueryFilters().AsNoTracking().Include(s => s.Ders).ThenInclude(d => d.AkademikDonem)
             .Where(s => s.SilinmeTarihi != null && s.Ders.SilinmeTarihi == null
-                        && (Yonetici || s.Ders.Egitmenler.Any(e => e.KullaniciId == kullanici && e.Gorev == EgitmenGorevi.Sorumlu)))
+                        && s.Ders.Egitmenler.Any(e => e.KullaniciId == kullanici && e.Gorev == EgitmenGorevi.Sorumlu))
             .ToListAsync();
 
         var liste = new List<CopOgesi>();
@@ -100,7 +98,7 @@ public class CopKutusuController(SdsDbContext db, IConfiguration ayar) : Control
     private static int KalanGun(DateTime silinme, int gun) => Math.Max(0, (int)Math.Ceiling((silinme.AddDays(gun) - DateTime.UtcNow).TotalDays));
 
     private async Task<bool> YetkiliMiAsync(int dersId) =>
-        Yonetici || await db.DersEgitmenleri.AnyAsync(e => e.DersId == dersId && e.KullaniciId == User.KullaniciId() && e.Gorev == EgitmenGorevi.Sorumlu);
+        await db.DersEgitmenleri.AnyAsync(e => e.DersId == dersId && e.KullaniciId == User.KullaniciId() && e.Gorev == EgitmenGorevi.Sorumlu);
 
     private static bool Arsivde(Ders d) => d.AkademikDonem?.Durum == DonemDurumu.Arsiv;
 

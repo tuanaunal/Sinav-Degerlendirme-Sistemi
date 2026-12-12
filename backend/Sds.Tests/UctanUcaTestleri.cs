@@ -49,7 +49,7 @@ public class UctanUcaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         var baskan = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
         var mehmet = await uygulama.GirisYapmisIstemciAsync("mehmet.kaya@selcuk.edu.tr", "mehmet.kaya20533*");
-        var admin = await uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");
+        var dekanlik = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoDekanlik, "dekanlik.teknoloji10002*");
         int elifId, mehmetId, donemId;
         using (var db = uygulama.Veritabani())
         {
@@ -213,8 +213,8 @@ public class UctanUcaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         await Basarili(await baskan.GetAsync("/api/birim/rapor/indir?akademikYil=2025-2026&bicim=xlsx"));
 
         // Arşiv: dönem kapatılıp arşivlenir; arşivdeki ders salt okunur, analiz okunmaya devam eder
-        await Basarili(await admin.PostAsJsonAsync($"/api/tanimlar/donemler/{donemId}/durum", new { durum = "Kapali" }));
-        await Basarili(await admin.PostAsJsonAsync($"/api/tanimlar/donemler/{donemId}/durum", new { durum = "Arsiv" }));
+        await Basarili(await dekanlik.PostAsJsonAsync($"/api/tanimlar/donemler/{donemId}/durum", new { durum = "Kapali" }));
+        await Basarili(await dekanlik.PostAsJsonAsync($"/api/tanimlar/donemler/{donemId}/durum", new { durum = "Arsiv" }));
         Assert.Equal(HttpStatusCode.Conflict, (await elif.PutAsJsonAsync($"{v}/degerlendirme", new { metin = "Arşivden sonra değişiklik" })).StatusCode);
         Assert.Equal("Arsiv", (await Oku<DersDetayi>(await elif.GetAsync($"/api/dersler/{ders.Id}"))).DonemDurumu);
         await Basarili(await elif.GetAsync($"{v}/analiz"));

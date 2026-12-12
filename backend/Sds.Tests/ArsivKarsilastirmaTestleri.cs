@@ -68,17 +68,17 @@ public class ArsivKarsilastirmaTestleri(TestUygulamasi uygulama) : IClassFixture
     [Trait("Kabul", "K7")]
     public async Task DonemArsivlenir_SaltOkunur_OncekiDonemlerleKarsilastirilir()
     {
-        var admin = await uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");
+        var dekanlik = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoDekanlik, "dekanlik.teknoloji10002*");
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
         var baskan = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
         var (eski, yeni, sonraki, eskiDonem, eskiVize) = await Hazirla();
-        Task<HttpResponseMessage> Durum(string d) => admin.PostAsJsonAsync($"/api/tanimlar/donemler/{eskiDonem}/durum", new { durum = d });
+        Task<HttpResponseMessage> Durum(string d) => dekanlik.PostAsJsonAsync($"/api/tanimlar/donemler/{eskiDonem}/durum", new { durum = d });
 
         // Yalnızca yönetici (bölüm başkanı değiştiremez); açık dönem doğrudan arşivlenemez; güncel dönem kapatılamaz
         Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PostAsJsonAsync($"/api/tanimlar/donemler/{eskiDonem}/durum", new { durum = "Kapali" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Durum("Arsiv")).StatusCode);
-        var guncel = (await admin.GetFromJsonAsync<List<DonemBilgisi>>("/api/tanimlar/donemler"))!.Single(d => d.Guncel);
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"/api/tanimlar/donemler/{guncel.Id}/durum", new { durum = "Kapali" })).StatusCode);
+        var guncel = (await dekanlik.GetFromJsonAsync<List<DonemBilgisi>>("/api/tanimlar/donemler"))!.Single(d => d.Guncel);
+        Assert.Equal(HttpStatusCode.BadRequest, (await dekanlik.PostAsJsonAsync($"/api/tanimlar/donemler/{guncel.Id}/durum", new { durum = "Kapali" })).StatusCode);
 
         // Kapalı dönem: yeni ders açılmaz, mevcut derste düzeltme yapılabilir; yeniden açılabilir
         Assert.True((await Durum("Kapali")).IsSuccessStatusCode);
@@ -89,7 +89,7 @@ public class ArsivKarsilastirmaTestleri(TestUygulamasi uygulama) : IClassFixture
 
         // Arşiv: geri açılmaz, ders ve sınav üzerindeki her değişiklik reddedilir; okuma ve raporlar serbest
         Assert.True((await Durum("Arsiv")).IsSuccessStatusCode);
-        var bilgi = (await admin.GetFromJsonAsync<List<DonemBilgisi>>("/api/tanimlar/donemler"))!.Single(d => d.Id == eskiDonem);
+        var bilgi = (await dekanlik.GetFromJsonAsync<List<DonemBilgisi>>("/api/tanimlar/donemler"))!.Single(d => d.Id == eskiDonem);
         Assert.Equal("Arsiv", bilgi.Durum);
         Assert.False(string.IsNullOrEmpty(bilgi.DurumuDegistiren));
         Assert.NotNull(bilgi.DurumTarihi);

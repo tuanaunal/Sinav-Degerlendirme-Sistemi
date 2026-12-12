@@ -9,7 +9,7 @@ public class Kullanici
     public string Soyad { get; set; } = "";
     public string Eposta { get; set; } = "";
     public string PersonelNo { get; set; } = "";
-    /// <summary>Öğretim elemanının bölümü. Sistem yöneticisi hesabında boştur.</summary>
+    /// <summary>Öğretim elemanının bölümü. Bilgi işlem ve dekanlık hesabında boştur.</summary>
     public int? BolumId { get; set; }
     public Bolum? Bolum { get; set; }
     /// <summary>Yalnızca Dekanlık hesabında dolu: hesabın gördüğü fakülte.</summary>
@@ -17,8 +17,6 @@ public class Kullanici
     public Fakulte? Fakulte { get; set; }
     public string SifreHash { get; set; } = "";
     public KullaniciRolu Rol { get; set; }
-    /// <summary>Öğretim üyesine verilen yönetici yetkisi (Admin + Öğretim Üyesi rolü)</summary>
-    public bool YoneticiYetkisi { get; set; }
     /// <summary>İlk girişte veya şifre sıfırlandıktan sonra true: kullanıcı önce şifresini değiştirir.</summary>
     public bool SifreDegistirmeli { get; set; } = true;
     public bool Aktif { get; set; } = true;

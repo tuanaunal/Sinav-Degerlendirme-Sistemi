@@ -79,22 +79,22 @@ const sayiKutusu =
   'w-20 rounded-lg border border-slate-300 bg-white px-2 py-2 text-center text-sm font-semibold focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20'
 
 /**
- * Notlandırma kuralları sürümleri. Kurallar yerinde değiştirilmez: yönetici yürürlük tarihi ve gerekçe belirterek yeni
+ * Notlandırma kuralları sürümleri. Kurallar yerinde değiştirilmez: dekanlık yürürlük tarihi ve gerekçe belirterek yeni
  * sürüm oluşturur; her ders kendi döneminde yürürlükte olan sürümle değerlendirilir, geçmiş dönemler etkilenmez.
  */
 export default function NotlandirmaYonetmeligi() {
   const queryClient = useQueryClient()
-  const { kullanici, yoneticiMi } = useAuth()
+  const { kullanici } = useAuth()
   const fakulteler = useQuery(tanimSorgulari.fakulteler)
   // Kapsam: ortak kurallar veya bir fakülteye özel kurallar. Dekanlık kendi fakültesininkini düzenler, ortak kuralları yalnızca görür.
-  const kendiFakultem = !yoneticiMi ? fakulteler.data?.find((f) => f.ad === kullanici?.birim)?.id ?? null : null
+  const kendiFakultem = fakulteler.data?.find((f) => f.ad === kullanici?.birim)?.id ?? null
   const [secilenKapsam, setSecilenKapsam] = useState<number | null | undefined>(undefined)
   const kapsam = secilenKapsam === undefined ? kendiFakultem : secilenKapsam
-  const saltOkunur = !yoneticiMi && kapsam !== kendiFakultem
+  const saltOkunur = kapsam === null || kapsam !== kendiFakultem
   const surumler = useQuery({
     queryKey: ['ayarlar', 'notlandirma', 'surumler', kapsam],
     queryFn: async () => (await api.get<KuralSurumu[]>('/ayarlar/notlandirma/surumler', { params: kapsam === null ? {} : { fakulteId: kapsam } })).data,
-    enabled: yoneticiMi || fakulteler.isSuccess,
+    enabled: fakulteler.isSuccess,
   })
   // Fakültenin kendi sürümü yoksa yeni sürüm ortak yürürlükteki sürümden başlar
   const ortak = useQuery({
@@ -114,7 +114,7 @@ export default function NotlandirmaYonetmeligi() {
   const yururlukte = liste.find((s) => s.durum === 'Yururlukte') ?? liste[liste.length - 1] ?? ortakYururlukte
   const kapsamAdi = kapsam === null ? 'Ortak (tüm fakülteler)' : fakulteler.data?.find((f) => f.id === kapsam)?.ad ?? 'Fakülte'
   const kapsamlar = [{ id: null as number | null, ad: 'Ortak (tüm fakülteler)' },
-    ...(fakulteler.data ?? []).filter((f) => yoneticiMi || f.id === kendiFakultem).map((f) => ({ id: f.id as number | null, ad: f.ad }))]
+    ...(fakulteler.data ?? []).filter((f) => f.id === kendiFakultem).map((f) => ({ id: f.id as number | null, ad: f.ad }))]
 
   return (
     <div className="space-y-5">
@@ -143,7 +143,7 @@ export default function NotlandirmaYonetmeligi() {
           </div>
           <p className="w-full text-xs text-selcuk-metin-soluk">
             Ders, fakültesinin kendi sürümü varsa onunla, yoksa ortak sürümle değerlendirilir.
-            {saltOkunur && ' Ortak kuralları yalnızca sistem yöneticisi değiştirebilir; fakülteniz için ayrı sürüm oluşturabilirsiniz.'}
+            {saltOkunur && ' Ortak kurallar sistemle gelir ve değiştirilemez; değişiklik için fakültenizi seçip yeni sürüm oluşturun.'}
           </p>
         </div>
       )}

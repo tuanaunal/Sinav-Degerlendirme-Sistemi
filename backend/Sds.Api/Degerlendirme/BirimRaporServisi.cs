@@ -37,7 +37,7 @@ public record SecenekBolum(int Id, string Ad);
 /// </summary>
 public static class BirimRaporServisi
 {
-    public const string KapsamHatasi = "Hesabınız bir bölüme veya fakülteye bağlı değil. Sistem yöneticisine başvurun.";
+    public const string KapsamHatasi = "Hesabınız bir bölüme veya fakülteye bağlı değil. Bilgi işleme başvurun.";
 
     /// <summary>Kullanıcının görebildiği bölümler: bölüm başkanı kendi bölümü, dekanlık fakültesinin tüm bölümleri.</summary>
     public static async Task<(Kullanici Kullanici, List<Bolum> Bolumler)> KapsamAsync(SdsDbContext db, int kullaniciId)

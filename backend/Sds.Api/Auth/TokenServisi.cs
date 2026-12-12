@@ -20,7 +20,6 @@ public class TokenServisi(IOptions<JwtAyarlari> ayarlar)
             new(JwtRegisteredClaimNames.Email, k.Eposta),
             new(ClaimTypes.Name, k.TamAd),
             new(ClaimTypes.Role, k.Rol.ToString()),
-            new(Yetki.ClaimYonetici, (k.Rol == KullaniciRolu.Admin || k.YoneticiYetkisi).ToString().ToLowerInvariant()),
             new(Yetki.ClaimSifreDegistirmeli, k.SifreDegistirmeli.ToString().ToLowerInvariant()),
         };
 

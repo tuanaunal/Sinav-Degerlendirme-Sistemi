@@ -49,7 +49,7 @@ export default function KvkkAraclari() {
       <div>
         <h2 className="flex items-center gap-2 text-xl font-bold text-selcuk-lacivert"><ShieldCheck className="h-5 w-5" /> KVKK Araçları</h2>
         <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">
-          Öğrencilerin kişisel verilerine ilişkin talepler burada karşılanır. Tüm işlemler işlem kaydına yazılır (kayda öğrencinin maskeli numarası yazılır).
+          Fakültenizde kaydı olan öğrencilerin kişisel verilerine ilişkin talepler burada karşılanır. Tüm işlemler işlem kaydına yazılır (kayda öğrencinin maskeli numarası yazılır).
           İşlenen veriler ve amaçlar <Link to="/kvkk" className="font-semibold text-selcuk-mavi hover:underline">aydınlatma metninde</Link> yer alır.
         </p>
       </div>

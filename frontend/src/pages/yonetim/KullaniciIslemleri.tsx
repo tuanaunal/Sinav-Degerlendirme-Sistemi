@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Loader2, Pencil, Search, ShieldCheck, UserPlus, UsersRound } from 'lucide-react'
+import { KeyRound, Loader2, Pencil, Search, UserCog, UserPlus } from 'lucide-react'
 import Modal from '../../components/Modal'
 import GeciciSifreKutusu from '../../components/GeciciSifreKutusu'
 import { Alan, Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
 import { useAuth } from '../../auth/AuthContext'
-import { rolAdi, type Rol } from '../../lib/roller'
-import { donemAdi, ogretimTuruKisa } from '../../lib/bicim'
+import type { Rol } from '../../lib/roller'
+import { bildir } from '../../lib/bildirim'
 import { tanimSorgulari } from '../../lib/tanimlar'
 
 interface DersOzeti {
@@ -27,7 +27,6 @@ interface KullaniciSatiri {
   eposta: string
   personelNo: string
   rol: Rol
-  yoneticiYetkisi: boolean
   aktif: boolean
   sifreDegistirmeli: boolean
   dersler: DersOzeti[]
@@ -37,63 +36,133 @@ interface KullaniciSatiri {
   fakulte: string | null
 }
 
-interface DersSatiri {
+interface BaskanAdayi {
   id: number
-  kod: string
-  ad: string
-  akademikYil: string
-  donem: 'Guz' | 'Bahar'
-  ogretimTuru: 'NormalOgretim' | 'IkinciOgretim'
-  sinif: number
-  egitmenler: { id: number; tamAd: string; gorev: 'Sorumlu' | 'Yardimci' }[]
-  bolum: string
+  tamAd: string
 }
+
+interface BolumBaskani {
+  bolumId: number
+  bolum: string
+  baskan: BaskanAdayi | null
+  adaylar: BaskanAdayi[]
+}
+
+/** Her kademe yalnızca bir altının hesaplarını yönetir */
+const metinler: Partial<Record<Rol, { baslik: string; aciklama: string; yeni: string }>> = {
+  Admin: {
+    baslik: 'Dekanlık Hesapları', yeni: 'Yeni Dekanlık Hesabı',
+    aciklama: 'Fakültelerin dekanlık hesaplarını açar ve şifrelerini sıfırlarsınız. Bölümleri ve bölüm başkanlarını dekanlık, öğretim elemanlarını bölüm başkanı yönetir.',
+  },
+  Dekanlik: {
+    baslik: 'Bölüm Başkanları', yeni: 'Yeni Başkan Hesabı',
+    aciklama: 'Fakültenizin bölüm başkanlarını belirler, hesaplarını ve şifrelerini yönetirsiniz. Öğretim elemanlarının hesaplarını ve ders atamalarını bölüm başkanı yapar.',
+  },
+  BolumBaskani: {
+    baslik: 'Öğretim Elemanları', yeni: 'Yeni Öğretim Elemanı',
+    aciklama: 'Bölümünüzün öğretim elemanlarının hesaplarını ve şifrelerini yönetirsiniz. Derslere öğretim elemanı atamayı Bölüm Panosu\'ndaki "Ekibi düzenle" ile yaparsınız.',
+  },
+}
+
+const secimKutusu =
+  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20'
 
 const unvanlar = ['Prof. Dr.', 'Doç. Dr.', 'Dr. Öğr. Üyesi', 'Öğr. Gör. Dr.', 'Öğr. Gör.', 'Arş. Gör. Dr.', 'Arş. Gör.']
 
 export default function KullaniciIslemleri() {
-  const { kullanici: ben, yoneticiMi, dekanlikYonetir } = useAuth()
-  const [sekme, setSekme] = useState<'kullanicilar' | 'dersler'>('kullanicilar')
+  const { kullanici: ben, dekanlikYonetir } = useAuth()
+  const metin = metinler[ben?.rol ?? 'OgretimUyesi']
 
   return (
-    <div className="kart p-5 sm:p-6">
-      <h2 className="text-lg font-bold text-selcuk-lacivert">Kullanıcı İşlemleri</h2>
-      <div className="mt-4 flex flex-wrap gap-2" role="tablist">
-        <button data-rehber="yonetim-kullanici-sekme" role="tab" aria-selected={sekme === 'kullanicilar'} onClick={() => setSekme('kullanicilar')}
-          className={sekme === 'kullanicilar' ? 'btn-birincil' : 'btn-ikincil'}>
-          <UsersRound className="h-4 w-4" /> Kullanıcılar
-        </button>
-        {yoneticiMi && (
-          <button data-rehber="yonetim-atama-sekme" role="tab" aria-selected={sekme === 'dersler'} onClick={() => setSekme('dersler')}
-            className={sekme === 'dersler' ? 'btn-birincil' : 'btn-ikincil'}>
-            <ShieldCheck className="h-4 w-4" /> Derslere Eğitmen Atama
-          </button>
-        )}
+    <div className="space-y-5">
+      <div className="kart p-5 sm:p-6">
+        <h2 className="text-lg font-bold text-selcuk-lacivert">{metin?.baslik}</h2>
+        <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">
+          {ben?.birim && <><b>{ben.birim}</b> · </>}{metin?.aciklama}
+        </p>
       </div>
-      {!yoneticiMi && dekanlikYonetir && (
-        <div className="mt-4">
-          <Uyari tur="bilgi">
-            Dekanlık olarak <b>{ben?.birim ?? 'fakültenizin'}</b> bölümlerindeki hesapları yönetirsiniz: hesap açar, düzenler, pasif yapar,
-            şifre sıfırlar ve <b>bölüm başkanı atarsınız</b>. Dekanlık rolü ve yönetici yetkisi sistem yöneticisine aittir.
-          </Uyari>
-        </div>
-      )}
-      {!yoneticiMi && !dekanlikYonetir && (
-        <div className="mt-4">
-          <Uyari tur="bilgi">
-            Bölüm başkanı olarak yalnızca <b>{ben?.birim ?? 'bölümünüzün'}</b> hesaplarını yönetirsiniz: öğretim elemanı hesabı açar, düzenler,
-            pasif yapar ve şifre sıfırlarsınız. Rol ve yönetici yetkisi sistem yöneticisine aittir; derslere öğretim elemanı atamayı Bölüm
-            Panosu'ndaki "Ekibi düzenle" ile yaparsınız.
-          </Uyari>
-        </div>
-      )}
-      <div className="mt-5">{sekme === 'kullanicilar' ? <KullaniciListesi /> : <EgitmenAtama />}</div>
+      {dekanlikYonetir && <BaskanAtama />}
+      <div className="kart p-5 sm:p-6">
+        {dekanlikYonetir && <h3 className="mb-4 font-bold">Bölüm başkanı hesapları</h3>}
+        <KullaniciListesi />
+      </div>
     </div>
+  )
+}
+
+/** Dekanlık: her bölümün başkanı; görev bölümün öğretim elemanlarından birine devredilir. */
+function BaskanAtama() {
+  const [secilen, setSecilen] = useState<BolumBaskani | null>(null)
+  const bolumler = useQuery({
+    queryKey: ['yonetim', 'bolum-baskanlari'],
+    queryFn: async () => (await api.get<BolumBaskani[]>('/yonetim/bolum-baskanlari')).data,
+  })
+  return (
+    <div data-rehber="yonetim-baskan-atama" className="kart p-5 sm:p-6">
+      <h3 className="font-bold">Bölümler ve başkanları</h3>
+      {bolumler.isLoading && <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin text-selcuk-mavi" />}
+      {bolumler.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(bolumler.error)}</Uyari></div>}
+      {bolumler.data?.length === 0 && <p className="mt-2 text-sm text-selcuk-metin-soluk">Fakültenizde henüz bölüm yok. Önce Bölümler ve Dönemler ekranından bölüm ekleyin.</p>}
+      <ul className="mt-3 divide-y divide-slate-100">
+        {bolumler.data?.map((b) => (
+          <li key={b.bolumId} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold">{b.bolum}</div>
+              <div className={`text-sm ${b.baskan ? 'text-selcuk-metin-soluk' : 'text-red-600'}`}>{b.baskan?.tamAd ?? 'Başkan atanmadı'}</div>
+            </div>
+            <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => setSecilen(b)}>
+              <UserCog className="h-4 w-4" /> {b.baskan ? 'Başkanı Değiştir' : 'Başkan Ata'}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {secilen && <BaskanPenceresi bolum={secilen} kapat={() => setSecilen(null)} />}
+    </div>
+  )
+}
+
+function BaskanPenceresi({ bolum, kapat }: { bolum: BolumBaskani; kapat: () => void }) {
+  const queryClient = useQueryClient()
+  const [secili, setSecili] = useState(bolum.baskan ? String(bolum.baskan.id) : '')
+  const kaydet = useMutation({
+    mutationFn: async () => (await api.put<{ mesaj: string }>(`/yonetim/bolumler/${bolum.bolumId}/baskan`, { kullaniciId: secili ? Number(secili) : null })).data,
+    onSuccess: (r) => {
+      bildir(r.mesaj)
+      queryClient.invalidateQueries({ queryKey: ['yonetim'] })
+      kapat()
+    },
+  })
+  const adaylar = [...(bolum.baskan ? [bolum.baskan] : []), ...bolum.adaylar]
+  return (
+    <Modal baslik="Bölüm Başkanı" aciklama={bolum.bolum} kapat={kapat}>
+      <form className="space-y-4 text-sm" onSubmit={(e) => { e.preventDefault(); kaydet.mutate() }}>
+        {kaydet.isError && <Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari>}
+        <label className="block font-semibold">
+          Bölüm başkanı
+          <select className={`${secimKutusu} mt-1.5 font-normal`} value={secili} onChange={(e) => setSecili(e.target.value)}>
+            <option value="">Başkan yok</option>
+            {adaylar.map((a) => <option key={a.id} value={a.id}>{a.tamAd}</option>)}
+          </select>
+        </label>
+        <p className="text-selcuk-metin-soluk">
+          {adaylar.length === 0
+            ? 'Bölümde kayıtlı öğretim elemanı yok. "Yeni Başkan Hesabı" ile bu bölüme başkan hesabı açabilirsiniz.'
+            : 'Önceki başkan öğretim elemanı olarak kalır, dersleri etkilenmez. Yeni başkanın yetkisi bir sonraki girişinde geçerli olur.'}
+        </p>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-ikincil" onClick={kapat}>Vazgeç</button>
+          <button type="submit" className="btn-birincil" disabled={kaydet.isPending || secili === String(bolum.baskan?.id ?? '')}>
+            {kaydet.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Kaydet
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 
 function KullaniciListesi() {
   const { kullanici: ben } = useAuth()
+  const dersSutunu = ben?.rol !== 'Admin'
   const [arama, setArama] = useState('')
   const [duzenlenen, setDuzenlenen] = useState<KullaniciSatiri | 'yeni' | null>(null)
   const [sifirlanan, setSifirlanan] = useState<KullaniciSatiri | null>(null)
@@ -122,7 +191,7 @@ function KullaniciListesi() {
           />
         </div>
         <button data-rehber="yonetim-yeni-kullanici" className="btn-birincil" onClick={() => setDuzenlenen('yeni')}>
-          <UserPlus className="h-4 w-4" /> Yeni Kullanıcı
+          <UserPlus className="h-4 w-4" /> {metinler[ben?.rol ?? 'OgretimUyesi']?.yeni}
         </button>
       </div>
 
@@ -138,8 +207,8 @@ function KullaniciListesi() {
             <tr className="border-b border-slate-200 text-selcuk-metin-soluk">
               <th className="py-3 pr-4 font-semibold">Ad Soyad / E-posta</th>
               <th className="whitespace-nowrap py-3 pr-4 font-semibold">Personel No</th>
-              <th className="py-3 pr-4 font-semibold">Yetki / Durum</th>
-              <th className="py-3 pr-4 font-semibold">Dersleri</th>
+              <th className="py-3 pr-4 font-semibold">Durum</th>
+              {dersSutunu && <th className="py-3 pr-4 font-semibold">Dersleri</th>}
               <th className="py-3" />
             </tr>
           </thead>
@@ -151,21 +220,19 @@ function KullaniciListesi() {
                 </td>
               </tr>
             )}
+            {kullanicilar.isSuccess && liste.length === 0 && (
+              <tr><td colSpan={5} className="py-6 text-center text-selcuk-metin-soluk">{aranan ? 'Aramaya uyan hesap yok.' : 'Henüz hesap yok.'}</td></tr>
+            )}
             {liste.map((k) => (
               <tr key={k.id} className="border-b border-slate-100 align-top last:border-0">
                 <td className="py-3 pr-4">
                   <div className="whitespace-nowrap font-semibold">{k.tamAd}</div>
                   <div className="whitespace-nowrap text-xs">{k.eposta}</div>
-                  {(k.bolum ?? k.fakulte) && <div className="whitespace-nowrap text-xs text-selcuk-metin-soluk">{k.rol === 'Dekanlik' ? k.fakulte : k.bolum}</div>}
-                  {k.id === ben?.id && <div className="text-xs text-selcuk-metin-soluk">(siz)</div>}
+                  {(k.bolum ?? k.fakulte) && <div className="text-xs text-selcuk-metin-soluk">{k.bolum ?? k.fakulte}</div>}
                 </td>
                 <td className="py-3 pr-4">{k.personelNo}</td>
                 <td className="py-3 pr-4">
-                  <div className="flex flex-wrap gap-1">
-                    <Rozet renk={k.rol === 'Admin' ? 'lacivert' : k.rol === 'OgretimUyesi' ? 'gri' : 'yesil'}>{rolAdi[k.rol]}</Rozet>
-                    {k.rol !== 'Admin' && k.yoneticiYetkisi && <Rozet renk="altin">Yönetici</Rozet>}
-                  </div>
-                  <div className="mt-1">
+                  <div>
                     {!k.aktif ? (
                       <Rozet renk="kirmizi">Pasif</Rozet>
                     ) : k.sifreDegistirmeli ? (
@@ -175,28 +242,22 @@ function KullaniciListesi() {
                     )}
                   </div>
                 </td>
-                <td className="py-3 pr-4">
-                  {k.rol === 'Admin' || k.rol === 'Dekanlik' ? (
-                    <span className="text-selcuk-metin-soluk">Ders vermez</span>
-                  ) : k.dersler.length === 0 ? (
-                    <span className="text-selcuk-metin-soluk">—</span>
-                  ) : (
-                    <DersListesi dersler={k.dersler} />
-                  )}
-                </td>
+                {dersSutunu && (
+                  <td className="py-3 pr-4">
+                    {k.dersler.length === 0 ? <span className="text-selcuk-metin-soluk">—</span> : <DersListesi dersler={k.dersler} />}
+                  </td>
+                )}
                 <td className="py-3 text-right">
-                  {k.rol !== 'Admin' && (
-                    <div className="flex justify-end gap-1.5">
-                      {k.id !== ben?.id && k.aktif && (
-                        <button data-rehber="yonetim-kullanici-sifre" className="btn-ikincil px-2.5 py-1.5 text-xs" title="Talep beklemeden yeni geçici şifre üret" onClick={() => setSifirlanan(k)}>
-                          <KeyRound className="h-4 w-4" /> Şifre
-                        </button>
-                      )}
-                      <button data-rehber="yonetim-kullanici-duzenle" className="btn-ikincil px-2.5 py-1.5 text-xs" onClick={() => setDuzenlenen(k)}>
-                        <Pencil className="h-4 w-4" /> Düzenle
+                  <div className="flex justify-end gap-1.5">
+                    {k.aktif && (
+                      <button data-rehber="yonetim-kullanici-sifre" className="btn-ikincil px-2.5 py-1.5 text-xs" title="Talep beklemeden yeni geçici şifre üret" onClick={() => setSifirlanan(k)}>
+                        <KeyRound className="h-4 w-4" /> Şifre
                       </button>
-                    </div>
-                  )}
+                    )}
+                    <button data-rehber="yonetim-kullanici-duzenle" className="btn-ikincil px-2.5 py-1.5 text-xs" onClick={() => setDuzenlenen(k)}>
+                      <Pencil className="h-4 w-4" /> Düzenle
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -259,31 +320,23 @@ function KullaniciFormu({
   kapat: () => void
   tamamlandi: (mesaj: string) => void
 }) {
-  const { kullanici: ben, yoneticiMi } = useAuth()
+  const { kullanici: ben } = useAuth()
   const queryClient = useQueryClient()
-  const adminMi = ben?.rol === 'Admin'
-  // Dekanlık yalnızca kendi fakültesinin bölümlerini seçer ve bölüm başkanı rolünü verip alabilir
-  const dekanlikKullanicisi = !yoneticiMi && ben?.rol === 'Dekanlik'
-  const tumFakulteler = useQuery(tanimSorgulari.fakulteler)
-  const fakulteler = { ...tumFakulteler, data: dekanlikKullanicisi ? tumFakulteler.data?.filter((f) => f.ad === ben?.birim) : tumFakulteler.data }
-  const bolumler = fakulteler.data?.flatMap((f) => f.bolumler) ?? []
-  const rolSecebilir = adminMi || (dekanlikKullanicisi && kayit?.rol !== 'Dekanlik')
-  const secimKutusu =
-    'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20 disabled:bg-slate-50'
+  // Açılan hesabın rolü açan kişiden gelir: bilgi işlem → dekanlık, dekanlık → bölüm başkanı, bölüm başkanı → öğretim elemanı
+  const dekanlik = ben?.rol === 'Admin'
+  const baskan = ben?.rol === 'Dekanlik'
+  const fakulteler = useQuery(tanimSorgulari.fakulteler)
+  const bolumler = fakulteler.data?.find((f) => f.ad === ben?.birim)?.bolumler ?? []
   const [form, setForm] = useState({
     unvan: kayit?.unvan ?? 'Dr. Öğr. Üyesi',
     ad: kayit?.ad ?? '',
     soyad: kayit?.soyad ?? '',
     eposta: kayit?.eposta ?? '',
     personelNo: kayit?.personelNo ?? '',
-    yoneticiYetkisi: kayit?.yoneticiYetkisi ?? false,
     aktif: kayit?.aktif ?? true,
-    /** Boş bırakılırsa ve tek bölüm varsa o bölüm atanır */
     bolumId: kayit?.bolumId ? String(kayit.bolumId) : '',
-    rol: (kayit?.rol ?? 'OgretimUyesi') as Rol,
-    fakulteId: kayit?.fakulteId && kayit.rol === 'Dekanlik' ? String(kayit.fakulteId) : '',
+    fakulteId: kayit?.fakulteId ? String(kayit.fakulteId) : '',
   })
-  const dekanlik = form.rol === 'Dekanlik'
   const degistir = (alan: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [alan]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value }))
 
@@ -295,7 +348,7 @@ function KullaniciFormu({
     mutationFn: async () => {
       const govde = {
         ...form,
-        bolumId: !dekanlik && form.bolumId ? Number(form.bolumId) : null,
+        bolumId: baskan && form.bolumId ? Number(form.bolumId) : null,
         fakulteId: dekanlik && form.fakulteId ? Number(form.fakulteId) : null,
       }
       return kayit
@@ -323,7 +376,7 @@ function KullaniciFormu({
 
   return (
     <Modal
-      baslik={kayit ? 'Kullanıcıyı Düzenle' : 'Yeni Kullanıcı'}
+      baslik={kayit ? 'Hesabı Düzenle' : metinler[ben?.rol ?? 'OgretimUyesi']?.yeni ?? 'Yeni Hesap'}
       aciklama={kayit ? kayit.eposta : 'Hesap oluşturulunca rastgele bir geçici şifre üretilir ve size bir kez gösterilir.'}
       kapat={kapat}
     >
@@ -339,7 +392,7 @@ function KullaniciFormu({
         <div>
           <label className="mb-1.5 block text-sm font-semibold" htmlFor="unvan">Unvan</label>
           <select id="unvan" value={form.unvan} onChange={degistir('unvan')}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20">
+            className={secimKutusu}>
             {unvanlar.map((u) => <option key={u}>{u}</option>)}
           </select>
         </div>
@@ -351,60 +404,27 @@ function KullaniciFormu({
           <Alan etiket="E-posta" type="email" placeholder="ad.soyad@selcuk.edu.tr" value={form.eposta} onChange={degistir('eposta')} required />
         )}
         <Alan etiket="Personel No" inputMode="numeric" value={form.personelNo} onChange={degistir('personelNo')} required />
-        <div>
-          <label className="mb-1.5 block text-sm font-semibold" htmlFor="rol">Rol</label>
-          <select id="rol" value={form.rol} onChange={degistir('rol')} disabled={!rolSecebilir} className={secimKutusu}>
-            <option value="OgretimUyesi">Öğretim Elemanı: kendi derslerine not girer</option>
-            <option value="BolumBaskani">Bölüm Başkanı: ders verir, bölümünün tüm derslerini görür</option>
-            {(adminMi || form.rol === 'Dekanlik') && <option value="Dekanlik">Dekanlık: fakültesinin tüm derslerini görür, ders vermez</option>}
-          </select>
-          {!rolSecebilir && (
-            <p className="mt-1 text-xs text-selcuk-metin-soluk">
-              {dekanlikKullanicisi ? 'Dekanlık rolünü yalnızca sistem yöneticisi verebilir veya alabilir.' : 'Rolleri sistem yöneticisi verir; bölüm başkanı rolünü dekanlık da verebilir.'}
-            </p>
-          )}
-          {dekanlikKullanicisi && rolSecebilir && <p className="mt-1 text-xs text-selcuk-metin-soluk">Bir bölümün tek bir bölüm başkanı olur; önce mevcut başkanın rolünü değiştirin.</p>}
-        </div>
-        {dekanlik ? (
-        <div>
-          <label className="mb-1.5 block text-sm font-semibold" htmlFor="fakulte">Fakülte</label>
-          <select id="fakulte" value={form.fakulteId} onChange={degistir('fakulteId')} required className={secimKutusu}>
-            <option value="">Fakülte seçin</option>
-            {fakulteler.data?.map((f) => <option key={f.id} value={f.id}>{f.ad}</option>)}
-          </select>
-        </div>
-        ) : (
-        <div>
-          <label className="mb-1.5 block text-sm font-semibold" htmlFor="bolum">Bölüm</label>
-          {!yoneticiMi && !dekanlikKullanicisi ? (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm">{ben?.birim ?? 'Bölümünüz'} <span className="text-xs text-selcuk-metin-soluk">(yalnızca kendi bölümünüz)</span></div>
-          ) : (
-          <select id="bolum" value={form.bolumId} onChange={degistir('bolumId')} required={bolumler.length > 1 || dekanlikKullanicisi}
-            className={secimKutusu}>
-            <option value="">{bolumler.length === 1 && !dekanlikKullanicisi ? bolumler[0].ad : 'Bölüm seçin'}</option>
-            {(bolumler.length > 1 || dekanlikKullanicisi) && fakulteler.data?.map((f) => (
-              <optgroup key={f.id} label={f.ad}>
-                {f.bolumler.map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}
-              </optgroup>
-            ))}
-          </select>
-          )}
-        </div>
+        {dekanlik && (
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold" htmlFor="fakulte">Fakülte</label>
+            <select id="fakulte" value={form.fakulteId} onChange={degistir('fakulteId')} required className={secimKutusu}>
+              <option value="">Fakülte seçin</option>
+              {fakulteler.data?.map((f) => <option key={f.id} value={f.id}>{f.ad}</option>)}
+            </select>
+          </div>
+        )}
+        {baskan && (
+          <div>
+            <label className="mb-1.5 block text-sm font-semibold" htmlFor="bolum">Başkanı olduğu bölüm</label>
+            <select id="bolum" value={form.bolumId} onChange={degistir('bolumId')} required className={secimKutusu}>
+              <option value="">Bölüm seçin</option>
+              {bolumler.map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}
+            </select>
+            <p className="mt-1 text-xs text-selcuk-metin-soluk">Bir bölümün tek başkanı olur. Bölümün mevcut bir hocasını başkan yapmak için "Başkanı Değiştir" düğmesini kullanın.</p>
+          </div>
         )}
 
-        <label className={`flex items-start gap-3 rounded-lg border border-slate-200 p-3 ${!adminMi ? 'opacity-60' : ''}`}>
-          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-selcuk-mavi" checked={form.yoneticiYetkisi}
-            onChange={degistir('yoneticiYetkisi')} disabled={!adminMi} />
-          <span>
-            <span className="block text-sm font-semibold">Yönetici yetkisi</span>
-            <span className="block text-xs text-selcuk-metin-soluk">
-              Rolüne ek olarak şifre sıfırlama, kullanıcı işlemleri, notlandırma, optik form ve kurum ayarlarını yönetir.
-              {!adminMi && ' Bu yetkiyi yalnızca sistem yöneticisi verebilir.'}
-            </span>
-          </span>
-        </label>
-
-        {kayit && kayit.id !== ben?.id && (
+        {kayit && (
           <label className="flex items-center gap-3 rounded-lg border border-slate-200 p-3">
             <input type="checkbox" className="h-4 w-4 accent-selcuk-mavi" checked={form.aktif} onChange={degistir('aktif')} />
             <span className="text-sm font-semibold">Hesap aktif</span>
@@ -422,161 +442,8 @@ function KullaniciFormu({
   )
 }
 
-function EgitmenAtama() {
-  const [secilen, setSecilen] = useState<DersSatiri | null>(null)
-  const [mesaj, setMesaj] = useState<string | null>(null)
-
-  const dersler = useQuery({
-    queryKey: ['yonetim', 'dersler'],
-    queryFn: async () => (await api.get<DersSatiri[]>('/yonetim/dersler')).data,
-  })
-
-  return (
-    <>
-      <p className="text-sm text-selcuk-metin-soluk">
-        Bir öğretim elemanı yalnızca eğitmen olarak atandığı derslerde sınav girişi yapabilir. Bölüm başkanı ve dekanlık sonuçları
-        birim panosundan salt okunur görür.
-      </p>
-      {mesaj && (
-        <div className="mt-4">
-          <Uyari tur="basari">{mesaj}</Uyari>
-        </div>
-      )}
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-sm">
-          <thead>
-            <tr className="border-b border-slate-200 text-selcuk-metin-soluk">
-              <th className="py-3 pr-4 font-semibold">Kod</th>
-              <th className="py-3 pr-4 font-semibold">Ders</th>
-              <th className="py-3 pr-4 font-semibold">Dönem</th>
-              <th className="py-3 pr-4 font-semibold">Eğitmen(ler)</th>
-              <th className="py-3" />
-            </tr>
-          </thead>
-          <tbody>
-            {dersler.isLoading && (
-              <tr>
-                <td colSpan={5} className="py-8 text-center">
-                  <Loader2 className="mx-auto h-5 w-5 animate-spin text-selcuk-mavi" />
-                </td>
-              </tr>
-            )}
-            {dersler.data?.map((d) => (
-              <tr key={d.id} className="border-b border-slate-100 align-top last:border-0">
-                <td className="py-3 pr-4 font-mono text-xs">{d.kod}</td>
-                <td className="py-3 pr-4">
-                  <div className="font-semibold">{d.ad}</div>
-                  <div className="text-xs text-selcuk-metin-soluk">
-                    {d.sinif}. sınıf · {ogretimTuruKisa(d.ogretimTuru)} · {d.bolum}
-                  </div>
-                </td>
-                <td className="py-3 pr-4 whitespace-nowrap">{d.akademikYil} {donemAdi(d.donem)}</td>
-                <td className="py-3 pr-4">
-                  {d.egitmenler.length === 0 ? (
-                    <span className="text-red-600">Atanmadı</span>
-                  ) : (
-                    d.egitmenler.map((e) => (
-                      <div key={e.id}>
-                        {e.tamAd}{' '}
-                        <span className="text-[11px] text-selcuk-metin-soluk">({e.gorev === 'Sorumlu' ? 'sorumlu' : 'yardımcı'})</span>
-                      </div>
-                    ))
-                  )}
-                </td>
-                <td className="py-3 text-right">
-                  <button className="btn-ikincil px-3 py-1.5" onClick={() => setSecilen(d)}>
-                    <UsersRound className="h-4 w-4" /> Eğitmen Ata
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {secilen && (
-        <EgitmenSecimi
-          ders={secilen}
-          kapat={() => setSecilen(null)}
-          tamamlandi={() => {
-            setMesaj(`${secilen.ad} dersinin eğitmen ataması kaydedildi.`)
-            setSecilen(null)
-          }}
-        />
-      )}
-    </>
-  )
-}
-
-function EgitmenSecimi({ ders, kapat, tamamlandi }: { ders: DersSatiri; kapat: () => void; tamamlandi: () => void }) {
-  const queryClient = useQueryClient()
-  const [secili, setSecili] = useState<number[]>(ders.egitmenler.map((e) => e.id))
-  const [sorumlu, setSorumlu] = useState<number | null>(ders.egitmenler.find((e) => e.gorev === 'Sorumlu')?.id ?? null)
-  // Sorumlu listeden çıkarılırsa seçili kalan ilk eğitmen sorumlu olur
-  const etkinSorumlu = sorumlu !== null && secili.includes(sorumlu) ? sorumlu : secili[0] ?? null
-
-  const kullanicilar = useQuery({
-    queryKey: ['yonetim', 'kullanicilar'],
-    queryFn: async () => (await api.get<KullaniciSatiri[]>('/yonetim/kullanicilar')).data,
-  })
-  const ogretimUyeleri = (kullanicilar.data ?? []).filter((k) => (k.rol === 'OgretimUyesi' || k.rol === 'BolumBaskani' || k.rol === 'Dekanlik') && k.aktif)
-
-  const kaydet = useMutation({
-    meta: { bildirim: 'Eğitmenler güncellendi' },
-    mutationFn: async () => api.put(`/yonetim/dersler/${ders.id}/egitmenler`, { kullaniciIdleri: secili, sorumluId: etkinSorumlu }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['yonetim'] })
-      tamamlandi()
-    },
-  })
-
-  return (
-    <Modal baslik="Eğitmen Ata" aciklama={`${ders.kod} · ${ders.ad}`} kapat={kapat}>
-      {kaydet.isError && (
-        <div className="mb-4">
-          <Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari>
-        </div>
-      )}
-      <ul className="max-h-80 space-y-2 overflow-y-auto">
-        {ogretimUyeleri.map((k) => (
-          <li key={k.id}>
-            <label className="flex items-center gap-3 rounded-lg border border-slate-200 p-3 hover:bg-selcuk-zemin">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-selcuk-mavi"
-                checked={secili.includes(k.id)}
-                onChange={(e) => setSecili((s) => (e.target.checked ? [...s, k.id] : s.filter((x) => x !== k.id)))}
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">{k.tamAd}</span>
-                <span className="block text-xs text-selcuk-metin-soluk">{k.eposta}</span>
-              </span>
-              {secili.includes(k.id) && (
-                <span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold"
-                  onClick={(e) => { e.preventDefault(); setSorumlu(k.id) }}>
-                  <input type="radio" name="sorumlu" className="h-4 w-4 accent-selcuk-mavi" checked={etkinSorumlu === k.id}
-                    onChange={() => setSorumlu(k.id)} aria-label={`${k.tamAd} sorumlu olsun`} />
-                  {etkinSorumlu === k.id ? 'Sorumlu' : 'Yardımcı'}
-                </span>
-              )}
-            </label>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-5 flex justify-end gap-2">
-        <button className="btn-ikincil" onClick={kapat}>Vazgeç</button>
-        <button className="btn-birincil" disabled={kaydet.isPending || secili.length === 0} onClick={() => kaydet.mutate()}>
-          {kaydet.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Kaydet
-        </button>
-      </div>
-    </Modal>
-  )
-}
-
-function Rozet({ renk, children }: { renk: 'lacivert' | 'altin' | 'gri' | 'yesil' | 'sari' | 'kirmizi'; children: React.ReactNode }) {
+function Rozet({ renk, children }: { renk: 'yesil' | 'sari' | 'kirmizi'; children: React.ReactNode }) {
   const stil = {
-    lacivert: 'bg-selcuk-lacivert text-white',
-    altin: 'bg-selcuk-altin/30 text-selcuk-lacivert',
-    gri: 'bg-slate-100 text-slate-700',
     yesil: 'bg-emerald-100 text-emerald-800',
     sari: 'bg-amber-100 text-amber-800',
     kirmizi: 'bg-red-100 text-red-700',

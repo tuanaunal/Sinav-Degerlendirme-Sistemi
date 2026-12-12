@@ -32,7 +32,7 @@ export default function KullaniciMenusu() {
   const adminMi = kullanici.rol === 'Admin'
   const dersVerir = kullanici.rol === 'OgretimUyesi' || kullanici.rol === 'BolumBaskani' || kullanici.rol === 'Dekanlik'
   const birimGorur = kullanici.rol === 'BolumBaskani' || kullanici.rol === 'Dekanlik'
-  const rolEtiketi = [rolAdi[kullanici.rol], !adminMi && yoneticiMi ? 'Yönetici' : null].filter(Boolean).join(' · ')
+  const rolEtiketi = rolAdi[kullanici.rol]
   const menuOgesi = 'flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-selcuk-zemin'
 
   return (
@@ -89,8 +89,8 @@ export default function KullaniciMenusu() {
               <Settings className="h-4 w-4 text-selcuk-mavi" /> Sistem Yönetimi
             </Link>
           )}
-          {!yoneticiMi && dekanlikYonetir && (
-            <Link role="menuitem" to="/yonetim/kurum" className={menuOgesi} onClick={() => setAcik(false)}>
+          {dekanlikYonetir && (
+            <Link role="menuitem" to="/yonetim/kullanicilar" className={menuOgesi} onClick={() => setAcik(false)}>
               <Settings className="h-4 w-4 text-selcuk-mavi" /> Dekanlık Yönetimi
             </Link>
           )}

@@ -1,31 +1,54 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Bot, Bug, Building2, DatabaseBackup, FileText, History, KeyRound, ScanLine, ShieldCheck, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, Bot, Bug, Building2, DatabaseBackup, FileText, History, KeyRound, ScanLine, ShieldCheck, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
-import { useAuth } from '../../auth/AuthContext'
+import { anaSayfaYolu, useAuth } from '../../auth/AuthContext'
 import { api } from '../../lib/api'
+import type { Rol } from '../../lib/roller'
 
-/** kapsam: hesap = bölüm başkanı, dekanlık ve yönetici; dekanlik = dekanlık ve yönetici; belirtilmemişse yalnızca yönetici */
-const menu: { yol: string; ad: string; Ikon: typeof KeyRound; kapsam?: 'hesap' | 'dekanlik' }[] = [
-  { yol: 'sifre-sifirlama', ad: 'Şifre Sıfırlama', Ikon: KeyRound, kapsam: 'hesap' },
-  { yol: 'kullanicilar', ad: 'Kullanıcı İşlemleri', Ikon: Users, kapsam: 'hesap' },
-  { yol: 'kurum', ad: 'Kurum ve Dönemler', Ikon: Building2, kapsam: 'dekanlik' },
-  { yol: 'notlandirma', ad: 'Notlandırma Kuralları', Ikon: FileText, kapsam: 'dekanlik' },
-  { yol: 'optik-form', ad: 'Optik Form Ayarları', Ikon: ScanLine, kapsam: 'dekanlik' },
-  { yol: 'yapay-zeka', ad: 'Yapay Zekâ', Ikon: Bot },
-  { yol: 'islem-kayitlari', ad: 'İşlem Kayıtları', Ikon: History, kapsam: 'dekanlik' },
-  { yol: 'hata-kayitlari', ad: 'Hata Kayıtları', Ikon: Bug, kapsam: 'dekanlik' },
-  { yol: 'yedekleme', ad: 'Yedekleme', Ikon: DatabaseBackup },
-  { yol: 'cop-kutusu', ad: 'Çöp Kutusu', Ikon: Trash2 },
-  { yol: 'kvkk', ad: 'KVKK', Ikon: ShieldCheck },
+type MenuOgesi = { yol: string; ad: string; Ikon: typeof KeyRound }
+const sifre: MenuOgesi = { yol: 'sifre-sifirlama', ad: 'Şifre Sıfırlama', Ikon: KeyRound }
+const kayitlar: MenuOgesi[] = [
+  { yol: 'islem-kayitlari', ad: 'İşlem Kayıtları', Ikon: History },
+  { yol: 'hata-kayitlari', ad: 'Hata Kayıtları', Ikon: Bug },
 ]
+/** Her kademe yalnızca kendi işini ve bir altının hesaplarını görür */
+const menuler: Partial<Record<Rol, { baslik: string; ogeler: MenuOgesi[] }>> = {
+  Admin: {
+    baslik: 'Sistem Yönetimi',
+    ogeler: [
+      { yol: 'kullanicilar', ad: 'Dekanlık Hesapları', Ikon: Users },
+      sifre,
+      { yol: 'kurum', ad: 'Fakülteler', Ikon: Building2 },
+      { yol: 'yapay-zeka', ad: 'Yapay Zekâ', Ikon: Bot },
+      { yol: 'yedekleme', ad: 'Yedekleme', Ikon: DatabaseBackup },
+      ...kayitlar,
+    ],
+  },
+  Dekanlik: {
+    baslik: 'Dekanlık Yönetimi',
+    ogeler: [
+      { yol: 'kullanicilar', ad: 'Bölüm Başkanları', Ikon: Users },
+      sifre,
+      { yol: 'kurum', ad: 'Bölümler ve Dönemler', Ikon: Building2 },
+      { yol: 'notlandirma', ad: 'Notlandırma Kuralları', Ikon: FileText },
+      { yol: 'optik-form', ad: 'Optik Form Ayarları', Ikon: ScanLine },
+      { yol: 'kvkk', ad: 'KVKK', Ikon: ShieldCheck },
+      ...kayitlar,
+    ],
+  },
+  BolumBaskani: {
+    baslik: 'Hesap Yönetimi',
+    ogeler: [{ yol: 'kullanicilar', ad: 'Öğretim Elemanları', Ikon: Users }, sifre],
+  },
+}
 
-/** Sistem Yönetimi: solda modül menüsü, sağda seçili modülün içeriği. */
+/** Yönetim ekranları: solda modül menüsü, sağda seçili modülün içeriği. */
 export default function YonetimDuzeni() {
-  const { kullanici, yoneticiMi, dekanlikYonetir } = useAuth()
+  const { kullanici } = useAuth()
   const adminMi = kullanici?.rol === 'Admin'
-  // Bölüm başkanı yalnızca hesap ve şifre modüllerini, dekanlık ayrıca Dekanlık Yönetimi modüllerini görür
-  const gorunen = menu.filter((m) => yoneticiMi || m.kapsam === 'hesap' || (m.kapsam === 'dekanlik' && dekanlikYonetir))
+  const { baslik, ogeler: gorunen } = menuler[kullanici?.rol ?? 'OgretimUyesi'] ?? { baslik: 'Yönetim', ogeler: [] }
+  const ana = kullanici ? anaSayfaYolu(kullanici) : '/'
 
   const bekleyen = useQuery({
     queryKey: ['sifre-talepleri', 'bekleyen-sayisi'],
@@ -36,17 +59,17 @@ export default function YonetimDuzeni() {
     <Sayfa
       breadcrumb={
         adminMi
-          ? [{ etiket: 'Sınav Değerlendirme Sistemi' }, { etiket: 'Sistem Yönetimi' }]
-          : [{ etiket: 'Sınav Değerlendirme Sistemi', yol: '/panom' }, { etiket: 'Sistem Yönetimi' }]
+          ? [{ etiket: 'Sınav Değerlendirme Sistemi' }, { etiket: baslik }]
+          : [{ etiket: 'Sınav Değerlendirme Sistemi', yol: ana }, { etiket: baslik }]
       }
     >
       <div className="flex items-center gap-3">
         {!adminMi && (
-          <Link to="/panom" className="btn-ikincil">
+          <Link to={ana} className="btn-ikincil">
             <ArrowLeft className="h-4 w-4" /> Geri Dön
           </Link>
         )}
-        <h1 className="text-2xl font-bold text-selcuk-lacivert">{yoneticiMi ? 'Sistem Yönetimi' : dekanlikYonetir ? 'Dekanlık Yönetimi' : 'Hesap Yönetimi'}</h1>
+        <h1 className="text-2xl font-bold text-selcuk-lacivert">{baslik}</h1>
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[250px_1fr]">

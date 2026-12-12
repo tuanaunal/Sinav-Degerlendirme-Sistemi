@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Controllers;
 using Sds.Api.Controllers.Yonetim;
+using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
 
 namespace Sds.Tests;
@@ -34,7 +35,13 @@ public class SurumTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
     public async Task CevapAnahtari_HerDegisiklikteSurumlenir_OptikSablonSurumuSinavaYazilir()
     {
         var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
-        var admin = await uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");
+        var dekanlik = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoDekanlik, "dekanlik.teknoloji10002*");
+        using (var hazirlik = uygulama.Veritabani())
+        {
+            // Dekanlık yalnızca kendi fakültesinin şablonunu düzenler: varsayılan şablon fakülteye ait olsun
+            hazirlik.OptikSablonlari.Single(s => s.Varsayilan).FakulteId = hazirlik.Fakulteler.Single(f => f.Ad == BaslangicVerisi.VarsayilanFakulte).Id;
+            hazirlik.SaveChanges();
+        }
         var dersId = uygulama.Veritabani().Dersler.Single(d => d.Kod == "3301751" && d.AkademikYil == "2026-2027").Id;
         var form = new MultipartFormDataContent { { new StringContent("CoktanSecmeli"), "format" } };
         form.Add(Icerik("Optik_3301751_Vize.txt"), "optik", "optik.txt");
@@ -72,13 +79,13 @@ public class SurumTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         Assert.True(surumler[0].Anahtar!.Sorular.Single(q => q.SoruNo == 3).Iptal);
 
         // Optik şablon düzenlenince yeni sürüm olur; daha önce okunan sınav eski sürüm numarasını korur
-        var sablon = (await admin.GetFromJsonAsync<List<OptikSablonBilgisi>>("/api/ayarlar/optik-sablonlar"))!.Single(s => s.Varsayilan);
+        var sablon = (await dekanlik.GetFromJsonAsync<List<OptikSablonBilgisi>>("/api/ayarlar/optik-sablonlar"))!.Single(s => s.Varsayilan);
         var alanlar = sablon.Alanlar.Select(x => x.Alan == "Cevaplar" ? x with { Bitis = (x.Bitis ?? x.Baslangic + 30) + 5 } : x).ToList();
-        (await admin.PutAsJsonAsync($"/api/ayarlar/optik-sablonlar/{sablon.Id}", new OptikSablonKaydi(sablon.Ad, sablon.Aciklama, alanlar))).EnsureSuccessStatusCode();
-        var sablonSurumleri = (await admin.GetFromJsonAsync<List<OptikSablonSurumBilgisi>>($"/api/ayarlar/optik-sablonlar/{sablon.Id}/surumler"))!;
+        (await dekanlik.PutAsJsonAsync($"/api/ayarlar/optik-sablonlar/{sablon.Id}", new OptikSablonKaydi(sablon.Ad, sablon.Aciklama, alanlar))).EnsureSuccessStatusCode();
+        var sablonSurumleri = (await dekanlik.GetFromJsonAsync<List<OptikSablonSurumBilgisi>>($"/api/ayarlar/optik-sablonlar/{sablon.Id}/surumler"))!;
         Assert.Equal([2, 1], sablonSurumleri.Select(s => s.SurumNo));
         Assert.NotEqual(sablonSurumleri[0].Ozet, sablonSurumleri[1].Ozet);
-        Assert.Equal(2, (await admin.GetFromJsonAsync<List<OptikSablonBilgisi>>("/api/ayarlar/optik-sablonlar"))!.Single(s => s.Id == sablon.Id).SurumNo);
+        Assert.Equal(2, (await dekanlik.GetFromJsonAsync<List<OptikSablonBilgisi>>("/api/ayarlar/optik-sablonlar"))!.Single(s => s.Id == sablon.Id).SurumNo);
         Assert.Equal(1, uygulama.Veritabani().Sinavlar.AsNoTracking().Single(s => s.Id == sinav.Id).OptikSablonSurumNo);
     }
 }

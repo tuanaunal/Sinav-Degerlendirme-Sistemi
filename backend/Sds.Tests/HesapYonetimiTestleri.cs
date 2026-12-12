@@ -35,38 +35,35 @@ public class HesapYonetimiTestleri(TestUygulamasi uygulama) : IClassFixture<Test
             digerId = diger.Id;
         }
 
-        // Liste: yalnızca kendi bölümü (sistem yöneticisi, dekanlık ve başka bölüm görünmez)
+        // Liste: yalnızca kendi bölümünün öğretim elemanları (kendisi, bilgi işlem, dekanlık ve başka bölüm görünmez)
         var liste = (await baskan.GetFromJsonAsync<List<KullaniciSatiri>>("/api/yonetim/kullanicilar"))!;
-        Assert.All(liste, k => Assert.Equal(bolumId, k.BolumId));
+        Assert.All(liste, k => Assert.Equal((bolumId, "OgretimUyesi"), (k.BolumId!.Value, k.Rol)));
         Assert.Contains(liste, k => k.Id == mehmetId);
         Assert.DoesNotContain(liste, k => k.Id == digerId || k.Id == adminId || k.Rol == "Dekanlik");
 
-        // Hesap açma: kendi bölümüne öğretim elemanı; rol, yönetici yetkisi veya başka bölüm verilemez
+        // Hesap açma: kendi bölümüne öğretim elemanı; başka rol veya başka bölüm verilemez
         Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PostAsJsonAsync("/api/yonetim/kullanicilar",
-            new KullaniciKaydi("Arş. Gör.", "Yeni", "Kişi", "yeni.kisi@selcuk.edu.tr", "39002", false, digerId))).StatusCode);
+            new KullaniciKaydi("Arş. Gör.", "Yeni", "Kişi", "yeni.kisi@selcuk.edu.tr", "39002", digerId))).StatusCode);
         int baskaBolumId;
         using (var db = uygulama.Veritabani()) baskaBolumId = db.Kullanicilar.Single(k => k.Id == digerId).BolumId!.Value;
         Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PostAsJsonAsync("/api/yonetim/kullanicilar",
-            new KullaniciKaydi("Arş. Gör.", "Yeni", "Kişi", "yeni.kisi@selcuk.edu.tr", "39002", false, baskaBolumId))).StatusCode);
+            new KullaniciKaydi("Arş. Gör.", "Yeni", "Kişi", "yeni.kisi@selcuk.edu.tr", "39002", baskaBolumId))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PostAsJsonAsync("/api/yonetim/kullanicilar",
-            new KullaniciKaydi("Arş. Gör.", "Yeni", "Kişi", "yeni.kisi@selcuk.edu.tr", "39002", true))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PostAsJsonAsync("/api/yonetim/kullanicilar",
-            new KullaniciKaydi("Arş. Gör.", "Yeni", "Kişi", "yeni.kisi@selcuk.edu.tr", "39002", false, null, "BolumBaskani"))).StatusCode);
-        var ekle = await baskan.PostAsJsonAsync("/api/yonetim/kullanicilar", new KullaniciKaydi("Arş. Gör.", "Yeni", "Kişi", "yeni.kisi@selcuk.edu.tr", "39002", false));
+            new KullaniciKaydi("Arş. Gör.", "Yeni", "Kişi", "yeni.kisi@selcuk.edu.tr", "39002", null, "BolumBaskani"))).StatusCode);
+        var ekle = await baskan.PostAsJsonAsync("/api/yonetim/kullanicilar", new KullaniciKaydi("Arş. Gör.", "Yeni", "Kişi", "yeni.kisi@selcuk.edu.tr", "39002"));
         Assert.True(ekle.IsSuccessStatusCode, await ekle.Content.ReadAsStringAsync());
         var eklenen = (await ekle.Content.ReadFromJsonAsync<KullaniciEklendi>())!;
-        Assert.Equal(("OgretimUyesi", bolumId, false, true), (eklenen.Kullanici.Rol, eklenen.Kullanici.BolumId!.Value, eklenen.Kullanici.YoneticiYetkisi, eklenen.Kullanici.SifreDegistirmeli));
+        Assert.Equal(("OgretimUyesi", bolumId, true), (eklenen.Kullanici.Rol, eklenen.Kullanici.BolumId!.Value, eklenen.Kullanici.SifreDegistirmeli));
         var ilkGiris = await uygulama.CreateClient().PostAsJsonAsync("/api/auth/giris", new GirisIstegi("yeni.kisi@selcuk.edu.tr", eklenen.GeciciSifre));
         Assert.True((await ilkGiris.Content.ReadFromJsonAsync<OturumYaniti>())!.Kullanici.SifreDegistirmeli);
 
         // Güncelleme: kendi bölümündeki hesap düzenlenir/pasif yapılır; başka bölüm 404, bölüm değiştirme ve rol verme 403
         var m = liste.Single(k => k.Id == mehmetId);
-        Assert.True((await baskan.PutAsJsonAsync($"/api/yonetim/kullanicilar/{mehmetId}", new KullaniciGuncelleme("Doç. Dr.", m.Ad, m.Soyad, m.PersonelNo, false, true))).IsSuccessStatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await baskan.PutAsJsonAsync($"/api/yonetim/kullanicilar/{digerId}", new KullaniciGuncelleme("Dr.", "Başka", "Bölümlü", "39001", false, false))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PutAsJsonAsync($"/api/yonetim/kullanicilar/{mehmetId}", new KullaniciGuncelleme("Doç. Dr.", m.Ad, m.Soyad, m.PersonelNo, false, true, baskaBolumId))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PutAsJsonAsync($"/api/yonetim/kullanicilar/{mehmetId}", new KullaniciGuncelleme("Doç. Dr.", m.Ad, m.Soyad, m.PersonelNo, false, true, null, "BolumBaskani"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PutAsJsonAsync($"/api/yonetim/kullanicilar/{mehmetId}", new KullaniciGuncelleme("Doç. Dr.", m.Ad, m.Soyad, m.PersonelNo, true, true))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await baskan.PutAsJsonAsync($"/api/yonetim/kullanicilar/{baskanId}", new KullaniciGuncelleme("Prof. Dr.", "Ahmet", "Arslan", "20101", false, false))).StatusCode);
+        Assert.True((await baskan.PutAsJsonAsync($"/api/yonetim/kullanicilar/{mehmetId}", new KullaniciGuncelleme("Doç. Dr.", m.Ad, m.Soyad, m.PersonelNo, true))).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await baskan.PutAsJsonAsync($"/api/yonetim/kullanicilar/{digerId}", new KullaniciGuncelleme("Dr.", "Başka", "Bölümlü", "39001", false))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PutAsJsonAsync($"/api/yonetim/kullanicilar/{mehmetId}", new KullaniciGuncelleme("Doç. Dr.", m.Ad, m.Soyad, m.PersonelNo, true, baskaBolumId))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PutAsJsonAsync($"/api/yonetim/kullanicilar/{mehmetId}", new KullaniciGuncelleme("Doç. Dr.", m.Ad, m.Soyad, m.PersonelNo, true, null, "BolumBaskani"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await baskan.PutAsJsonAsync($"/api/yonetim/kullanicilar/{baskanId}", new KullaniciGuncelleme("Prof. Dr.", "Ahmet", "Arslan", "20101", false))).StatusCode);
         using (var db = uygulama.Veritabani()) Assert.Equal("Doç. Dr.", db.Kullanicilar.Single(k => k.Id == mehmetId).Unvan);
 
         // Şifre talepleri: bölüm başkanı yalnızca kendi bölümünün taleplerini görür ve işler
@@ -82,14 +79,14 @@ public class HesapYonetimiTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         var onay = (await (await baskan.PostAsync($"/api/yonetim/sifre-talepleri/{talepler[0].Id}/onayla", null)).Content.ReadFromJsonAsync<SifreSifirlandi>())!;
         Assert.True((await uygulama.CreateClient().PostAsJsonAsync("/api/auth/giris", new GirisIstegi("mehmet.kaya@selcuk.edu.tr", onay.GeciciSifre))).IsSuccessStatusCode);
 
-        // Doğrudan şifre sıfırlama (talep beklemeden): kendi bölümü olur; başka bölüm ve sistem yöneticisi 404, kendisi 400
+        // Doğrudan şifre sıfırlama (talep beklemeden): kendi bölümü olur; başka bölüm, bilgi işlem ve kendi hesabı 404
         var sifirla = (await (await baskan.PostAsync($"/api/yonetim/kullanicilar/{eklenen.Kullanici.Id}/sifre-sifirla", null)).Content.ReadFromJsonAsync<SifreSifirlamaSonucu>())!;
         Assert.NotEqual(eklenen.GeciciSifre, sifirla.GeciciSifre);
         Assert.Equal(HttpStatusCode.Unauthorized, (await uygulama.CreateClient().PostAsJsonAsync("/api/auth/giris", new GirisIstegi("yeni.kisi@selcuk.edu.tr", eklenen.GeciciSifre))).StatusCode);
         Assert.True((await uygulama.CreateClient().PostAsJsonAsync("/api/auth/giris", new GirisIstegi("yeni.kisi@selcuk.edu.tr", sifirla.GeciciSifre))).IsSuccessStatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await baskan.PostAsync($"/api/yonetim/kullanicilar/{digerId}/sifre-sifirla", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await baskan.PostAsync($"/api/yonetim/kullanicilar/{adminId}/sifre-sifirla", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await baskan.PostAsync($"/api/yonetim/kullanicilar/{baskanId}/sifre-sifirla", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await baskan.PostAsync($"/api/yonetim/kullanicilar/{baskanId}/sifre-sifirla", null)).StatusCode);
         using (var db = uygulama.Veritabani())
         {
             var islemler = db.IslemKayitlari.AsNoTracking().Where(k => k.KullaniciId == baskanId).Select(k => k.Islem).ToList();
@@ -100,12 +97,8 @@ public class HesapYonetimiTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         }
 
         // Yönetimin geri kalanı bölüm başkanına kapalı; öğretim elemanı hesap yönetemez
-        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync("/api/yonetim/dersler")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync("/api/yonetim/bolum-baskanlari")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync("/api/yonetim/islem-kayitlari")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await mehmetIstemci.GetAsync("/api/yonetim/kullanicilar")).StatusCode);
-
-        // Yönetici tüm hesapları görmeye devam eder
-        var admin = await uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");
-        Assert.Contains((await admin.GetFromJsonAsync<List<KullaniciSatiri>>("/api/yonetim/kullanicilar"))!, k => k.Id == digerId);
     }
 }

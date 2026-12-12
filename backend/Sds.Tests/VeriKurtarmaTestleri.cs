@@ -19,6 +19,7 @@ namespace Sds.Tests;
 public class VeriKurtarmaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamasi>
 {
     private Task<HttpClient> Admin() => uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");
+    private Task<HttpClient> Dekanlik() => uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoDekanlik, "dekanlik.teknoloji10002*");
     private Task<HttpClient> Elif() => uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
     private Task<HttpClient> Mehmet() => uygulama.GirisYapmisIstemciAsync("mehmet.kaya@selcuk.edu.tr", "mehmet.kaya20533*");
 
@@ -150,7 +151,7 @@ public class VeriKurtarmaTestleri(TestUygulamasi uygulama) : IClassFixture<TestU
     [Fact]
     public async Task Kvkk_VeriDokumu_Anonimlestirme_TumKopyalarda_IstatistikKalir()
     {
-        var admin = await Admin();
+        var dekanlik = await Dekanlik();
         var elif = await Elif();
         var (_, sinavId) = await DersHazirla("9990292", "2026-2027", ["990292001", "990292002"]);
         int ogrenciId;
@@ -164,11 +165,22 @@ public class VeriKurtarmaTestleri(TestUygulamasi uygulama) : IClassFixture<TestU
             await db.SaveChangesAsync();
         }
 
-        // Yalnızca yönetici; öğrenci bilgisi ve kişisel veri dökümü
+        // Yalnızca dekanlık (bilgi işlem öğrenci görmez); öğrenci bilgisi ve kişisel veri dökümü
         Assert.Equal(HttpStatusCode.Forbidden, (await (await Mehmet()).GetAsync("/api/yonetim/kvkk/ogrenciler/990292001")).StatusCode);
-        var bilgi = (await admin.GetFromJsonAsync<OgrenciKvkkBilgisi>("/api/yonetim/kvkk/ogrenciler/990292001"))!;
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await Admin()).GetAsync("/api/yonetim/kvkk/ogrenciler/990292001")).StatusCode);
+        // Başka fakültenin öğrencisi bulunamaz ve toplu anonimleştirmeye girmez
+        using (var db = uygulama.Veritabani())
+        {
+            var d = new Ders { Kod = "9990299", Ad = "Dış Ders", AkademikYil = "2014-2015", Donem = Donem.Guz, Sinif = 1, Bolum = new Bolum { Ad = "KVKK Dış Bölüm", Fakulte = new Fakulte { Ad = "KVKK Dış Fakülte" } } };
+            db.AkademikDonemler.Add(new AkademikDonem { AkademikYil = "2014-2015", Donem = Donem.Guz, Durum = DonemDurumu.Arsiv });
+            db.SinavSonuclari.Add(new SinavSonucu { Sinav = new Sinav { Ders = d, Tur = SinavTuru.Vize, SoruSayisi = 1 }, OptikOgrenciNo = "990299001", OptikAdSoyad = "DIŞ ÖĞRENCİ",
+                Ogrenci = new Ogrenci { OgrenciNo = "990299001", AdSoyad = "DIŞ ÖĞRENCİ" }, HamPuan = 50 });
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await dekanlik.GetAsync("/api/yonetim/kvkk/ogrenciler/990299001")).StatusCode);
+        var bilgi = (await dekanlik.GetFromJsonAsync<OgrenciKvkkBilgisi>("/api/yonetim/kvkk/ogrenciler/990292001"))!;
         Assert.Equal((1, 1, false), (bilgi.SinavSayisi, bilgi.NotDegisikligiSayisi, bilgi.Anonim));
-        using (var wb = new XLWorkbook(new MemoryStream(await admin.GetByteArrayAsync("/api/yonetim/kvkk/ogrenciler/990292001/dokum"))))
+        using (var wb = new XLWorkbook(new MemoryStream(await dekanlik.GetByteArrayAsync("/api/yonetim/kvkk/ogrenciler/990292001/dokum"))))
         {
             Assert.Equal("990292001", wb.Worksheet("Öğrenci").Cell(3, 2).GetString());
             Assert.Equal("9990292", wb.Worksheet("Sınav Sonuçları").Cell(2, 1).GetString());
@@ -176,8 +188,8 @@ public class VeriKurtarmaTestleri(TestUygulamasi uygulama) : IClassFixture<TestU
         }
 
         // Anonimleştirme: teyit ve gerekçe; numara ve ad tüm kopyalarda değişir, puan kalır
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/yonetim/kvkk/ogrenciler/990292001/anonimlestir", new AnonimlestirmeIstegi("990292009", "Öğrencinin silme talebi"))).StatusCode);
-        var an = await admin.PostAsJsonAsync("/api/yonetim/kvkk/ogrenciler/990292001/anonimlestir", new AnonimlestirmeIstegi("990292001", "Öğrencinin silme talebi"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await dekanlik.PostAsJsonAsync("/api/yonetim/kvkk/ogrenciler/990292001/anonimlestir", new AnonimlestirmeIstegi("990292009", "Öğrencinin silme talebi"))).StatusCode);
+        var an = await dekanlik.PostAsJsonAsync("/api/yonetim/kvkk/ogrenciler/990292001/anonimlestir", new AnonimlestirmeIstegi("990292001", "Öğrencinin silme talebi"));
         Assert.True(an.IsSuccessStatusCode, await an.Content.ReadAsStringAsync());
         var yeniNo = KvkkServisi.AnonimNo(ogrenciId);
         using (var db = uygulama.Veritabani())
@@ -195,18 +207,19 @@ public class VeriKurtarmaTestleri(TestUygulamasi uygulama) : IClassFixture<TestU
         }
         var analiz = (await elif.GetFromJsonAsync<SinavAnaliziYaniti>($"/api/sinavlar/{sinavId}/analiz"))!;
         Assert.Equal((2, 60m), (analiz.Ozet.Giren, analiz.Ozet.Ortalama!.Value));
-        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/yonetim/kvkk/ogrenciler/990292001")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await dekanlik.GetAsync("/api/yonetim/kvkk/ogrenciler/990292001")).StatusCode);
 
         // Toplu: yalnızca tüm kayıtları saklama süresini aşmış arşiv dönemlerinde olan öğrenciler
         await DersHazirla("9990293", "2015-2016", ["990293001", "990292002"], arsivDonemi: true);
-        var onizleme = (await admin.GetFromJsonAsync<AnonimlestirmeOnizleme>("/api/yonetim/kvkk/anonimlestirme-onizleme?yil=4"))!;
+        var onizleme = (await dekanlik.GetFromJsonAsync<AnonimlestirmeOnizleme>("/api/yonetim/kvkk/anonimlestirme-onizleme?yil=4"))!;
         Assert.Equal(1, onizleme.OgrenciSayisi); // 990292002'nin güncel dönemde de kaydı var
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync("/api/yonetim/kvkk/toplu-anonimlestir", new TopluAnonimlestirme(4, "evet", "Saklama süresi doldu"))).StatusCode);
-        Assert.True((await admin.PostAsJsonAsync("/api/yonetim/kvkk/toplu-anonimlestir", new TopluAnonimlestirme(4, "ANONİMLEŞTİR", "Saklama süresi doldu"))).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await dekanlik.PostAsJsonAsync("/api/yonetim/kvkk/toplu-anonimlestir", new TopluAnonimlestirme(4, "evet", "Saklama süresi doldu"))).StatusCode);
+        Assert.True((await dekanlik.PostAsJsonAsync("/api/yonetim/kvkk/toplu-anonimlestir", new TopluAnonimlestirme(4, "ANONİMLEŞTİR", "Saklama süresi doldu"))).IsSuccessStatusCode);
         using (var db = uygulama.Veritabani())
         {
             Assert.False(db.Ogrenciler.Any(o => o.OgrenciNo == "990293001"));
             Assert.True(db.Ogrenciler.Any(o => o.OgrenciNo == "990292002"));
+            Assert.True(db.Ogrenciler.Any(o => o.OgrenciNo == "990299001"));
         }
     }
 }

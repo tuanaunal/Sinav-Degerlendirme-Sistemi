@@ -18,7 +18,6 @@ public class KimlikDogrulamaTestleri(TestUygulamasi uygulama) : IClassFixture<Te
         var oturum = await yanit.Content.ReadFromJsonAsync<OturumYaniti>();
         Assert.False(string.IsNullOrEmpty(oturum!.Token));
         Assert.Equal("OgretimUyesi", oturum.Kullanici.Rol);
-        Assert.True(oturum.Kullanici.YoneticiYetkisi);
         Assert.Equal("Dr. Öğr. Üyesi Elif Yıldırım", oturum.Kullanici.TamAd);
     }
 
@@ -57,7 +56,7 @@ public class KimlikDogrulamaTestleri(TestUygulamasi uygulama) : IClassFixture<Te
         var ben = await istemci.GetFromJsonAsync<KullaniciBilgisi>("/api/auth/ben");
 
         Assert.Equal("mehmet.kaya@selcuk.edu.tr", ben!.Eposta);
-        Assert.False(ben.YoneticiYetkisi);
+        Assert.Equal("OgretimUyesi", ben.Rol);
     }
 
     [Fact]

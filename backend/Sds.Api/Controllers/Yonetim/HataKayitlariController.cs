@@ -13,12 +13,12 @@ public record HataKaydiAyrintisi(HataKaydiSatiri Kayit, string? Ayrinti);
 public record HataKaydiSayfasi(int Toplam, int Sayfa, int SayfaBoyutu, List<HataKaydiSatiri> Kayitlar);
 
 /// <summary>
-/// Hata kayıtları: beklenmeyen hatalar (<see cref="Altyapi.HataYakalayici"/>). Yalnızca okunur. Yönetici tüm kayıtları, dekanlık
+/// Hata kayıtları: beklenmeyen hatalar (<see cref="Altyapi.HataYakalayici"/>). Yalnızca okunur. Bilgi işlem tüm kayıtları, dekanlık
 /// fakültesindeki hesapların karşılaştığı hataları görür.
 /// </summary>
 [ApiController]
 [Route("api/yonetim/hata-kayitlari")]
-[Authorize(Policy = Yetki.DekanlikYonetimi)]
+[Authorize(Policy = Yetki.KayitOkuma)]
 public class HataKayitlariController(SdsDbContext db) : ControllerBase
 {
     public const int SayfaBoyutu = 50;
@@ -55,9 +55,8 @@ public class HataKayitlariController(SdsDbContext db) : ControllerBase
     private async Task<IQueryable<HataKaydi>> KapsamAsync()
     {
         var q = db.HataKayitlari.AsNoTracking().AsQueryable();
-        var kapsam = (await YonetimKapsami.AlAsync(db, User))!;
-        if (kapsam.Tum) return q;
-        var kullanicilar = kapsam.Kullanicilar(db);
+        if (User.IsInRole(nameof(KullaniciRolu.Admin))) return q;
+        var kullanicilar = (await YonetimKapsami.AlAsync(db, User)).Kullanicilar(db);
         return q.Where(k => k.KullaniciId != null && kullanicilar.Contains(k.KullaniciId.Value));
     }
 

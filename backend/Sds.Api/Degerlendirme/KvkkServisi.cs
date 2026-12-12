@@ -61,18 +61,18 @@ public static class KvkkServisi
     /// Toplu anonimleştirmeye uygun öğrenciler: tüm kayıtları (sınav sonucu ve bileşen notu) arşivlenmiş dönemlerde olan ve en son
     /// dönemi <paramref name="yil"/> yıldan eski olan, henüz anonimleştirilmemiş öğrenciler.
     /// </summary>
-    public static async Task<List<int>> UygunOgrencilerAsync(SdsDbContext db, int yil)
+    public static async Task<List<int>> UygunOgrencilerAsync(SdsDbContext db, int yil, int fakulteId)
     {
         var simdikiBaslangic = int.Parse(AkademikTakvim.AkademikYil(DateTime.Now)[..4]);
         var sinir = simdikiBaslangic - yil;
         var arsivDonemleri = await db.AkademikDonemler.Where(d => d.Durum == DonemDurumu.Arsiv).Select(d => new { d.AkademikYil, d.Donem }).ToListAsync();
-        var kayitlar = await db.SinavSonuclari.IgnoreQueryFilters().Select(s => new { s.OgrenciId, s.Sinav.Ders.AkademikYil, s.Sinav.Ders.Donem })
-            .Concat(db.BilesenNotlari.Select(n => new { n.OgrenciId, n.Bilesen.Ders.AkademikYil, n.Bilesen.Ders.Donem }))
+        var kayitlar = await db.SinavSonuclari.IgnoreQueryFilters().Select(s => new { s.OgrenciId, s.Sinav.Ders.AkademikYil, s.Sinav.Ders.Donem, s.Sinav.Ders.Bolum.FakulteId })
+            .Concat(db.BilesenNotlari.Select(n => new { n.OgrenciId, n.Bilesen.Ders.AkademikYil, n.Bilesen.Ders.Donem, n.Bilesen.Ders.Bolum.FakulteId }))
             .ToListAsync();
         var anonim = (await db.Ogrenciler.Where(o => o.AnonimlestirmeTarihi != null).Select(o => o.Id).ToListAsync()).ToHashSet();
         return kayitlar.GroupBy(k => k.OgrenciId)
             .Where(g => !anonim.Contains(g.Key)
-                        && g.All(k => arsivDonemleri.Any(d => d.AkademikYil == k.AkademikYil && d.Donem == k.Donem) && int.Parse(k.AkademikYil[..4]) <= sinir))
+                        && g.All(k => k.FakulteId == fakulteId && arsivDonemleri.Any(d => d.AkademikYil == k.AkademikYil && d.Donem == k.Donem) && int.Parse(k.AkademikYil[..4]) <= sinir))
             .Select(g => g.Key).ToList();
     }
 

@@ -159,28 +159,28 @@ talebine rastgele, tek kullanımlık bir **geçici şifre** üretilir. Geçici �
 
 | Rol | E-posta | Şifre |
 |---|---|---|
-| Sistem Yöneticisi | `admin@selcuk.edu.tr` | `admin10001*` |
-| Öğretim Elemanı + Yönetici | `elif.yildirim@selcuk.edu.tr` | `elif.yildirim20417*` |
+| Bilgi İşlem | `admin@selcuk.edu.tr` | `admin10001*` |
+| Öğretim Elemanı | `elif.yildirim@selcuk.edu.tr` | `elif.yildirim20417*` |
 | Öğretim Elemanı | `mehmet.kaya@selcuk.edu.tr` | `mehmet.kaya20533*` |
 | Bölüm Başkanı (Bilgisayar Mühendisliği) | `ahmet.arslan@selcuk.edu.tr` | `ahmet.arslan20101*` |
 | Dekanlık (Teknoloji Fakültesi) | `dekanlik.teknoloji@selcuk.edu.tr` | `dekanlik.teknoloji10002*` |
 
-**Roller:** Sistem yöneticisi kullanıcıları, kurum tanımlarını ve sistem ayarlarını yönetir (ders vermez). Öğretim elemanı
-yalnızca eğitmeni olduğu derslerde sınav girer. Bölüm başkanı da ders verir; ayrıca bölümündeki tüm derslerin sonuçlarını
-**Bölüm Panosu**'ndan salt okunur görür. Kurumsal kimlik servisi olmadığından bölüm başkanı kendi bölümünün hesaplarını da
-yönetir (menüde **Hesap Yönetimi**): öğretim elemanı hesabı açar, düzenler, pasif yapar, şifre sıfırlama taleplerini onaylar ve
-talep beklemeden şifre sıfırlar; geçici şifre bir kez gösterilir. Rol ve yönetici yetkisi veremez, başka bölümün hesabına
-dokunamaz. Dekanlık fakültesindeki tüm bölümlerin sonuçlarını **Fakülte Panosu**'ndan salt
-okunur görür; ders açmaz, not girmez. Not girme ve değiştirme her zaman dersin eğitmenine aittir.
+**Roller (merdiven yetkisi):** Herkes yalnızca bir alt kademenin hesaplarını açar, düzenler, pasif yapar ve şifrelerini sıfırlar;
+geçici şifre bir kez gösterilir. Şifre sıfırlama talebi de bir üst kademeye düşer.
 
-**Dekanlık Yönetimi:** Dekanlık hesabı menüdeki **Dekanlık Yönetimi**'nden kendi fakültesinde bölümleri ve program
-çıktılarını, akademik dönemleri (ekleme, güncel yapma, kapatma, arşivleme), hesapları ve şifreleri yönetir, **bölüm başkanı
-atar**; optik form ve notlandırma kurallarını, fakültesine ait işlem kayıtlarını ve hata kayıtlarını görür. Dekanlık rolü,
-yönetici yetkisi, fakülte tanımı, yedekleme, yapay zekâ ayarları, KVKK ve çöp kutusu Sistem Yöneticisinde kalır.
+| Rol | Yönettiği hesaplar | Diğer işleri |
+|---|---|---|
+| Bilgi İşlem | Dekanlık | Fakülteler, yapay zekâ bağlantısı, yedekleme, sistem kayıtları. Ders, öğrenci ve not görmez |
+| Dekanlık | Fakültesinin bölüm başkanları | Bölümler, akademik dönemler, notlandırma kuralları, optik şablonlar, KVKK; fakültenin sonuçlarını salt okunur izler |
+| Bölüm Başkanı | Bölümünün öğretim elemanları | Bologna'dan ders aktarma, derslere öğretim elemanı atama, program çıktıları, gelen raporlar; kendi dersini de verir |
+| Öğretim Elemanı | – | Kendi dersleri, sınavları ve raporları; derse yardımcı ekler |
+
+Dekanlık, bölüm başkanını bölümün öğretim elemanları arasından seçer; önceki başkan öğretim elemanı olarak kalır. Not girme ve
+değiştirme her zaman dersin öğretim elemanına aittir.
 
 **Hata kayıtları:** Bir istek işlenirken beklenmeyen bir hata oluşursa kullanıcıya teknik ayrıntı gösterilmez; "Hata kodu: H12"
 gibi bir kodla birlikte anlaşılır bir mesaj döner ve hata (zaman, kullanıcı, işlem adresi, hata türü, teknik ayrıntı) **Hata
-Kayıtları**'na yazılır. Yönetici tüm kayıtları, dekanlık fakültesindeki hesapların hatalarını görür; kullanıcının ilettiği kodla
+Kayıtları**'na yazılır. Bilgi işlem tüm kayıtları, dekanlık fakültesindeki hesapların hatalarını görür; kullanıcının ilettiği kodla
 kayıt aranır. Şifre, token ve form içeriği kaydedilmez.
 
 **Yapay zekâ altyapısı:** Sağlayıcıdan bağımsız katman; yönetici Deneme (anahtarsız, ağa çıkmaz), Google Gemini veya
@@ -328,7 +328,7 @@ sistemde değiştirilmez veya sıfırlanmaz. Sistem yöneticisi, dizin servisine
 kullanır; servis çalışmıyorsa kurumsal hesaplar yerel şifreye düşmez, "servise ulaşılamıyor" mesajı alır.
 
 **Çok fakülteli kullanım:** Notlandırma kuralları ve optik şablonlar **ortak** (tüm fakülteler) veya bir **fakülteye özel**
-olabilir. Ortakları sistem yöneticisi, fakülteye özel olanları yönetici veya o fakültenin dekanlığı yönetir. Ders, fakültesinin
+olabilir. Ortaklar sistemle gelir ve değiştirilmez; fakülteye özel olanları o fakültenin dekanlığı yönetir. Ders, fakültesinin
 kendi kural sürümü varsa (yürürlük döneminden itibaren) onunla, yoksa ortak sürümle değerlendirilir. Optik dosya yüklenirken
 fakültenin varsayılan şablonu, yoksa ortak varsayılan şablon önceden seçili gelir; kullanıcılar yalnızca ortak şablonları ve kendi
 fakültelerinin şablonlarını görür.
@@ -382,7 +382,7 @@ sınavı olan bileşen plandan çıkarılamaz, yeniden adlandırılırsa sınav�
 
 **Bologna:** Her dersin yarıyılı, ulusal kredisi, AKTS'si, haftalık saatleri, öğrenme çıktıları ve öğrenme çıktılarının bölümün
 program çıktılarına katkı düzeyleri (1-5) ders sayfasındaki **Bologna Bilgileri** ekranında elle veya Excel şablonuyla girilir; Excel
-önce önizlenir ve kayıtlı bilgilere göre değişiklikler (eski → yeni) listelenir. Program çıktılarını sistem yöneticisi veya bölüm
+önce önizlenir ve kayıtlı bilgilere göre değişiklikler (eski → yeni) listelenir. Program çıktılarını yalnızca bölüm
 başkanı tanımlar.
 
 **Bologna'dan Dersleri Getir:** Bölüm başkanı Bölüm Panosu'ndan bölümün Bologna ders listesini toplu aktarır. İndirilen şablon

@@ -6,36 +6,36 @@ using Sds.Api.Domain;
 namespace Sds.Api.Auth;
 
 /// <summary>
-/// Hesap ve şifre yönetiminde kullanıcının hangi hesaplara dokunabileceği. Yönerge (bölüm başkanlığı): "Kurumsal kimlik servisi yoksa
-/// hesap ve şifre sıfırlamayı yönetir." Yönetici yetkisi olan tüm hesapları, dekanlık kendi fakültesinin (bölümlerindeki ve dekanlık)
-/// hesaplarını, bölüm başkanı yalnızca kendi bölümünün hesaplarını yönetir. Bölüm başkanı rol veya yönetici yetkisi veremez, hesabı
-/// başka bölüme taşıyamaz; dekanlık yalnızca bölüm başkanı rolünü verip alabilir ve hesabı fakülte dışına taşıyamaz.
+/// Hesap ve şifre yönetiminde merdiven kuralı: herkes yalnızca bir alt kademenin hesaplarını açar, düzenler ve şifresini sıfırlar.
+/// <list type="bullet">
+/// <item>Bilgi işlem (sistem yöneticisi) → dekanlık hesapları</item>
+/// <item>Dekanlık → kendi fakültesinin bölüm başkanları</item>
+/// <item>Bölüm başkanı → kendi bölümünün öğretim elemanları</item>
+/// </list>
+/// Hiç kimse kendi kademesine, bir alttan daha aşağısına veya başka birime dokunamaz.
 /// </summary>
-public sealed record HesapKapsami(bool Tum, int? BolumId, string? BolumAdi, int? FakulteId = null, string? FakulteAdi = null)
+/// <param name="Hedef">Yönetilen hesapların rolü</param>
+/// <param name="BirimId">Dekanlıkta fakülte, bölüm başkanında bölüm; bilgi işlemde boş (tüm fakülteler)</param>
+public sealed record HesapKapsami(KullaniciRolu Hedef, int? BirimId)
 {
-    public bool Dekanlik => FakulteId is not null;
-
-    public static async Task<HesapKapsami?> AlAsync(SdsDbContext db, ClaimsPrincipal kullanici)
+    public static async Task<HesapKapsami> AlAsync(SdsDbContext db, ClaimsPrincipal kullanici)
     {
-        if (kullanici.HasClaim(Yetki.ClaimYonetici, "true")) return new HesapKapsami(true, null, null);
         var id = kullanici.KullaniciId();
-        var k = await db.Kullanicilar.AsNoTracking().Include(x => x.Bolum).Include(x => x.Fakulte).FirstOrDefaultAsync(x => x.Id == id);
+        var k = await db.Kullanicilar.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.Aktif);
         return k switch
         {
-            { Rol: KullaniciRolu.BolumBaskani, BolumId: { } b } => new HesapKapsami(false, b, k.Bolum?.Ad),
-            { Rol: KullaniciRolu.Dekanlik, FakulteId: { } f } => new HesapKapsami(false, null, null, f, k.Fakulte?.Ad),
-            _ => null,
+            { Rol: KullaniciRolu.Admin } => new(KullaniciRolu.Dekanlik, null),
+            { Rol: KullaniciRolu.Dekanlik, FakulteId: { } f } => new(KullaniciRolu.BolumBaskani, f),
+            { Rol: KullaniciRolu.BolumBaskani, BolumId: { } b } => new(KullaniciRolu.OgretimUyesi, b),
+            // Rolü oturum sürerken değişen kullanıcı (ör. görevi biten bölüm başkanı) hiçbir hesabı kapsamaz
+            _ => new(KullaniciRolu.OgretimUyesi, 0),
         };
     }
 
-    public IQueryable<Kullanici> Filtrele(IQueryable<Kullanici> q) =>
-        Tum ? q
-        : Dekanlik ? q.Where(k => k.Rol != KullaniciRolu.Admin && (k.FakulteId == FakulteId || (k.Bolum != null && k.Bolum.FakulteId == FakulteId)))
-        : q.Where(k => k.BolumId == BolumId && k.Rol != KullaniciRolu.Admin);
-
-    /// <summary>Dekanlık kapsamı için hesabın <c>Bolum</c> gezintisi yüklenmiş olmalıdır.</summary>
-    public bool Kapsar(Kullanici k) =>
-        Tum || (k.Rol != KullaniciRolu.Admin && (Dekanlik
-            ? k.FakulteId == FakulteId || k.Bolum?.FakulteId == FakulteId
-            : k.BolumId == BolumId));
+    public IQueryable<Kullanici> Filtrele(IQueryable<Kullanici> q) => Hedef switch
+    {
+        KullaniciRolu.Dekanlik => q.Where(k => k.Rol == KullaniciRolu.Dekanlik),
+        KullaniciRolu.BolumBaskani => q.Where(k => k.Rol == KullaniciRolu.BolumBaskani && k.Bolum != null && k.Bolum.FakulteId == BirimId),
+        _ => q.Where(k => k.Rol == KullaniciRolu.OgretimUyesi && k.BolumId == BirimId),
+    };
 }

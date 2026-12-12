@@ -14,7 +14,6 @@ export interface Kullanici {
   soyad: string
   eposta: string
   rol: Rol
-  yoneticiYetkisi: boolean
   sifreDegistirmeli: boolean
   /** Bölüm (öğretim elemanı, bölüm başkanı) veya fakülte (dekanlık) adı */
   birim: string | null
@@ -32,11 +31,11 @@ interface AuthDegeri {
   yukleniyor: boolean
   oturumAc: (oturum: OturumYaniti) => void
   cikisYap: () => void
-  /** Admin veya yönetici yetkisi verilmiş öğretim üyesi */
+  /** Bilgi işlem: fakülteler, dekanlık hesapları ve teknik ayarlar */
   yoneticiMi: boolean
-  /** Hesap ve şifre yönetimi: yönetici (tüm hesaplar), dekanlık (kendi fakültesi) veya bölüm başkanı (kendi bölümü) */
+  /** Hesap ve şifre yönetimi, her kademe yalnızca bir altını: bilgi işlem → dekanlık → bölüm başkanı → öğretim elemanı */
   hesapYonetir: boolean
-  /** Dekanlık Yönetimi: dönemler, bölümler, bölüm başkanları, optik form, notlandırma, işlem ve hata kayıtları (yönetici veya dekanlık) */
+  /** Dekanlık Yönetimi: dönemler, bölümler, bölüm başkanları, optik form, notlandırma, KVKK (yalnızca dekanlık) */
   dekanlikYonetir: boolean
 }
 
@@ -79,9 +78,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       yukleniyor,
       oturumAc,
       cikisYap,
-      yoneticiMi: !!kullanici && (kullanici.rol === 'Admin' || kullanici.yoneticiYetkisi),
-      hesapYonetir: !!kullanici && (kullanici.rol === 'Admin' || kullanici.yoneticiYetkisi || kullanici.rol === 'BolumBaskani' || kullanici.rol === 'Dekanlik'),
-      dekanlikYonetir: !!kullanici && (kullanici.rol === 'Admin' || kullanici.yoneticiYetkisi || kullanici.rol === 'Dekanlik'),
+      yoneticiMi: kullanici?.rol === 'Admin',
+      hesapYonetir: !!kullanici && (kullanici.rol === 'Admin' || kullanici.rol === 'BolumBaskani' || kullanici.rol === 'Dekanlik'),
+      dekanlikYonetir: kullanici?.rol === 'Dekanlik',
     }),
     [kullanici, yukleniyor, oturumAc, cikisYap],
   )
@@ -95,7 +94,7 @@ export function useAuth() {
   return deger
 }
 
-/** Rolüne göre girişten sonra gidilecek sayfa: admin yönetim paneline, dekanlık birim panosuna, ders verenler ders panosuna. */
+/** Rolüne göre girişten sonra gidilecek sayfa: bilgi işlem yönetim paneline, dekanlık birim panosuna, ders verenler ders panosuna. */
 export function anaSayfaYolu(k: Kullanici): string {
   return k.rol === 'Admin' ? '/yonetim' : k.rol === 'Dekanlik' ? '/birim' : '/panom'
 }

@@ -82,10 +82,15 @@ public class FakulteKapsamiTestleri(TestUygulamasi uygulama) : IClassFixture<Tes
             Assert.Null(await OptikSablonlarController.SablonGetir(db, fakulteSablonu.Id, muhendislik)); // başka fakültenin şablonu seçilemez
         }
 
-        // Yönetici tüm şablonları görür; Mühendislik fakültesine şablon da ekleyebilir
-        Assert.Contains((await admin.GetFromJsonAsync<List<OptikSablonBilgisi>>("/api/ayarlar/optik-sablonlar"))!, s => s.Id == fakulteSablonu.Id);
-        var muh = await admin.PostAsJsonAsync("/api/ayarlar/optik-sablonlar", new OptikSablonKaydi("Mühendislik Formu", null, ortakSablon.Alanlar, muhendislik));
-        Assert.True(muh.IsSuccessStatusCode, await muh.Content.ReadAsStringAsync());
+        // Bilgi işlem fakültenin kural ve şablonlarına karışamaz
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync("/api/ayarlar/optik-sablonlar", new OptikSablonKaydi("X", null, ortakSablon.Alanlar, muhendislik))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler", kayit with { FakulteId = muhendislik })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.DeleteAsync($"/api/ayarlar/optik-sablonlar/{fakulteSablonu.Id}")).StatusCode);
+        using (var db = uygulama.Veritabani())
+        {
+            db.OptikSablonlari.Add(new OptikSablon { Ad = "Mühendislik Formu", FakulteId = muhendislik });
+            await db.SaveChangesAsync();
+        }
         // Teknoloji kullanıcısı Mühendislik şablonunu görmez
         var mehmet = await uygulama.GirisYapmisIstemciAsync("mehmet.kaya@selcuk.edu.tr", "mehmet.kaya20533*");
         var mehmetinListesi = (await mehmet.GetFromJsonAsync<List<OptikSablonBilgisi>>("/api/ayarlar/optik-sablonlar"))!;

@@ -1,18 +1,18 @@
 namespace Sds.Api.Domain;
 
 /// <summary>
-/// Sistemdeki kullanıcı türleri. Sistem ayarlarını yönetebilen öğretim elemanı ayrıca
-/// <see cref="Kullanici.YoneticiYetkisi"/> ile işaretlenir.
+/// Sistemdeki kullanıcı türleri; her kademe yalnızca bir alt kademenin hesaplarını yönetir:
+/// bilgi işlem → dekanlık → bölüm başkanı → öğretim elemanı.
 /// </summary>
 public enum KullaniciRolu
 {
-    /// <summary>Sistem yöneticisi: kullanıcılar, kurum tanımları ve sistem ayarları (ders vermez)</summary>
+    /// <summary>Bilgi işlem (sistem yöneticisi): fakülteler, dekanlık hesapları ve teknik ayarlar; ders, öğrenci ve not görmez</summary>
     Admin = 1,
     /// <summary>Öğretim elemanı: yalnızca eğitmeni olduğu derslere erişir ve not girer</summary>
     OgretimUyesi = 2,
-    /// <summary>Bölüm başkanı: öğretim elemanı yetkilerine ek olarak bölümündeki tüm dersleri salt okunur görür</summary>
+    /// <summary>Bölüm başkanı: öğretim elemanı yetkilerine ek olarak bölümünün hocalarını ve ders atamalarını yönetir, derslerini salt okunur görür</summary>
     BolumBaskani = 3,
-    /// <summary>Dekanlık: fakültesindeki tüm bölüm ve dersleri salt okunur görür; ders açmaz, not girmez</summary>
+    /// <summary>Dekanlık: fakültesinin bölümlerini, bölüm başkanlarını, dönem ve kurallarını yönetir; dersleri salt okunur görür</summary>
     Dekanlik = 4,
 }
 

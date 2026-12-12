@@ -22,13 +22,12 @@ interface CopOgesi {
 }
 
 /**
- * Çöp kutusu: silinen ders ve sınavlar saklama süresi boyunca burada kalır ve geri alınabilir. Öğretim elemanı sorumlusu olduğu
- * derslerin, sistem yöneticisi tüm kayıtların çöp kutusunu görür. yonetim: yönetim paneli içinde (çerçevesiz) gösterilir.
+ * Çöp kutusu: silinen ders ve sınavlar saklama süresi boyunca burada kalır ve geri alınabilir. Öğretim elemanı
+ * yalnızca sorumlusu olduğu derslerin çöp kutusunu görür.
  */
-export default function CopKutusu({ yonetim = false }: { yonetim?: boolean }) {
-  const icerik = <CopKutusuIcerigi />
-  return yonetim ? icerik : (
-    <Sayfa breadcrumb={[{ etiket: 'Sınav Değerlendirme Sistemi', yol: '/panom' }, { etiket: 'Çöp Kutusu' }]}>{icerik}</Sayfa>
+export default function CopKutusu() {
+  return (
+    <Sayfa breadcrumb={[{ etiket: 'Sınav Değerlendirme Sistemi', yol: '/panom' }, { etiket: 'Çöp Kutusu' }]}><CopKutusuIcerigi /></Sayfa>
   )
 }
 

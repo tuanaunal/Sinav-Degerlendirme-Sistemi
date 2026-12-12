@@ -5,8 +5,8 @@ const envanter: { veri: string; kimin: string; amac: string; erisim: string; sur
   { veri: 'Öğrenci numarası, ad soyad', kimin: 'Öğrenci', amac: 'Sınav sonucunun öğrenciyle eşleştirilmesi', erisim: 'Dersin öğretim elemanları; toplu raporlarda maskelenir', sure: 'Dönem arşivlendikten sonra saklama süresi dolunca anonimleştirilir' },
   { veri: 'Optik cevaplar, soru puanları, sınav ve bileşen notları', kimin: 'Öğrenci', amac: 'Ölçme-değerlendirme, öğrenme ve program çıktısı analizi', erisim: 'Dersin öğretim elemanları; bölüm başkanı ve dekanlık kimliksiz görür', sure: 'Kimlik anonimleştirilse de istatistik için kimliksiz kalır' },
   { veri: 'Not değişikliği geçmişi (eski/yeni puan, gerekçe)', kimin: 'Öğrenci, öğretim elemanı', amac: 'Hesap verebilirlik ve denetim', erisim: 'Dersin öğretim elemanları', sure: 'Değiştirilemez; öğrenci kimliği anonimleştirmeyle maskelenir' },
-  { veri: 'Ad soyad, unvan, e-posta, personel no, şifre özeti', kimin: 'Kullanıcı (personel)', amac: 'Kimlik doğrulama ve yetkilendirme', erisim: 'Sistem yöneticisi', sure: 'Hesap kullanıldığı sürece; şifre yalnızca tek yönlü özet olarak' },
-  { veri: 'İşlem kayıtları (kim, ne zaman, ne yaptı, IP)', kimin: 'Kullanıcı', amac: 'Bilgi güvenliği ve denetim', erisim: 'Sistem yöneticisi', sure: 'Değiştirilemez; yasal saklama yükümlülüğü' },
+  { veri: 'Ad soyad, unvan, e-posta, personel no, şifre özeti', kimin: 'Kullanıcı (personel)', amac: 'Kimlik doğrulama ve yetkilendirme', erisim: 'Hesabı yöneten bir üst kademe (bilgi işlem, dekanlık veya bölüm başkanı)', sure: 'Hesap kullanıldığı sürece; şifre yalnızca tek yönlü özet olarak' },
+  { veri: 'İşlem kayıtları (kim, ne zaman, ne yaptı, IP)', kimin: 'Kullanıcı', amac: 'Bilgi güvenliği ve denetim', erisim: 'Bilgi işlem (ders ve not kayıtları hariç), dekanlık, bölüm başkanı ve öğretim elemanı kendi kapsamında', sure: 'Değiştirilemez; yasal saklama yükümlülüğü' },
   { veri: 'Yapay zekâya gönderilen veriler', kimin: 'Öğrenci, soru', amac: 'Cevap anahtarı, çıktı eşleştirme ve iyileştirme önerisi', erisim: 'Kimliksizleştirilerek gönderilir; çağrı kaydı tutulur', sure: 'Çağrı kayıtları değiştirilemez' },
 ]
 
@@ -27,7 +27,7 @@ export default function KvkkAydinlatma() {
         </p>
         <p>
           <b>Haklarınız (KVKK m.11):</b> kişisel verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltilmesini veya silinmesini isteme.
-          Talepler bölüm sekreterliği aracılığıyla iletilir; sistem yöneticisi kişisel veri dökümünü çıkarır veya kimliği anonimleştirir.
+          Talepler bölüm sekreterliği aracılığıyla iletilir; fakültenin dekanlığı kişisel veri dökümünü çıkarır veya kimliği anonimleştirir.
         </p>
       </div>
       <section className="kart mt-6 overflow-x-auto">

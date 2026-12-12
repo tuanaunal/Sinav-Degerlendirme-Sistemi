@@ -205,10 +205,10 @@ public static class BaslangicVerisi
     {
         if (await db.Kullanicilar.AnyAsync()) return;
 
-        var admin = Kullanici("", "Sistem", "Yöneticisi", "admin@selcuk.edu.tr", "10001", KullaniciRolu.Admin, yonetici: false);
+        var admin = Kullanici("", "Sistem", "Yöneticisi", "admin@selcuk.edu.tr", "10001", KullaniciRolu.Admin);
         // Admin + Öğretim Üyesi: kendi dersleri + sistem ayarları
-        var elif = Kullanici("Dr. Öğr. Üyesi", "Elif", "Yıldırım", "elif.yildirim@selcuk.edu.tr", "20417", KullaniciRolu.OgretimUyesi, yonetici: true);
-        var mehmet = Kullanici("Dr. Öğr. Üyesi", "Mehmet", "Kaya", "mehmet.kaya@selcuk.edu.tr", "20533", KullaniciRolu.OgretimUyesi, yonetici: false);
+        var elif = Kullanici("Dr. Öğr. Üyesi", "Elif", "Yıldırım", "elif.yildirim@selcuk.edu.tr", "20417", KullaniciRolu.OgretimUyesi);
+        var mehmet = Kullanici("Dr. Öğr. Üyesi", "Mehmet", "Kaya", "mehmet.kaya@selcuk.edu.tr", "20533", KullaniciRolu.OgretimUyesi);
         // Öğretim üyeleri ve dersler Bilgisayar Mühendisliği bölümündedir; sistem yöneticisinin bölümü yoktur
         var bolumId = await db.Bolumler.OrderBy(b => b.Id).Select(b => b.Id).FirstAsync();
         elif.BolumId = mehmet.BolumId = bolumId;
@@ -292,21 +292,20 @@ public static class BaslangicVerisi
         if (!await db.Kullanicilar.AnyAsync(k => k.Eposta == DemoBolumBaskani)
             && !await db.Kullanicilar.AnyAsync(k => k.Rol == KullaniciRolu.BolumBaskani && k.BolumId == bolum.Id))
         {
-            var baskan = Kullanici("Prof. Dr.", "Ahmet", "Arslan", DemoBolumBaskani, "20101", KullaniciRolu.BolumBaskani, yonetici: false);
+            var baskan = Kullanici("Prof. Dr.", "Ahmet", "Arslan", DemoBolumBaskani, "20101", KullaniciRolu.BolumBaskani);
             baskan.BolumId = bolum.Id;
             db.Kullanicilar.Add(baskan);
         }
         if (!await db.Kullanicilar.AnyAsync(k => k.Eposta == DemoDekanlik))
         {
-            var dekanlik = Kullanici("", "Teknoloji Fakültesi", "Dekanlığı", DemoDekanlik, "10002", KullaniciRolu.Dekanlik, yonetici: false);
+            var dekanlik = Kullanici("", "Teknoloji Fakültesi", "Dekanlığı", DemoDekanlik, "10002", KullaniciRolu.Dekanlik);
             dekanlik.FakulteId = bolum.FakulteId;
             db.Kullanicilar.Add(dekanlik);
         }
     }
 
     /// <summary>Demo hesaplar ilk girişte şifre değiştirmeye zorlanmaz; yeni eklenen kullanıcılar zorlanır.</summary>
-    private static Kullanici Kullanici(string unvan, string ad, string soyad, string eposta, string personelNo,
-        KullaniciRolu rol, bool yonetici) => new()
+    private static Kullanici Kullanici(string unvan, string ad, string soyad, string eposta, string personelNo, KullaniciRolu rol) => new()
     {
         Unvan = unvan,
         Ad = ad,
@@ -315,7 +314,6 @@ public static class BaslangicVerisi
         PersonelNo = personelNo,
         SifreHash = BCrypt.Net.BCrypt.HashPassword(DemoSifresi(eposta, personelNo)),
         Rol = rol,
-        YoneticiYetkisi = yonetici,
         SifreDegistirmeli = false,
     };
 

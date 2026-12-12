@@ -11,14 +11,13 @@ public class JwtAyarlari
 /// <summary>JWT içine yazılan özel claim adları ve yetki politikaları.</summary>
 public static class Yetki
 {
-    public const string ClaimYonetici = "yonetici";
     public const string ClaimSifreDegistirmeli = "sifre_degistirmeli";
 
     /// <summary>Giriş yapmış ve şifresini değiştirmiş kullanıcı (varsayılan politika)</summary>
     public const string Aktif = "Aktif";
     /// <summary>Sadece giriş yapmış olmak yeterli (şifre değiştirme ekranı için)</summary>
     public const string GirisYapmis = "GirisYapmis";
-    /// <summary>Admin veya yönetici yetkisi verilmiş öğretim üyesi</summary>
+    /// <summary>Bilgi işlem (Admin rolü): fakülteler, dekanlık hesapları, yapay zekâ bağlantısı, yedekleme</summary>
     public const string Yonetici = "Yonetici";
     /// <summary>Ders veren öğretim elemanı (bölüm başkanı da ders verir): ders açar, sınav girer</summary>
     public const string OgretimUyesi = "OgretimUyesi";
@@ -26,11 +25,13 @@ public static class Yetki
     public const string Okuyucu = "Okuyucu";
     /// <summary>Birim panosu: bölüm başkanı ve dekanlık</summary>
     public const string Birim = "Birim";
-    /// <summary>Hesap ve şifre yönetimi: yönetici (tüm hesaplar), dekanlık (kendi fakültesi) veya bölüm başkanı (kendi bölümü)</summary>
+    /// <summary>Hesap ve şifre yönetimi: herkes yalnızca bir alt kademenin hesaplarını yönetir (bkz. <see cref="HesapKapsami"/>)</summary>
     public const string HesapYonetimi = "HesapYonetimi";
     /// <summary>
-    /// Dekanlık Yönetimi: yönetici veya dekanlık. Dönemler, bölümler, bölüm başkanı ataması, optik form ve notlandırma kuralları,
-    /// işlem ve hata kayıtları (dekanlık yalnızca kendi fakültesinde, bkz. <see cref="YonetimKapsami"/>).
+    /// Dekanlık Yönetimi: dönemler, bölümler, bölüm başkanı ataması, optik form ve notlandırma kuralları, KVKK araçları. Yalnızca
+    /// dekanlık, kendi fakültesinde (bkz. <see cref="YonetimKapsami"/>); bilgi işlem fakültenin iç işleyişine karışmaz.
     /// </summary>
     public const string DekanlikYonetimi = "DekanlikYonetimi";
+    /// <summary>İşlem ve hata kayıtları: bilgi işlem (hesap ve sistem kayıtları) ve dekanlık (fakültesinin kayıtları)</summary>
+    public const string KayitOkuma = "KayitOkuma";
 }

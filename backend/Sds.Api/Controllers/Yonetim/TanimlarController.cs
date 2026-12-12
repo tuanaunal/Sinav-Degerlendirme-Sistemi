@@ -21,7 +21,7 @@ public record ProgramCiktisiKaydi(int? Id, string Aciklama);
 
 /// <summary>
 /// Kurum tanımları: fakülteler, bölümler ve akademik dönemler. Listeleri tüm kullanıcılar görür (ders ve kullanıcı
-/// formlarında seçilir). Fakülte tanımı sistem yöneticisine aittir; bölümleri (kendi fakültesinde) ve akademik dönemleri Dekanlık
+/// formlarında seçilir). Fakülte tanımı bilgi işleme aittir; bölümleri (kendi fakültesinde) ve akademik dönemleri Dekanlık
 /// Yönetimi de yönetir (<see cref="Yetki.DekanlikYonetimi"/>). Kullanımdaki kayıt silinemez.
 /// </summary>
 [ApiController]
@@ -97,8 +97,8 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
     [Islem(IslemKategorisi.Kurum, "Bölüm eklendi")]
     public async Task<IActionResult> BolumEkle(BolumKaydi istek)
     {
-        var kapsam = (await YonetimKapsami.AlAsync(db, User))!;
-        if (!kapsam.Tum && istek.FakulteId != kapsam.FakulteId) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
+        var kapsam = await YonetimKapsami.AlAsync(db, User);
+        if (istek.FakulteId != kapsam.FakulteId) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
         if (await BolumHatasi(istek, null) is { } hata) return BadRequest(new { mesaj = hata });
         var b = new Bolum { FakulteId = istek.FakulteId, Ad = Metin.Duzelt(istek.Ad) };
         db.Bolumler.Add(b);
@@ -107,7 +107,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
         return Ok(new { id = b.Id, mesaj = $"{b.Ad} bölümü eklendi." });
     }
 
-    /// <summary>Bölümün adı değiştirilebilir veya başka bir fakülteye taşınabilir; dersleri ve kullanıcıları bölümle gider.</summary>
+    /// <summary>Bölümün adını değiştirir. Bölüm başka fakülteye taşınamaz (hiçbir dekanlık başka fakültenin bölümüne karışamaz).</summary>
     [HttpPut("bolumler/{id:int}")]
     [Authorize(Policy = Yetki.DekanlikYonetimi)]
     [Islem(IslemKategorisi.Kurum, "Bölüm güncellendi")]
@@ -115,16 +115,12 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
     {
         var b = await db.Bolumler.FindAsync(id);
         if (b is null) return NotFound(new { mesaj = "Bölüm bulunamadı." });
-        var kapsam = (await YonetimKapsami.AlAsync(db, User))!;
-        if (!kapsam.BolumuKapsar(b)) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
-        if (!kapsam.Tum && istek.FakulteId != b.FakulteId)
-            return StatusCode(403, new { mesaj = "Bölümü başka fakülteye yalnızca sistem yöneticisi taşıyabilir." });
+        var kapsam = await YonetimKapsami.AlAsync(db, User);
+        if (b.FakulteId != kapsam.FakulteId) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
+        if (istek.FakulteId != b.FakulteId) return StatusCode(403, new { mesaj = "Bölüm başka fakülteye taşınamaz." });
         if (await BolumHatasi(istek, id) is { } hata) return BadRequest(new { mesaj = hata });
-        var onceFakulte = await db.Fakulteler.Where(x => x.Id == b.FakulteId).Select(x => x.Ad).FirstAsync();
-        var sonraFakulte = await db.Fakulteler.Where(x => x.Id == istek.FakulteId).Select(x => x.Ad).FirstAsync();
-        HttpContext.IslemAyrintisi($"{b.Ad} ({onceFakulte}) → {Metin.Duzelt(istek.Ad)} ({sonraFakulte})");
-        HttpContext.IslemDegisimi($"{b.Ad} ({onceFakulte})", $"{Metin.Duzelt(istek.Ad)} ({sonraFakulte})");
-        b.FakulteId = istek.FakulteId;
+        HttpContext.IslemAyrintisi($"{b.Ad} → {Metin.Duzelt(istek.Ad)}");
+        HttpContext.IslemDegisimi(b.Ad, Metin.Duzelt(istek.Ad));
         b.Ad = Metin.Duzelt(istek.Ad);
         await db.SaveChangesAsync();
         HttpContext.IslemHedefAdi(b.Ad);
@@ -138,7 +134,7 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
     {
         var b = await db.Bolumler.FindAsync(id);
         if (b is null) return NotFound(new { mesaj = "Bölüm bulunamadı." });
-        if (!(await YonetimKapsami.AlAsync(db, User))!.BolumuKapsar(b)) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
+        if (b.FakulteId != (await YonetimKapsami.AlAsync(db, User)).FakulteId) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
         var ders = await db.Dersler.CountAsync(d => d.BolumId == id);
         var kullanici = await db.Kullanicilar.CountAsync(k => k.BolumId == id);
         if (ders + kullanici > 0)
@@ -179,8 +175,8 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
     }
 
     /// <summary>
-    /// Program çıktılarını ekrandaki sırayla kaydeder (liste tamamen değiştirilir). Sistem yöneticisi veya o bölümün başkanı
-    /// düzenler. Listeden çıkarılan çıktının derslerdeki katkı ilişkileri de silinir.
+    /// Program çıktılarını ekrandaki sırayla kaydeder (liste tamamen değiştirilir). Yalnızca o bölümün başkanı
+    /// düzenler; dekanlık okur. Listeden çıkarılan çıktının derslerdeki katkı ilişkileri de silinir.
     /// </summary>
     [HttpPut("bolumler/{id:int}/program-ciktilari")]
     [Islem(IslemKategorisi.Kurum, "Program çıktıları güncellendi")]
@@ -188,13 +184,9 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
     {
         var bolum = await db.Bolumler.FindAsync(id);
         if (bolum is null) return NotFound(new { mesaj = "Bölüm bulunamadı." });
-        var yonetici = User.FindFirst(Yetki.ClaimYonetici)?.Value == "true";
         var baskan = User.IsInRole(nameof(KullaniciRolu.BolumBaskani))
-                     && await db.Kullanicilar.AnyAsync(k => k.Id == User.KullaniciId() && k.BolumId == id);
-        var dekanlik = User.IsInRole(nameof(KullaniciRolu.Dekanlik))
-                       && await db.Kullanicilar.AnyAsync(k => k.Id == User.KullaniciId() && k.FakulteId == bolum.FakulteId);
-        if (!yonetici && !baskan && !dekanlik)
-            return StatusCode(403, new { mesaj = "Program çıktılarını sistem yöneticisi, fakültenin dekanlığı veya bölüm başkanı düzenleyebilir." });
+                     && await db.Kullanicilar.AnyAsync(k => k.Id == User.KullaniciId() && k.Rol == KullaniciRolu.BolumBaskani && k.BolumId == id);
+        if (!baskan) return StatusCode(403, new { mesaj = "Program çıktılarını yalnızca bölümün başkanı düzenleyebilir." });
 
         istek ??= [];
         if (istek.Count > 30) return BadRequest(new { mesaj = "En fazla 30 program çıktısı girilebilir." });

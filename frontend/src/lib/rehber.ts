@@ -308,7 +308,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
   // ───────────────────────────── Yönetim
   'yonetim-sifre-sifirlama': {
     baslik: 'Şifre Sıfırlama Talepleri',
-    aciklama: 'Şifresini unutan kullanıcıların giriş ekranından gönderdiği talepler burada onaylanır. Bölüm başkanı kendi bölümünün, dekanlık fakültesinin, sistem yöneticisi herkesin taleplerini görür.',
+    aciklama: 'Şifresini unutan kullanıcıların giriş ekranından gönderdiği talepler burada onaylanır. Her talep bir üst kademeye düşer: öğretim elemanınınki bölüm başkanına, bölüm başkanınınki dekanlığa, dekanlığınki bilgi işleme.',
     roller: ['Admin', 'BolumBaskani', 'Dekanlik'],
     adimlar: [
       { hedef: 'yonetim-menu', baslik: 'Yönetim menüsü', aciklama: 'Yönetim ekranları arasında geçiş yapılır. Menüde yalnızca rolünüzün yetkili olduğu bölümler görünür.' },
@@ -317,32 +317,31 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
     ],
   },
   'yonetim-kullanicilar': {
-    baslik: 'Kullanıcı İşlemleri',
-    aciklama: 'Kullanıcı hesapları açılır, düzenlenir, pasif yapılır ve derslere öğretim elemanı atanır. Rol ve yönetici yetkisi yalnızca sistem yöneticisi tarafından verilir.',
+    baslik: 'Hesaplar',
+    aciklama: 'Her kademe yalnızca bir altının hesaplarını yönetir: bilgi işlem dekanlık hesaplarını, dekanlık bölüm başkanlarını, bölüm başkanı bölümünün öğretim elemanlarını açar, düzenler, pasif yapar ve şifrelerini sıfırlar.',
     roller: ['Admin', 'BolumBaskani', 'Dekanlik'],
     adimlar: [
       { hedef: 'yonetim-menu', baslik: 'Yönetim menüsü', aciklama: 'Yönetim ekranları arasında geçiş yapılır.' },
-      { hedef: 'yonetim-kullanici-sekme', baslik: 'Kullanıcılar', aciklama: 'Bütün hesapların listesi.' },
-      { hedef: 'yonetim-atama-sekme', baslik: 'Derslere Eğitmen Atama', aciklama: 'Dersler listelenir ve her derse sorumlu ve yardımcı öğretim elemanı atanır.' },
-      { hedef: 'yonetim-yeni-kullanici', baslik: 'Yeni Kullanıcı', aciklama: 'Unvan, ad, soyad, kurumsal e-posta, personel numarası, rol ve bölüm girilerek hesap açılır. Sistem geçici şifre üretir; kullanıcı ilk girişte şifresini değiştirmek zorundadır.' },
-      { hedef: 'yonetim-kullanici-tablo', baslik: 'Kullanıcı listesi', aciklama: 'Ad ve e-posta, personel numarası, rol ve hesap durumu, verdiği dersler. Arama kutusuyla ad, e-posta veya personel numarasına göre süzülür.' },
+      { hedef: 'yonetim-baskan-atama', baslik: 'Bölüm başkanı atama', aciklama: 'Dekanlık her bölümün başkanını görür ve görevi bölümün öğretim elemanlarından birine verir. Önceki başkan öğretim elemanı olarak kalır, dersleri etkilenmez.' },
+      { hedef: 'yonetim-yeni-kullanici', baslik: 'Yeni hesap', aciklama: 'Unvan, ad, soyad, kurumsal e-posta, personel numarası ve birim girilerek hesap açılır. Sistem geçici şifre üretir; kullanıcı ilk girişte şifresini değiştirmek zorundadır.' },
+      { hedef: 'yonetim-kullanici-tablo', baslik: 'Hesap listesi', aciklama: 'Ad ve e-posta, personel numarası, hesap durumu ve verdiği dersler. Arama kutusuyla ad, e-posta veya personel numarasına göre süzülür.' },
       { hedef: 'yonetim-kullanici-sifre', baslik: 'Şifre', aciklama: 'Talep beklemeden kullanıcıya yeni geçici şifre üretir.' },
-      { hedef: 'yonetim-kullanici-duzenle', baslik: 'Düzenle', aciklama: 'Kullanıcının bilgilerini, rolünü veya durumunu (aktif/pasif) değiştirir. Pasif kullanıcı giriş yapamaz, kayıtları korunur.' },
+      { hedef: 'yonetim-kullanici-duzenle', baslik: 'Düzenle', aciklama: 'Kullanıcının bilgilerini veya durumunu (aktif/pasif) değiştirir. Pasif kullanıcı giriş yapamaz, kayıtları korunur.' },
     ],
   },
   'yonetim-kurum': {
-    baslik: 'Kurum ve Dönemler',
-    aciklama: 'Fakülteler, bölümler ve akademik dönemler tanımlanır. Dönemlerin Açık, Kapalı ve Arşiv durumları hangi derslerde not girilebileceğini belirler.',
+    baslik: 'Fakülteler, Bölümler ve Dönemler',
+    aciklama: 'Bilgi işlem fakülteleri; dekanlık kendi fakültesinin bölümlerini ve akademik dönemleri tanımlar. Dönemlerin Açık, Kapalı ve Arşiv durumları hangi derslerde not girilebileceğini belirler.',
     roller: ['Admin', 'Dekanlik'],
     adimlar: [
-      { hedef: 'yonetim-kurum-fakulteler', baslik: 'Fakülteler ve bölümler', aciklama: 'Fakülte ve bölüm eklenir, adları düzenlenir. Bölüm başkanları ve dersler bölümlere bağlıdır.' },
+      { hedef: 'yonetim-kurum-fakulteler', baslik: 'Fakülteler ve bölümler', aciklama: 'Bilgi işlem fakülte, dekanlık bölüm ekler ve adlarını düzenler. Bölüm başkanları ve dersler bölümlere bağlıdır.' },
       { hedef: 'yonetim-kurum-donemler', baslik: 'Akademik dönemler', aciklama: 'Yeni dönem açılır ve durumu değiştirilir. Açık dönemde sınav girilir; kapalı dönemde yalnızca gerekçeli düzeltme yapılır; arşivlenen dönem salt okunurdur.' },
     ],
   },
   'yonetim-notlandirma': {
     baslik: 'Notlandırma Kuralları',
-    aciklama: 'Vize ve final ağırlıkları, harf notu aralıkları, geçme sınırları ve öğrenme çıktısı başarı eşiği yönetmeliğe göre tanımlanır. Kurallar sürümlüdür: her sürüm yürürlüğe girdiği dönemden itibaren uygulanır, geçmiş dönemlerin hesapları değişmez.',
-    roller: ['Admin', 'Dekanlik'],
+    aciklama: 'Dekanlık vize ve final ağırlıklarını, harf notu aralıklarını, geçme sınırlarını ve öğrenme çıktısı başarı eşiğini yönetmeliğe göre fakültesi için tanımlar. Kurallar sürümlüdür: her sürüm yürürlüğe girdiği dönemden itibaren uygulanır, geçmiş dönemlerin hesapları değişmez.',
+    roller: ['Dekanlik'],
     adimlar: [
       { hedef: 'yonetim-not-yeni', baslik: 'Yeni Sürüm Oluştur', aciklama: 'Yürürlükteki kurallardan yeni bir sürüm taslağı açılır; yürürlük dönemi ve gerekçe girilerek kaydedilir.' },
       { hedef: 'yonetim-not-surumler', baslik: 'Sürümler', aciklama: 'Bütün kural sürümleri, yürürlük dönemleri ve gerekçeleriyle listelenir. Hiçbir derste kullanılmamış sürüm silinebilir.' },
@@ -350,8 +349,8 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
   },
   'yonetim-optik-form': {
     baslik: 'Optik Form Ayarları',
-    aciklama: 'Optik okuyucunun ürettiği dosyalardaki alanların yerleri (öğrenci numarası, ad, kitapçık, cevaplar) şablon olarak tanımlanır. Farklı optik formlar için birden çok şablon tutulabilir.',
-    roller: ['Admin', 'Dekanlik'],
+    aciklama: 'Optik okuyucunun ürettiği dosyalardaki alanların yerleri (öğrenci numarası, ad, kitapçık, cevaplar) dekanlık tarafından fakülte şablonu olarak tanımlanır. Farklı optik formlar için birden çok şablon tutulabilir.',
+    roller: ['Dekanlik'],
     adimlar: [
       { hedef: 'yonetim-optik-liste', baslik: 'Şablonlar', aciklama: 'Tanımlı şablonlar ve alan özetleri. Varsayılan şablon sınav girişinde hazır seçili gelir.' },
       { hedef: 'yonetim-optik-yeni', baslik: 'Yeni Şablon', aciklama: 'Yeni bir optik form şablonu tanımlamaya başlar.' },
@@ -371,7 +370,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
   },
   'yonetim-islem-kayitlari': {
     baslik: 'İşlem Kayıtları',
-    aciklama: 'Sistemde kimin, ne zaman, neyi değiştirdiği: girişler ve başarısız giriş denemeleri, kullanıcı ve rol işlemleri, kurum ve ayar değişiklikleri, sınav girişi, eşleştirme ve not düzeltmeleri. Kayıtlar değiştirilemez ve silinemez.',
+    aciklama: 'Kimin, ne zaman, neyi değiştirdiği. Bilgi işlem girişleri, hesap, kurum ve sistem işlemlerini; dekanlık fakültesindeki bütün işlemleri (sınav girişi ve not düzeltmeleri dahil) görür. Kayıtlar değiştirilemez ve silinemez.',
     roller: ['Admin', 'Dekanlik'],
     adimlar: [
       { hedef: 'yonetim-islem-excel', baslik: 'Excel\'e aktar', aciklama: 'Süzülen kayıtları denetim için Excel olarak indirir.' },
@@ -407,18 +406,10 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
       { hedef: 'yonetim-yedek-tablo', baslik: 'Yedekler', aciklama: 'Alınan yedekler tarih ve boyutlarıyla listelenir. Her yedek indirilebilir, "Doğrula" ile geçici bir veritabanında açılıp canlı veriye dokunmadan denetlenebilir veya geri dönmek için kullanılabilir.' },
     ],
   },
-  'yonetim-cop-kutusu': {
-    baslik: 'Çöp Kutusu',
-    aciklama: 'Silinen dersler ve sınavlar kalıcı olarak yok olmaz, önce buraya taşınır. Yanlışlıkla silinen kayıt bütün notları ve eşleştirmeleriyle geri alınabilir.',
-    roller: ['Admin'],
-    adimlar: [
-      { hedef: 'cop-tablo', baslik: 'Silinen kayıtlar', aciklama: 'Kaydın türü, dersi, dönemi, silinme tarihi ve silen kişi. "Geri Al" kaydı eski yerine döndürür; "Kalıcı Sil" geri alınamaz.' },
-    ],
-  },
   'yonetim-kvkk': {
     baslik: 'KVKK Araçları',
     aciklama: '6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamındaki öğrenci talepleri karşılanır: kişisel veri dökümü, kimliğin anonimleştirilmesi ve saklama süresi dolan kayıtların toplu anonimleştirilmesi.',
-    roller: ['Admin'],
+    roller: ['Dekanlik'],
     adimlar: [
       { hedef: 'yonetim-kvkk-ogrenci', baslik: 'Öğrenci bilgi ve silme talebi', aciklama: 'Öğrenci numarasıyla bulunur; sistemdeki bütün kişisel verileri Excel olarak indirilir veya kimliği anonimleştirilir. Notlar istatistik için korunur.' },
       { hedef: 'yonetim-kvkk-saklama', baslik: 'Saklama süresi dolanlar', aciklama: 'Bütün kayıtları arşivlenmiş dönemlerde olan ve seçilen süreden eski öğrencilerin kimlikleri toplu olarak anonimleştirilir.' },
@@ -464,17 +455,17 @@ export const ROL_REHBERLERI: { rol: Rol; ad: string; ozet: string; sayfalar: str
   },
   {
     rol: 'BolumBaskani', ad: 'Bölüm Başkanı',
-    ozet: 'Kendi derslerini veren bir öğretim elemanıdır; buna ek olarak bölümün bütün derslerini izler, derslere öğretim elemanı atar, Bologna\'dan ders listesini aktarır, program çıktılarını tanımlar ve bölüm raporunu alır. Bölümünün hesap ve şifre işlemlerini yönetir.',
+    ozet: 'Kendi derslerini veren bir öğretim elemanıdır; buna ek olarak bölümünün öğretim elemanlarının hesaplarını yönetir, Bologna\'dan ders listesini aktarır, derslere öğretim elemanı atar, program çıktılarını tanımlar, gönderilen raporları onaylar ve bölüm raporunu alır.',
     sayfalar: ['birim', 'birim-rapor', 'bologna-aktarim', 'islem-gecmisi', 'yonetim-sifre-sifirlama', 'yonetim-kullanicilar'],
   },
   {
     rol: 'Dekanlik', ad: 'Dekanlık',
-    ozet: 'Fakültedeki bütün bölümlerin sonuçlarını ve değerlendirmelerin tamamlanma durumunu izler, fakülte raporunu alır. Kurum ve dönem tanımları, notlandırma kuralları, optik form şablonları ile işlem ve hata kayıtlarına erişir. Dekan ders veriyorsa öğretim elemanı ekranlarını da kullanır.',
-    sayfalar: ['birim', 'birim-rapor', 'yonetim-sifre-sifirlama', 'yonetim-kullanicilar', 'yonetim-kurum', 'yonetim-notlandirma', 'yonetim-optik-form', 'yonetim-islem-kayitlari', 'yonetim-hata-kayitlari'],
+    ozet: 'Fakültedeki bütün bölümlerin sonuçlarını ve değerlendirmelerin tamamlanma durumunu izler, fakülte raporunu alır. Bölümleri, bölüm başkanlarını, akademik dönemleri, harf notu kurallarını ve optik form şablonlarını yönetir; öğrencilerin KVKK taleplerini karşılar. Dekan ders veriyorsa öğretim elemanı ekranlarını da kullanır.',
+    sayfalar: ['birim', 'birim-rapor', 'yonetim-sifre-sifirlama', 'yonetim-kullanicilar', 'yonetim-kurum', 'yonetim-notlandirma', 'yonetim-optik-form', 'yonetim-kvkk', 'yonetim-islem-kayitlari', 'yonetim-hata-kayitlari'],
   },
   {
-    rol: 'Admin', ad: 'Sistem Yöneticisi',
-    ozet: 'Sistemin teknik yönetimini yapar: kullanıcılar ve roller, kurum ve dönemler, notlandırma kuralları, optik formlar, yapay zekâ sağlayıcısı, yedekleme, çöp kutusu ve KVKK işlemleri. Ders vermez ve not girmez.',
-    sayfalar: ['yonetim-sifre-sifirlama', 'yonetim-kullanicilar', 'yonetim-kurum', 'yonetim-notlandirma', 'yonetim-optik-form', 'yonetim-yapay-zeka', 'yonetim-islem-kayitlari', 'yonetim-hata-kayitlari', 'yonetim-yedekleme', 'yonetim-cop-kutusu', 'yonetim-kvkk'],
+    rol: 'Admin', ad: 'Bilgi İşlem',
+    ozet: 'Sistemin teknik yönetimini yapar: fakülteleri ekler, dekanlık hesaplarını açar ve şifrelerini sıfırlar, yapay zekâ bağlantısını ve yedeklemeyi yönetir, sistem kayıtlarını izler. Ders, öğrenci ve not görmez.',
+    sayfalar: ['yonetim-sifre-sifirlama', 'yonetim-kullanicilar', 'yonetim-kurum', 'yonetim-yapay-zeka', 'yonetim-yedekleme', 'yonetim-islem-kayitlari', 'yonetim-hata-kayitlari'],
   },
 ]

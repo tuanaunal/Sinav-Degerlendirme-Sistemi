@@ -79,12 +79,10 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
     [Islem(IslemKategorisi.Ayar, "Notlandırma kuralı sürümü oluşturuldu")]
     public async Task<ActionResult<KuralSurumuBilgisi>> SurumOlustur(KuralSurumuKaydi istek)
     {
-        // Kapsam: dekanlık yalnızca kendi fakültesine; ortak sürümü yalnızca yönetici oluşturur
-        var kapsam = (await YonetimKapsami.AlAsync(db, User))!;
-        var fakulteId = kapsam.Tum ? istek.FakulteId : kapsam.FakulteId;
-        if (!kapsam.Tum && istek.FakulteId is { } f && f != kapsam.FakulteId)
-            return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
-        if (fakulteId is { } fid && !await db.Fakulteler.AnyAsync(x => x.Id == fid)) return BadRequest(new { mesaj = "Fakülte bulunamadı." });
+        // Kapsam: dekanlık yalnızca kendi fakültesine sürüm oluşturur; ortak sürüm sistemle gelen başlangıç kuralıdır
+        int? fakulteId = (await YonetimKapsami.AlAsync(db, User)).FakulteId;
+        if (istek.FakulteId is { } f && f != fakulteId) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
+        if (!await db.Fakulteler.AnyAsync(x => x.Id == fakulteId)) return BadRequest(new { mesaj = "Fakülte bulunamadı." });
         if (istek.VizeAgirligi is < 0 or > 100 || istek.FinalAgirligi is < 0 or > 100)
             return BadRequest(new { mesaj = "Ağırlıklar 0 ile 100 arasında olmalıdır." });
         if (istek.VizeAgirligi + istek.FinalAgirligi != 100)
@@ -140,7 +138,7 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
         db.KuralSurumleri.Add(yeni);
         await db.SaveChangesAsync();
 
-        var kapsamAdi = fakulteId is null ? "Ortak" : await db.Fakulteler.Where(x => x.Id == fakulteId).Select(x => x.Ad).FirstAsync();
+        var kapsamAdi = await db.Fakulteler.Where(x => x.Id == fakulteId).Select(x => x.Ad).FirstAsync();
         HttpContext.IslemAyrintisi(
             $"Kapsam: {kapsamAdi}; Sürüm {yeni.SurumNo}, yürürlük {tarih:dd.MM.yyyy} ({KuralServisi.DonemAdi(yil, donem)}); önceki sürüm {onceki.SurumNo}. " +
             $"Vize %{onceki.VizeAgirligi} → %{yeni.VizeAgirligi}; Final %{onceki.FinalAgirligi} → %{yeni.FinalAgirligi}; " +
@@ -158,8 +156,8 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
     {
         var k = await db.KuralSurumleri.FirstOrDefaultAsync(x => x.Id == id);
         if (k is null) return NotFound(new { mesaj = "Sürüm bulunamadı." });
-        var kapsam = (await YonetimKapsami.AlAsync(db, User))!;
-        if (!kapsam.Tum && k.FakulteId != kapsam.FakulteId) return StatusCode(403, new { mesaj = "Ortak veya başka fakülteye ait sürümü yalnızca sistem yöneticisi silebilir." });
+        if (k.FakulteId != (await YonetimKapsami.AlAsync(db, User)).FakulteId)
+            return StatusCode(403, new { mesaj = "Yalnızca kendi fakültenizin sürümünü silebilirsiniz." });
         if (k.SurumNo == 1 || Anahtar(k) <= BugununAnahtari())
             return BadRequest(new { mesaj = "Yürürlüğe girmiş bir sürüm silinemez; değişiklik için yeni sürüm oluşturun." });
         HttpContext.IslemAyrintisi($"Sürüm {k.SurumNo}, yürürlük {k.YururlukTarihi:dd.MM.yyyy} ({KuralServisi.DonemAdi(k.YururlukAkademikYil, k.YururlukDonem)})");

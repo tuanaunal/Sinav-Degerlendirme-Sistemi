@@ -248,7 +248,7 @@ function YeniDersFormu({ varsayilanYil, kapat, eklendi }: { varsayilanYil: strin
           <Alan etiket="Ders Adı" placeholder="Ayrık Matematik" value={form.ad} onChange={set('ad')} required />
         </div>
         {donemler.data?.length === 0 && (
-          <Uyari tur="uyari">Sistemde tanımlı akademik dönem yok. Dönemleri sistem yöneticisi Kurum ve Dönemler ekranından tanımlar.</Uyari>
+          <Uyari tur="uyari">Sistemde tanımlı akademik dönem yok. Dönemleri dekanlık, Bölümler ve Dönemler ekranından tanımlar.</Uyari>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-semibold">

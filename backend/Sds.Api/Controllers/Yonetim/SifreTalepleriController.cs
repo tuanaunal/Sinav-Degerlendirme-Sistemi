@@ -19,12 +19,11 @@ public record SifreSifirlandi(string Mesaj, string AdSoyad, string Eposta, strin
 [Authorize(Policy = Yetki.HesapYonetimi)]
 public class SifreTalepleriController(SdsDbContext db) : ControllerBase
 {
-    /// <summary>Yönetici tüm talepleri, bölüm başkanı kendi bölümünün öğretim elemanlarının taleplerini görür.</summary>
+    /// <summary>Talepler merdivene göre bir üst kademeye düşer: dekanlık → bilgi işlem, bölüm başkanı → dekanlık, öğretim elemanı → bölüm başkanı.</summary>
     private async Task<IQueryable<SifreSifirlamaTalebi>> Talepler()
     {
-        var kapsam = (await HesapKapsami.AlAsync(db, User))!;
-        var kullanicilar = kapsam.Filtrele(db.Kullanicilar).Select(k => k.Id);
-        return kapsam.Tum ? db.SifreSifirlamaTalepleri : db.SifreSifirlamaTalepleri.Where(t => kullanicilar.Contains(t.KullaniciId));
+        var kullanicilar = (await HesapKapsami.AlAsync(db, User)).Filtrele(db.Kullanicilar).Select(k => k.Id);
+        return db.SifreSifirlamaTalepleri.Where(t => kullanicilar.Contains(t.KullaniciId));
     }
 
     [HttpGet]

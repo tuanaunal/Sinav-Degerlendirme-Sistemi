@@ -21,12 +21,12 @@ public record IslemFiltresi(
 
 /// <summary>
 /// İşlem kayıtları (audit log): yalnızca okunur. Kayıt ekleme işlemlerin kendisinde yapılır; güncelleme veya silme
-/// uç noktası yoktur ve veritabanı da reddeder. Yönetici tüm kayıtları, dekanlık fakültesinin derslerine veya hesaplarına ait
+/// uç noktası yoktur ve veritabanı da reddeder. Bilgi işlem hesap ve sistem kayıtlarını, dekanlık fakültesinin derslerine veya hesaplarına ait
 /// kayıtları görür.
 /// </summary>
 [ApiController]
 [Route("api/yonetim/islem-kayitlari")]
-[Authorize(Policy = Yetki.DekanlikYonetimi)]
+[Authorize(Policy = Yetki.KayitOkuma)]
 public class IslemKayitlariController(SdsDbContext db) : ControllerBase
 {
     public const int SayfaBoyutu = 50;
@@ -88,8 +88,10 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
     private async Task<IQueryable<IslemKaydi>> KapsamAsync()
     {
         var q = db.IslemKayitlari.AsNoTracking().AsQueryable();
-        var kapsam = (await YonetimKapsami.AlAsync(db, User))!;
-        if (kapsam.Tum) return q;
+        // Bilgi işlem hesap ve sistem kayıtlarını görür; ders, sınav ve not kayıtları fakültenin iç işleyişidir
+        if (User.IsInRole(nameof(KullaniciRolu.Admin)))
+            return q.Where(k => k.DersId == null && k.Kategori != IslemKategorisi.Ders && k.Kategori != IslemKategorisi.Sinav && k.Kategori != IslemKategorisi.Not);
+        var kapsam = await YonetimKapsami.AlAsync(db, User);
         var dersler = kapsam.Dersler(db);
         var kullanicilar = kapsam.Kullanicilar(db);
         return q.Where(k => (k.DersId != null && dersler.Contains(k.DersId.Value)) || (k.KullaniciId != null && kullanicilar.Contains(k.KullaniciId.Value)));

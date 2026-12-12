@@ -72,14 +72,16 @@ builder.Services.AddAuthorization(o =>
         .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true"));
     o.AddPolicy(Yetki.Yonetici, p => p.RequireAuthenticatedUser()
         .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
-        .RequireClaim(Yetki.ClaimYonetici, "true"));
+        .RequireRole(nameof(KullaniciRolu.Admin)));
     o.AddPolicy(Yetki.HesapYonetimi, p => p.RequireAuthenticatedUser()
-        .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true"
-                               && (c.User.HasClaim(Yetki.ClaimYonetici, "true") || c.User.IsInRole(nameof(KullaniciRolu.BolumBaskani))
-                                   || c.User.IsInRole(nameof(KullaniciRolu.Dekanlik)))));
+        .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
+        .RequireRole(nameof(KullaniciRolu.Admin), nameof(KullaniciRolu.Dekanlik), nameof(KullaniciRolu.BolumBaskani)));
     o.AddPolicy(Yetki.DekanlikYonetimi, p => p.RequireAuthenticatedUser()
-        .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true"
-                               && (c.User.HasClaim(Yetki.ClaimYonetici, "true") || c.User.IsInRole(nameof(KullaniciRolu.Dekanlik)))));
+        .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
+        .RequireRole(nameof(KullaniciRolu.Dekanlik)));
+    o.AddPolicy(Yetki.KayitOkuma, p => p.RequireAuthenticatedUser()
+        .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
+        .RequireRole(nameof(KullaniciRolu.Admin), nameof(KullaniciRolu.Dekanlik)));
     o.AddPolicy(Yetki.OgretimUyesi, p => p.RequireAuthenticatedUser()
         .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
         // Dekan ve bölüm başkanı da öğretim üyesidir, ders verebilir; erişim ayrıca ders bazında (ders ekibi) denetlenir

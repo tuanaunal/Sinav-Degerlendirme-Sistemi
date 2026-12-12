@@ -13,7 +13,7 @@ public record SifremiUnuttumIstegi(string Eposta);
 
 public record KullaniciBilgisi(
     int Id, string TamAd, string Unvan, string Ad, string Soyad, string Eposta,
-    string Rol, bool YoneticiYetkisi, bool SifreDegistirmeli, string? Birim = null);
+    string Rol, bool SifreDegistirmeli, string? Birim = null);
 
 public record OturumYaniti(string Token, DateTime GecerlilikSonu, KullaniciBilgisi Kullanici);
 /// <summary>Giriş ekranı bilgisi: kurumsal kimlik doğrulama açıksa kullanıcılar üniversite şifresiyle girer.</summary>
@@ -57,7 +57,7 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGun
             if (!k.Aktif)
             {
                 await gunluk.YazAsync(IslemKategorisi.Oturum, "Pasif hesapla giriş denemesi", k.Eposta, basarili: false, kullanici: k);
-                return StatusCode(403, new { mesaj = "Hesabınız pasif durumdadır. Lütfen sistem yöneticisiyle görüşün." });
+                return StatusCode(403, new { mesaj = "Hesabınız pasif durumdadır. Lütfen bağlı olduğunuz birimle (bölüm başkanlığı, dekanlık veya bilgi işlem) görüşün." });
             }
             // Şifre kurumundur; sistemde şifre değiştirme istenmez
             if (k.SifreDegistirmeli) { k.SifreDegistirmeli = false; await db.SaveChangesAsync(); }
@@ -74,7 +74,7 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGun
         if (!k.Aktif)
         {
             await gunluk.YazAsync(IslemKategorisi.Oturum, "Pasif hesapla giriş denemesi", k.Eposta, basarili: false, kullanici: k);
-            return StatusCode(403, new { mesaj = "Hesabınız pasif durumdadır. Lütfen sistem yöneticisiyle görüşün." });
+            return StatusCode(403, new { mesaj = "Hesabınız pasif durumdadır. Lütfen bağlı olduğunuz birimle (bölüm başkanlığı, dekanlık veya bilgi işlem) görüşün." });
         }
 
         await gunluk.YazAsync(IslemKategorisi.Oturum, "Giriş yapıldı", kullanici: k);
@@ -143,7 +143,8 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGun
 
         return Ok(new
         {
-            mesaj = "Talebiniz alındı. Sistem yöneticisi onayladığında size geçici bir şifre iletecek; " +
+            mesaj = "Talebiniz bağlı olduğunuz üst birime iletildi (öğretim elemanı: bölüm başkanlığı, bölüm başkanı: dekanlık, " +
+                    "dekanlık: bilgi işlem). Onaylanınca size geçici bir şifre iletilecek; " +
                     "bu şifreyle girişte yeni şifre belirlemeniz istenecektir."
         });
     }
@@ -161,7 +162,7 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGun
     {
         await db.Entry(k).Reference(x => x.Bolum).LoadAsync();
         await db.Entry(k).Reference(x => x.Fakulte).LoadAsync();
-        return new(k.Id, k.TamAd, k.Unvan, k.Ad, k.Soyad, k.Eposta, k.Rol.ToString(), k.YoneticiYetkisi, k.SifreDegistirmeli,
+        return new(k.Id, k.TamAd, k.Unvan, k.Ad, k.Soyad, k.Eposta, k.Rol.ToString(), k.SifreDegistirmeli,
             k.Fakulte?.Ad ?? k.Bolum?.Ad);
     }
 }

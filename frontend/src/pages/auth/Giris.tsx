@@ -84,7 +84,7 @@ export default function Giris() {
       <p className="mt-6 border-t border-slate-100 pt-4 text-xs leading-relaxed text-selcuk-metin-soluk">
         {kurumsal
           ? 'Şifreniz üniversitenin kimlik servisinde doğrulanır; şifre işlemleri için bilgi işlem birimine başvurun. Sistemdeki rolünüzü ve derslerinizi bölüm başkanlığı tanımlar.'
-          : 'Hesabınız bölüm başkanlığı, dekanlık veya sistem yöneticisi tarafından tanımlanır. İlk girişte size verilen geçici şifreyi değiştirmeniz istenecektir.'}
+          : 'Hesabınız bağlı olduğunuz bölüm başkanlığı, dekanlık veya bilgi işlem tarafından tanımlanır. İlk girişte size verilen geçici şifreyi değiştirmeniz istenecektir.'}
       </p>
     </GirisDuzeni>
   )

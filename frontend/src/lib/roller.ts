@@ -3,7 +3,7 @@ export type Rol = 'Admin' | 'OgretimUyesi' | 'BolumBaskani' | 'Dekanlik'
 
 /** Ekranda gösterilen rol adları */
 export const rolAdi: Record<Rol, string> = {
-  Admin: 'Sistem Yöneticisi',
+  Admin: 'Bilgi İşlem',
   OgretimUyesi: 'Öğretim Elemanı',
   BolumBaskani: 'Bölüm Başkanı',
   Dekanlik: 'Dekanlık',

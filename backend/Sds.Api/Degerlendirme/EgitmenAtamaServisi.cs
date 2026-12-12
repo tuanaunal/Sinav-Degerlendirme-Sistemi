@@ -5,8 +5,8 @@ using Sds.Api.Domain;
 namespace Sds.Api.Degerlendirme;
 
 /// <summary>
-/// Dersin öğretim elemanı ekibini (bir sorumlu, isteğe bağlı yardımcılar) verilen listeyle değiştirir. Sistem yöneticisi ve bölüm
-/// başkanı (kendi bölümünün dersleri için) aynı kuralları kullanır. Yönerge (bölüm başkanlığı): "Derslere bir veya birden fazla
+/// Dersin öğretim elemanı ekibini (bir sorumlu, isteğe bağlı yardımcılar) verilen listeyle değiştirir. Bölüm
+/// başkanı kendi bölümünün derslerinde kullanır. Yönerge (bölüm başkanlığı): "Derslere bir veya birden fazla
 /// öğretim elemanı atar."
 /// </summary>
 public static class EgitmenAtamaServisi

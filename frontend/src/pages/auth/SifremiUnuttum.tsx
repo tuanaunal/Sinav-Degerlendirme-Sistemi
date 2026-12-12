@@ -16,7 +16,7 @@ export default function SifremiUnuttum() {
   return (
     <GirisDuzeni
       baslik="Şifremi Unuttum"
-      aciklama="E-posta adresinizi girin; şifre sıfırlama talebiniz sistem yöneticisine iletilsin."
+      aciklama="E-posta adresinizi girin; şifre sıfırlama talebiniz bir üst biriminize (bölüm başkanlığı, dekanlık veya bilgi işlem) iletilsin."
     >
       {talep.isSuccess ? (
         <div className="space-y-4">

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ArrowRight, ChevronLeft, ChevronRight, Download, Loader2, Lock, Search, XCircle } from 'lucide-react'
 import { Uyari } from '../../components/form'
+import { useAuth } from '../../auth/AuthContext'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
 
 type Kategori = 'Oturum' | 'Kullanici' | 'Kurum' | 'Ayar' | 'Ders' | 'Sinav' | 'Not' | 'Sistem'
@@ -69,10 +70,16 @@ const tarihMetni = (s: string) =>
 export default function IslemKayitlari({
   uc = '/yonetim/islem-kayitlari',
   baslik = 'İşlem Kayıtları',
-  aciklama = 'Sistemde kimin, ne zaman, neyi değiştirdiği: girişler ve başarısız giriş denemeleri, kullanıcı ve rol işlemleri, kurum ve ayar değişiklikleri, sınav girişi, eşleştirme ve not düzeltmeleri.',
+  aciklama,
   dersId,
   rehber = 'yonetim-islem',
 }: Ozellikler = {}) {
+  // Bilgi işlem ders, sınav ve not kayıtlarını görmez; bunlar fakültenin iç işleyişidir
+  const { yoneticiMi } = useAuth()
+  const gorunenKategoriler = yoneticiMi ? kategoriler.filter((k) => k.deger !== 'Ders' && k.deger !== 'Sinav' && k.deger !== 'Not') : kategoriler
+  const metin = aciklama ?? (yoneticiMi
+    ? 'Sistemde kimin, ne zaman, ne yaptığı: girişler ve başarısız giriş denemeleri, hesap işlemleri, kurum ve ayar değişiklikleri, yedekleme. Ders, sınav ve not kayıtlarını fakültenin dekanlığı görür.'
+    : 'Fakültenizde kimin, ne zaman, neyi değiştirdiği: girişler, hesap işlemleri, bölüm ve kural değişiklikleri, sınav girişi, eşleştirme ve not düzeltmeleri.')
   const [filtre, setFiltre] = useState({ kategori: '', arama: '', baslangic: '', bitis: '', basarisiz: false, degisiklik: false })
   const [aramaKutusu, setAramaKutusu] = useState('')
   const [sayfa, setSayfa] = useState(1)
@@ -113,7 +120,7 @@ export default function IslemKayitlari({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-selcuk-lacivert">{baslik}</h2>
-            <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">{aciklama}</p>
+            <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">{metin}</p>
             {veri.data?.kapsam && (
               <p data-rehber={`${rehber}-kapsam`} className="mt-2 max-w-3xl rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">
                 <b>Gördüğünüz kayıtlar:</b> {veri.data.kapsam}.
@@ -140,7 +147,7 @@ export default function IslemKayitlari({
             Kategori
             <select className={`${kutu} mt-1 block`} value={filtre.kategori} onChange={(e) => degistir({ kategori: e.target.value })}>
               <option value="">Tümü</option>
-              {kategoriler.map((k) => <option key={k.deger} value={k.deger}>{k.ad}</option>)}
+              {gorunenKategoriler.map((k) => <option key={k.deger} value={k.deger}>{k.ad}</option>)}
             </select>
           </label>
           <label className="text-xs font-semibold text-selcuk-metin-soluk">

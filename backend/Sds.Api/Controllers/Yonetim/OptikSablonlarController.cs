@@ -35,16 +35,14 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
         [OptikAlan.OgrenciNo, OptikAlan.AdSoyad, OptikAlan.KitapcikTuru, OptikAlan.SinavTuru, OptikAlan.Cevaplar];
 
     /// <summary>
-    /// Şablonlar: yönetici hepsini, diğer kullanıcılar ortak şablonları ve kendi fakültesinin şablonlarını görür (çok fakülteli kullanım).
+    /// Şablonlar: kullanıcı ortak şablonları ve kendi fakültesinin şablonlarını görür (çok fakülteli kullanım).
     /// </summary>
     [HttpGet]
     public async Task<List<OptikSablonBilgisi>> Listele()
     {
-        int? fakulte = null;
-        var tum = User.HasClaim(Yetki.ClaimYonetici, "true");
-        if (!tum) fakulte = await KullaniciFakultesiAsync(db, User.KullaniciId());
+        var fakulte = await KullaniciFakultesiAsync(db, User.KullaniciId());
         var sablonlar = await db.OptikSablonlari.AsNoTracking().Include(s => s.Alanlar).Include(s => s.Fakulte)
-            .Where(s => tum || s.FakulteId == null || s.FakulteId == fakulte)
+            .Where(s => s.FakulteId == null || s.FakulteId == fakulte)
             .OrderBy(s => s.FakulteId != null).ThenByDescending(s => s.Varsayilan).ThenBy(s => s.Ad).ToListAsync();
         var kullanim = await db.Sinavlar.Where(s => s.OptikSablonId != null)
             .GroupBy(s => s.OptikSablonId!.Value).Select(g => new { g.Key, Sayi = g.Count() })
@@ -60,13 +58,12 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
     public async Task<ActionResult<OptikSablonBilgisi>> Ekle(OptikSablonKaydi istek)
     {
         if (await Dogrula(istek, null) is { } hata) return BadRequest(new { mesaj = hata });
-        var kapsam = (await YonetimKapsami.AlAsync(db, User))!;
-        if (!kapsam.Tum && istek.FakulteId is { } f && f != kapsam.FakulteId) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
-        var fakulteId = kapsam.Tum ? istek.FakulteId : kapsam.FakulteId;
-        if (fakulteId is { } fid && !await db.Fakulteler.AnyAsync(x => x.Id == fid)) return BadRequest(new { mesaj = "Fakülte bulunamadı." });
+        var fakulteId = (await YonetimKapsami.AlAsync(db, User)).FakulteId;
+        if (istek.FakulteId is { } f && f != fakulteId) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
+        if (!await db.Fakulteler.AnyAsync(x => x.Id == fakulteId)) return BadRequest(new { mesaj = "Fakülte bulunamadı." });
 
-        // İlk ortak şablon sistemin varsayılanı olur; fakülte şablonu fakülte varsayılanı ayrıca seçilir
-        var sablon = new OptikSablon { FakulteId = fakulteId, Varsayilan = fakulteId == null && !await db.OptikSablonlari.AnyAsync(s => s.FakulteId == null) };
+        // Yeni şablon fakülteye aittir; fakültenin varsayılanı ayrıca seçilir
+        var sablon = new OptikSablon { FakulteId = fakulteId };
         Uygula(sablon, istek);
         db.OptikSablonlari.Add(sablon);
         await db.SaveChangesAsync();
@@ -112,12 +109,12 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
             .Select(s => new OptikSablonSurumBilgisi(s.SurumNo, DateTime.SpecifyKind(s.Tarih, DateTimeKind.Utc), s.DegistirenAdi, s.SablonAdi, s.Ozet)).ToList();
     }
 
-    /// <summary>Dekanlık yalnızca kendi fakültesinin şablonlarını düzenler; ortak şablonlar yöneticiye aittir.</summary>
+    /// <summary>Dekanlık yalnızca kendi fakültesinin şablonlarını düzenler; sistemle gelen ortak şablonlar değiştirilemez.</summary>
     private async Task<ActionResult?> KapsamHatasiAsync(OptikSablon sablon)
     {
-        var kapsam = (await YonetimKapsami.AlAsync(db, User))!;
-        return kapsam.Tum || sablon.FakulteId == kapsam.FakulteId ? null
-            : StatusCode(403, new { mesaj = sablon.FakulteId == null ? "Ortak şablonları yalnızca sistem yöneticisi düzenleyebilir; fakülteniz için yeni şablon ekleyebilirsiniz." : YonetimKapsami.FakulteDisiHatasi });
+        var kapsam = await YonetimKapsami.AlAsync(db, User);
+        return sablon.FakulteId == kapsam.FakulteId ? null
+            : StatusCode(403, new { mesaj = sablon.FakulteId == null ? "Ortak şablon sistemle gelir ve değiştirilemez; fakülteniz için yeni şablon ekleyebilirsiniz." : YonetimKapsami.FakulteDisiHatasi });
     }
 
     /// <summary>Kullanıcının fakültesi: bölümünün fakültesi veya dekanlık hesabının fakültesi.</summary>

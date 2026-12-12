@@ -123,13 +123,14 @@ public class BolognaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
 
     [Fact]
     [Trait("Kabul", "K3")]
-    public async Task ProgramCiktilari_YoneticiVeBolumBaskaniDuzenler_SilinenCiktininKatkilariGider()
+    public async Task ProgramCiktilari_YalnizcaBolumBaskaniDuzenler_SilinenCiktininKatkilariGider()
     {
         var yol = $"/api/tanimlar/bolumler/{BolumId}/program-ciktilari";
         var mevcut = (await (await Admin()).GetFromJsonAsync<List<ProgramCiktisiBilgisi>>(yol))!;
         var kayit = mevcut.Select(p => new ProgramCiktisiKaydi(p.Id, p.Aciklama)).ToList();
 
-        // Öğretim elemanı düzenleyemez
+        // Öğretim elemanı ve bilgi işlem düzenleyemez (bilgi işlem okur)
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await Admin()).PutAsJsonAsync(yol, kayit)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await (await Mehmet()).PutAsJsonAsync(yol, kayit)).StatusCode);
 
         // Bölüm başkanı yeni çıktı ekler ve sıralama korunur
@@ -140,19 +141,19 @@ public class BolognaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
         var yeni = eklenmis.Last();
         Assert.Equal(mevcut.Count + 1, yeni.SiraNo);
 
-        // Yeni çıktıya bir ders katkı verir, ardından yönetici çıktıyı siler: katkı da silinir
+        // Yeni çıktıya bir ders katkı verir, ardından bölüm başkanı çıktıyı siler: katkı da silinir
         var elif = await Elif();
         var dersYolu = Yol("3301751");
         await elif.PutAsJsonAsync(dersYolu, new BolognaKaydi(5, 2, 2, false, [new(null, "Deneme öğrenme çıktısı metni", new() { [yeni.SiraNo] = 4 })]));
-        Assert.Equal(HttpStatusCode.OK, (await (await Admin()).PutAsJsonAsync(yol, kayit)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await baskan.PutAsJsonAsync(yol, kayit)).StatusCode);
         Assert.Empty(uygulama.Veritabani().CiktiKatkilari.Where(k => k.ProgramCiktisiId == yeni.Id));
         Assert.Empty((await elif.GetFromJsonAsync<BolognaBilgisi>(dersYolu))!.OgrenmeCiktilari.Single().Katkilar);
 
         // Sıra değiştirme: ilk iki çıktının yeri değişir
         var ters = new List<ProgramCiktisiKaydi> { kayit[1], kayit[0] }.Concat(kayit.Skip(2)).ToList();
-        var sirali = (await (await Admin()).PutAsJsonAsync(yol, ters)).Content.ReadFromJsonAsync<List<ProgramCiktisiBilgisi>>();
+        var sirali = (await baskan.PutAsJsonAsync(yol, ters)).Content.ReadFromJsonAsync<List<ProgramCiktisiBilgisi>>();
         Assert.Equal(mevcut[1].Id, (await sirali)![0].Id);
-        await (await Admin()).PutAsJsonAsync(yol, kayit);
+        await baskan.PutAsJsonAsync(yol, kayit);
     }
 
     [Fact]

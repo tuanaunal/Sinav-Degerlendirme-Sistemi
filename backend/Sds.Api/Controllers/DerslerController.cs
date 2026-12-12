@@ -128,7 +128,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
             return BadRequest(new { mesaj = "Dönem veya öğretim türü geçersiz." });
         var akademikDonem = await db.AkademikDonemler.FirstOrDefaultAsync(d => d.AkademikYil == istek.AkademikYil && d.Donem == istek.Donem);
         if (akademikDonem is null)
-            return BadRequest(new { mesaj = $"{istek.AkademikYil} {(istek.Donem == Donem.Guz ? "Güz" : "Bahar")} dönemi sistemde tanımlı değil. Dönemleri sistem yöneticisi tanımlar." });
+            return BadRequest(new { mesaj = $"{istek.AkademikYil} {(istek.Donem == Donem.Guz ? "Güz" : "Bahar")} dönemi sistemde tanımlı değil. Dönemleri dekanlık tanımlar." });
         if (akademikDonem.Durum != Domain.DonemDurumu.Acik)
             return BadRequest(new { mesaj = $"{TanimlarController.DonemAdi(akademikDonem)} dönemi {(akademikDonem.Durum == Domain.DonemDurumu.Arsiv ? "arşivlendi" : "kapatıldı")}; bu döneme yeni ders açılamaz." });
         var kullanici = await db.Kullanicilar.FindAsync(User.KullaniciId());
@@ -144,7 +144,7 @@ public class DerslerController(SdsDbContext db) : ControllerBase
             {
                 mesaj = benimMi
                     ? "Bu ders bu dönem için zaten panonuzda tanımlı."
-                    : "Bu ders bu dönem için başka bir öğretim üyesi tarafından tanımlanmış. Eğitmen olarak eklenmek için sistem yöneticisine başvurun."
+                    : "Bu ders bu dönem için başka bir öğretim üyesi tarafından tanımlanmış. Eğitmen olarak eklenmek için bölüm başkanınıza başvurun."
             });
         }
 

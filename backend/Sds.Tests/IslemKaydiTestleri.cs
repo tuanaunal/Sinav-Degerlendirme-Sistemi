@@ -22,6 +22,8 @@ public class IslemKaydiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     }
 
     private Task<HttpClient> Admin() => uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");
+    private Task<HttpClient> Dekanlik() => uygulama.GirisYapmisIstemciAsync(Sds.Api.Data.BaslangicVerisi.DemoDekanlik, "dekanlik.teknoloji10002*");
+    private Task<HttpClient> Baskan() => uygulama.GirisYapmisIstemciAsync(Sds.Api.Data.BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
     private Task<HttpClient> Elif() => uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
     private Task<HttpClient> Mehmet() => uygulama.GirisYapmisIstemciAsync("mehmet.kaya@selcuk.edu.tr", "mehmet.kaya20533*");
 
@@ -49,24 +51,24 @@ public class IslemKaydiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
     [Fact]
     public async Task KullaniciIslemleri_AyrintiylaKaydedilir_GeciciSifreYazilmaz_HataliIstekKaydedilmez()
     {
-        var admin = await Admin();
+        var baskan = await Baskan();
         var once = Kayitlar().Count;
 
         // Hatalı istek (geçersiz e-posta) kayıt üretmez
-        await admin.PostAsJsonAsync("/api/yonetim/kullanicilar", new KullaniciKaydi("Dr.", "Kayit", "Deneme", "gecersiz", "51001", false));
+        await baskan.PostAsJsonAsync("/api/yonetim/kullanicilar", new KullaniciKaydi("Dr.", "Kayit", "Deneme", "gecersiz", "51001"));
         Assert.Equal(once, Kayitlar().Count);
 
-        var yanit = await admin.PostAsJsonAsync("/api/yonetim/kullanicilar", new KullaniciKaydi("Dr.", "Kayit", "Deneme", "kayit.deneme@selcuk.edu.tr", "51001", false));
+        var yanit = await baskan.PostAsJsonAsync("/api/yonetim/kullanicilar", new KullaniciKaydi("Dr.", "Kayit", "Deneme", "kayit.deneme@selcuk.edu.tr", "51001"));
         var eklendi = (await yanit.Content.ReadFromJsonAsync<KullaniciEklendi>())!;
         var kayit = Kayitlar().Last();
-        Assert.Equal((IslemKategorisi.Kullanici, "Kullanıcı eklendi", "Dr. Kayit Deneme", "Sistem Yöneticisi"),
+        Assert.Equal((IslemKategorisi.Kullanici, "Kullanıcı eklendi", "Dr. Kayit Deneme", "Prof. Dr. Ahmet Arslan"),
             (kayit.Kategori, kayit.Islem, kayit.Hedef, kayit.KullaniciAdi));
         Assert.Contains("Rol: Öğretim Elemanı", kayit.Ayrinti);
         Assert.DoesNotContain(Kayitlar(), k => (k.Ayrinti ?? "").Contains(eklendi.GeciciSifre));
 
         // Güncellemede yalnızca değişen alanlar "önce → sonra" yazılır
-        await admin.PutAsJsonAsync($"/api/yonetim/kullanicilar/{eklendi.Kullanici.Id}",
-            new KullaniciGuncelleme("Dr.", "Kayit", "Deneme", "51002", false, false));
+        await baskan.PutAsJsonAsync($"/api/yonetim/kullanicilar/{eklendi.Kullanici.Id}",
+            new KullaniciGuncelleme("Dr.", "Kayit", "Deneme", "51002", false));
         var guncelleme = Kayitlar().Last();
         Assert.Equal("Kullanıcı güncellendi", guncelleme.Islem);
         Assert.Equal("Personel no: 51001 → 51002; Aktif: Evet → Hayır", guncelleme.Ayrinti);
@@ -99,7 +101,8 @@ public class IslemKaydiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         Assert.Equal(("Sınav çöp kutusuna taşındı", "3301104 Ayrık Matematik / Ara Sınav (Vize)", (int?)sinav.Id), (silme.Islem, silme.Hedef, silme.SinavId));
 
         // Ders filtresiyle listelenir
-        var sayfa = await (await Admin()).GetFromJsonAsync<IslemKaydiSayfasi>($"{Liste}?dersId={dersId}");
+        Assert.Empty((await (await Admin()).GetFromJsonAsync<IslemKaydiSayfasi>($"{Liste}?dersId={dersId}"))!.Kayitlar); // bilgi işlem ders kaydı görmez
+        var sayfa = await (await Dekanlik()).GetFromJsonAsync<IslemKaydiSayfasi>($"{Liste}?dersId={dersId}");
         Assert.Equal(["Sınav çöp kutusuna taşındı", "Sınav dosyaları yüklendi"], sayfa!.Kayitlar.Take(2).Select(k => k.Islem));
     }
 

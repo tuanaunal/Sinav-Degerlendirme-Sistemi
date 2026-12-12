@@ -9,8 +9,8 @@ Yönerge (madde 58): *KVKK ve kurum bilgi güvenliği kurallarına uyulur; yedek
 | Öğrenci numarası, ad soyad | Öğrenci | Sonucun öğrenciyle eşleştirilmesi | Dersin öğretim elemanları; toplu raporlarda maskelenir | Arşivlenmiş dönemde saklama süresi dolunca anonimleştirilir |
 | Optik cevaplar, soru puanları, notlar | Öğrenci | Ölçme-değerlendirme, ÖÇ/PÇ analizi, MÜDEK | Dersin öğretim elemanları; bölüm başkanı/dekanlık kimliksiz | Kimlik anonimleştirilse de istatistik için kimliksiz kalır |
 | Not değişikliği geçmişi | Öğrenci, öğretim elemanı | Hesap verebilirlik | Dersin öğretim elemanları | Değiştirilemez; öğrenci kimliği anonimleştirmeyle maskelenir |
-| Ad soyad, e-posta, personel no, şifre özeti | Personel | Kimlik doğrulama, yetkilendirme | Sistem yöneticisi | Hesap süresince; şifre yalnızca BCrypt özeti |
-| İşlem kayıtları (kim, ne, ne zaman, IP) | Personel | Bilgi güvenliği ve denetim | Sistem yöneticisi | Değiştirilemez (yasal yükümlülük) |
+| Ad soyad, e-posta, personel no, şifre özeti | Personel | Kimlik doğrulama, yetkilendirme | Hesabı yöneten bir üst kademe | Hesap süresince; şifre yalnızca BCrypt özeti |
+| İşlem kayıtları (kim, ne, ne zaman, IP) | Personel | Bilgi güvenliği ve denetim | Bilgi işlem (ders ve not kayıtları hariç), dekanlık ve bölüm başkanı kendi kapsamında | Değiştirilemez (yasal yükümlülük) |
 | Yapay zekâya gönderilen veriler | Öğrenci, soru | Öneri üretimi | Kimliksizleştirilerek gönderilir | Çağrı kayıtları değiştirilemez |
 
 ## Teknik önlemler

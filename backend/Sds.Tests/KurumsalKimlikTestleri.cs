@@ -71,10 +71,10 @@ public class KurumsalKimlikTestleri(KurumsalUygulama uygulama) : IClassFixture<K
         Assert.Contains("bilgi işlem", await unuttum.Content.ReadAsStringAsync());
         Assert.Empty(uygulama.Veritabani().SifreSifirlamaTalepleri.Where(t => t.Kullanici.Eposta == "mehmet.kaya@selcuk.edu.tr").ToList());
 
-        // Sistem yöneticisi yerel şifresiyle girer ve kurumsal hesabın şifresini sıfırlayamaz
-        var admin = await uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");
+        // Bölüm başkanı kurumsal hesabın şifresini sıfırlayamaz (şifre üniversitenin dizin servisindedir)
+        var baskan = await uygulama.GirisYapmisIstemciAsync(Sds.Api.Data.BaslangicVerisi.DemoBolumBaskani, SahteDizin.DogruSifre);
         var mehmetId = uygulama.Veritabani().Kullanicilar.Single(k => k.Eposta == "mehmet.kaya@selcuk.edu.tr").Id;
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"/api/yonetim/kullanicilar/{mehmetId}/sifre-sifirla", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await baskan.PostAsync($"/api/yonetim/kullanicilar/{mehmetId}/sifre-sifirla", null)).StatusCode);
 
         // Dizin servisine ulaşılamazsa kurumsal hesap giremez (yerel şifreye düşülmez); yönetici yine girer
         uygulama.Dizin.Ulasilamaz = true;

@@ -148,7 +148,7 @@ export default function BolognaBilgileri() {
           </div>
         )}
         {pcler.length === 0 && (
-          <Uyari tur="uyari">Bölümün program çıktıları henüz tanımlanmamış. Sistem yöneticisi veya bölüm başkanı Kurum ve Dönemler ekranından tanımlar.</Uyari>
+          <Uyari tur="uyari">Bölümün program çıktıları henüz tanımlanmamış. Bölüm başkanı Bölüm Panosu'ndaki Program Çıktıları penceresinden tanımlar.</Uyari>
         )}
       </div>
 

@@ -19,7 +19,7 @@ public class YardimciTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
         return d!.FullName;
     }
 
-    private Task<HttpClient> Admin() => uygulama.GirisYapmisIstemciAsync("admin@selcuk.edu.tr", "admin10001*");
+    private Task<HttpClient> Baskan() => uygulama.GirisYapmisIstemciAsync(Sds.Api.Data.BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
     private Task<HttpClient> Elif() => uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
     private Task<HttpClient> Mehmet() => uygulama.GirisYapmisIstemciAsync("mehmet.kaya@selcuk.edu.tr", "mehmet.kaya20533*");
 
@@ -104,31 +104,30 @@ public class YardimciTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygul
 
     [Fact]
     [Trait("Kabul", "K2")]
-    public async Task Yonetici_SorumluyuSecer_DigerleriYardimciOlur()
+    public async Task BolumBaskani_SorumluyuSecer_DigerleriYardimciOlur()
     {
-        var admin = await Admin();
+        var baskan = await Baskan();
         var dersId = DersId("3302205"); // Mehmet'in dersi
         List<EgitmenOzeti> Ekip() => uygulama.Veritabani().DersEgitmenleri.Where(e => e.DersId == dersId)
             .Select(e => new EgitmenOzeti(e.KullaniciId, "", e.Gorev.ToString())).OrderBy(e => e.Id).ToList();
 
         // Sorumlu belirtilmeden Elif eklenir: mevcut sorumlu (Mehmet) korunur, Elif yardımcı olur
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/yonetim/dersler/{dersId}/egitmenler", new EgitmenAtama([ElifId, MehmetId]))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await baskan.PutAsJsonAsync($"/api/birim/dersler/{dersId}/ekip", new EgitmenAtama([ElifId, MehmetId]))).StatusCode);
         Assert.Equal("Sorumlu", Ekip().Single(e => e.Id == MehmetId).Gorev);
         Assert.Equal("Yardimci", Ekip().Single(e => e.Id == ElifId).Gorev);
 
         // Sorumlu Elif yapılır; tek sorumlu kalır
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/yonetim/dersler/{dersId}/egitmenler", new EgitmenAtama([ElifId, MehmetId], ElifId))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await baskan.PutAsJsonAsync($"/api/birim/dersler/{dersId}/ekip", new EgitmenAtama([ElifId, MehmetId], ElifId))).StatusCode);
         Assert.Equal(["Sorumlu"], Ekip().Where(e => e.Id == ElifId).Select(e => e.Gorev));
         Assert.Single(Ekip(), e => e.Gorev == "Sorumlu");
-        var satir = (await admin.GetFromJsonAsync<List<DersSatiri>>("/api/yonetim/dersler"))!.Single(d => d.Id == dersId);
-        Assert.Equal("Sorumlu", satir.Egitmenler[0].Gorev);
+        Assert.Equal("Sorumlu", (await baskan.GetFromJsonAsync<DersEkibi>($"/api/birim/dersler/{dersId}/ekip"))!.Ekip[0].Gorev);
 
         // Sorumlu listede olmalı
         Assert.Equal(HttpStatusCode.BadRequest,
-            (await admin.PutAsJsonAsync($"/api/yonetim/dersler/{dersId}/egitmenler", new EgitmenAtama([MehmetId], ElifId))).StatusCode);
+            (await baskan.PutAsJsonAsync($"/api/birim/dersler/{dersId}/ekip", new EgitmenAtama([MehmetId], ElifId))).StatusCode);
 
         // Sorumlu çıkarılırsa listenin ilki sorumlu olur
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/yonetim/dersler/{dersId}/egitmenler", new EgitmenAtama([MehmetId]))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await baskan.PutAsJsonAsync($"/api/birim/dersler/{dersId}/ekip", new EgitmenAtama([MehmetId]))).StatusCode);
         Assert.Equal([new EgitmenOzeti(MehmetId, "", "Sorumlu")], Ekip());
     }
 
