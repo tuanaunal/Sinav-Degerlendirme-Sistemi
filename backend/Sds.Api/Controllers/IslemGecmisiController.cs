@@ -39,6 +39,15 @@ public class IslemGecmisiController(SdsDbContext db) : ControllerBase
         return await IslemKayitlariController.ExcelAsync(this, IslemKayitlariController.Filtrele(sorgu, filtre), k => k.KullaniciId == ben);
     }
 
+    /// <summary>Filtreye uyan kayıtların belgesi (PDF, Word veya Excel).</summary>
+    [HttpGet("rapor")]
+    public async Task<IActionResult> Rapor([FromQuery] IslemFiltresi filtre, [FromQuery] string? bicim = null)
+    {
+        var (sorgu, _) = await KapsamAsync();
+        var ben = User.KullaniciId();
+        return await IslemKayitlariController.RaporAsync(this, db, IslemKayitlariController.Filtrele(sorgu, filtre), k => k.KullaniciId == ben, bicim);
+    }
+
     /// <summary>Kullanıcının görebildiği kayıtlar ve bunun açıklaması</summary>
     private async Task<(IQueryable<IslemKaydi> Sorgu, string Kapsam)> KapsamAsync()
     {

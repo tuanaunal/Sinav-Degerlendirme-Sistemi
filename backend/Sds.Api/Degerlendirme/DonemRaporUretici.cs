@@ -10,7 +10,7 @@ public static class DonemRaporUretici
     private const string FormAdi = "DÖNEM ANALİZ RAPORU";
 
     /// <param name="kimlikGizli">Öğrenci kimlikleri gizlenmiş mi (rapora not düşülür)</param>
-    public static (byte[] Icerik, string DosyaAdi) Uret(DonemAnaliziYaniti a, bool kimlikGizli = false)
+    public static (byte[] Icerik, string DosyaAdi) Uret(DonemAnaliziYaniti a, string bolum, bool kimlikGizli = false)
     {
         var g = a.Genel;
         var o = a.Ozet;
@@ -24,7 +24,7 @@ public static class DonemRaporUretici
 
         // ---------------------------------------------------------------- Kurs Özeti
         var ws = wb.AddWorksheet("Kurs Özeti");
-        UstBilgi(ws, baslik, "1/4", 10, FormAdi);
+        UstBilgi(ws, bolum, baslik, "1/4", 10, FormAdi);
         Bolum(ws, 8, 1, 4, "DERS BİLGİLERİ");
         Bolum(ws, 8, 6, 10, "DEĞERLENDİRME ESASLARI");
         var dersBilgi = new (string, string)[]
@@ -104,7 +104,7 @@ public static class DonemRaporUretici
 
         // ---------------------------------------------------------------- Öğrenci Puanları
         var wo = wb.AddWorksheet("Öğrenci Puanları");
-        UstBilgi(wo, baslik, "2/4", 11, FormAdi);
+        UstBilgi(wo, bolum, baslik, "2/4", 11, FormAdi);
         Basliklar(wo, 8, 1, ["S.N", "ÖĞR. NO", "ÖĞRENCİ ADI SOYADI", "VİZE", "FİNAL", "BÜTÜNLEME", "ETKİN SINAV", "AĞIRLIKLI ORT.", "HARF", "DURUM", "AÇIKLAMA"]);
         if (kimlikGizli)
         {
@@ -150,7 +150,7 @@ public static class DonemRaporUretici
             var bonusVar = bilesenler.Any(b => b.Grup == "Bonus");
             var grupSutunu = 3 + bilesenler.Count + 1;
             var sonSutun = grupSutunu + 2;
-            UstBilgi(wb2, baslik, "Ek", Math.Max(sonSutun, 6), FormAdi);
+            UstBilgi(wb2, bolum, baslik, "Ek", Math.Max(sonSutun, 6), FormAdi);
             Basliklar(wb2, 8, 1, ["S.N", "ÖĞR. NO", "ÖĞRENCİ ADI SOYADI",
                 .. bilesenler.Select(b => b.Grup == "Bonus" ? $"{b.Ad.ToUpper(Tr)} (EN FAZLA +{b.Agirlik})" : $"{b.Ad.ToUpper(Tr)} (%{b.Etkin:0.##})"),
                 $"ARA SINAV GRUBU (%{g.VizeAgirligi})", $"DÖNEM SONU GRUBU (%{g.FinalAgirligi})", "AĞIRLIKLI ORT."]);
@@ -193,7 +193,7 @@ public static class DonemRaporUretici
 
         // ---------------------------------------------------------------- Sınav İstatistikleri
         var wsi = wb.AddWorksheet("Sınav İstatistikleri");
-        UstBilgi(wsi, baslik, "3/4", 13, FormAdi);
+        UstBilgi(wsi, bolum, baslik, "3/4", 13, FormAdi);
         Basliklar(wsi, 8, 1, ["SINAV", "FORMAT", "TARİH", "SORU SAYISI", "KAYITLI", "GİREN", "GİRMEYEN", "ORTALAMA", "MEDYAN", "STD. SAPMA", "MİN / MAKS", "BAŞARI ORANI", "KATILIM"]);
         var sr = 9;
         foreach (var s in a.Sinavlar)
@@ -226,7 +226,7 @@ public static class DonemRaporUretici
         var wc = wb.AddWorksheet("Öğrenme Çıktıları");
         var sinavAdlari = a.Sinavlar.Select(s => s.Sinav).ToList();
         var son = 3 + sinavAdlari.Count;
-        UstBilgi(wc, baslik, "4/4", Math.Max(son, 6), FormAdi);
+        UstBilgi(wc, bolum, baslik, "4/4", Math.Max(son, 6), FormAdi);
         Basliklar(wc, 8, 1, ["NO", "ÖĞRENME ÇIKTISI", .. sinavAdlari.Select(s => $"{s.ToUpper(Tr)} BAŞARISI"), "DÖNEM BAŞARISI"]);
         var cr = 9;
         foreach (var c in a.Ciktilar)
@@ -259,7 +259,7 @@ public static class DonemRaporUretici
         Sayfa(wc, XLPageOrientation.Landscape);
 
         if (a.ProgramCiktilari is { Count: > 0 } pcler)
-            ProgramCiktisiSayfasi(wb, pcler, ws2 => UstBilgi(ws2, baslik, "Ek", 6, FormAdi),
+            ProgramCiktisiSayfasi(wb, pcler, ws2 => UstBilgi(ws2, bolum, baslik, "Ek", 6, FormAdi),
                 "Program çıktısı başarısı, katkı veren öğrenme çıktılarının dönem başarılarının katkı düzeyiyle ağırlıklı ortalamasıdır.");
 
         using var ms = new MemoryStream();

@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
+using Sds.Api.Degerlendirme.Raporlama;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers;
@@ -97,6 +98,18 @@ public partial class SoruBankasiController(SdsDbContext db) : ControllerBase
         var liste = new List<BankaSorusuBilgisi>();
         foreach (var s in sorular) liste.Add(await BilgiAsync(s, metinGorunur));
         return new BankaListesi(ders.Kod, ders.Ad, metinGorunur, metinGorunur, liste.OrderByDescending(x => x.KullanimSayisi).ThenBy(x => x.Id).ToList());
+    }
+
+    /// <summary>Soru bankası raporu (PDF, Word veya Excel). Soru metinleri ekrandaki gibi yalnızca dersin öğretim elemanlarına yazılır.</summary>
+    [HttpGet("dersler/{dersId:int}/rapor")]
+    public async Task<IActionResult> Rapor(int dersId, string? bicim = null)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        var liste = await DersBankasi(dersId);
+        if (liste.Value is not { } l) return liste.Result!;
+        var ders = await RaporImzalari.DersiAsync(db, dersId);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporEkBelgeleri.SoruBankasi(ders, l) with { Imzalar = [RaporImzalari.Sorumlu(ders)] }, b);
+        return File(icerik, mime, ad);
     }
 
     [HttpPut("{id:int}")]

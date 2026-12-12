@@ -123,6 +123,17 @@ public class SoruBankasiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
         var bb = (await baskan.GetFromJsonAsync<BankaListesi>($"/api/soru-bankasi/dersler/{yeniDers}"))!;
         Assert.False(bb.MetinGorunur);
         Assert.All(bb.Sorular, s => Assert.Null(s.Metin));
+        // İndirilen belgede de aynı kural: eğitmenin belgesinde soru metni vardır, bölüm başkanınınkinde yoktur
+        async Task<string> Belge(HttpClient istemci)
+        {
+            using var doc = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(
+                new MemoryStream(await istemci.GetByteArrayAsync($"/api/soru-bankasi/dersler/{yeniDers}/rapor?bicim=docx")), false);
+            return doc.MainDocumentPart!.Document.Body!.InnerText;
+        }
+        Assert.Contains("en büyük", await Belge(elif));
+        var baskanBelgesi = await Belge(baskan);
+        Assert.DoesNotContain("en büyük", baskanBelgesi);
+        Assert.Contains("sınav güvenliği için gizlidir", baskanBelgesi);
         Assert.Equal(50m, bb.Sorular.Single(x => x.Id == yigin).SonBasari);
         Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync(Yol(yeniSinav))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PostAsJsonAsync(Yol(yeniSinav), new[] { new BankayaEkle(3) })).StatusCode);

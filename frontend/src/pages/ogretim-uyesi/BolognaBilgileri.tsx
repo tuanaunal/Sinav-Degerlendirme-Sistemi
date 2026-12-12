@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Download, FileUp, Loader2, Plus, Save, Trash2 } from 'lucide-react'
+import RaporIndir from '../../components/RaporIndir'
 import Sayfa from '../../components/layout/Sayfa'
 import { Uyari } from '../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
@@ -110,6 +111,8 @@ export default function BolognaBilgileri() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <RaporIndir rehber="bologna-form" yol={`/dersler/${dersId}/bologna/rapor`} etiket="Ders Bilgi Formu" dosyaAdi={`${b.kod}_Ders_Bilgi_Formu`} onHata={setHata}
+            title="Ders bilgileri, öğrenme çıktıları ve katkı matrisi (PDF, Word, Excel)" />
           <button data-rehber="bologna-excel-indir" className="btn-ikincil" onClick={() => { setHata(null); dosyaIndir(`/dersler/${dersId}/bologna/excel`, `Bologna_${b.kod}.xlsx`).catch((e) => setHata(hataMesaji(e))) }}>
             <Download className="h-4 w-4" /> Excel Şablonu
           </button>

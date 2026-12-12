@@ -4,6 +4,7 @@ using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Controllers;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme.Raporlama;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Degerlendirme;
@@ -27,15 +28,10 @@ public static class ResmiFormUretici
     /// <param name="kimlikAcik">true: öğrenci numarası ve adı açık yazılır (yalnızca dersin eğitmeninin kendi arşivi için)</param>
     public static async Task<(byte[] Icerik, string DosyaAdi)> UretAsync(SdsDbContext db, Sinav sinav, bool kimlikAcik = false)
     {
-        var gizle = new KimlikGizleyici(!kimlikAcik);
-        var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
-        var ders = await db.Dersler.AsNoTracking().Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == sinav.DersId);
-        var sorular = await db.SinavSorulari.AsNoTracking().Where(q => q.SinavId == sinav.Id).OrderBy(q => q.SoruNo).ToListAsync();
-        var harfler = (await KuralServisi.DersIcinAsync(db, ders)).Harfler;
-        var sonuclar = await db.SinavSonuclari.AsNoTracking().Include(s => s.Ogrenci).Include(s => s.Eklemeler).Include(s => s.SoruCevaplari)
-            .Where(s => s.SinavId == sinav.Id).OrderBy(s => s.Ogrenci.OgrenciNo).ToListAsync();
+        var (gizle, analiz, ders, sorular, araliklar, sonuclar) = await VeriAsync(db, sinav, kimlikAcik);
+        var bolum = ders.Bolum.Ad;
 
-        decimal Not(SinavSonucu s) => Math.Round(s.DuzeltilmisPuan(sinav.MaksimumPuan) * 100 / sinav.MaksimumPuan, 2);
+        decimal Not(SinavSonucu s) => Yuzluk(s, sinav);
         var girenler = sonuclar.Where(s => s.SinavaGirdi).ToList();
         var turAdi = SinavAnahtari.Ad(sinav);
         var ogretimTuru = ders.OgretimTuru == OgretimTuru.NormalOgretim ? "NÖ" : "İÖ";
@@ -47,7 +43,7 @@ public static class ResmiFormUretici
 
         // ---------------------------------------------------------------- Analiz
         var ws = wb.AddWorksheet("Analiz");
-        UstBilgi(ws, baslik, "1/3", 10, dokumanNo: AnalizDokumanNo);
+        UstBilgi(ws, bolum, baslik, "1/3", 10, dokumanNo: AnalizDokumanNo);
 
         var r = 8;
         Bolum(ws, r, 1, 4, "DERS BİLGİLERİ");
@@ -75,25 +71,13 @@ public static class ResmiFormUretici
             if (i < sinavBilgi.Length) Satir(ws, r + 1 + i, 6, sinavBilgi[i].Item1, 7, 8, sinavBilgi[i].Item2);
         }
 
-        // Puan aralıkları (harf tablosundan; FF aralığı 0-15 ve 16-49 olarak ikiye ayrılır)
-        var araliklar = new List<(string Etiket, int Alt, int Ust)>();
-        foreach (var h in harfler)
-        {
-            if (h.AltSinir == 0 && h.UstSinir > 15)
-            {
-                araliklar.Add(($"16 - {h.UstSinir}", 16, h.UstSinir));
-                araliklar.Add(("0 - 15", 0, 15));
-            }
-            else araliklar.Add(($"{h.AltSinir} - {h.UstSinir}", h.AltSinir, h.UstSinir));
-        }
         var ar = r + 11;
         Bolum(ws, ar, 1, 4, "PUAN ARALIKLARINA GÖRE DAĞILIM");
         Basliklar(ws, ar + 1, 1, ["ARALIK", "", "ÖĞ. SAY.", "YÜZDE"]);
         ws.Range(ar + 1, 1, ar + 1, 2).Merge();
         for (var i = 0; i < araliklar.Count; i++)
         {
-            var (etiket, alt, ust) = araliklar[i];
-            var sayi = yuzlukler.Count(p => { var y = (int)Math.Round(p, MidpointRounding.AwayFromZero); return y >= alt && y <= ust; });
+            var (etiket, sayi) = araliklar[i];
             var satir = ar + 2 + i;
             ws.Range(satir, 1, satir, 2).Merge().Value = etiket;
             ws.Cell(satir, 3).Value = sayi;
@@ -184,7 +168,7 @@ public static class ResmiFormUretici
         // ---------------------------------------------------------------- Liste
         var wl = wb.AddWorksheet("Liste");
         var sonSutun = 4 + sorular.Count;
-        UstBilgi(wl, baslik, "2/3", sonSutun, dokumanNo: AnalizDokumanNo);
+        UstBilgi(wl, bolum, baslik, "2/3", sonSutun, dokumanNo: AnalizDokumanNo);
         wl.Range(8, 1, 8, 4).Merge().Value = "SORULARA GÖRE ORT. PUANLAR";
         wl.Range(8, 1, 8, 4).Style.Font.SetBold().Fill.SetBackgroundColor(BaslikZemin).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
         for (var i = 0; i < sorular.Count; i++)
@@ -231,22 +215,11 @@ public static class ResmiFormUretici
 
         // ---------------------------------------------------------------- İÖK Kağıt
         var wi = wb.AddWorksheet("İÖK Kağıt");
-        UstBilgi(wi, baslik, "1/1", sonSutun, "İYİ/ORTA/KÖTÜ SINAV KAĞIDI BİLGİLERİ", KagitDokumanNo, "06.02.2025", "01");
-        int Tam(SinavSonucu s) => (int)Math.Round(Not(s), MidpointRounding.AwayFromZero);
+        UstBilgi(wi, bolum, baslik, "1/1", sonSutun, "İYİ/ORTA/KÖTÜ SINAV KAĞIDI BİLGİLERİ", KagitDokumanNo, "06.02.2025", "01");
         var ir2 = 8;
         if (girenler.Count > 0)
         {
-            var enYuksek = girenler.Max(Tam);
-            var enDusuk = girenler.Min(Tam);
-            // Ortanca kağıt: puanı medyana en yakın olan puan değeri
-            var medyan = analiz.Ozet.Medyan ?? 0;
-            var orta = girenler.Select(Tam).Distinct().OrderBy(p => Math.Abs(p - medyan)).ThenByDescending(p => p).First();
-            foreach (var (baslikMetni, puan) in new[]
-            {
-                ($"DERSTE EN YÜKSEK PUAN ALAN ÖĞRENCİLER ({enYuksek} Puan)", enYuksek),
-                ($"DERSTE ORTA DÜZEY (MEDYANA EN YAKIN) PUAN ALAN ÖĞRENCİLER ({orta} Puan)", orta),
-                ($"DERSTE EN DÜŞÜK PUAN ALAN ÖĞRENCİLER ({enDusuk} Puan)", enDusuk),
-            })
+            foreach (var (baslikMetni, kagitlar) in OrnekGruplari(girenler, sinav, analiz))
             {
                 var rg = wi.Range(ir2, 1, ir2, sonSutun).Merge();
                 rg.Value = baslikMetni;
@@ -254,7 +227,7 @@ public static class ResmiFormUretici
                 Basliklar(wi, ir2 + 1, 1, ["SN", "ÖĞR. NO", "ÖĞRENCİ ADI SOYADI", "PUAN", .. sorular.Select(q => q.SoruNo.ToString())]);
                 var k = ir2 + 2;
                 var n = 1;
-                foreach (var s in girenler.Where(g => Tam(g) == puan).OrderBy(g => g.Ogrenci.OgrenciNo))
+                foreach (var s in kagitlar)
                 {
                     wi.Cell(k, 1).Value = n++;
                     wi.Cell(k, 2).Value = gizle.No(s.Ogrenci.OgrenciNo);
@@ -276,10 +249,10 @@ public static class ResmiFormUretici
         Sayfa(wi, XLPageOrientation.Landscape);
 
         if (analiz.ProgramCiktilari is { Count: > 0 } pcler)
-            ProgramCiktisiSayfasi(wb, pcler, ws2 => UstBilgi(ws2, baslik, "Ek", 6, dokumanNo: AnalizDokumanNo),
+            ProgramCiktisiSayfasi(wb, pcler, ws2 => UstBilgi(ws2, bolum, baslik, "Ek", 6, dokumanNo: AnalizDokumanNo),
                 "Program çıktısı başarısı, katkı veren öğrenme çıktılarının bu sınavdaki başarı oranlarının katkı düzeyiyle ağırlıklı ortalamasıdır.");
 
-        MaddeAnaliziSayfasi(wb, analiz, ws2 => UstBilgi(ws2, baslik, "Ek", 6, dokumanNo: AnalizDokumanNo));
+        MaddeAnaliziSayfasi(wb, analiz, ws2 => UstBilgi(ws2, bolum, baslik, "Ek", 6, dokumanNo: AnalizDokumanNo));
 
         // Öğretim elemanının kabul ettiği (veya düzenlediği / kendi yazdığı) iyileştirme önerileri
         var oneriler = await db.IyilestirmeOnerileri.AsNoTracking()
@@ -288,7 +261,7 @@ public static class ResmiFormUretici
         if (oneriler.Count > 0)
         {
             var wo = wb.AddWorksheet("İyileştirme Önerileri");
-            UstBilgi(wo, baslik, "Ek", 4, dokumanNo: AnalizDokumanNo);
+            UstBilgi(wo, bolum, baslik, "Ek", 4, dokumanNo: AnalizDokumanNo);
             Basliklar(wo, 8, 1, ["NO", "ÖNERİ", "GEREKÇE (ANALİZ VERİSİ)", "KARAR"]);
             var or2 = 9;
             foreach (var o in oneriler)
@@ -312,6 +285,105 @@ public static class ResmiFormUretici
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return (ms.ToArray(), $"{ders.Kod}_{Ascii(SinavAnahtari.DosyaAdi(turAdi))}_Sinav_Basarisi_Analiz_Formu.xlsx");
+    }
+
+    private record FormVerisi(KimlikGizleyici Gizle, SinavAnaliziYaniti Analiz, Ders Ders, List<SinavSorusu> Sorular, List<(string Etiket, int Sayi)> Araliklar, List<SinavSonucu> Sonuclar);
+
+    /// <summary>Formun verisi; Excel, PDF ve Word aynı veriden üretilir.</summary>
+    private static async Task<FormVerisi> VeriAsync(SdsDbContext db, Sinav sinav, bool kimlikAcik)
+    {
+        var gizle = new KimlikGizleyici(!kimlikAcik);
+        var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
+        var ders = await db.Dersler.AsNoTracking().Include(d => d.Bolum).ThenInclude(b => b.Fakulte).Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == sinav.DersId);
+        var sorular = await db.SinavSorulari.AsNoTracking().Where(q => q.SinavId == sinav.Id).OrderBy(q => q.SoruNo).ToListAsync();
+        var harfler = (await KuralServisi.DersIcinAsync(db, ders)).Harfler;
+        var sonuclar = await db.SinavSonuclari.AsNoTracking().Include(s => s.Ogrenci).Include(s => s.Eklemeler).Include(s => s.SoruCevaplari)
+            .Where(s => s.SinavId == sinav.Id).OrderBy(s => s.Ogrenci.OgrenciNo).ToListAsync();
+
+        // Puan aralıkları (harf tablosundan; FF aralığı 0-15 ve 16-49 olarak ikiye ayrılır)
+        var yuvarlak = sonuclar.Where(s => s.SinavaGirdi).Select(s => Tam(s, sinav)).ToList();
+        var araliklar = harfler.SelectMany(h => h.AltSinir == 0 && h.UstSinir > 15 ? new[] { (16, h.UstSinir), (0, 15) } : [(h.AltSinir, h.UstSinir)])
+            .Select(x => ($"{x.Item1} - {x.Item2}", yuvarlak.Count(y => y >= x.Item1 && y <= x.Item2))).ToList();
+        return new(gizle, analiz, ders, sorular, araliklar, sonuclar);
+    }
+
+    /// <summary>Sınav notunun 100 üzerinden karşılığı</summary>
+    private static decimal Yuzluk(SinavSonucu s, Sinav sinav) => Math.Round(s.DuzeltilmisPuan(sinav.MaksimumPuan) * 100 / sinav.MaksimumPuan, 2);
+
+    private static int Tam(SinavSonucu s, Sinav sinav) => (int)Math.Round(Yuzluk(s, sinav), MidpointRounding.AwayFromZero);
+
+    /// <summary>En yüksek, medyana en yakın ve en düşük tam puanı alan öğrenciler (formun "İyi/Orta/Kötü" sayfası).</summary>
+    private static List<(string Baslik, List<SinavSonucu> Kagitlar)> OrnekGruplari(List<SinavSonucu> girenler, Sinav sinav, SinavAnaliziYaniti analiz)
+    {
+        if (girenler.Count == 0) return [];
+        var puanlar = girenler.Select(s => Tam(s, sinav)).Distinct().ToList();
+        var medyan = analiz.Ozet.Medyan ?? 0;
+        var orta = puanlar.OrderBy(p => Math.Abs(p - medyan)).ThenByDescending(p => p).First();
+        return new[]
+        {
+            ($"DERSTE EN YÜKSEK PUAN ALAN ÖĞRENCİLER ({puanlar.Max()} Puan)", puanlar.Max()),
+            ($"DERSTE ORTA DÜZEY (MEDYANA EN YAKIN) PUAN ALAN ÖĞRENCİLER ({orta} Puan)", orta),
+            ($"DERSTE EN DÜŞÜK PUAN ALAN ÖĞRENCİLER ({puanlar.Min()} Puan)", puanlar.Min()),
+        }.Select(g => (g.Item1, girenler.Where(s => Tam(s, sinav) == g.Item2).OrderBy(s => s.Ogrenci.OgrenciNo).ToList())).ToList();
+    }
+
+    /// <summary>
+    /// Formun PDF ve Word hali: Excel'deki sayfaların içeriği (analiz, öğrenci listesi ve soru puanları, iyi/orta/kötü kâğıtlar,
+    /// program çıktıları, kabul edilmiş öneriler) tek belgede, resmî rapor düzeninde.
+    /// </summary>
+    public static async Task<RaporBelgesi> BelgeAsync(SdsDbContext db, Sinav sinav, bool kimlikAcik = false)
+    {
+        var (gizle, analiz, ders, sorular, araliklar, sonuclar) = await VeriAsync(db, sinav, kimlikAcik);
+        var girenler = sonuclar.Where(s => s.SinavaGirdi).ToList();
+        var yuzlukler = girenler.Select(s => Yuzluk(s, sinav)).ToList();
+        var haric = yuzlukler.Where(p => p > 15).ToList();
+        var turAdi = SinavAnahtari.Ad(sinav);
+        var esik = analiz.Esikler?.CiktiBasariEsigi ?? 50;
+
+        // Sayfa genişliğine sığması için soru sütunları 20'şerli tablolara bölünür
+        List<RaporOgesi> SoruPuanlari(List<SinavSonucu> liste) => sorular.Chunk(20).Select(grup => (RaporOgesi)new RaporTablosu(
+            ["S.N", "ÖĞRENCİ NO", "AD SOYAD", "PUAN", .. grup.Select(q => $"S{q.SoruNo}")],
+            liste.Select((s, i) => (string[])
+            [
+                (i + 1).ToString(), gizle.No(s.Ogrenci.OgrenciNo), gizle.Ad(s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad), s.SinavaGirdi ? Sayi(Yuzluk(s, sinav)) : "Girmedi",
+                .. grup.Select(q => s.SinavaGirdi ? Sayi(s.SoruCevaplari.FirstOrDefault(c => c.SoruNo == q.SoruNo)?.Puan ?? 0) : "-"),
+            ]).ToList(), [1.2f, 2.6f, 5, 2, .. grup.Select(_ => 1f)], "Öğrenci yok.")).ToList();
+
+        var bolumler = new List<RaporBolumu>
+        {
+            new("Ders ve Sınav Bilgileri", [new RaporBilgileri([
+                ("Doküman No", AnalizDokumanNo), ("Sınıfı", ders.Sinif.ToString()), ("Sınav Tarihi", sinav.Tarih?.ToString("dd.MM.yyyy") ?? "-"),
+                ("Grup Sayısı", sinav.KitapcikSayisi.ToString()),
+                ("Soru Sayısı", sinav.Format == SinavFormati.Karma ? $"{sinav.SoruSayisi} ({sinav.TestSoruSayisi} test + {sinav.KlasikSoruSayisi} klasik)" : sinav.SoruSayisi.ToString()),
+                ("Dersi Alan Öğrenci", sonuclar.Count.ToString()), ("Sınava Giren", girenler.Count.ToString()), ("Sınava Girmeyen", (sonuclar.Count - girenler.Count).ToString()),
+                ("Ortalama (0-15 Dahil)", Sayi(analiz.Ozet.Ortalama)), ("Ortalama (0-15 Hariç)", Sayi(haric.Count > 0 ? Math.Round(haric.Average(), 2) : null)),
+                ("Standart Sapma", Sayi(analiz.Ozet.StandartSapma)), ("Medyan", Sayi(analiz.Ozet.Medyan)),
+                ("En Düşük / En Yüksek", $"{Sayi(analiz.Ozet.EnDusuk)} / {Sayi(analiz.Ozet.EnYuksek)}"),
+                ("Geçme Sınırı", $"{analiz.GecmeSiniri} puan"), ("Başarı Oranı", analiz.BasariOrani is { } bo ? $"%{Sayi(bo)}" : "-"),
+            ])]),
+            new("Puan Aralıklarına Göre Dağılım", [new RaporTablosu(["ARALIK", .. araliklar.Select(x => x.Etiket)],
+                [["Öğrenci Sayısı", .. araliklar.Select(x => x.Sayi.ToString())],
+                 ["Yüzde", .. araliklar.Select(x => $"%{SinavAnalizServisi.Yuzde(x.Sayi, girenler.Count).ToString("0.#", Tr)}")]], [2, .. araliklar.Select(_ => 1f)])]),
+            new("Öğrenme Çıktıları", [RaporIcerikleri.CiktiTablosu(analiz.Ciktilar, esik)]),
+        };
+        if (analiz.Ciktilar.Count > 0)
+            bolumler.Add(new("Soruların Ders Öğrenim Çıktıları ile İlişkilendirilmesi", sorular.Chunk(25).Select(grup => (RaporOgesi)new RaporTablosu(
+                ["SORU NO", .. grup.Select(q => q.SoruNo.ToString())],
+                analiz.Ciktilar.Select(c => (string[])[$"ÖÇ{c.SiraNo}", .. grup.Select(q => c.Sorular.Contains(q.SoruNo) ? "X" : "")]).ToList(), [2, .. grup.Select(_ => 1f)])).ToList()));
+        if (analiz.ProgramCiktilari is { Count: > 0 } pc) bolumler.Add(new("Program Çıktıları", [RaporIcerikleri.ProgramCiktisiTablosu(pc)]));
+        bolumler.Add(new("Öğrenci Listesi ve Soru Puanları", [
+            .. SoruPuanlari([.. girenler, .. sonuclar.Where(s => !s.SinavaGirdi)]), new RaporParagrafi("PUAN: sınav notunun 100 üzerinden karşılığı.", true)]));
+        bolumler.Add(new("İyi / Orta / Kötü Sınav Kâğıtları", [
+            .. OrnekGruplari(girenler, sinav, analiz).SelectMany(g => new RaporOgesi[] { new RaporParagrafi(g.Baslik) }.Concat(SoruPuanlari(g.Kagitlar))),
+            new RaporParagrafi("Bu öğrencilerin sınav kâğıtları ders dosyasında iyi / orta / kötü örnek olarak arşivlenmelidir.", true)]));
+        var oneriler = await db.IyilestirmeOnerileri.AsNoTracking()
+            .Where(o => o.SinavId == sinav.Id && (o.Durum == OneriDurumu.Kabul || o.Durum == OneriDurumu.Duzenlendi)).OrderBy(o => o.Sira).ToListAsync();
+        if (oneriler.Count > 0) bolumler.Add(new("İyileştirme Önerileri", [RaporIcerikleri.OneriTablosu(oneriler, false)]));
+        bolumler.Add(new("Sınavın Değerlendirmesi", [new RaporParagrafi(string.IsNullOrWhiteSpace(sinav.DegerlendirmeMetni) ? OtomatikDegerlendirme(analiz) : sinav.DegerlendirmeMetni)]));
+
+        return new RaporBelgesi("Sınav Başarısı Analiz ve Değerlendirme Formu", RaporUstBilgisi.Olustur(ders, turAdi), bolumler,
+            $"{ders.Kod}_{Ascii(SinavAnahtari.DosyaAdi(turAdi))}_Sinav_Basarisi_Analiz_Formu", Yatay: true,
+            AltNot: gizle.Aciklama ?? "Kimlikli belgedir; kişisel veri içerir.", Imzalar: [RaporImzalari.Sorumlu(ders)]);
     }
 
     /// <summary>
@@ -364,14 +436,14 @@ public static class ResmiFormUretici
         return sb.ToString();
     }
 
-    internal static void UstBilgi(IXLWorksheet ws, string dersBasligi, string sayfaNo, int sonSutun, string formAdi = "SINAV BAŞARISI ANALİZ VE DEĞERLENDİRME FORMU",
+    internal static void UstBilgi(IXLWorksheet ws, string bolum, string dersBasligi, string sayfaNo, int sonSutun, string formAdi = "SINAV BAŞARISI ANALİZ VE DEĞERLENDİRME FORMU",
         string dokumanNo = "", string revizyonTarihi = "", string revizyonNo = "")
     {
         using (var logo = Assembly.GetExecutingAssembly().GetManifestResourceStream("selcuk-logo.png"))
             if (logo is not null) ws.AddPicture(logo).MoveTo(ws.Cell(1, 1), 4, 2).WithSize(78, 78);
 
         var orta = Math.Max(3, sonSutun - 3);
-        string[] satirlar = ["T.C.", "SELÇUK ÜNİVERSİTESİ", "BİLGİSAYAR MÜHENDİSLİĞİ BÖLÜMÜ", dersBasligi, formAdi];
+        string[] satirlar = ["T.C.", "SELÇUK ÜNİVERSİTESİ", $"{bolum.ToUpper(Tr)} BÖLÜMÜ", dersBasligi, formAdi];
         for (var i = 0; i < satirlar.Length; i++)
         {
             var rg = ws.Range(1 + i, 2, 1 + i, orta).Merge();

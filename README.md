@@ -262,11 +262,16 @@ açıktır ve indirme işlem kaydına yazılır. Raporlar resmî yazı düzenind
 numaralı bölümler, çizgili tablolar, dağılım ve başarı grafikleri, tarih, sayfa numarası ve imza alanı (hazırlayan, onaylayan).
 Raporlarda yapay zekâ veya model adı geçmez; sayısı tutmayan yorum uyarıları yalnızca ekranda gösterilir. PDF için QuestPDF (Community lisansı), Word için OpenXML, Excel için ClosedXML kullanılır.
 
+**Bölüm bölüm indirme ve diğer belgeler:** Sınav analizi, dönem değerlendirme ve birim raporu ekranlarında bölüm başlıklarının
+yanındaki "İndir" düğmesi yalnızca o bölümü indirir (API'de `kisim`, ör. `soru-analizi`). Resmî form, sınav ve bileşen not listeleri,
+değerlendirme planı, ders bilgi formu (Bologna), soru bankası, MÜDEK kaydı, birim ders listesi ve işlem kayıtları da PDF, Word ve
+Excel olarak iner. Kimlikli not listelerini yalnızca ders ekibi açık görür; işlem kayıtlarının PDF ve Word hali en yeni 1.000 kayıttır.
+
 **Sürekli iyileştirme (MÜDEK):** Ders sayfasında, ders kodunun tüm dönemlerindeki önlemler listelenir: görülen sorun, hedef
 (öğrenme çıktısı, program çıktısı veya genel), kararlaştırılan önlem, uygulama dönemi, önceki başarı ve uygulama dönemindeki dönem
 analizinden otomatik okunan sonraki başarı ile fark. Çıktı tanımı dönemler arasında değiştiyse belirtilir. Öğretim elemanı durumu
 (planlandı, uygulandı, değerlendirildi) ve etkiyi (etkili, kısmen etkili, etkisiz) kaydeder; kabul edilmiş iyileştirme önerileri tek
-tıkla önleme dönüştürülür. "MÜDEK Kaydı" Excel olarak indirilir; uygulanmış önlemler silinemez.
+tıkla önleme dönüştürülür. "MÜDEK Kaydı" PDF, Word veya Excel olarak indirilir; uygulanmış önlemler silinemez.
 
 **İyileştirme önerileri:** Analiz ekranında yapay zekâ, sınavın soru ve çıktı istatistiklerine dayanarak öneri üretir (öğrenci
 kimliği gönderilmez). Her öneri gerekçe sayılarıyla (ör. "S17 B şıkkı %78,3") gelir; bu sayılar gerçek analizle karşılaştırılır,

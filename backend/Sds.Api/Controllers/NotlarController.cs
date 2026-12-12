@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
+using Sds.Api.Degerlendirme.Raporlama;
 using Sds.Api.Domain;
 using Sds.Api.Dosyalar;
 
@@ -341,6 +342,21 @@ public class NotlarController(SdsDbContext db) : ControllerBase
         wb.SaveAs(ms);
         return File(ms.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"{ders.Kod}_{turAdi}_Sinav_Notlari.xlsx");
+    }
+
+    /// <summary>Not listesi (PDF, Word veya Excel). Kimlikli olduğu için yalnızca ders ekibi indirir ve indirme işlem kaydına yazılır.</summary>
+    [HttpGet("rapor")]
+    public async Task<IActionResult> Rapor(int id, [FromServices] IslemGunlugu gunluk, string? bicim = null)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
+        if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
+        var ders = await RaporImzalari.DersiAsync(db, sinav.DersId);
+        await gunluk.YazAsync(IslemKategorisi.Not, "Not listesi indirildi", $"{ders.Kod} {ders.Ad} / {SinavAnahtari.Ad(sinav)}", RaporBicimleri.Uzanti(b).ToUpperInvariant(), sinav.DersId, sinav.Id);
+        if (b == RaporBicimi.Excel) return await Excel(id);
+        var gecmis = await GecmisListesi(db.NotDegisiklikleri.Where(d => d.SinavId == id));
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporEkBelgeleri.NotListesi(ders, sinav, await Liste(sinav), gecmis) with { Imzalar = [RaporImzalari.Sorumlu(ders)] }, b);
+        return File(icerik, mime, ad);
     }
 
     internal static string TurAdi(NotDegisiklikTuru t) => t switch

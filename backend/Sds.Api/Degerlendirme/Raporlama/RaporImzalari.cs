@@ -12,6 +12,10 @@ public static class RaporImzalari
 {
     private const string Atanmamis = "………………………………";
 
+    /// <summary>Üst bilgi ve imza alanı için gereken ilişkileriyle ders</summary>
+    public static Task<Ders> DersiAsync(SdsDbContext db, int dersId) => db.Dersler.AsNoTracking()
+        .Include(d => d.Bolum).ThenInclude(b => b.Fakulte).Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == dersId);
+
     public static RaporImzasi Sorumlu(Ders ders) => new("Hazırlayan",
         ders.Egitmenler.OrderBy(e => e.Gorev).Select(e => e.Kullanici.TamAd).FirstOrDefault() ?? Atanmamis, "Dersin Sorumlu Öğretim Elemanı");
 

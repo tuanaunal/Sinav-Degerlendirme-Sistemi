@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { ArrowUpDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, History, ListOrdered, Loader2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react'
+import { ArrowUpDown, ChevronLeft, ChevronRight, FileSpreadsheet, History, ListOrdered, Loader2, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react'
+import RaporIndir from '../../../components/RaporIndir'
 import Modal from '../../../components/Modal'
 import { Alan, Uyari } from '../../../components/form'
-import { api, dosyaIndir, hataMesaji } from '../../../lib/api'
+import { api, hataMesaji } from '../../../lib/api'
 import { puanYaz, sinavAnahtari, type SinavBilgisi } from '../../../lib/sinav'
 import { dersSorgulari } from '../../../lib/dersler'
 import { GerekceAlani, NotGecmisiTablosu } from '../../../components/NotGecmisi'
@@ -221,9 +222,8 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <button data-rehber="sinav4-excel" className="btn-ikincil" onClick={() => dosyaIndir(`/sinavlar/${sinav.id}/notlar/excel`, 'Sinav_Notlari.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
-          <Download className="h-4 w-4" /> Excel'e Aktar
-        </button>
+        <RaporIndir rehber="sinav4-excel" yol={`/sinavlar/${sinav.id}/notlar/rapor`} etiket="Not Listesi" dosyaAdi="Sinav_Not_Listesi" onHata={setIndirHata}
+          title="Öğrenci notları ve gerekçeli not değişiklikleri (PDF, Word, Excel); indirme işlem kaydına yazılır" />
         {sorumlu && (
           <button data-rehber="sinav4-sil" className="btn bg-red-600 text-white hover:bg-red-700" onClick={() => setSilOnay(true)}>
             <Trash2 className="h-4 w-4" /> Sınavı Sil

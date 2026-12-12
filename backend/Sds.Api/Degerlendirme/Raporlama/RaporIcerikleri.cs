@@ -46,7 +46,7 @@ public static class RaporIcerikleri
         return v.Count == 0 ? [] : [new RaporGrafikleri(new RaporGrafigi($"{ad} (%) — kesik çizgi: hedef %{Sayi(esik)}", v, true, esik))];
     }
 
-    private static RaporTablosu CiktiTablosu(List<CiktiAnalizi> ciktilar, int esik) => new(
+    internal static RaporTablosu CiktiTablosu(List<CiktiAnalizi> ciktilar, int esik) => new(
         ["ÇIKTI", "AÇIKLAMA", "SORULAR", "TOPLAM PUAN", "ÖĞRENCİ SAYISI", "BAŞARI", "DURUM"],
         ciktilar.Select(c => new[]
         {
@@ -54,7 +54,7 @@ public static class RaporIcerikleri
             Sayi(c.ToplamPuan), c.OgrenciSayisi.ToString(), Yuzde(c.BasariOrani), CiktiDurumu(c.Durum, esik),
         }).ToList(), [0.9f, 5.2f, 1.4f, 1.2f, 1.3f, 1.1f, 2.3f], "Bu derste öğrenme çıktısı tanımlı değil.");
 
-    private static RaporTablosu ProgramCiktisiTablosu(List<ProgramCiktisiAnalizi> pc) => new(
+    internal static RaporTablosu ProgramCiktisiTablosu(List<ProgramCiktisiAnalizi> pc) => new(
         ["PÇ", "AÇIKLAMA", "KATKI VEREN ÖÇ (DÜZEY)", "BAŞARI", "DURUM"],
         pc.Select(p => new[]
         {
@@ -102,6 +102,8 @@ public static class RaporIcerikleri
                 new RaporParagrafi("Başarı: sorudan alınan ortalama puanın soru puanına oranı. Güçlük p büyüdükçe soru kolaylaşır; ayırt edicilik D, üst ve alt %27 grupların farkıdır.", true),
             ]),
         };
+        if (SikDagilimi(a) is { } siklar) bolumler.Add(siklar);
+        if (PuanDilimleri(a) is { } dilimler) bolumler.Add(dilimler);
         if (a.MaddeAnalizi is { } m)
             bolumler.Add(new("Madde Analizi", m.Yeterli
                 ? [new RaporBilgileri([
@@ -124,7 +126,38 @@ public static class RaporIcerikleri
             AltNot: "Toplu rapordur; öğrenci kimlikleri gizlidir. Değerler sistemdeki sınav analiziyle aynıdır.");
     }
 
-    private static RaporTablosu OneriTablosu(List<IyilestirmeOnerisi> oneriler, bool sinavSutunu) => new(
+    /// <summary>Test sorularında öğrencilerin şık tercihleri. Doğru cevap yıldızla gösterilir, en çok yönelinen yanlış seçenek ayrı sütundadır.</summary>
+    private static RaporBolumu? SikDagilimi(SinavAnaliziYaniti a)
+    {
+        var test = a.Sorular.Where(q => !q.Klasik && q.SikOranlari.Count > 0).ToList();
+        if (test.Count == 0) return null;
+        var siklar = test.SelectMany(q => q.SikOranlari.Keys).Distinct().OrderBy(k => k.Length == 1 ? 0 : 1).ThenBy(k => k, StringComparer.Ordinal).ToList();
+        return new("Şık Dağılımı", [
+            new RaporTablosu(["SORU", "DOĞRU CEVAP", .. siklar.Select(k => k.ToUpper(Tr)), "EN ÇOK SEÇİLEN YANLIŞ"],
+                test.Select(q =>
+                {
+                    bool Dogru(string k) => k.Length == 1 && q.DogruCevap?.Contains(k) == true;
+                    var yanlis = q.SikOranlari.Where(x => x.Key.Length == 1 && x.Value > 0 && !Dogru(x.Key)).OrderByDescending(x => x.Value).FirstOrDefault();
+                    return (string[])[$"S{q.SoruNo}", q.Iptal ? "İptal" : q.DogruCevap ?? "-",
+                        .. siklar.Select(k => q.SikOranlari.TryGetValue(k, out var v) ? $"{Yuzde(v)}{(Dogru(k) ? " *" : "")}" : "-"),
+                        yanlis.Key is null || q.Iptal ? "-" : $"{yanlis.Key} ({Yuzde(yanlis.Value)})"];
+                }).ToList(), [0.8f, 1.1f, .. siklar.Select(_ => 1.1f), 1.8f]),
+            new RaporParagrafi("Oranlar, sınava giren öğrencilerin o seçeneği işaretleme yüzdesidir. Yıldız: doğru cevap.", true),
+        ]);
+    }
+
+    /// <summary>Klasik (açık uçlu) sorularda öğrencilerin, sorunun puanına göre dilimlere dağılımı.</summary>
+    private static RaporBolumu? PuanDilimleri(SinavAnaliziYaniti a)
+    {
+        var sorular = a.Sorular.Where(q => q.PuanDagilimi is { Count: > 0 }).ToList();
+        return sorular.Count == 0 ? null : new("Klasik Soruların Puan Dilimleri", [
+            new RaporTablosu(["SORU", "PUAN", .. sorular[0].PuanDagilimi!.Select(d => d.Etiket == "0" ? "0 PUAN" : d.Etiket.ToUpper(Tr))],
+                sorular.Select(q => (string[])[$"S{q.SoruNo}", Sayi(q.Puan), .. q.PuanDagilimi!.Select(d => d.Sayi.ToString())]).ToList()),
+            new RaporParagrafi("Dilimler, öğrencinin o sorudan aldığı puanın sorunun puanına oranıdır; hücreler öğrenci sayısıdır.", true),
+        ]);
+    }
+
+    internal static RaporTablosu OneriTablosu(List<IyilestirmeOnerisi> oneriler, bool sinavSutunu) => new(
         sinavSutunu ? ["SINAV", "ÖNERİ", "GEREKÇE (ANALİZ VERİSİ)"] : ["NO", "ÖNERİ", "GEREKÇE (ANALİZ VERİSİ)"],
         oneriler.Select((o, i) => new[]
         {

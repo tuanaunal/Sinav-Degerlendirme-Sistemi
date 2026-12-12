@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
+using Sds.Api.Degerlendirme.Raporlama;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers;
@@ -177,6 +178,18 @@ public class BolognaController(SdsDbContext db) : ControllerBase
         using var akis = new MemoryStream();
         kitap.SaveAs(akis);
         return File(akis.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Bologna_{b.Kod}.xlsx");
+    }
+
+    /// <summary>Ders bilgi formu (PDF, Word veya Excel): AKTS, saatler, öğrenme çıktıları ve program çıktılarına katkı matrisi.</summary>
+    [HttpGet("rapor")]
+    public async Task<IActionResult> Rapor(int id, string? bicim = null)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        var sonuc = await Getir(id);
+        if (sonuc.Value is not { } bilgi) return sonuc.Result!;
+        var ders = await RaporImzalari.DersiAsync(db, id);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporEkBelgeleri.Bologna(ders, bilgi) with { Imzalar = await RaporImzalari.DersAsync(db, ders) }, b);
+        return File(icerik, mime, ad);
     }
 
     /// <summary>

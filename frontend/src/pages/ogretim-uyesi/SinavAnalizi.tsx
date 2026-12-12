@@ -2,19 +2,19 @@ import { Fragment, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft, BarChart3, Bot, CheckCircle2, Download, FileText, ListChecks, Loader2, Printer, Save, Search, Sparkles, Target, TrendingUp, Users,
+  ArrowLeft, BarChart3, Bot, CheckCircle2, FileText, ListChecks, Loader2, Printer, Save, Search, Sparkles, Target, TrendingUp, Users,
 } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import ProgramCiktisiBasarisi, { type ProgramCiktisiAnalizi } from '../../components/ProgramCiktisiBasarisi'
 import IyilestirmeOnerileri from './IyilestirmeOnerileri'
 import RaporGonderimKarti from '../../components/RaporGonderimKarti'
-import RaporIndir from '../../components/RaporIndir'
+import RaporIndir, { BolumBasligi } from '../../components/RaporIndir'
 import OrnekKagitlar from '../../components/OrnekKagitlar'
 import SinavSoruBankasi from '../../components/SinavSoruBankasi'
 import YzUyarisi from '../../components/YzUyarisi'
 import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
-import { api, dosyaIndir, hataMesaji } from '../../lib/api'
+import { api, hataMesaji } from '../../lib/api'
 import { dersKokYolu, dersSorgulari, sinavFormatiAdi, sinavTuruAdi, yoldanSinavTuru, type SinavFormati, type SinavTuru } from '../../lib/dersler'
 import { puanYaz, sinavSorgusu, yuzdeYaz } from '../../lib/sinav'
 
@@ -123,10 +123,11 @@ export default function SinavAnalizi() {
   const a = analiz.data
   const g = a.genel
   const acikUclu = g.format === 'AcikUclu'
+  const raporYolu = `/sinavlar/${sinav.data.id}/analiz/rapor`
 
   const puanDagilimi = (
   <section data-rehber="analiz-puan-dagilimi" className={`kart p-5 ${acikUclu ? '' : 'mt-5'}`}>
-      <h2 className="font-bold">Puan Dağılımı Grafiği</h2>
+      <BolumBasligi rapor={raporYolu} kisim="puan-ve-harf-dagilimi" ad={<h2 className="font-bold">Puan Dağılımı Grafiği</h2>} />
       <p className="text-sm text-selcuk-metin-soluk">Öğrenci puan aralıklarına göre frekans dağılımı (100 üzerinden)</p>
       <div className="mt-4">
         <CubukGrafik baslik="Puan dağılımı" veri={a.puanDagilimi.map((d) => ({ etiket: d.etiket, deger: d.sayi, aciklama: `Öğrenci sayısı: ${d.sayi}` }))} />
@@ -159,15 +160,11 @@ export default function SinavAnalizi() {
           <button data-rehber="analiz-yazdir" className="btn-ikincil" onClick={() => window.print()}><Printer className="h-4 w-4" /> Yazdır</button>
           <RaporIndir rehber="analiz-sinav-raporu" yol={`/sinavlar/${sinav.data!.id}/analiz/rapor`} etiket="Sınav Raporu" dosyaAdi="Sinav_Raporu" onHata={setIndirHata} birincil
             title="Ortak üst bilgili sınav raporu (öğrenci kimlikleri gizli)" />
-          <button data-rehber="analiz-resmi-form" className="btn-ikincil" title="Bölümün resmi Sınav Başarısı Analiz ve Değerlendirme Formu (öğrenci kimlikleri gizli)"
-            onClick={() => dosyaIndir(`/sinavlar/${sinav.data!.id}/resmi-form`, 'Sinav_Basarisi_Analiz_Formu.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
-            <Download className="h-4 w-4" /> Resmi Form
-          </button>
+          <RaporIndir rehber="analiz-resmi-form" yol={`/sinavlar/${sinav.data!.id}/resmi-form`} etiket="Resmî Form" dosyaAdi="Sinav_Basarisi_Analiz_Formu" onHata={setIndirHata}
+            title="Bölümün resmî Sınav Başarısı Analiz ve Değerlendirme Formu (öğrenci kimlikleri gizli)" />
           {!a.kimlikGizli && (
-            <button data-rehber="analiz-kimlikli-form" className="btn-ikincil" title="Örnek kâğıtları bulmak ve kendi arşiviniz için; indirme işlem kaydına yazılır"
-              onClick={() => dosyaIndir(`/sinavlar/${sinav.data!.id}/resmi-form?kimlik=acik`, 'Sinav_Basarisi_Analiz_Formu_Kimlikli.xlsx').catch((e) => setIndirHata(hataMesaji(e)))}>
-              <Download className="h-4 w-4" /> Kimlikli Form
-            </button>
+            <RaporIndir rehber="analiz-kimlikli-form" yol={`/sinavlar/${sinav.data!.id}/resmi-form?kimlik=acik`} etiket="Kimlikli Form" dosyaAdi="Sinav_Basarisi_Analiz_Formu_Kimlikli" onHata={setIndirHata}
+              title="Örnek kâğıtları bulmak ve kendi arşiviniz için; indirme işlem kaydına yazılır" />
           )}
         </div>
       </div>
@@ -201,7 +198,7 @@ export default function SinavAnalizi() {
       ) : (
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(260px,1fr)_2fr]">
         <section data-rehber="analiz-genel-bilgiler" className="kart">
-          <h2 className="border-b border-slate-100 px-5 py-3.5 font-bold">Genel Bilgiler</h2>
+          <BolumBasligi className="border-b border-slate-100 px-5 py-3.5" rapor={raporYolu} kisim="sinav-bilgileri" ad={<h2 className="font-bold">Genel Bilgiler</h2>} />
           <dl className="divide-y divide-slate-100 px-5 py-2 text-sm">
             {[
               ['Ders Adı', g.dersAdi], ['Ders Kodu', g.dersKodu], ['Dönem', `${g.akademikYil} ${g.donem}`],
@@ -225,7 +222,7 @@ export default function SinavAnalizi() {
 
       {!acikUclu && (
       <section data-rehber="analiz-soru-basarisi" className="kart mt-5 p-5">
-        <h2 className="font-bold">Soru Bazlı Başarı Analizi</h2>
+        <BolumBasligi rapor={raporYolu} kisim="soru-analizi" ad={<h2 className="font-bold">Soru Bazlı Başarı Analizi</h2>} />
         <p className="text-sm text-selcuk-metin-soluk">
           {acikUclu ? 'Her sorudan alınan ortalama puanın soru puanına oranı' : 'Her sorunun genel doğruluk oranları (A kitapçığı sırasıyla)'}
         </p>
@@ -254,7 +251,7 @@ export default function SinavAnalizi() {
 
       {!acikUclu && (
         <section data-rehber="analiz-sik-dagilimi" className="kart mt-5 p-5">
-          <h2 className="font-bold">Şık Bazlı Seçenek Dağılımı</h2>
+          <BolumBasligi rapor={raporYolu} kisim="sik-dagilimi" ad={<h2 className="font-bold">Şık Bazlı Seçenek Dağılımı</h2>} />
           <p className="text-sm text-selcuk-metin-soluk">Her soru için öğrencilerin şık seçim oranları; yanlışlarda hangi seçeneğe yönelindiği</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {a.sorular.filter((s) => !s.klasik).map((s) => <SikKarti key={s.soruNo} soru={s} />)}
@@ -262,7 +259,7 @@ export default function SinavAnalizi() {
         </section>
       )}
 
-      {a.maddeAnalizi && <MaddeAnaliziBolumu sorular={a.sorular} ozet={a.maddeAnalizi} />}
+      {a.maddeAnalizi && <MaddeAnaliziBolumu rapor={raporYolu} sorular={a.sorular} ozet={a.maddeAnalizi} />}
 
       {a.ornekKagitlar && a.ornekKagitlar.length > 0 && (
         <OrnekKagitlar sinavId={sinav.data!.id} onHata={setIndirHata}
@@ -271,7 +268,7 @@ export default function SinavAnalizi() {
 
       {acikUclu && (
         <section data-rehber="analiz-harf-notu" className="kart mt-5 p-5">
-          <h2 className="font-bold">Harf Notu Dağılımı</h2>
+          <BolumBasligi rapor={raporYolu} kisim="puan-ve-harf-dagilimi" ad={<h2 className="font-bold">Harf Notu Dağılımı</h2>} />
           <p className="text-sm text-selcuk-metin-soluk">Bu sınavın puanına göre öğrencilerin harf notları (Selçuk Üniversitesi mutlak değerlendirme)</p>
           <div className="mt-4">
             <CubukGrafik baslik="Harf notu dağılımı" veri={a.harfDagilimi.map((h) => ({ etiket: h.harf, deger: h.sayi, renk: HARF_RENGI[h.durum], aciklama: `${h.sayi} öğrenci · ${h.durum}` }))} />
@@ -279,9 +276,9 @@ export default function SinavAnalizi() {
         </section>
       )}
 
-      <CiktiBolumu ciktilar={a.ciktilar} esikler={a.esikler} />
+      <CiktiBolumu rapor={raporYolu} ciktilar={a.ciktilar} esikler={a.esikler} />
 
-      {a.ciktilar.some((c) => c.durum !== 'Olculmedi') && <ProgramCiktisiBasarisi pcler={a.programCiktilari ?? []} dersId={Number(dersId)} />}
+      {a.ciktilar.some((c) => c.durum !== 'Olculmedi') && <ProgramCiktisiBasarisi rapor={raporYolu} pcler={a.programCiktilari ?? []} dersId={Number(dersId)} />}
 
       <IyilestirmeOnerileri sinavId={sinav.data.id} dersId={sinav.data.dersId} egitmen={!a.kimlikGizli} />
       {!a.kimlikGizli && <SinavSoruBankasi sinavId={sinav.data.id} dersId={sinav.data.dersId} />}
@@ -310,6 +307,7 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
   const anahtar = ['sinav', sinavId, 'degerlendirme']
   const veri = useQuery({ queryKey: anahtar, queryFn: async () => (await api.get<Degerlendirme>(`/sinavlar/${sinavId}/degerlendirme`)).data })
   const [taslak, setTaslak] = useState<string | null>(null)
+  const [indirHata, setIndirHata] = useState<string | null>(null)
   // Metin yapay zekâ taslağından geldiyse taslağın çağrı kaydı kaydedilirken gönderilir (model kayda geçer)
   const [yzTaslagi, setYzTaslagi] = useState<DegerlendirmeTaslagi | null>(null)
   const metin = taslak ?? veri.data?.kayitli ?? ''
@@ -328,7 +326,7 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
   if (!duzenleyebilir) {
     return (
       <section data-rehber="analiz-degerlendirme" className="kart mt-5 p-5">
-        <h2 className="font-bold">Sınavın Değerlendirmesi</h2>
+        <BolumBasligi rapor={`/sinavlar/${sinavId}/analiz/rapor`} kisim="sinavin-degerlendirmesi" ad={<h2 className="font-bold">Sınavın Değerlendirmesi</h2>} />
         <p className="mt-0.5 text-xs text-selcuk-metin-soluk">
           {veri.data?.kayitli
             ? `Ders ekibinin yazdığı değerlendirme. ${yazanMetni(veri.data) ?? ''}`
@@ -351,7 +349,9 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
           </p>
           {yazanMetni(veri.data) && <p className="mt-0.5 text-xs font-semibold text-selcuk-metin-soluk">{yazanMetni(veri.data)}</p>}
         </div>
-        <div className="yazdirma-gizle flex flex-wrap gap-2">
+        <div className="yazdirma-gizle flex flex-wrap items-center gap-2">
+          <RaporIndir yol={`/sinavlar/${sinavId}/analiz/rapor?kisim=sinavin-degerlendirmesi`} etiket="İndir" dosyaAdi="Sinavin_Degerlendirmesi" onHata={setIndirHata}
+            title="Kaydedilmiş değerlendirme metnini indir (PDF, Word, Excel)" />
           <button data-rehber="analiz-yz-taslak" className="btn-ikincil" disabled={!veri.data || yzUret.isPending} onClick={() => yzUret.mutate()}
             title="Yapay zekâ sınav istatistiklerinden bir taslak yazar; sayılar analizle karşılaştırılır. Kaydetmeden önce düzenleyebilirsiniz.">
             {yzUret.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />} Yapay zekâ ile taslak oluştur
@@ -365,6 +365,7 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
         </div>
       </div>
       {veri.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(veri.error)}</Uyari></div>}
+      {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}
       {kaydet.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari></div>}
       {kaydet.isSuccess && !degisti && <div className="mt-3"><Uyari tur="basari">Değerlendirme kaydedildi.</Uyari></div>}
       {yzUret.isPending && <p className="mt-3 text-xs text-selcuk-metin-soluk">Yapay zekâ taslağı hazırlanıyor; sağlayıcı yoğunsa bu birkaç dakika sürebilir…</p>}
@@ -408,11 +409,11 @@ const CIKTI_DURUMU: Record<CiktiAnalizi['durum'], { ad: string; stil: string }> 
  * Öğrenme çıktısı analizi: ölçen soru sayısı, toplam puan, başarı, ilişkili öğrenci sayısı ve durum; satır açılınca başarının
  * hangi sorulardan nasıl hesaplandığı (pay, soru puanı, ortalama) görünür. Eşikler notlandırma kurallarındaki sürümden gelir.
  */
-function CiktiBolumu({ ciktilar, esikler }: { ciktilar: CiktiAnalizi[]; esikler: Analiz['esikler'] }) {
+function CiktiBolumu({ ciktilar, esikler, rapor }: { rapor: string; ciktilar: CiktiAnalizi[]; esikler: Analiz['esikler'] }) {
   const [acik, setAcik] = useState<number | null>(null)
   return (
     <section data-rehber="analiz-ogrenme-ciktilari" className="kart mt-5 p-5">
-      <h2 className="font-bold">Öğrenme Çıktıları ve Soru Eşleşmeleri</h2>
+      <BolumBasligi rapor={rapor} kisim="ogrenme-ciktilari" ad={<h2 className="font-bold">Öğrenme Çıktıları ve Soru Eşleşmeleri</h2>} />
       {esikler && (
         <p className="text-xs text-selcuk-metin-soluk">
           Başarı eşiği %{esikler.ciktiBasariEsigi}; en az {esikler.minimumOgrenci} öğrenciyle ölçülmeyen çıktı "Yetersiz veri" sayılır (notlandırma kurallarında ayarlanır).
@@ -514,12 +515,12 @@ const DILIM_RENKLERI = ['#e2e8f0', '#dbeafe', '#93c5fd', '#3b82f6', '#1d4ed8', '
  * Madde analizi: her sorunun güçlük ve ayırt edicilik indeksi, açık uçlu sorularda puan dağılımı ve sınavın güvenirliği.
  * Yönerge: "yeterli veri varsa madde güçlük ve ayırt edicilik".
  */
-function MaddeAnaliziBolumu({ sorular, ozet }: { sorular: SoruAnalizi[]; ozet: MaddeAnaliziOzeti }) {
+function MaddeAnaliziBolumu({ sorular, ozet, rapor }: { rapor: string; sorular: SoruAnalizi[]; ozet: MaddeAnaliziOzeti }) {
   const acikVar = sorular.some((q) => q.puanDagilimi)
   const sorunlu = sorular.filter((q) => !q.iptal && q.ayirtEdicilik != null && q.ayirtEdicilik < 0.2)
   return (
     <section data-rehber="analiz-madde" className="kart mt-5 p-5">
-      <h2 className="font-bold">Madde Analizi</h2>
+      <BolumBasligi rapor={rapor} kisim="madde-analizi" ad={<h2 className="font-bold">Madde Analizi</h2>} />
       <p className="text-sm text-selcuk-metin-soluk">
         Güçlük (p): sorudan alınan ortalama puanın soru puanına oranı. Ayırt edicilik (D): toplam puana göre üst ve alt %27'lik grupların
         bu sorudaki başarı farkı; soru başarılı ve başarısız öğrencileri ne kadar ayırıyor.

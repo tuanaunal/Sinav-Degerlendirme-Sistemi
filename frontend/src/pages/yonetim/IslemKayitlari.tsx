@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowRight, ChevronLeft, ChevronRight, Download, Loader2, Lock, Search, XCircle } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Loader2, Lock, Search, XCircle } from 'lucide-react'
+import RaporIndir from '../../components/RaporIndir'
 import { Uyari } from '../../components/form'
 import { useAuth } from '../../auth/AuthContext'
-import { api, dosyaIndir, hataMesaji } from '../../lib/api'
+import { api, hataMesaji } from '../../lib/api'
 
 type Kategori = 'Oturum' | 'Kullanici' | 'Kurum' | 'Ayar' | 'Ders' | 'Sinav' | 'Not' | 'Sistem'
 
@@ -130,9 +131,8 @@ export default function IslemKayitlari({
               <Lock className="h-3.5 w-3.5" /> Kayıtlar değiştirilemez ve silinemez; şifreler hiçbir kayda yazılmaz.
             </p>
           </div>
-          <button data-rehber={`${rehber}-excel`} className="btn-ikincil" onClick={() => { setIndirHata(null); dosyaIndir(`${uc}/excel?${parametreler()}`, 'Islem_Kayitlari.xlsx').catch((e) => setIndirHata(hataMesaji(e))) }}>
-            <Download className="h-4 w-4" /> Excel'e Aktar
-          </button>
+          <RaporIndir rehber={`${rehber}-excel`} yol={`${uc}/rapor?${parametreler()}`} etiket="Kayıtları İndir" dosyaAdi="Islem_Kayitlari" onHata={setIndirHata}
+            title="Süzülen kayıtlar (PDF, Word, Excel). PDF ve Word en yeni 1.000 kaydı içerir." />
         </div>
         {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}
 

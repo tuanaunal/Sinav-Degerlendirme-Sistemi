@@ -194,7 +194,7 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
         var yanit = await OrnekKagitlar(id, sayi);
         if (yanit.Value is not { } ok) return yanit.Result!;
         var sinav = (await db.Sinavlar.AsNoTracking().FirstAsync(s => s.Id == id));
-        var ders = await RaporDersi(sinav.DersId);
+        var ders = await RaporImzalari.DersiAsync(db, sinav.DersId);
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
         var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.OrnekKagitlar(ders, analiz, ok) with { Imzalar = [RaporImzalari.Sorumlu(ders)] }, b);
         if (!ok.KimlikGizli)
@@ -203,14 +203,15 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
         return File(icerik, mime, ad);
     }
 
-    /// <summary>Sınav Başarısı Analiz ve Değerlendirme Formu (Analiz, Liste, İÖK Kağıt sayfaları).</summary>
+    /// <summary>Sınav Başarısı Analiz ve Değerlendirme Formu (varsayılan Excel: Analiz, Liste, İÖK Kağıt sayfaları; bicim=pdf veya docx).</summary>
     /// <remarks>
     /// Öğrenci kimlikleri varsayılan olarak gizlidir. <paramref name="kimlik"/>=acik ile kimlikli form yalnızca dersin eğitmenince
     /// (kendi arşivi ve örnek kâğıtları bulmak için) indirilebilir; bu indirme işlem kaydına yazılır.
     /// </remarks>
     [HttpGet("~/api/sinavlar/{id:int}/resmi-form")]
-    public async Task<IActionResult> ResmiForm(int id, string? kimlik = null)
+    public async Task<IActionResult> ResmiForm(int id, string? kimlik = null, string? bicim = null)
     {
+        if (RaporBicimleri.Coz(bicim, RaporBicimi.Excel) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
         var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Form için sınav girişinin en az not düzenleme adımına kadar tamamlanması gerekir." });
@@ -221,8 +222,8 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
                 return StatusCode(403, new { mesaj = "Kimlikli form yalnızca dersin öğretim elemanlarınca indirilebilir." });
             await gunluk.YazAsync(IslemKategorisi.Sinav, "Kimlikli resmi form indirildi", await SinavHedefi(sinav), sinavId: sinav.Id, dersId: sinav.DersId);
         }
-        var (icerik, ad) = await ResmiFormUretici.UretAsync(db, sinav, acik);
-        return File(icerik, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ad);
+        var (icerik, mime, ad) = await FormAsync(sinav, acik, b);
+        return File(icerik, mime, ad);
     }
 
     /// <summary>
@@ -243,7 +244,7 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
         if (detay.Value is not { } o) return detay.Result!;
         if (!o.SinavaGirdi) return BadRequest(new { mesaj = "Öğrenci sınava girmediği için performans raporu üretilemez." });
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
-        var ders = await RaporDersi(sinav.DersId);
+        var ders = await RaporImzalari.DersiAsync(db, sinav.DersId);
         var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Ogrenci(ders, analiz, o, sinav.MaksimumPuan) with { Imzalar = [RaporImzalari.Sorumlu(ders)] }, b);
         await gunluk.YazAsync(IslemKategorisi.Sinav, "Öğrenci performans raporu indirildi", await SinavHedefi(sinav),
             $"{o.OgrenciNo} {o.AdSoyad} ({RaporBicimleri.Uzanti(b).ToUpperInvariant()})", sinav.DersId, sinav.Id);
@@ -253,9 +254,10 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
     /// <summary>
     /// Sınav raporu (PDF, Word veya Excel; varsayılan PDF). Ekrandaki sınav analiziyle aynı veriden üretilir; toplu rapor olduğu
     /// için öğrenci kimlikleri gizlidir. Değerlendirme metni kayıtlıysa o, değilse otomatik metin; yalnızca kabul edilmiş öneriler.
+    /// kisim verilirse raporun yalnızca o bölümü (ör. soru-analizi) ayrı belge olarak indirilir.
     /// </summary>
     [HttpGet("rapor")]
-    public async Task<IActionResult> SinavRaporu(int id, string? bicim = null)
+    public async Task<IActionResult> SinavRaporu(int id, string? bicim = null, string? kisim = null)
     {
         if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
         var sinav = await db.GorulebilirSinavAsync(id, User.KullaniciId());
@@ -265,14 +267,20 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
         var oneriler = await db.IyilestirmeOnerileri.AsNoTracking()
             .Where(o => o.SinavId == id && (o.Durum == OneriDurumu.Kabul || o.Durum == OneriDurumu.Duzenlendi)).OrderBy(o => o.Sira).ToListAsync();
         var metin = sinav.DegerlendirmeMetni ?? ResmiFormUretici.OtomatikDegerlendirme(analiz);
-        var ders = await RaporDersi(sinav.DersId);
-        var rapor = RaporIcerikleri.Sinav(ders, analiz, metin, oneriler) with { Imzalar = await RaporImzalari.DersAsync(db, ders) };
+        var ders = await RaporImzalari.DersiAsync(db, sinav.DersId);
+        if (RaporIcerikleri.Sinav(ders, analiz, metin, oneriler).Kisim(kisim) is not { } rapor) return BadRequest(new { mesaj = RaporBelgesi.KisimHatasi });
+        rapor = rapor with { Imzalar = await RaporImzalari.DersAsync(db, ders) };
         var (icerik, mime, ad) = RaporCizici.Ciz(rapor, b);
         return File(icerik, mime, ad);
     }
 
-    private async Task<Ders> RaporDersi(int dersId) => await db.Dersler.AsNoTracking()
-        .Include(d => d.Bolum).ThenInclude(b => b.Fakulte).Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == dersId);
+    /// <summary>Resmî form: Excel'de bölümün çok sayfalı formu, PDF ve Word'de aynı içeriğin tek belge hali.</summary>
+    private async Task<(byte[] Icerik, string Mime, string Ad)> FormAsync(Sinav sinav, bool kimlikAcik, RaporBicimi b)
+    {
+        if (b != RaporBicimi.Excel) return RaporCizici.Ciz(await ResmiFormUretici.BelgeAsync(db, sinav, kimlikAcik), b);
+        var (icerik, ad) = await ResmiFormUretici.UretAsync(db, sinav, kimlikAcik);
+        return (icerik, RaporBicimleri.Mime(b), ad);
+    }
 
     private async Task<string> SinavHedefi(Sinav sinav)
     {

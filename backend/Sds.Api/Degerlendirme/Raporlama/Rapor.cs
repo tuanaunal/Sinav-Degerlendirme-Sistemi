@@ -10,10 +10,30 @@ namespace Sds.Api.Degerlendirme.Raporlama;
 /// Excel'deki sayılar birbirinin ve ekranın aynısıdır.
 /// </summary>
 public record RaporBelgesi(string Baslik, RaporUstBilgisi UstBilgi, List<RaporBolumu> Bolumler, string DosyaAdi, bool Yatay = false, string? AltNot = null,
-    List<RaporImzasi>? Imzalar = null);
+    List<RaporImzasi>? Imzalar = null)
+{
+    public const string KisimHatasi = "Raporda istenen bölüm bulunamadı.";
 
-/// <summary>Her raporda aynı olan üst bilgi.</summary>
-public record RaporUstBilgisi(string AkademikYil, string Donem, string Fakulte, string Bolum, string Ders, string OgretimElemani, string SinavTuru, DateTime RaporTarihi)
+    /// <summary>
+    /// Raporun tek bölümü ayrı belge olarak (ekrandaki bölümlerin yanındaki "İndir" düğmeleri). kisim boşsa raporun tamamı, rapordaki
+    /// bölüm başlıklarından birinin anahtarı değilse null döner.
+    /// </summary>
+    public RaporBelgesi? Kisim(string? kisim)
+    {
+        if (string.IsNullOrWhiteSpace(kisim)) return this;
+        return Bolumler.FirstOrDefault(b => Anahtar(b.Baslik) == kisim.Trim()) is not { } b ? null
+            : this with { Baslik = $"{Baslik}: {b.Baslik}", Bolumler = [b], DosyaAdi = $"{DosyaAdi}_{RaporEkBelgeleri.DosyaParcasi(b.Baslik)}" };
+    }
+
+    /// <summary>Bölüm başlığının adres anahtarı: "Soru Analizi" → "soru-analizi".</summary>
+    public static string Anahtar(string baslik) =>
+        string.Join('-', new string(baslik.ToLower(ResmiFormUretici.Tr).Select(c => "çğıöşüâîû".IndexOf(c) is >= 0 and var i ? "cgiosuaiu"[i] : char.IsAsciiLetterOrDigit(c) ? c : ' ').ToArray())
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries));
+}
+
+/// <summary>Her raporda aynı olan üst bilgi. OzelAlanlar: derse ait olmayan belgelerde (işlem kayıtları) ders alanları yerine yazılır.</summary>
+public record RaporUstBilgisi(string AkademikYil, string Donem, string Fakulte, string Bolum, string Ders, string OgretimElemani, string SinavTuru, DateTime RaporTarihi,
+    List<(string Ad, string Deger)>? OzelAlanlar = null)
 {
     public const string Kurum = "SELÇUK ÜNİVERSİTESİ";
     public const string TumBolumler = "Tüm bölümler";
@@ -27,8 +47,9 @@ public record RaporUstBilgisi(string AkademikYil, string Donem, string Fakulte, 
     /// <summary>Üst bilgi tablosunun alanları (her biçimde aynı sırada).</summary>
     public List<(string Ad, string Deger)> Alanlar() =>
     [
-        ("Akademik Yıl", AkademikYil), ("Dönem", Donem), ("Fakülte", Fakulte), ("Bölüm", Bolum), ("Ders", Ders),
-        ("Öğretim Elemanı", OgretimElemani), ("Sınav Türü", SinavTuru), ("Rapor Tarihi", RaporTarihi.ToString("d.MM.yyyy HH:mm", ResmiFormUretici.Tr)),
+        .. OzelAlanlar ?? [("Akademik Yıl", AkademikYil), ("Dönem", Donem), ("Fakülte", Fakulte), ("Bölüm", Bolum), ("Ders", Ders),
+            ("Öğretim Elemanı", OgretimElemani), .. SinavTuru.Length > 0 ? new[] { ("Sınav Türü", SinavTuru) } : []],
+        ("Rapor Tarihi", RaporTarihi.ToString("d.MM.yyyy HH:mm", ResmiFormUretici.Tr)),
     ];
 
     /// <summary>Başlık satırları: T.C. / üniversite / fakülte / bölüm.</summary>

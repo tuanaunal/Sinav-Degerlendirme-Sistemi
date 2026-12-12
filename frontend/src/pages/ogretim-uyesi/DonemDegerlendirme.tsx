@@ -6,7 +6,7 @@ import Sayfa from '../../components/layout/Sayfa'
 import ProgramCiktisiBasarisi, { type ProgramCiktisiAnalizi } from '../../components/ProgramCiktisiBasarisi'
 import { Uyari } from '../../components/form'
 import { CubukGrafik, OranCubugu, YuzdeHalkasi } from '../../components/grafikler'
-import RaporIndir from '../../components/RaporIndir'
+import RaporIndir, { BolumBasligi } from '../../components/RaporIndir'
 import DonemYapayZekaYorumu from '../../components/DonemYapayZekaYorumu'
 import RaporGonderimKarti from '../../components/RaporGonderimKarti'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
@@ -147,7 +147,7 @@ export default function DonemDegerlendirme() {
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <section data-rehber="donem-sinav-ortalamalari" className="kart p-5">
-          <h2 className="font-bold">Sınav Ortalamaları Karşılaştırması</h2>
+          <BolumBasligi rapor={`/dersler/${dersId}/donem/rapor`} kisim="sinav-istatistikleri" ad={<h2 className="font-bold">Sınav Ortalamaları Karşılaştırması</h2>} />
           <p className="text-sm text-selcuk-metin-soluk">Not ortalaması (100 üzerinden)</p>
           <div className="mt-4 space-y-3">
             {[...a.sinavlar.map((s) => ({ ad: `${s.sinav} (${s.giren} öğrenci)`, ort: s.ortalama, renk: sinavRengi(s.sinav, a.sinavlar.indexOf(s)) })),
@@ -170,7 +170,7 @@ export default function DonemDegerlendirme() {
         </section>
 
         <section data-rehber="donem-basari-ozeti" className="kart p-5">
-          <h2 className="font-bold">Dönem Başarı Özeti</h2>
+          <BolumBasligi rapor={`/dersler/${dersId}/donem/rapor`} kisim="donem-ozeti" ad={<h2 className="font-bold">Dönem Başarı Özeti</h2>} />
           <p className="text-sm text-selcuk-metin-soluk">Harf notlarına göre geçen (AA – DD) ve kalan (FF) öğrenciler</p>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <div className="flex flex-col items-center">
@@ -214,7 +214,7 @@ export default function DonemDegerlendirme() {
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <section data-rehber="donem-harf-notu" className="kart p-5">
-          <h2 className="font-bold">Harf Notu Dağılımı</h2>
+          <BolumBasligi rapor={`/dersler/${dersId}/donem/rapor`} kisim="harf-ve-puan-dagilimi" ad={<h2 className="font-bold">Harf Notu Dağılımı</h2>} />
           <p className="text-sm text-selcuk-metin-soluk">Bir barı tıklayarak öğrenci listesini filtreleyin</p>
           <div className="mt-4">
             <CubukGrafik baslik="Harf notu dağılımı" secili={harf} onSec={harfSec}
@@ -223,7 +223,7 @@ export default function DonemDegerlendirme() {
           <HarfFiltresi harfler={harfler} secili={harf} sec={setHarf} sayilarla />
         </section>
         <section data-rehber="donem-puan-dagilimi" className="kart p-5">
-          <h2 className="font-bold">Ağırlıklı Puan Dağılımı</h2>
+          <BolumBasligi rapor={`/dersler/${dersId}/donem/rapor`} kisim="harf-ve-puan-dagilimi" ad={<h2 className="font-bold">Ağırlıklı Puan Dağılımı</h2>} />
           <p className="text-sm text-selcuk-metin-soluk">Öğrencilerin ağırlıklı ortalama puan aralıklarına göre dağılımı</p>
           <div className="mt-4">
             <CubukGrafik baslik="Ağırlıklı puan dağılımı"
@@ -236,13 +236,13 @@ export default function DonemDegerlendirme() {
         </section>
       </div>
 
-      <OgrenciListesi ogrenciler={a.ogrenciler} harfler={harfler} harf={harf} setHarf={setHarf}
+      <OgrenciListesi rapor={`/dersler/${dersId}/donem/rapor`} kimlikli={!!ders.data?.gorevim} onHata={setIndirHata} ogrenciler={a.ogrenciler} harfler={harfler} harf={harf} setHarf={setHarf}
         digerBilesenler={g.ozelPlan ? (g.plan ?? []).filter((b) => b.tur !== 'Vize' && b.tur !== 'Final' && b.grup !== 'Bonus').map((b) => b.ad) : []}
         gruplu={g.ozelPlan} bonusVar={!!g.plan?.some((b) => b.grup === 'Bonus')} />
 
       {a.ciktilar.length > 0 && (
         <section data-rehber="donem-ogrenme-ciktilari" className="kart mt-5 p-5">
-          <h2 className="font-bold">Öğrenme Çıktıları Dönem Başarısı</h2>
+          <BolumBasligi rapor={`/dersler/${dersId}/donem/rapor`} kisim="ogrenme-ciktilari" ad={<h2 className="font-bold">Öğrenme Çıktıları Dönem Başarısı</h2>} />
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="text-xs text-selcuk-metin-soluk">
@@ -270,7 +270,7 @@ export default function DonemDegerlendirme() {
         </section>
       )}
 
-      {a.ciktilar.length > 0 && <ProgramCiktisiBasarisi pcler={a.programCiktilari ?? []} dersId={Number(dersId)} donem />}
+      {a.ciktilar.length > 0 && <ProgramCiktisiBasarisi rapor={`/dersler/${dersId}/donem/rapor`} pcler={a.programCiktilari ?? []} dersId={Number(dersId)} donem />}
 
       <DonemYapayZekaYorumu dersId={Number(dersId)} ekip={!!ders.data?.gorevim} />
 
@@ -302,12 +302,14 @@ type Siralama = { alan: 'ogrenciNo' | 'adSoyad' | 'vize' | 'final' | 'butunleme'
 const etkinPuan = (s: DonemOgrencisi) => (s.etkinSinav === 'Bütünleme' ? s.butunleme : s.etkinSinav === 'Final' ? s.final : null)
 
 /** Tüm öğrenciler: harf notuna göre filtrelenir, numara veya adla aranır, sütunlara göre sıralanır. */
-function OgrenciListesi({ ogrenciler, harfler, harf, setHarf, digerBilesenler, gruplu = false, bonusVar = false }: {
+function OgrenciListesi({ ogrenciler, harfler, harf, setHarf, digerBilesenler, gruplu = false, bonusVar = false, rapor, kimlikli, onHata }: {
   ogrenciler: DonemOgrencisi[]; harfler: Harf[]; harf: string | null; setHarf: (h: string | null) => void
   /** Değerlendirme planındaki sınav dışı bileşenler (ödev, proje…): vize ile final arasında ayrı sütun olarak gösterilir */
   digerBilesenler: string[]
   /** Planlı derste ara sınav ve dönem sonu grup puanları ayrı sütunda; bonus varsa bonus sütunu */
   gruplu?: boolean; bonusVar?: boolean
+  /** Dönem raporunun API yolu; kimlikli liste yalnızca ders ekibine açıktır */
+  rapor: string; kimlikli: boolean; onHata: (mesaj: string | null) => void
 }) {
   const [arama, setArama] = useState('')
   const [sira, setSira] = useState<Siralama>({ alan: 'agirlikli', artan: false })
@@ -343,6 +345,11 @@ function OgrenciListesi({ ogrenciler, harfler, harf, setHarf, digerBilesenler, g
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3.5">
         <h2 className="font-bold">Tüm Öğrenci Listesi</h2>
         <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-selcuk-metin-soluk">{liste.length} / {ogrenciler.length} öğrenci</span>
+        <span className="yazdirma-gizle ml-auto flex items-center gap-4">
+          <RaporIndir baglanti yol={`${rapor}?kisim=ogrenci-sonuclari`} etiket="İndir" dosyaAdi="Ogrenci_Sonuclari" onHata={onHata} title="Öğrenci listesi, kimlikler gizli (PDF, Word, Excel)" />
+          {kimlikli && <RaporIndir baglanti yol={`${rapor}?kimlik=acik&kisim=ogrenci-sonuclari`} etiket="Kimlikli" dosyaAdi="Ogrenci_Sonuclari_Kimlikli" onHata={onHata}
+            title="Kimlikli öğrenci listesi; indirme işlem kaydına yazılır" />}
+        </span>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-3">
         <label className="relative">

@@ -81,7 +81,8 @@ public static class RaporCizici
     }
 
     private static readonly string[] MetinSutunlari =
-        ["AD SOYAD", "DERS", "ÖĞRETİM ELEMANI", "BÖLÜM", "BÖLÜM BAŞKANI", "SINAV", "BİLEŞEN", "GRUP", "AÇIKLAMA", "DEĞERLENDİRME", "EKSİK ADIMLAR"];
+        ["AD SOYAD", "DERS", "ÖĞRETİM ELEMANI", "BÖLÜM", "BÖLÜM BAŞKANI", "SINAV", "BİLEŞEN", "GRUP", "AÇIKLAMA", "DEĞERLENDİRME", "EKSİK ADIMLAR",
+         "KULLANICI", "HEDEF", "AYRINTI", "İŞLEM", "GEREKÇE", "YAPAN", "SORU", "ÖĞRENME ÇIKTISI", "PROGRAM ÇIKTISI", "TÜR"];
 
     /// <summary>Sayı ve kısa değer sütunları ortalanır; ad ve açıklama sütunları sola yaslanır.</summary>
     private static bool[] OrtaliSutunlar(RaporTablosu t) => Enumerable.Range(0, t.Basliklar.Length).Select(i =>
@@ -162,9 +163,10 @@ public static class RaporCizici
                 });
 
                 // Son kısa içerik, not ve imza alanı birlikte basılır: imza sayfada tek başına kalmaz
-                var son = parcalar.Count > 0 && parcalar[^1].Oge is RaporParagrafi { Metin.Length: < 1200 } or RaporTablosu { Satirlar.Count: 0 } ? 1 : 0;
+                var son = parcalar.Count > 0 && (parcalar[^1].Oge is RaporTablosu { Satirlar.Count: 0 }
+                    || parcalar[^1].Oge is RaporParagrafi sp && MetinYuksekligi(sp.Metin, genislik, 10.5f) < 230) ? 1 : 0;
                 foreach (var parca in parcalar.SkipLast(son))
-                    Bas(Bolunmez(parca.Oge) ? c.Item().ShowEntire() : c.Item().EnsureSpace(parca.Baslik is null ? 60 : 95), parca);
+                    Bas(Bolunmez(parca.Oge, genislik) ? c.Item().ShowEntire() : c.Item().EnsureSpace(parca.Baslik is null ? 60 : 95), parca);
                 c.Item().ShowEntire().Column(k =>
                 {
                     k.Spacing(7);
@@ -187,13 +189,25 @@ public static class RaporCizici
     }
 
     /// <summary>Sayfaya bölünmeden basılacak kısa öğeler (bir sayfadan uzun olamayacak kadar küçük olanlar).</summary>
-    private static bool Bolunmez(RaporOgesi? o) => o switch
+    private static bool Bolunmez(RaporOgesi? o, float genislik) => o switch
     {
-        RaporGrafikleri or RaporBilgileri => true,
-        RaporParagrafi p => p.Metin.Length < 600,
-        RaporTablosu t => t.Satirlar.Count <= 10 && t.Satirlar.Sum(s => s.Sum(h => h.Length)) < 1500,
+        RaporGrafikleri => true,
+        RaporBilgileri b => b.Ciftler.Count <= 30 && b.Ciftler.Sum(x => MetinYuksekligi(x.Deger, genislik * 0.3f, 9.5f)) < EnFazlaParca,
+        RaporParagrafi p => MetinYuksekligi(p.Metin, genislik, 10.5f) < 110,
+        RaporTablosu t => t.Satirlar.Count <= 10 && SutunGenislikleri(t, genislik, 8.5f) is var g
+            && t.Satirlar.Sum(s => SatirYuksekligi(s, g, 9)) < EnFazlaParca,
         _ => false,
     };
+
+    /// <summary>Bölünmeden basılabilecek en büyük yükseklik (punto). Yatay sayfanın içerik alanı yaklaşık 480 puntodur; fazlası PDF üretimini durdurur.</summary>
+    private const float EnFazlaParca = 300;
+
+    /// <summary>Metnin verilen genişlikte kaplayacağı yaklaşık yükseklik; satır sonları da sayılır.</summary>
+    private static float MetinYuksekligi(string metin, float genislik, float boyut) =>
+        metin.Split('\n').Sum(s => Math.Max(1, MathF.Ceiling(s.Length * boyut * 0.55f / Math.Max(genislik - 7, boyut)))) * boyut * 1.25f + 5;
+
+    private static float SatirYuksekligi(string[] satir, float[] g, float boyut) =>
+        satir.Take(g.Length).Select((h, i) => MetinYuksekligi(h, g[i], boyut)).DefaultIfEmpty(0).Max();
 
     private static void PdfAntet(IContainer e, RaporBelgesi r) => e.PaddingBottom(10).Column(h =>
     {
@@ -271,14 +285,17 @@ public static class RaporCizici
                         .Text(b).Bold().FontSize(boyut - 0.5f).AlignCenter();
             });
             foreach (var satir in tablo.Satirlar)
+            {
+                // Satır iki sayfaya bölünmez; yalnızca bir sayfaya sığmayabilecek kadar uzun satır bölünebilir
+                var butun = SatirYuksekligi(satir, g, boyut) < EnFazlaParca;
                 for (var i = 0; i < g.Length; i++)
                 {
                     var deger = satir.ElementAtOrDefault(i) ?? "";
-                    // Satır iki sayfaya bölünmez; yalnızca bir sayfaya sığmayabilecek kadar uzun metin bölünebilir
-                    var hucre = deger.Length < 900 ? t.Cell().ShowEntire() : t.Cell();
+                    var hucre = butun ? t.Cell().ShowEntire() : t.Cell();
                     var metin = hucre.Border(0.5f).BorderColor("#" + Kenar).PaddingVertical(2).PaddingHorizontal(3).AlignMiddle().Text(deger).FontSize(boyut);
                     if (ortali[i]) metin.AlignCenter();
                 }
+            }
         });
     }
 
@@ -430,7 +447,7 @@ public static class RaporCizici
         if (italik) ozellik.Append(new W.Italic());
         if (renk is not null) ozellik.Append(new W.Color { Val = renk });
         if (boyut is not null) ozellik.Append(new W.FontSize { Val = boyut.Value.ToString() });
-        return new W.Run(ozellik, new W.Text(metin) { Space = SpaceProcessingModeValues.Preserve });
+        return new W.Run(ozellik, new W.Text(new string(metin.Where(c => c >= ' ' || c == '\t').ToArray())) { Space = SpaceProcessingModeValues.Preserve });
     }
 
     private static W.Paragraph Paragraf(string metin, bool kalin = false, bool italik = false, bool ortala = false, int? boyut = null, string? renk = null,

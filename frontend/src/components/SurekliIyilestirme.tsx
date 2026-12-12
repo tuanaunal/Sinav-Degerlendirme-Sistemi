@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowRight, Download, Loader2, Plus, RefreshCcw, Trash2 } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Loader2, Plus, RefreshCcw, Trash2 } from 'lucide-react'
 import { Uyari } from './form'
-import { api, dosyaIndir, hataMesaji } from '../lib/api'
+import { api, hataMesaji } from '../lib/api'
 import RaporIndir from './RaporIndir'
 import { bolognaSorgusu } from '../lib/bologna'
 import { onlemSorgusu, type Onlem } from '../lib/onlemler'
@@ -61,9 +61,8 @@ export default function SurekliIyilestirme({ dersId, akademikYil, donem, duzenle
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button data-rehber="iyilestirme-mudek" className="btn-ikincil" onClick={() => { setIndirHata(null); dosyaIndir(`/dersler/${dersId}/onlemler/excel`, 'Surekli_Iyilestirme_Kaydi.xlsx').catch((e) => setIndirHata(hataMesaji(e))) }}>
-            <Download className="h-4 w-4" /> MÜDEK Kaydı
-          </button>
+          <RaporIndir rehber="iyilestirme-mudek" yol={`/dersler/${dersId}/onlemler/mudek-kaydi`} etiket="MÜDEK Kaydı" dosyaAdi="Surekli_Iyilestirme_Kaydi" onHata={setIndirHata}
+            title="Önlemler ve sonraki dönemdeki etkileri (PDF, Word, Excel)" />
           <RaporIndir yol={`/dersler/${dersId}/onlemler/rapor`} etiket="İyileştirme Raporu" dosyaAdi="Iyilestirme_Raporu" onHata={setIndirHata}
             title="Kabul edilmiş iyileştirme önerileri ve önlemler (PDF, Word, Excel)" />
           {duzenleyebilir && !yeni && (

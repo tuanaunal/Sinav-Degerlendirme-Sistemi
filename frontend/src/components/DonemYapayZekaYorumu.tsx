@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, CheckCircle2, ClipboardPlus, Loader2, XCircle } from 'lucide-react'
+import { BolumBasligi } from './RaporIndir'
 import { Uyari } from './form'
 import YzUyarisi from './YzUyarisi'
 import { api, hataMesaji } from '../lib/api'
@@ -58,7 +59,8 @@ export default function DonemYapayZekaYorumu({ dersId, ekip }: { dersId: number;
     <section data-rehber="donem-yz" className="kart mt-5 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 font-bold"><Bot className="h-5 w-5 text-selcuk-mavi" /> Yapay Zekâ Dönem Değerlendirmesi</h2>
+          {y ? <BolumBasligi rapor={`/dersler/${dersId}/donem/rapor`} kisim="donem-degerlendirmesi-ve-oneriler" ad={<h2 className="flex items-center gap-2 font-bold"><Bot className="h-5 w-5 text-selcuk-mavi" /> Yapay Zekâ Dönem Değerlendirmesi</h2>} />
+            : <h2 className="flex items-center gap-2 font-bold"><Bot className="h-5 w-5 text-selcuk-mavi" /> Yapay Zekâ Dönem Değerlendirmesi</h2>}
           <p className="mt-0.5 text-xs text-selcuk-metin-soluk">
             Dönemin bütün sınavları, öğrenme çıktılarının dönem başarısı ve önceki dönem birlikte yorumlanır; öneriler sayılarla gerekçelendirilir.
             Yalnızca istatistikler gönderilir, öğrenci kimliği gönderilmez.

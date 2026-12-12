@@ -344,14 +344,29 @@ public class BirimController(SdsDbContext db) : ControllerBase
 
     /// <summary>Bölüm / fakülte raporu (PDF, Word veya Excel; varsayılan PDF). Ekrandaki raporla aynı veriden üretilir.</summary>
     [HttpGet("rapor/indir")]
-    public async Task<IActionResult> RaporIndir([FromQuery] string? akademikYil, [FromQuery] string? donem, [FromQuery] int? bolumId, [FromQuery] string? bicim)
+    public async Task<IActionResult> RaporIndir([FromQuery] string? akademikYil, [FromQuery] string? donem, [FromQuery] int? bolumId, [FromQuery] string? bicim,
+        [FromQuery] string? kisim = null)
     {
         if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
         var sonuc = await Rapor(akademikYil, donem, bolumId);
         if (sonuc.Value is not { } r) return sonuc.Result!;
-        var rapor = RaporIcerikleri.Birim(r);
+        if (RaporIcerikleri.Birim(r).Kisim(kisim) is not { } rapor) return BadRequest(new { mesaj = RaporBelgesi.KisimHatasi });
         var fakulteRaporu = rapor.UstBilgi.Bolum == RaporUstBilgisi.TumBolumler;
         var (icerik, mime, ad) = RaporCizici.Ciz(rapor with { Imzalar = await RaporImzalari.BirimAsync(db, r.Bolumler[0].BolumId, fakulteRaporu) }, b);
+        return File(icerik, mime, ad);
+    }
+
+    /// <summary>Birim panosu belgesi (PDF, Word veya Excel): derslerin öğretim elemanları, sınav sonuçları ve rapor durumları.</summary>
+    [HttpGet("pano/rapor")]
+    public async Task<IActionResult> PanoRaporu([FromQuery] string? akademikYil, [FromQuery] int? bolumId, [FromQuery] string? bicim)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        var sonuc = await Getir(akademikYil);
+        if (sonuc.Value is not { } o) return sonuc.Result!;
+        if (bolumId is not null) o = o with { Bolumler = o.Bolumler.Where(x => x.Id == bolumId).ToList() };
+        if (o.Bolumler.Count == 0) return NotFound(new { mesaj = "Bölüm bulunamadı veya bu bölüme erişim yetkiniz yok." });
+        var imzalar = await RaporImzalari.BirimAsync(db, o.Bolumler[0].Id, o.Rol == nameof(KullaniciRolu.Dekanlik) && bolumId is null);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporEkBelgeleri.BirimDersleri(o) with { Imzalar = imzalar }, b);
         return File(icerik, mime, ad);
     }
 }

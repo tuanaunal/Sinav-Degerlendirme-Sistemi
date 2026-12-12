@@ -177,13 +177,13 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
     {
         var liste = await Listele(id);
         if (liste.Value is not { } onlemler) return liste.Result!;
-        var ders = await db.Dersler.AsNoTracking().FirstAsync(d => d.Id == id);
+        var ders = await db.Dersler.AsNoTracking().Include(d => d.Bolum).FirstAsync(d => d.Id == id);
 
         using var wb = new XLWorkbook();
         wb.Style.Font.FontName = "Cambria";
         wb.Style.Font.FontSize = 10;
         var ws = wb.AddWorksheet("Sürekli İyileştirme");
-        UstBilgi(ws, $"{ders.Kod} {ders.Ad.ToUpper(Tr)} DERSİ", "1/1", 12, "SÜREKLİ İYİLEŞTİRME KAYDI (MÜDEK)");
+        UstBilgi(ws, ders.Bolum.Ad, $"{ders.Kod} {ders.Ad.ToUpper(Tr)} DERSİ", "1/1", 12, "SÜREKLİ İYİLEŞTİRME KAYDI (MÜDEK)");
         Basliklar(ws, 8, 1, ["NO", "SORUNUN GÖRÜLDÜĞÜ DÖNEM", "HEDEF", "SORUN", "ALINAN ÖNLEM", "SORUMLU", "UYGULAMA DÖNEMİ",
             "ÖNCEKİ BAŞARI", "SONRAKİ BAŞARI", "FARK", "DURUM / ETKİ", "DEĞERLENDİRME"]);
         var r = 9;
@@ -221,6 +221,19 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return File(ms.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"{ders.Kod}_Surekli_Iyilestirme_Kaydi.xlsx");
+    }
+
+    /// <summary>MÜDEK kaydının PDF, Word veya Excel hali (Excel: bölümün çok sütunlu kayıt formu).</summary>
+    [HttpGet("mudek-kaydi")]
+    public async Task<IActionResult> MudekKaydi(int id, string? bicim = null)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        if (b == RaporBicimi.Excel) return await Excel(id);
+        var liste = await Listele(id);
+        if (liste.Value is not { } onlemler) return liste.Result!;
+        var ders = await RaporImzalari.DersiAsync(db, id);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporEkBelgeleri.MudekKaydi(ders, onlemler) with { Imzalar = await RaporImzalari.DersAsync(db, ders) }, b);
+        return File(icerik, mime, ad);
     }
 
     /// <summary>

@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronDown, ChevronRight, Database, EyeOff, Loader2, Pencil, Repeat, Search } from 'lucide-react'
+import RaporIndir from '../../components/RaporIndir'
 import Sayfa from '../../components/layout/Sayfa'
 import Modal from '../../components/Modal'
 import { Uyari } from '../../components/form'
@@ -28,6 +29,7 @@ export default function SoruBankasi() {
   })
   const [acik, setAcik] = useState<Record<number, boolean>>({})
   const [arama, setArama] = useState('')
+  const [indirHata, setIndirHata] = useState<string | null>(null)
   const [sadeceTekrar, setSadeceTekrar] = useState(false)
   const [duzenle, setDuzenle] = useState<BankaSorusu | null>(null)
 
@@ -45,11 +47,18 @@ export default function SoruBankasi() {
 
   return (
     <Sayfa breadcrumb={breadcrumb}>
-      <h1 className="flex items-center gap-2 text-2xl font-bold text-selcuk-lacivert"><Database className="h-6 w-6" /> Soru Bankası</h1>
-      <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">
-        {b ? <><span className="font-mono">{b.dersKodu}</span> {b.dersAdi} — </> : null}
-        ders kodunun tüm dönemlerinde bankaya eklenen sorular ve her kullanımdaki başarıları. Sorular sınav analizi ekranından eklenir.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-selcuk-lacivert"><Database className="h-6 w-6" /> Soru Bankası</h1>
+          <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">
+            {b ? <><span className="font-mono">{b.dersKodu}</span> {b.dersAdi} — </> : null}
+            ders kodunun tüm dönemlerinde bankaya eklenen sorular ve her kullanımdaki başarıları. Sorular sınav analizi ekranından eklenir.
+          </p>
+        </div>
+        {b && <RaporIndir rehber="banka-indir" yol={`/soru-bankasi/dersler/${id}/rapor`} etiket="Soru Bankası Raporu" dosyaAdi="Soru_Bankasi" onHata={setIndirHata}
+          title="Sorular ve her kullanımdaki başarıları (PDF, Word, Excel)" />}
+      </div>
+      {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}
       {veri.isLoading && <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>}
       {veri.isError && <div className="mt-6"><Uyari tur="hata">{hataMesaji(veri.error)}</Uyari></div>}
 

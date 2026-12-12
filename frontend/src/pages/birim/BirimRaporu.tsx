@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, BookOpen, CalendarRange, CheckCircle2, ClipboardCheck, Loader2, Target, TrendingUp, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import DekanlikSekmeleri from '../../components/DekanlikSekmeleri'
-import RaporIndir from '../../components/RaporIndir'
+import RaporIndir, { BolumBasligi } from '../../components/RaporIndir'
 import { Uyari } from '../../components/form'
 import { OranCubugu } from '../../components/grafikler'
 import { api, hataMesaji } from '../../lib/api'
@@ -105,6 +105,8 @@ export default function BirimRaporu() {
   const dekanlik = r?.rol === 'Dekanlik'
   const fakulteGorunumu = dekanlik && !r?.bolumId
   const g = r?.genel
+  const raporYolu = `/birim/rapor/indir${parametreler ? `?${parametreler}` : ''}`
+  const kisimYolu = (kisim: string) => `${raporYolu}${parametreler ? '&' : '?'}kisim=${kisim}`
   const dersler = (r?.dersler ?? []).filter((d) => !sadeceEksik || !d.tamamlandi)
 
   return (
@@ -142,7 +144,7 @@ export default function BirimRaporu() {
                 </select>
               </label>
             )}
-            <RaporIndir rehber="rapor-indir" yol={`/birim/rapor/indir${parametreler ? `?${parametreler}` : ''}`} etiket="Rapor İndir" birincil
+            <RaporIndir rehber="rapor-indir" yol={raporYolu} etiket="Rapor İndir" birincil
               dosyaAdi={fakulteGorunumu ? 'Fakulte_Raporu' : 'Bolum_Raporu'} onHata={setIndirHata} title="Ekrandaki rapor (PDF, Word, Excel)" />
           </div>
         )}
@@ -162,7 +164,7 @@ export default function BirimRaporu() {
 
           {fakulteGorunumu && (
             <section data-rehber="rapor-bolumler" className="kart mt-6 overflow-x-auto">
-              <h2 className="border-b border-slate-100 px-5 py-3 font-bold text-selcuk-lacivert">Bölümlere Göre</h2>
+              <BolumBasligi className="border-b border-slate-100 px-5 py-3" rapor={raporYolu} kisim="bolumlere-gore" ad={<h2 className="font-bold text-selcuk-lacivert">Bölümlere Göre</h2>} />
               <table className="w-full min-w-[760px] text-sm">
                 <thead className="text-left text-xs font-semibold text-selcuk-metin-soluk">
                   <tr className="border-b border-slate-100">
@@ -193,6 +195,10 @@ export default function BirimRaporu() {
           <section data-rehber="rapor-takip" className="kart mt-6 overflow-x-auto">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
               <h2 className="font-bold text-selcuk-lacivert">Değerlendirmelerin Tamamlanma Takibi</h2>
+              <span className="ml-auto flex items-center gap-4">
+                <RaporIndir baglanti yol={kisimYolu('degerlendirmelerin-tamamlanma-takibi')} etiket="Takibi indir" dosyaAdi="Tamamlanma_Takibi" onHata={setIndirHata} />
+                <RaporIndir baglanti yol={kisimYolu('ders-sonuclari')} etiket="Sonuçları indir" dosyaAdi="Ders_Sonuclari" onHata={setIndirHata} />
+              </span>
               <label data-rehber="rapor-eksikler" className="flex items-center gap-2 text-xs font-semibold text-selcuk-metin-soluk">
                 <input type="checkbox" checked={sadeceEksik} onChange={(e) => setSadeceEksik(e.target.checked)} /> Yalnızca eksik olanlar
               </label>
@@ -250,7 +256,7 @@ export default function BirimRaporu() {
           </section>
 
           <section data-rehber="rapor-program-ciktilari" className="kart mt-6 overflow-x-auto">
-            <h2 className="border-b border-slate-100 px-5 py-3 font-bold text-selcuk-lacivert">Program Çıktıları</h2>
+            <BolumBasligi className="border-b border-slate-100 px-5 py-3" rapor={raporYolu} kisim="program-ciktilari" ad={<h2 className="font-bold text-selcuk-lacivert">Program Çıktıları</h2>} />
             {r.programCiktilari.length === 0 ? (
               <p className="px-5 py-4 text-sm text-selcuk-metin-soluk">Dönem değerlendirmesi açık derslerde program çıktısı katkısı yok.</p>
             ) : (

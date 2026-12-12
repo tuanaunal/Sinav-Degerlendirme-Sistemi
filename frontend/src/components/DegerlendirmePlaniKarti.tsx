@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ClipboardList, FileCheck2, Loader2, PencilLine, Plus, Save, Trash2 } from 'lucide-react'
 import SinavFormatSecimi from './SinavFormatSecimi'
 import Modal from './Modal'
+import RaporIndir from './RaporIndir'
 import { Uyari } from './form'
 import { api, hataMesaji } from '../lib/api'
 import { bilesenTuruAdi, grupAdi, grupTurleri, planSorgusu, type Bilesen, type BilesenTuru, type DegerlendirmeGrubu, type DegerlendirmePlani } from '../lib/plan'
@@ -20,6 +21,7 @@ const kutu =
 export default function DegerlendirmePlaniKarti({ dersId, sinavGirebilir = false }: { dersId: number; sinavGirebilir?: boolean }) {
   const plan = useQuery(planSorgusu(dersId))
   const [duzenle, setDuzenle] = useState(false)
+  const [indirHata, setIndirHata] = useState<string | null>(null)
   const [sinavSecimi, setSinavSecimi] = useState<Bilesen | null>(null)
   const p = plan.data
 
@@ -34,12 +36,17 @@ export default function DegerlendirmePlaniKarti({ dersId, sinavGirebilir = false
               : 'Bu ders için plan tanımlanmadı; yönetmelikteki vize ve final ağırlıkları kullanılıyor.'}
           </p>
         </div>
-        {p?.duzenleyebilir && (
-          <button data-rehber="degerlendirme-plani-duzenle" className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => setDuzenle(true)}>
-            <PencilLine className="h-4 w-4" /> {p.ozelPlan ? 'Planı Düzenle' : 'Plan Oluştur'}
-          </button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <RaporIndir rehber="degerlendirme-plani-indir" yol={`/dersler/${dersId}/degerlendirme-plani/rapor`} etiket="Planı İndir" dosyaAdi="Degerlendirme_Plani" onHata={setIndirHata}
+            title="Değerlendirme planı belgesi (PDF, Word, Excel)" />
+          {p?.duzenleyebilir && (
+            <button data-rehber="degerlendirme-plani-duzenle" className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => setDuzenle(true)}>
+              <PencilLine className="h-4 w-4" /> {p.ozelPlan ? 'Planı Düzenle' : 'Plan Oluştur'}
+            </button>
+          )}
+        </div>
       </div>
+      {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}
 
       {plan.isLoading && <div className="flex justify-center p-4"><Loader2 className="h-5 w-5 animate-spin text-selcuk-mavi" /></div>}
       {plan.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(plan.error)}</Uyari></div>}

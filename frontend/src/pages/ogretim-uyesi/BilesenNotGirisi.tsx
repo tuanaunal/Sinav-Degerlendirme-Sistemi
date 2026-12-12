@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Check, Download, FileUp, History, Loader2, Save, Search, X } from 'lucide-react'
+import RaporIndir from '../../components/RaporIndir'
 import Sayfa from '../../components/layout/Sayfa'
 import { Uyari } from '../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
@@ -141,6 +142,8 @@ export default function BilesenNotGirisi() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <RaporIndir rehber="bilesen-liste" yol={`/dersler/${dersId}/degerlendirme-plani/${bilesenId}/notlar/rapor`} etiket="Not Listesi" dosyaAdi="Not_Listesi" onHata={setHata}
+            title="Kaydedilmiş notların listesi (PDF, Word, Excel)" />
           <button data-rehber="bilesen-sablon" className="btn-ikincil" onClick={() => { setHata(null); dosyaIndir(`/dersler/${dersId}/degerlendirme-plani/${bilesenId}/notlar/excel`, `${l.ad}_Notlari.xlsx`).catch((e) => setHata(hataMesaji(e))) }}>
             <Download className="h-4 w-4" /> Excel Şablonu
           </button>

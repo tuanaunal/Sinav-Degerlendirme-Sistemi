@@ -8,6 +8,30 @@ const BICIMLER = [
   { bicim: 'xlsx', ad: 'Excel', Ikon: FileSpreadsheet },
 ] as const
 
+/** Bölüm başlığı ve yanında o bölümü tek başına indiren düğme (PDF, Word, Excel). */
+export function BolumBasligi({ ad, rapor, kisim, className = '' }: {
+  ad: React.ReactNode
+  /** Bölümün ait olduğu raporun API yolu */
+  rapor: string
+  /** Rapordaki bölümün anahtarı: başlığın küçük harfli, tireli hali (ör. soru-analizi) */
+  kisim: string
+  className?: string
+}) {
+  const [hata, setHata] = useState<string | null>(null)
+  return (
+    <div className={className}>
+      <div className="flex items-start justify-between gap-3">
+        {ad}
+        <span className="yazdirma-gizle shrink-0">
+          <RaporIndir baglanti yol={`${rapor}${rapor.includes('?') ? '&' : '?'}kisim=${kisim}`} etiket="İndir" dosyaAdi={kisim.replace(/-/g, '_')} onHata={setHata}
+            title="Yalnızca bu bölümü indir (PDF, Word, Excel)" />
+        </span>
+      </div>
+      {hata && <p className="mt-1 text-xs font-semibold text-red-700">{hata}</p>}
+    </div>
+  )
+}
+
 /**
  * Raporu PDF, Word veya Excel olarak indirir. Üç biçim de aynı veriden ve aynı üst bilgiyle (yıl, dönem, bölüm, ders, öğretim
  * elemanı, sınav türü, rapor tarihi) üretilir.

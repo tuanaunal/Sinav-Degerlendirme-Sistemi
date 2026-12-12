@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { OranCubugu } from './grafikler'
+import { BolumBasligi } from './RaporIndir'
 
 export interface ProgramCiktisiAnalizi {
   siraNo: number
@@ -18,7 +19,7 @@ const yuzde = (v: number) => `%${v.toLocaleString('tr-TR', { minimumFractionDigi
  * Program çıktısı başarısı: her program çıktısına katkı veren öğrenme çıktıları (katkı düzeyi ve başarısıyla) ve
  * katkıyla ağırlıklı başarı. Kural sürümündeki eşiğin altındakiler işaretlenir. Sınav analizi ve dönem raporu ortak kullanır.
  */
-export default function ProgramCiktisiBasarisi({ pcler, dersId, donem }: { pcler: ProgramCiktisiAnalizi[]; dersId: number; donem?: boolean }) {
+export default function ProgramCiktisiBasarisi({ pcler, dersId, donem, rapor }: { rapor: string; pcler: ProgramCiktisiAnalizi[]; dersId: number; donem?: boolean }) {
   const olculen = pcler.filter((p) => p.basariOrani !== null)
   const altinda = olculen.filter((p) => p.hedefAltinda)
   const esik = pcler[0]?.esik ?? 50
@@ -26,8 +27,8 @@ export default function ProgramCiktisiBasarisi({ pcler, dersId, donem }: { pcler
   return (
     <section data-rehber="analiz-program-ciktilari" className="kart mt-5 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-bold">Program Çıktısı Başarısı</h2>
+        <div className="grow">
+          {pcler.length > 0 ? <BolumBasligi rapor={rapor} kisim="program-ciktilari" ad={<h2 className="font-bold">Program Çıktısı Başarısı</h2>} /> : <h2 className="font-bold">Program Çıktısı Başarısı</h2>}
           <p className="mt-0.5 max-w-3xl text-xs text-selcuk-metin-soluk">
             Katkı veren öğrenme çıktılarının {donem ? 'dönem başarılarının' : 'bu sınavdaki başarı oranlarının'} Bologna katkı düzeyiyle
             ağırlıklı ortalaması. Hedef %{esik} (notlandırma kurallarında ayarlanır).

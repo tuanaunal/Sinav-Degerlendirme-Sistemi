@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
 using Sds.Api.Degerlendirme;
+using Sds.Api.Degerlendirme.Raporlama;
 using Sds.Api.Domain;
 using Sds.Api.Dosyalar;
 
@@ -163,7 +164,41 @@ public class DegerlendirmePlaniController(SdsDbContext db) : ControllerBase
         if (!await gorulebilir.AnyAsync(d => d.Id == id)) return NotFound(new { mesaj = "Ders bulunamadı." });
         var b = await DigerBilesen(id, bilesenId);
         if (b is null) return NotFound(new { mesaj = "Bu bileşenin notu ayrıca girilmez veya bileşen bulunamadı." });
-        return await NotListesi(b);
+        var liste = await NotListesi(b);
+        // Öğrenci kimliği yalnızca dersin öğretim elemanlarına açıktır
+        if (await db.EgitmenMiAsync(id, User.KullaniciId())) return liste;
+        var gizle = new KimlikGizleyici();
+        return liste with
+        {
+            Ogrenciler = liste.Ogrenciler.Select(o => o with { OgrenciNo = gizle.No(o.OgrenciNo), AdSoyad = gizle.Ad(o.OgrenciNo, o.AdSoyad) }).ToList(),
+            Degisiklikler = liste.Degisiklikler?.Select(d => d with { OgrenciNo = gizle.No(d.OgrenciNo), AdSoyad = gizle.Ad(d.OgrenciNo, d.AdSoyad) }).ToList(),
+        };
+    }
+
+    /// <summary>Değerlendirme planı belgesi (PDF, Word veya Excel).</summary>
+    [HttpGet("rapor")]
+    public async Task<IActionResult> Rapor(int id, string? bicim = null)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        var plan = await Getir(id);
+        if (plan.Value is not { } p) return plan.Result!;
+        var ders = await RaporImzalari.DersiAsync(db, id);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporEkBelgeleri.DegerlendirmePlani(ders, p) with { Imzalar = await RaporImzalari.DersAsync(db, ders) }, b);
+        return File(icerik, mime, ad);
+    }
+
+    /// <summary>Bileşen not listesi (PDF, Word veya Excel). Ders ekibi dışındakilere kimlikler gizlidir; kimlikli indirme işlem kaydına yazılır.</summary>
+    [HttpGet("{bilesenId:int}/notlar/rapor")]
+    public async Task<IActionResult> NotRaporu(int id, int bilesenId, [FromServices] IslemGunlugu gunluk, string? bicim = null)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        var liste = await Notlar(id, bilesenId);
+        if (liste.Value is not { } l) return liste.Result!;
+        var ders = await RaporImzalari.DersiAsync(db, id);
+        var ekip = await db.EgitmenMiAsync(id, User.KullaniciId());
+        if (ekip) await gunluk.YazAsync(IslemKategorisi.Not, "Not listesi indirildi", $"{ders.Kod} {ders.Ad} / {l.Ad}", RaporBicimleri.Uzanti(b).ToUpperInvariant(), dersId: id);
+        var (icerik, mime, ad) = RaporCizici.Ciz(RaporEkBelgeleri.BilesenNotListesi(ders, l, !ekip) with { Imzalar = [RaporImzalari.Sorumlu(ders)] }, b);
+        return File(icerik, mime, ad);
     }
 
     /// <summary>

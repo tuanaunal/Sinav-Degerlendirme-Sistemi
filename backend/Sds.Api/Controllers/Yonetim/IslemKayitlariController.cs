@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sds.Api.Auth;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme.Raporlama;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers.Yonetim;
@@ -83,6 +84,24 @@ public class IslemKayitlariController(SdsDbContext db) : ControllerBase
         kitap.SaveAs(akis);
         return c.File(akis.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"Islem_Kayitlari_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
+    }
+
+    /// <summary>Filtreye uyan kayıtların belgesi (PDF, Word veya Excel).</summary>
+    [HttpGet("rapor")]
+    public async Task<IActionResult> Rapor([FromQuery] IslemFiltresi filtre, [FromQuery] string? bicim = null) =>
+        await RaporAsync(this, db, Filtrele(await KapsamAsync(), filtre), _ => true, bicim);
+
+    /// <summary>PDF ve Word'de en yeni <see cref="RaporEkBelgeleri.EnFazlaIslemKaydi"/> kayıt, Excel'de tamamı (en fazla 10.000) yazılır.</summary>
+    public static async Task<IActionResult> RaporAsync(ControllerBase c, SdsDbContext db, IQueryable<IslemKaydi> sorgu, Func<IslemKaydi, bool> ipGoster, string? bicim)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return c.BadRequest(new { mesaj = RaporBicimleri.Hata });
+        if (b == RaporBicimi.Excel) return await ExcelAsync(c, sorgu, ipGoster);
+        var toplam = await sorgu.CountAsync();
+        var kayitlar = await sorgu.OrderByDescending(k => k.Tarih).ThenByDescending(k => k.Id).Take(RaporEkBelgeleri.EnFazlaIslemKaydi).ToListAsync();
+        var kim = await db.Kullanicilar.AsNoTracking().Include(k => k.Fakulte).Include(k => k.Bolum).ThenInclude(x => x!.Fakulte).FirstAsync(k => k.Id == c.User.KullaniciId());
+        var rapor = RaporEkBelgeleri.IslemKayitlari(kayitlar.Select(k => Satir(k, ipGoster(k))).ToList(), toplam, kim.TamAd, (kim.Fakulte ?? kim.Bolum?.Fakulte)?.Ad ?? "");
+        var (icerik, mime, ad) = RaporCizici.Ciz(rapor, b);
+        return c.File(icerik, mime, ad);
     }
 
     private async Task<IQueryable<IslemKaydi>> KapsamAsync()

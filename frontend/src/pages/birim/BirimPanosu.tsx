@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { BookOpen, Building2, Send, CalendarRange, CheckCircle2, ClipboardCheck, Clock, Eye, FileSpreadsheet, GraduationCap, ListChecks, Loader2, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
+import RaporIndir from '../../components/RaporIndir'
 import ProgramCiktilariPenceresi from '../../components/ProgramCiktilariPenceresi'
 import BolumHocalariPenceresi from '../../components/BolumHocalariPenceresi'
 import DekanlikSekmeleri from '../../components/DekanlikSekmeleri'
@@ -68,6 +69,7 @@ const turler: SinavTuru[] = ['Vize', 'Final', 'Butunleme']
 export default function BirimPanosu() {
   const { kullanici } = useAuth()
   const [yil, setYil] = useState<string | null>(null)
+  const [indirHata, setIndirHata] = useState<string | null>(null)
   const [arama, setArama] = useSearchParams()
   const veri = useQuery({
     queryKey: ['birim', yil],
@@ -102,6 +104,8 @@ export default function BirimPanosu() {
               <BookOpen className="h-4 w-4" /> Bologna'dan Dersleri Getir
             </Link>
           )}
+          <RaporIndir rehber="birim-pano-indir" yol={`/birim/pano/rapor?akademikYil=${encodeURIComponent(o.akademikYil)}${secili ? `&bolumId=${secili.id}` : ''}`} etiket="Ders Listesi"
+            dosyaAdi="Ders_ve_Sinav_Durumu" onHata={setIndirHata} title="Ekrandaki ders, öğretim elemanı ve sınav sonuçları tablosu (PDF, Word, Excel)" />
           <Link data-rehber="birim-rapor" to={secili ? `/birim/rapor?bolum=${secili.id}` : '/birim/rapor'} className="btn-birincil py-2">
             <ClipboardCheck className="h-4 w-4" /> {dekanlik && !secili ? 'Fakülte Raporu' : 'Bölüm Raporu'} ve Tamamlanma Takibi
           </Link>
@@ -120,6 +124,7 @@ export default function BirimPanosu() {
         )}
       </div>
 
+      {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}
       {veri.isLoading && <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>}
       {veri.isError && <div className="mt-6"><Uyari tur="hata">{hataMesaji(veri.error)}</Uyari></div>}
 

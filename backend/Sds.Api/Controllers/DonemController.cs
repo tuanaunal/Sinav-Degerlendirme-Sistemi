@@ -76,7 +76,7 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
             var analiz = await DonemAnalizServisi.HesaplaAsync(db, ders!);
             if (acik) await gunluk.YazAsync(IslemKategorisi.Ders, "Kimlikli dönem raporu indirildi", $"{ders!.Kod} {ders.Ad}", dersId: ders.Id);
             else analiz = analiz with { Ogrenciler = new KimlikGizleyici().Gizle(analiz.Ogrenciler) };
-            var (icerik, ad) = DonemRaporUretici.Uret(analiz, !acik);
+            var (icerik, ad) = DonemRaporUretici.Uret(analiz, (await RaporImzalari.DersiAsync(db, id)).Bolum.Ad, !acik);
             return File(icerik, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ad);
         }
         catch (InvalidOperationException e) when (e.Message == DonemAnalizServisi.AgirlikHatasi) { return BadRequest(new { mesaj = e.Message }); }
@@ -84,10 +84,10 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
 
     /// <summary>
     /// Dönem değerlendirme raporu (PDF, Word veya Excel; varsayılan PDF). Öğrenci kimlikleri gizlidir; kimlik=acik yalnızca dersin
-    /// eğitmenine açıktır ve işlem kaydına yazılır.
+    /// eğitmenine açıktır ve işlem kaydına yazılır. kisim verilirse raporun yalnızca o bölümü indirilir.
     /// </summary>
     [HttpGet("rapor")]
-    public async Task<IActionResult> Rapor(int id, string? bicim = null, string? kimlik = null)
+    public async Task<IActionResult> Rapor(int id, string? bicim = null, string? kimlik = null, string? kisim = null)
     {
         if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
         var (ders, hata) = await DersAsync(id);
@@ -98,11 +98,11 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
         try
         {
             var analiz = await DonemAnalizServisi.HesaplaAsync(db, ders!);
-            var raporDersi = await RaporDersi(id);
+            var raporDersi = await RaporImzalari.DersiAsync(db, id);
+            var gorunen = acik ? analiz : analiz with { Ogrenciler = new KimlikGizleyici().Gizle(analiz.Ogrenciler) };
+            if (RaporIcerikleri.Donem(raporDersi, gorunen, !acik, await SonYorumAsync(ders!)).Kisim(kisim) is not { } rapor) return BadRequest(new { mesaj = RaporBelgesi.KisimHatasi });
             if (acik) await gunluk.YazAsync(IslemKategorisi.Ders, "Kimlikli dönem raporu indirildi", $"{ders!.Kod} {ders.Ad}", RaporBicimleri.Uzanti(b).ToUpperInvariant(), dersId: ders.Id);
-            else analiz = analiz with { Ogrenciler = new KimlikGizleyici().Gizle(analiz.Ogrenciler) };
-            var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Donem(raporDersi, analiz, !acik, await SonYorumAsync(ders!))
-                with { Imzalar = await RaporImzalari.DersAsync(db, raporDersi) }, b);
+            var (icerik, mime, ad) = RaporCizici.Ciz(rapor with { Imzalar = await RaporImzalari.DersAsync(db, raporDersi) }, b);
             return File(icerik, mime, ad);
         }
         catch (InvalidOperationException e) when (e.Message == DonemAnalizServisi.AgirlikHatasi) { return BadRequest(new { mesaj = e.Message }); }
@@ -119,15 +119,12 @@ public class DonemController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz)
         {
             var analiz = await DonemAnalizServisi.HesaplaAsync(db, ders!);
             var esikler = CiktiHesabi.Esikler(await KuralServisi.DersIcinAsync(db, ders!));
-            var raporDersi = await RaporDersi(id);
+            var raporDersi = await RaporImzalari.DersiAsync(db, id);
             var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Ciktilar(raporDersi, analiz, esikler) with { Imzalar = await RaporImzalari.DersAsync(db, raporDersi) }, b);
             return File(icerik, mime, ad);
         }
         catch (InvalidOperationException e) when (e.Message == DonemAnalizServisi.AgirlikHatasi) { return BadRequest(new { mesaj = e.Message }); }
     }
-
-    private async Task<Domain.Ders> RaporDersi(int dersId) => await db.Dersler.AsNoTracking()
-        .Include(d => d.Bolum).ThenInclude(b => b.Fakulte).Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == dersId);
 
     /// <summary>
     /// Son yapay zekâ dönem yorumu (kayıttan okunur ve güncel dönem analiziyle yeniden denetlenir); yoksa 204. Bölüm başkanı ve
