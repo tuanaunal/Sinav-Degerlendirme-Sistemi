@@ -127,6 +127,21 @@ public class BirimRaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         var tek = (await dekanlik.GetFromJsonAsync<BirimRaporu>($"/api/birim/rapor?akademikYil={Yil}&bolumId={digerBolum}"))!;
         Assert.Equal(("Rapor Test Bölümü Bölümü", 1), (tek.Kapsam, tek.Dersler.Count));
 
+        // Bölümleri İzleme: dekanlık bölümün öğretim elemanlarını görür; bölüm başkanı başka bölümünkini göremez
+        var bolumId = uygulama.Veritabani().Dersler.Single(d => d.Id == a).BolumId;
+        var hocalar = (await dekanlik.GetFromJsonAsync<List<BolumHocasi>>($"/api/birim/bolumler/{bolumId}/ogretim-elemanlari?akademikYil={Yil}"))!;
+        Assert.True(hocalar[0].Baskan);
+        Assert.Equal(["9990261 Tamam Dersi"], hocalar.Single(h => h.Eposta == "elif.yildirim@selcuk.edu.tr").Dersler);
+        Assert.Equal(HttpStatusCode.NotFound, (await baskan.GetAsync($"/api/birim/bolumler/{digerBolum}/ogretim-elemanlari")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await elif.GetAsync($"/api/birim/bolumler/{bolumId}/ogretim-elemanlari")).StatusCode);
+
+        // Ekran tercihi: hesapta saklanır, yetkiyi değiştirmez; yalnızca dekanlık seçer
+        Assert.True((await dekanlik.GetFromJsonAsync<KullaniciBilgisi>("/api/auth/ben"))!.BolumIzleme);
+        Assert.Equal(HttpStatusCode.OK, (await dekanlik.PutAsJsonAsync("/api/auth/ekran-tercihi", new EkranTercihi(false))).StatusCode);
+        Assert.False((await dekanlik.GetFromJsonAsync<KullaniciBilgisi>("/api/auth/ben"))!.BolumIzleme);
+        Assert.Equal(HttpStatusCode.OK, (await dekanlik.GetAsync($"/api/birim/rapor?akademikYil={Yil}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PutAsJsonAsync("/api/auth/ekran-tercihi", new EkranTercihi(false))).StatusCode);
+
         // İndirme: üç biçim, ortak üst bilgi, ekrandaki değerler, eksik adımlar
         var pdf = await baskan.GetAsync($"/api/birim/rapor/indir?akademikYil={Yil}");
         Assert.True(pdf.IsSuccessStatusCode, await pdf.Content.ReadAsStringAsync());

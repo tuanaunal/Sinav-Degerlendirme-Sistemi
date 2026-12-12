@@ -13,7 +13,9 @@ public record SifremiUnuttumIstegi(string Eposta);
 
 public record KullaniciBilgisi(
     int Id, string TamAd, string Unvan, string Ad, string Soyad, string Eposta,
-    string Rol, bool SifreDegistirmeli, string? Birim = null);
+    string Rol, bool SifreDegistirmeli, string? Birim = null, bool BolumIzleme = true);
+/// <summary>Dekanlığın ekran tercihi: yalnızca Dekanlık İşlemleri (false) veya Bölümleri İzleme ile birlikte (true).</summary>
+public record EkranTercihi(bool BolumIzleme);
 
 public record OturumYaniti(string Token, DateTime GecerlilikSonu, KullaniciBilgisi Kullanici);
 /// <summary>Giriş ekranı bilgisi: kurumsal kimlik doğrulama açıksa kullanıcılar üniversite şifresiyle girer.</summary>
@@ -90,6 +92,18 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGun
         return k is null ? Unauthorized() : await Bilgi(k);
     }
 
+    /// <summary>Dekanlık, "Bölümleri İzleme" bölümünü kullanıp kullanmayacağını seçer; yalnızca menüyü etkiler, yetkiyi değiştirmez.</summary>
+    [HttpPut("ekran-tercihi")]
+    [Authorize(Policy = Yetki.DekanlikYonetimi)]
+    public async Task<ActionResult<KullaniciBilgisi>> EkranTercihiKaydet(EkranTercihi istek)
+    {
+        var k = await db.Kullanicilar.FindAsync(User.KullaniciId());
+        if (k is null) return Unauthorized();
+        k.BolumIzleme = istek.BolumIzleme;
+        await db.SaveChangesAsync();
+        return await Bilgi(k);
+    }
+
     /// <summary>
     /// Şifre değiştirme. İlk girişte veya şifre sıfırlandıktan sonra zorunludur;
     /// başarılı olunca yeni token döner ve kullanıcı sisteme devam eder.
@@ -163,6 +177,6 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGun
         await db.Entry(k).Reference(x => x.Bolum).LoadAsync();
         await db.Entry(k).Reference(x => x.Fakulte).LoadAsync();
         return new(k.Id, k.TamAd, k.Unvan, k.Ad, k.Soyad, k.Eposta, k.Rol.ToString(), k.SifreDegistirmeli,
-            k.Fakulte?.Ad ?? k.Bolum?.Ad);
+            k.Fakulte?.Ad ?? k.Bolum?.Ad, k.BolumIzleme);
     }
 }

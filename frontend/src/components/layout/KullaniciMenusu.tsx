@@ -31,7 +31,7 @@ export default function KullaniciMenusu() {
 
   const adminMi = kullanici.rol === 'Admin'
   const dersVerir = kullanici.rol === 'OgretimUyesi' || kullanici.rol === 'BolumBaskani' || kullanici.rol === 'Dekanlik'
-  const birimGorur = kullanici.rol === 'BolumBaskani' || kullanici.rol === 'Dekanlik'
+  const birimGorur = kullanici.rol === 'BolumBaskani' || (kullanici.rol === 'Dekanlik' && kullanici.bolumIzleme)
   const rolEtiketi = rolAdi[kullanici.rol]
   const menuOgesi = 'flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-selcuk-zemin'
 
@@ -66,7 +66,7 @@ export default function KullaniciMenusu() {
           </div>
           {birimGorur && (
             <Link role="menuitem" to="/birim" className={menuOgesi} onClick={() => setAcik(false)}>
-              <Building2 className="h-4 w-4 text-selcuk-mavi" /> {kullanici.rol === 'Dekanlik' ? 'Fakülte Panosu' : 'Bölüm Panosu'}
+              <Building2 className="h-4 w-4 text-selcuk-mavi" /> {kullanici.rol === 'Dekanlik' ? 'Bölümleri İzleme' : 'Bölüm Panosu'}
             </Link>
           )}
           {dersVerir && (
@@ -91,7 +91,7 @@ export default function KullaniciMenusu() {
           )}
           {dekanlikYonetir && (
             <Link role="menuitem" to="/yonetim/kullanicilar" className={menuOgesi} onClick={() => setAcik(false)}>
-              <Settings className="h-4 w-4 text-selcuk-mavi" /> Dekanlık Yönetimi
+              <Settings className="h-4 w-4 text-selcuk-mavi" /> Dekanlık İşlemleri
             </Link>
           )}
           {!yoneticiMi && !dekanlikYonetir && hesapYonetir && (

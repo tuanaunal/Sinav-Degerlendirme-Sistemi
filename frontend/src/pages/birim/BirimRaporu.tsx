@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, BookOpen, CalendarRange, CheckCircle2, ClipboardCheck, Loader2, Target, TrendingUp, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
+import DekanlikSekmeleri from '../../components/DekanlikSekmeleri'
 import RaporIndir from '../../components/RaporIndir'
 import { Uyari } from '../../components/form'
 import { OranCubugu } from '../../components/grafikler'
@@ -83,7 +84,8 @@ const yuzde = (v: number | null) => (v === null ? '—' : yuzdeYaz(v))
 export default function BirimRaporu() {
   const [yil, setYil] = useState<string | null>(null)
   const [donem, setDonem] = useState('')
-  const [bolumId, setBolumId] = useState('')
+  const [arama] = useSearchParams()
+  const [bolumId, setBolumId] = useState(arama.get('bolum') ?? '')
   const [sadeceEksik, setSadeceEksik] = useState(false)
   const [indirHata, setIndirHata] = useState<string | null>(null)
 
@@ -106,7 +108,8 @@ export default function BirimRaporu() {
   const dersler = (r?.dersler ?? []).filter((d) => !sadeceEksik || !d.tamamlandi)
 
   return (
-    <Sayfa breadcrumb={[{ etiket: 'Sınav Değerlendirme Sistemi' }, { etiket: dekanlik ? 'Fakülte Panosu' : 'Bölüm Panosu', yol: '/birim' }, { etiket: 'Rapor' }]}>
+    <Sayfa breadcrumb={[{ etiket: 'Sınav Değerlendirme Sistemi' }, { etiket: dekanlik ? 'Bölümleri İzleme' : 'Bölüm Panosu', yol: dekanlik && bolumId ? `/birim?bolum=${bolumId}` : '/birim' }, { etiket: 'Rapor' }]}>
+      <DekanlikSekmeleri />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-selcuk-lacivert">{fakulteGorunumu ? 'Fakülte Raporu' : 'Bölüm Raporu'}</h1>

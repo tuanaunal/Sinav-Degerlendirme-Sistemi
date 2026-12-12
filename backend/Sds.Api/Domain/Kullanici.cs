@@ -15,6 +15,8 @@ public class Kullanici
     /// <summary>Yalnızca Dekanlık hesabında dolu: hesabın gördüğü fakülte.</summary>
     public int? FakulteId { get; set; }
     public Fakulte? Fakulte { get; set; }
+    /// <summary>Dekanlık tercihi: "Bölümleri İzleme" bölümü de kullanılsın mı (false: yalnızca Dekanlık İşlemleri). Yetkiyi değiştirmez.</summary>
+    public bool BolumIzleme { get; set; } = true;
     public string SifreHash { get; set; } = "";
     public KullaniciRolu Rol { get; set; }
     /// <summary>İlk girişte veya şifre sıfırlandıktan sonra true: kullanıcı önce şifresini değiştirir.</summary>

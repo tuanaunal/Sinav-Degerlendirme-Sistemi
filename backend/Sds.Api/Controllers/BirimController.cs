@@ -20,6 +20,9 @@ public record EkipUyesi(int Id, string TamAd, string Gorev);
 public record EgitmenAdayi(int Id, string TamAd, string? Bolum, bool KendiBolumu);
 public record DersEkibi(int DersId, string Kod, string Ad, string Donem, bool Duzenleyebilir, string? Engel, List<EkipUyesi> Ekip, List<EgitmenAdayi> Adaylar);
 
+/// <summary>Bölümün öğretim elemanı (dekanlık salt okunur görür; hesabı bölüm başkanı yönetir)</summary>
+public record BolumHocasi(int Id, string TamAd, string Eposta, bool Baskan, List<string> Dersler);
+
 public record BirimBolumu(int Id, string Ad, string Fakulte, string? Baskan, List<BirimDersi> Dersler);
 
 public record BirimOzeti(
@@ -96,6 +99,21 @@ public class BirimController(SdsDbContext db) : ControllerBase
                 dersler.Where(d => d.BolumId == b.Id).Select(d => satirlar[d.Id]).ToList())).ToList(),
             tumSinavlar.Count(s => s.RaporDurumu == RaporDurumu.Gonderildi) + dersler.Count(d => d.DonemRaporDurumu == RaporDurumu.Gonderildi));
     }
+    /// <summary>Bölümün aktif öğretim elemanları ve bu bölümde verilen akademik yıldaki dersleri (salt okunur).</summary>
+    [HttpGet("bolumler/{id:int}/ogretim-elemanlari")]
+    public async Task<ActionResult<List<BolumHocasi>>> OgretimElemanlari(int id, [FromQuery] string? akademikYil)
+    {
+        var (_, kapsam) = await BirimRaporServisi.KapsamAsync(db, User.KullaniciId());
+        if (kapsam.All(b => b.Id != id)) return NotFound(new { mesaj = "Bölüm bulunamadı." });
+        var hocalar = await db.Kullanicilar.AsNoTracking()
+            .Where(k => k.BolumId == id && k.Aktif && (k.Rol == KullaniciRolu.OgretimUyesi || k.Rol == KullaniciRolu.BolumBaskani))
+            .Include(k => k.Dersleri).ThenInclude(e => e.Ders).ToListAsync();
+        return hocalar.OrderByDescending(k => k.Rol == KullaniciRolu.BolumBaskani).ThenBy(k => k.Ad).ThenBy(k => k.Soyad)
+            .Select(k => new BolumHocasi(k.Id, k.TamAd, k.Eposta, k.Rol == KullaniciRolu.BolumBaskani,
+                k.Dersleri.Where(e => e.Ders.BolumId == id && (akademikYil == null || e.Ders.AkademikYil == akademikYil)).Select(e => e.Ders.Kod + " " + e.Ders.Ad).Distinct().Order().ToList()))
+            .ToList();
+    }
+
     /// <summary>
     /// Dersin öğretim elemanı ekibi ve atanabilecek öğretim elemanları. Yönerge (bölüm başkanlığı): "Derslere bir veya birden fazla
     /// öğretim elemanı atar." Bölüm başkanı kendi bölümünün derslerinde düzenleyebilir; dekanlık salt okunur görür.

@@ -257,18 +257,20 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
 
   // ───────────────────────────── Bölüm başkanı ve dekanlık
   birim: {
-    baslik: 'Bölüm / Fakülte Panosu',
-    aciklama: 'Bölüm başkanı bölümünün, dekanlık fakültesinin bütün derslerini ve sınav sonuçlarını tek tabloda izler. Sonuçlar salt okunurdur: not girişi ve değişikliği dersin öğretim elemanına aittir.',
+    baslik: 'Bölüm Panosu / Bölümleri İzleme',
+    aciklama: 'Bölüm başkanı bölümünün bütün derslerini ve sınav sonuçlarını tek tabloda izler. Dekanlık aynı ekranı fakültenin tamamı veya seçtiği bölüm için salt okunur görür. Sonuçlar salt okunurdur: not girişi ve değişikliği dersin öğretim elemanına aittir.',
     roller: BIRIM,
     adimlar: [
       ...UST_BAR,
       { hedef: 'birim-baslik', baslik: 'Pano', aciklama: 'Bölüm başkanı için bölüm, dekanlık için fakülte kapsamındaki bütün dersler.' },
       { hedef: 'birim-bologna', baslik: 'Bologna\'dan Dersleri Getir', aciklama: 'Bölüm başkanı bölümün ders listesini Bologna Bilgi Paketi\'nden veya Excel şablonundan toplu olarak açar ya da günceller.' },
       { hedef: 'birim-rapor', baslik: 'Rapor ve Tamamlanma Takibi', aciklama: 'Hangi dersin değerlendirmesinin eksik olduğunu, ders sonuçlarını ve program çıktısı başarılarını gösteren birim raporuna geçer.' },
+      { hedef: 'birim-bolum-secimi', baslik: 'Bölüm seçimi', aciklama: 'Dekanlık tek bir bölümü seçerek o bölümün başkanının gördüğü ekranı salt okunur açar.' },
       { hedef: 'birim-yil', baslik: 'Akademik yıl', aciklama: 'Panoyu geçmiş yıllara göre görüntüler.' },
-      { hedef: 'birim-ozet', baslik: 'Özet sayılar', aciklama: 'Bölüm (dekanlıkta), ders, tamamlanan sınav, girişi devam eden sınav ve bölüm başkanı için onay bekleyen rapor sayısı.' },
+      { hedef: 'birim-ozet', baslik: 'Özet sayılar', aciklama: 'Bölüm (dekanlıkta), ders, tamamlanan sınav, girişi devam eden sınav ve bölüm başkanının onayını bekleyen rapor sayısı.' },
       { hedef: 'birim-bolum-tablosu', baslik: 'Ders tablosu', aciklama: 'Her ders için eğitmenler ve vize, final, bütünleme sonuçları (ortalama, başarı oranı, giren öğrenci sayısı).' },
-      { hedef: 'birim-program-ciktilari', baslik: 'Program Çıktıları', aciklama: 'Bölüm başkanı bölümün program çıktılarını tanımlar ve düzenler.' },
+      { hedef: 'birim-program-ciktilari', baslik: 'Program Çıktıları', aciklama: 'Bölüm başkanı bölümün program çıktılarını tanımlar ve düzenler; dekanlık okur.' },
+      { hedef: 'birim-hocalar', baslik: 'Öğretim Elemanları', aciklama: 'Bölümün öğretim elemanları ve seçilen yıldaki dersleri.' },
       { hedef: 'birim-ekip', baslik: 'Ekibi gör / düzenle', aciklama: 'Dersin sorumlu ve yardımcı öğretim elemanları. Bölüm başkanı derse öğretim elemanı atar.' },
       { hedef: 'birim-sinav-hucresi', baslik: 'Sınav sonucu', aciklama: 'Rapor bölüm başkanlığına gönderildiyse ortalama ve başarı görünür; hücreye tıklayınca analiz salt okunur açılır (öğrenci kimlikleri gizli), bölüm başkanı oradan raporu onaylar veya revizyon ister. Gönderilmemiş raporun yalnızca durumu görünür.' },
       { hedef: 'birim-donem-raporu', baslik: 'Dönem raporu', aciklama: 'Gönderilmiş dönem raporunu salt okunur açar ve durumunu (onay bekliyor, onaylandı) gösterir; bölüm başkanı raporu oradan onaylar veya revizyon ister.' },
@@ -406,6 +408,15 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
       { hedef: 'yonetim-yedek-tablo', baslik: 'Yedekler', aciklama: 'Alınan yedekler tarih ve boyutlarıyla listelenir. Her yedek indirilebilir, "Doğrula" ile geçici bir veritabanında açılıp canlı veriye dokunmadan denetlenebilir veya geri dönmek için kullanılabilir.' },
     ],
   },
+  'yonetim-ekran-tercihi': {
+    baslik: 'Ekran Tercihi',
+    aciklama: 'Dekanlık yalnızca Dekanlık İşlemleri bölümünü veya Bölümleri İzleme ile birlikte ikisini kullanmayı seçer.',
+    roller: ['Dekanlik'],
+    adimlar: [
+      { hedef: 'dekanlik-sekmeler', baslik: 'İki bölüm', aciklama: 'Dekanlık İşlemleri: fakültenin yönetimi. Bölümleri İzleme: bölüm başkanlarının gördüğü içerik, salt okunur.' },
+      { hedef: 'yonetim-ekran-secenekler', baslik: 'Tercih', aciklama: 'Seçim hesapta saklanır ve istendiği zaman değiştirilir; yetkileri değiştirmez.' },
+    ],
+  },
   'yonetim-kvkk': {
     baslik: 'KVKK Araçları',
     aciklama: '6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamındaki öğrenci talepleri karşılanır: kişisel veri dökümü, kimliğin anonimleştirilmesi ve saklama süresi dolan kayıtların toplu anonimleştirilmesi.',
@@ -460,8 +471,8 @@ export const ROL_REHBERLERI: { rol: Rol; ad: string; ozet: string; sayfalar: str
   },
   {
     rol: 'Dekanlik', ad: 'Dekanlık',
-    ozet: 'Fakültedeki bütün bölümlerin sonuçlarını ve değerlendirmelerin tamamlanma durumunu izler, fakülte raporunu alır. Bölümleri, bölüm başkanlarını, akademik dönemleri, harf notu kurallarını ve optik form şablonlarını yönetir; öğrencilerin KVKK taleplerini karşılar. Dekan ders veriyorsa öğretim elemanı ekranlarını da kullanır.',
-    sayfalar: ['birim', 'birim-rapor', 'yonetim-sifre-sifirlama', 'yonetim-kullanicilar', 'yonetim-kurum', 'yonetim-notlandirma', 'yonetim-optik-form', 'yonetim-kvkk', 'yonetim-islem-kayitlari', 'yonetim-hata-kayitlari'],
+    ozet: 'Ekranı iki bölümdür. Dekanlık İşlemleri: bölümleri, bölüm başkanlarını, akademik dönemleri, harf notu kurallarını ve optik form şablonlarını yönetir, öğrencilerin KVKK taleplerini karşılar. Bölümleri İzleme: bölüm başkanlarının gördüğü sonuç ve raporları salt okunur izler, fakülte raporunu alır; isteyen dekanlık bu bölümü kapatabilir. Dekan ders veriyorsa öğretim elemanı ekranlarını da kullanır.',
+    sayfalar: ['yonetim-kullanicilar', 'yonetim-sifre-sifirlama', 'yonetim-kurum', 'yonetim-notlandirma', 'yonetim-optik-form', 'yonetim-kvkk', 'yonetim-islem-kayitlari', 'yonetim-hata-kayitlari', 'yonetim-ekran-tercihi', 'birim', 'birim-rapor'],
   },
   {
     rol: 'Admin', ad: 'Bilgi İşlem',

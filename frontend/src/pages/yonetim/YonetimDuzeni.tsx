@@ -1,8 +1,9 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Bot, Bug, Building2, DatabaseBackup, FileText, History, KeyRound, ScanLine, ShieldCheck, Users } from 'lucide-react'
+import { ArrowLeft, Bot, Bug, Building2, DatabaseBackup, FileText, History, KeyRound, ScanLine, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import { anaSayfaYolu, useAuth } from '../../auth/AuthContext'
+import DekanlikSekmeleri from '../../components/DekanlikSekmeleri'
 import { api } from '../../lib/api'
 import type { Rol } from '../../lib/roller'
 
@@ -26,7 +27,7 @@ const menuler: Partial<Record<Rol, { baslik: string; ogeler: MenuOgesi[] }>> = {
     ],
   },
   Dekanlik: {
-    baslik: 'Dekanlık Yönetimi',
+    baslik: 'Dekanlık İşlemleri',
     ogeler: [
       { yol: 'kullanicilar', ad: 'Bölüm Başkanları', Ikon: Users },
       sifre,
@@ -35,6 +36,7 @@ const menuler: Partial<Record<Rol, { baslik: string; ogeler: MenuOgesi[] }>> = {
       { yol: 'optik-form', ad: 'Optik Form Ayarları', Ikon: ScanLine },
       { yol: 'kvkk', ad: 'KVKK', Ikon: ShieldCheck },
       ...kayitlar,
+      { yol: 'ekran-tercihi', ad: 'Ekran Tercihi', Ikon: SlidersHorizontal },
     ],
   },
   BolumBaskani: {
@@ -58,13 +60,14 @@ export default function YonetimDuzeni() {
   return (
     <Sayfa
       breadcrumb={
-        adminMi
+        adminMi || kullanici?.rol === 'Dekanlik'
           ? [{ etiket: 'Sınav Değerlendirme Sistemi' }, { etiket: baslik }]
           : [{ etiket: 'Sınav Değerlendirme Sistemi', yol: ana }, { etiket: baslik }]
       }
     >
+      <DekanlikSekmeleri />
       <div className="flex items-center gap-3">
-        {!adminMi && (
+        {kullanici?.rol === 'BolumBaskani' && (
           <Link to={ana} className="btn-ikincil">
             <ArrowLeft className="h-4 w-4" /> Geri Dön
           </Link>

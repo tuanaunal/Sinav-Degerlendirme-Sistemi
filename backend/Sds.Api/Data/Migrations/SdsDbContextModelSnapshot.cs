@@ -708,6 +708,9 @@ namespace Sds.Api.Data.Migrations
                     b.Property<int?>("BolumId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("BolumIzleme")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Eposta")
                         .IsRequired()
                         .HasMaxLength(150)

@@ -26,6 +26,7 @@ import KurumVeDonemler from './pages/yonetim/KurumVeDonemler'
 import IslemKayitlari from './pages/yonetim/IslemKayitlari'
 import HataKayitlari from './pages/yonetim/HataKayitlari'
 import Yedekleme from './pages/yonetim/Yedekleme'
+import EkranTercihi from './pages/yonetim/EkranTercihi'
 import KvkkAraclari from './pages/yonetim/KvkkAraclari'
 import CopKutusu from './pages/CopKutusu'
 import KvkkAydinlatma from './pages/KvkkAydinlatma'
@@ -73,7 +74,7 @@ export default function App() {
         <Route path="/dersler/:dersId/bilesen/:bilesenId" element={<BilesenNotGirisi />} />
         <Route path="/islem-gecmisi" element={<IslemGecmisi />} />
       </Route>
-      <Route element={<KorumaliRota roller={birimRolleri} />}>
+      <Route element={<KorumaliRota roller={birimRolleri} bolumIzleme />}>
         <Route path="/birim" element={<BirimPanosu />} />
         <Route path="/birim/rapor" element={<BirimRaporu />} />
         <Route path="/birim/bologna" element={<BolognaAktarim />} />
@@ -94,6 +95,7 @@ export default function App() {
           <Route path="notlandirma" element={<NotlandirmaYonetmeligi />} />
           <Route path="optik-form" element={<OptikFormAyarlari />} />
           <Route path="kvkk" element={<KvkkAraclari />} />
+          <Route path="ekran-tercihi" element={<EkranTercihi />} />
           </Route>
           <Route element={<KorumaliRota yonetici />}>
           <Route path="yapay-zeka" element={<YapayZekaAyarlari />} />

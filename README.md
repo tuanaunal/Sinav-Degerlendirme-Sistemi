@@ -175,6 +175,10 @@ geçici şifre bir kez gösterilir. Şifre sıfırlama talebi de bir üst kademe
 | Bölüm Başkanı | Bölümünün öğretim elemanları | Bologna'dan ders aktarma, derslere öğretim elemanı atama, program çıktıları, gelen raporlar; kendi dersini de verir |
 | Öğretim Elemanı | – | Kendi dersleri, sınavları ve raporları; derse yardımcı ekler |
 
+Dekanlık ekranı iki bölümdür: **Dekanlık İşlemleri** (fakültenin yönetimi) ve **Bölümleri İzleme** (bölüm başkanının gördüğü
+ders, sonuç ve raporlar, salt okunur). "Ekran Tercihi"nden yalnızca birincisi veya ikisi birden seçilir; seçim hesapta saklanır,
+yetkileri değiştirmez.
+
 Dekanlık, bölüm başkanını bölümün öğretim elemanları arasından seçer; önceki başkan öğretim elemanı olarak kalır. Not girme ve
 değiştirme her zaman dersin öğretim elemanına aittir.
 

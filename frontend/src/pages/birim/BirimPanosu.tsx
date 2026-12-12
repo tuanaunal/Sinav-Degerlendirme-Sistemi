@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, Building2, Send, CalendarRange, CheckCircle2, ClipboardCheck, Clock, FileSpreadsheet, GraduationCap, ListChecks, Loader2, Users } from 'lucide-react'
+import { BookOpen, Building2, Send, CalendarRange, CheckCircle2, ClipboardCheck, Clock, Eye, FileSpreadsheet, GraduationCap, ListChecks, Loader2, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import ProgramCiktilariPenceresi from '../../components/ProgramCiktilariPenceresi'
+import BolumHocalariPenceresi from '../../components/BolumHocalariPenceresi'
+import DekanlikSekmeleri from '../../components/DekanlikSekmeleri'
 import EkipPenceresi from '../../components/EkipPenceresi'
 import { Uyari } from '../../components/form'
 import { useAuth } from '../../auth/AuthContext'
@@ -53,37 +55,44 @@ interface BirimOzeti {
   rol: 'BolumBaskani' | 'Dekanlik'
   akademikYil: string
   yillar: string[]
-  dersSayisi: number
-  tamamlananSinav: number
-  devamEdenSinav: number
   bolumler: BirimBolumu[]
-  onayBekleyenRapor: number
 }
 
 const turler: SinavTuru[] = ['Vize', 'Final', 'Butunleme']
 
 /**
- * Birim panosu: bölüm başkanı bölümünün, dekanlık fakültesinin derslerini ve sınav sonuçlarını salt okunur görür.
+ * Birim panosu: bölüm başkanı bölümünün derslerini ve sınav sonuçlarını görür. Dekanlıkta "Bölümleri İzleme"dir: fakültenin tamamı
+ * veya seçilen bölüm, o bölümün başkanının gördüğü içerikle ve salt okunur açılır.
  * Tamamlanan sınavın hücresine tıklanınca o sınavın analizi açılır.
  */
 export default function BirimPanosu() {
   const { kullanici } = useAuth()
   const [yil, setYil] = useState<string | null>(null)
+  const [arama, setArama] = useSearchParams()
   const veri = useQuery({
     queryKey: ['birim', yil],
     queryFn: async () => (await api.get<BirimOzeti>('/birim', { params: yil ? { akademikYil: yil } : {} })).data,
   })
   const o = veri.data
-  const dekanlik = o?.rol === 'Dekanlik'
+  const dekanlik = kullanici?.rol === 'Dekanlik'
+  // Dekanlık tek bir bölümü seçebilir (?bolum=); sayılar ve tablo seçime göre hesaplanır
+  const secili = dekanlik ? o?.bolumler.find((b) => String(b.id) === arama.get('bolum')) : undefined
+  const bolumler = secili ? [secili] : o?.bolumler ?? []
+  const dersler = bolumler.flatMap((b) => b.dersler)
+  const sinavlar = dersler.flatMap((d) => d.sinavlar)
+  const onayBekleyen = sinavlar.filter((s) => s.raporDurumu === 'Gonderildi').length + dersler.filter((d) => d.donemRaporDurumu === 'Gonderildi').length
 
   return (
-    <Sayfa breadcrumb={[{ etiket: 'Sınav Değerlendirme Sistemi' }, { etiket: dekanlik ? 'Fakülte Panosu' : 'Bölüm Panosu' }]}>
+    <Sayfa breadcrumb={[{ etiket: 'Sınav Değerlendirme Sistemi' }, { etiket: dekanlik ? 'Bölümleri İzleme' : 'Bölüm Panosu' }]}>
+      <DekanlikSekmeleri />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 data-rehber="birim-baslik" className="text-2xl font-bold text-selcuk-lacivert">{o?.kapsam ?? (kullanici?.rol === 'Dekanlik' ? 'Fakülte Panosu' : 'Bölüm Panosu')}</h1>
+          <h1 data-rehber="birim-baslik" className="text-2xl font-bold text-selcuk-lacivert">{secili ? `${secili.ad} Bölümü` : o?.kapsam ?? (dekanlik ? 'Bölümleri İzleme' : 'Bölüm Panosu')}</h1>
           <p className="mt-1 text-sm text-selcuk-metin-soluk">
-            {dekanlik ? 'Fakültedeki tüm bölümlerin' : 'Bölümdeki tüm derslerin'} sınav sonuçları (salt okunur). Not girişi ve
-            değişikliği dersin eğitmenine aittir.
+            {dekanlik
+              ? <><b className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs text-slate-700"><Eye className="h-3 w-3" /> Salt okunur</b>
+                  Bölüm başkanının gördüğü ders, sonuç ve raporlar. Onay ve düzenleme bölüm başkanına, not girişi dersin öğretim elemanına aittir.</>
+              : 'Bölümdeki tüm derslerin sınav sonuçları (salt okunur). Not girişi ve değişikliği dersin eğitmenine aittir.'}
           </p>
         </div>
         {o && (
@@ -93,8 +102,8 @@ export default function BirimPanosu() {
               <BookOpen className="h-4 w-4" /> Bologna'dan Dersleri Getir
             </Link>
           )}
-          <Link data-rehber="birim-rapor" to="/birim/rapor" className="btn-birincil py-2">
-            <ClipboardCheck className="h-4 w-4" /> {dekanlik ? 'Fakülte Raporu' : 'Bölüm Raporu'} ve Tamamlanma Takibi
+          <Link data-rehber="birim-rapor" to={secili ? `/birim/rapor?bolum=${secili.id}` : '/birim/rapor'} className="btn-birincil py-2">
+            <ClipboardCheck className="h-4 w-4" /> {dekanlik && !secili ? 'Fakülte Raporu' : 'Bölüm Raporu'} ve Tamamlanma Takibi
           </Link>
           <label data-rehber="birim-yil" className="flex items-center gap-2 text-sm font-semibold">
             <CalendarRange className="h-4 w-4 text-selcuk-mavi" />
@@ -116,16 +125,27 @@ export default function BirimPanosu() {
 
       {o && (
         <>
-          <div data-rehber="birim-ozet" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {dekanlik && <Ozet etiket="Bölüm" deger={o.bolumler.length} Ikon={Building2} />}
-            <Ozet etiket="Ders" deger={o.dersSayisi} Ikon={BookOpen} />
-            <Ozet etiket="Tamamlanan sınav" deger={o.tamamlananSinav} Ikon={CheckCircle2} />
-            <Ozet etiket="Girişi devam eden" deger={o.devamEdenSinav} Ikon={Clock} />
-            {!dekanlik && <Ozet etiket="Onay bekleyen rapor" deger={o.onayBekleyenRapor} Ikon={Send} />}
+          {dekanlik && o.bolumler.length > 0 && (
+            <div data-rehber="birim-bolum-secimi" className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Bölüm seçimi">
+              {[{ id: 0, ad: 'Tüm bölümler' }, ...o.bolumler].map((b) => {
+                const etkin = b.id === (secili?.id ?? 0)
+                return (
+                  <button key={b.id} aria-pressed={etkin} onClick={() => setArama(b.id ? { bolum: String(b.id) } : {}, { replace: true })}
+                    className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${etkin ? 'bg-selcuk-lacivert text-white' : 'border border-slate-300 bg-white hover:bg-slate-50'}`}>{b.ad}</button>
+                )
+              })}
+            </div>
+          )}
+          <div data-rehber="birim-ozet" className={`mt-6 grid gap-4 sm:grid-cols-2 ${dekanlik && !secili ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+            {dekanlik && !secili && <Ozet etiket="Bölüm" deger={o.bolumler.length} Ikon={Building2} />}
+            <Ozet etiket="Ders" deger={dersler.length} Ikon={BookOpen} />
+            <Ozet etiket="Tamamlanan sınav" deger={sinavlar.filter((s) => s.durum === 'Tamamlandi').length} Ikon={CheckCircle2} />
+            <Ozet etiket="Girişi devam eden" deger={sinavlar.filter((s) => s.durum !== 'Tamamlandi').length} Ikon={Clock} />
+            <Ozet etiket={dekanlik ? 'Başkan onayı bekleyen' : 'Onay bekleyen rapor'} deger={onayBekleyen} Ikon={Send} />
           </div>
 
           <div className="mt-6 space-y-5">
-            {o.bolumler.map((b) => <BolumKarti key={b.id} bolum={b} programDuzenle={!dekanlik} />)}
+            {bolumler.map((b) => <BolumKarti key={b.id} bolum={b} akademikYil={o.akademikYil} duzenleyebilir={!dekanlik} />)}
           </div>
         </>
       )}
@@ -145,25 +165,30 @@ function Ozet({ etiket, deger, Ikon }: { etiket: string; deger: number; Ikon: ty
   )
 }
 
-function BolumKarti({ bolum, programDuzenle }: { bolum: BirimBolumu; programDuzenle: boolean }) {
+const hapDugme =
+  'inline-flex items-center gap-1 rounded-full border border-selcuk-mavi/40 bg-white px-2.5 py-0.5 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5'
+
+function BolumKarti({ bolum, akademikYil, duzenleyebilir }: { bolum: BirimBolumu; akademikYil: string; duzenleyebilir: boolean }) {
   const [program, setProgram] = useState(false)
+  const [hocalar, setHocalar] = useState(false)
   const [ekipDersi, setEkipDersi] = useState<number | null>(null)
   return (
     <section data-rehber="birim-bolum-tablosu" className="kart overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-100 bg-selcuk-zemin/60 px-5 py-3">
         <GraduationCap className="h-5 w-5 text-selcuk-lacivert" />
         <h2 className="font-bold text-selcuk-lacivert">{bolum.ad}</h2>
-        {programDuzenle && (
-          <button data-rehber="birim-program-ciktilari" className="inline-flex items-center gap-1 rounded-full border border-selcuk-mavi/40 bg-white px-2.5 py-0.5 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/5"
-            onClick={() => setProgram(true)}>
-            <ListChecks className="h-3.5 w-3.5" /> Program Çıktıları
-          </button>
-        )}
+        <button data-rehber="birim-program-ciktilari" className={hapDugme} onClick={() => setProgram(true)}>
+          <ListChecks className="h-3.5 w-3.5" /> Program Çıktıları
+        </button>
+        <button data-rehber="birim-hocalar" className={hapDugme} onClick={() => setHocalar(true)}>
+          <Users className="h-3.5 w-3.5" /> Öğretim Elemanları
+        </button>
         <span className="ml-auto text-xs text-selcuk-metin-soluk">
           Bölüm başkanı: {bolum.baskan ?? <i>atanmamış</i>} · {bolum.dersler.length} ders
         </span>
       </div>
-      {program && <ProgramCiktilariPenceresi bolumId={bolum.id} bolumAdi={bolum.ad} kapat={() => setProgram(false)} />}
+      {program && <ProgramCiktilariPenceresi bolumId={bolum.id} bolumAdi={bolum.ad} saltOkunur={!duzenleyebilir} kapat={() => setProgram(false)} />}
+      {hocalar && <BolumHocalariPenceresi bolumId={bolum.id} bolumAdi={bolum.ad} akademikYil={akademikYil} kapat={() => setHocalar(false)} />}
       {ekipDersi !== null && <EkipPenceresi dersId={ekipDersi} kapat={() => setEkipDersi(null)} />}
       {bolum.dersler.length === 0 ? (
         <p className="px-5 py-4 text-sm text-selcuk-metin-soluk">Bu akademik yılda ders yok.</p>
@@ -190,7 +215,7 @@ function BolumKarti({ bolum, programDuzenle }: { bolum: BirimBolumu; programDuze
                   <td className="px-3 py-3 text-xs">
                     {d.egitmenler.join(', ') || <span className="font-semibold text-red-600">Atanmadı</span>}
                     <button data-rehber="birim-ekip" className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-selcuk-mavi hover:underline" onClick={() => setEkipDersi(d.id)}>
-                      <Users className="h-3 w-3" /> {programDuzenle ? 'Ekibi düzenle' : 'Ekibi gör'}
+                      <Users className="h-3 w-3" /> {duzenleyebilir ? 'Ekibi düzenle' : 'Ekibi gör'}
                     </button>
                   </td>
                   {turler.map((t) => <td key={t} className="px-3 py-3"><SinavHucresi ders={d} sinav={d.sinavlar.find((s) => s.tur === t)} /></td>)}

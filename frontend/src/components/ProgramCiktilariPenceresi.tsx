@@ -12,10 +12,10 @@ interface Satir {
 }
 
 /**
- * Bölümün program çıktılarını düzenler (yalnızca bölüm başkanı). Sıra, derslerdeki katkı matrisinin
+ * Bölümün program çıktıları. Bölüm başkanı düzenler, dekanlık salt okunur görür. Sıra, derslerdeki katkı matrisinin
  * sütun sırasıdır; silinen çıktının derslerdeki katkı ilişkileri de silinir.
  */
-export default function ProgramCiktilariPenceresi({ bolumId, bolumAdi, kapat }: { bolumId: number; bolumAdi: string; kapat: () => void }) {
+export default function ProgramCiktilariPenceresi({ bolumId, bolumAdi, saltOkunur = false, kapat }: { bolumId: number; bolumAdi: string; saltOkunur?: boolean; kapat: () => void }) {
   const queryClient = useQueryClient()
   const veri = useQuery(programCiktilariSorgusu(bolumId))
   const [satirlar, setSatirlar] = useState<Satir[] | null>(null)
@@ -46,6 +46,12 @@ export default function ProgramCiktilariPenceresi({ bolumId, bolumAdi, kapat }: 
     <Modal baslik="Program Çıktıları" aciklama={bolumAdi} kapat={kapat} genis>
       {!satirlar ? (
         <div className="flex justify-center p-8"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
+      ) : saltOkunur ? (
+        satirlar.length === 0 ? <p className="text-sm">Bölüm başkanı henüz program çıktısı tanımlamadı.</p> : (
+          <ol className="max-h-[60vh] space-y-2 overflow-y-auto pr-1 text-sm">
+            {satirlar.map((s, i) => <li key={s.id} className="flex gap-3"><b className="w-10 shrink-0 text-selcuk-lacivert">PÇ{i + 1}</b><span>{s.aciklama}</span></li>)}
+          </ol>
+        )
       ) : (
         <div className="space-y-3">
           <p className="text-sm text-selcuk-metin-soluk">

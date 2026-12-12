@@ -16,11 +16,13 @@ function YukleniyorEkrani() {
  * - Şifresini değiştirmesi gereken kullanıcıyı şifre değiştirme ekranına gönderir.
  * - `roller` / `yonetici` verilmişse yetkisi olmayanı kendi ana sayfasına gönderir.
  */
-export default function KorumaliRota({ roller, yonetici, hesapYonetimi, dekanlikYonetimi }: {
+export default function KorumaliRota({ roller, yonetici, hesapYonetimi, dekanlikYonetimi, bolumIzleme }: {
   roller?: Rol[]
   yonetici?: boolean
   hesapYonetimi?: boolean
   dekanlikYonetimi?: boolean
+  /** Dekanlık "Bölümleri İzleme"yi kapattıysa bu sayfalar açılmaz */
+  bolumIzleme?: boolean
 }) {
   const { kullanici, yukleniyor, yoneticiMi, hesapYonetir, dekanlikYonetir } = useAuth()
   const konum = useLocation()
@@ -32,6 +34,7 @@ export default function KorumaliRota({ roller, yonetici, hesapYonetimi, dekanlik
   if (yonetici && !yoneticiMi) return <Navigate to={anaSayfaYolu(kullanici)} replace />
   if (hesapYonetimi && !hesapYonetir) return <Navigate to={anaSayfaYolu(kullanici)} replace />
   if (dekanlikYonetimi && !dekanlikYonetir) return <Navigate to={anaSayfaYolu(kullanici)} replace />
+  if (bolumIzleme && !kullanici.bolumIzleme) return <Navigate to={anaSayfaYolu(kullanici)} replace />
 
   return <Outlet />
 }
