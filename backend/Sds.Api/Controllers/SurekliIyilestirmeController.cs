@@ -45,7 +45,10 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
         var onlemler = await db.Onlemler.AsNoTracking().Include(o => o.KaynakDers).Where(o => o.DersKodu == ders.Kod)
             .OrderByDescending(o => o.KaynakDers.AkademikYil).ThenBy(o => o.Id).ToListAsync();
         var sonuc = new List<OnlemBilgisi>();
-        foreach (var o in onlemler) sonuc.Add(await Bilgi(o));
+        // Önlemler dönem analizinin sonuçlarını (başarı yüzdeleri) içerir: bölüm başkanlığı ve dekanlık, kaynak dönemin raporu
+        // gönderilmeden önlemi, uygulama döneminin raporu gönderilmeden sonraki başarıyı görmez
+        var acik = await AcikDersler(id, ders.Kod);
+        foreach (var o in onlemler.Where(o => acik is null || acik.Contains(o.KaynakDersId))) sonuc.Add(await Bilgi(o, acik));
         return sonuc;
     }
 
@@ -232,8 +235,10 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
         if (liste.Value is not { } onlemler) return liste.Result!;
         var ders = await db.Dersler.AsNoTracking().Include(d => d.Bolum).ThenInclude(x => x.Fakulte)
             .Include(d => d.Egitmenler).ThenInclude(e => e.Kullanici).FirstAsync(d => d.Id == id);
+        var ekip = await db.EgitmenMiAsync(id, User.KullaniciId());
         var oneriler = await db.IyilestirmeOnerileri.AsNoTracking().Include(o => o.Sinav)
-            .Where(o => o.Sinav.DersId == id && (o.Durum == OneriDurumu.Kabul || o.Durum == OneriDurumu.Duzenlendi))
+            .Where(o => o.Sinav.DersId == id && (o.Durum == OneriDurumu.Kabul || o.Durum == OneriDurumu.Duzenlendi)
+                        && (ekip || o.Sinav.RaporDurumu == RaporDurumu.Gonderildi || o.Sinav.RaporDurumu == RaporDurumu.Onaylandi))
             .OrderBy(o => o.Sinav.Tur).ThenBy(o => o.Sira).ToListAsync();
         var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Iyilestirme(ders, oneriler, onlemler), b);
         return File(icerik, mime, ad);
@@ -241,6 +246,14 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
 
     private async Task<Ders?> GorulebilirDers(int id) =>
         await (await db.GorulebilirDerslerAsync(User.KullaniciId())).AsNoTracking().FirstOrDefaultAsync(d => d.Id == id);
+
+    /// <summary>Dersin ekibi için null (sınırsız); birim yöneticileri için dönem raporu kendilerine açık olan aynı kodlu dersler</summary>
+    private async Task<HashSet<int>?> AcikDersler(int id, string kod)
+    {
+        if (await db.EgitmenMiAsync(id, User.KullaniciId())) return null;
+        var gorulebilir = (await db.GorulebilirDerslerAsync(User.KullaniciId())).Where(d => d.Kod == kod);
+        return (await BirimErisimi.RaporuAcikDersler(gorulebilir, User.KullaniciId()).Select(d => d.Id).ToListAsync()).ToHashSet();
+    }
 
     private async Task<bool> DuzenleyebilirMi(Onlem o)
     {
@@ -252,11 +265,13 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
         return false;
     }
 
-    private async Task<OnlemBilgisi> Bilgi(Onlem o)
+    private async Task<OnlemBilgisi> Bilgi(Onlem o, HashSet<int>? acik = null)
     {
         var uygulamaDersi = await db.Dersler.AsNoTracking().Include(d => d.OgrenmeCiktilari)
             .Where(d => d.Kod == o.DersKodu && d.AkademikYil == o.UygulamaAkademikYil && d.Donem == o.UygulamaDonemi).FirstOrDefaultAsync();
-        decimal? sonraki = uygulamaDersi is null ? null : await HedefBasarisi(uygulamaDersi.Id, o.HedefTuru, o.HedefNo);
+        // Etki ve değerlendirme notu da uygulama döneminin sonucunu anlatır; o dönemin raporu gönderilmediyse birlikte gizlenir
+        var sonucGizli = uygulamaDersi is not null && acik?.Contains(uygulamaDersi.Id) == false;
+        decimal? sonraki = uygulamaDersi is null || sonucGizli ? null : await HedefBasarisi(uygulamaDersi.Id, o.HedefTuru, o.HedefNo);
         string? yeniAciklama = o.HedefTuru == OnlemHedefi.OgrenmeCiktisi ? uygulamaDersi?.OgrenmeCiktilari.FirstOrDefault(c => c.SiraNo == o.HedefNo)?.Aciklama : null;
         var tanimDegisti = yeniAciklama is not null && o.HedefAciklamasi is not null
                            && !string.Equals(yeniAciklama.Trim(), o.HedefAciklamasi.Trim(), StringComparison.OrdinalIgnoreCase);
@@ -264,7 +279,7 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
             o.HedefAciklamasi, o.Sorun, o.Aciklama, o.Sorumlu, o.UygulamaAkademikYil, o.UygulamaDonemi.ToString(),
             KuralServisi.DonemAdi(o.UygulamaAkademikYil, o.UygulamaDonemi), o.OncekiBasari, o.OncekiBasariElle, sonraki,
             sonraki is { } s && o.OncekiBasari is { } p ? Math.Round(s - p, 1) : null, uygulamaDersi is not null, tanimDegisti,
-            tanimDegisti ? yeniAciklama : null, o.Durum.ToString(), o.Etki?.ToString(), o.DegerlendirmeNotu, o.KaynakOneriId, o.OlusturanAdi,
+            tanimDegisti ? yeniAciklama : null, o.Durum.ToString(), sonucGizli ? null : o.Etki?.ToString(), sonucGizli ? null : o.DegerlendirmeNotu, o.KaynakOneriId, o.OlusturanAdi,
             o.OlusturmaTarihi, await DuzenleyebilirMi(o));
     }
 

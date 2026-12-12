@@ -81,6 +81,18 @@ public class SurekliIyilestirmeTestleri(TestUygulamasi uygulama) : IClassFixture
         Assert.Equal("Algoritma tasarlar ve karmaşıklığını analiz eder.", buYil.YeniHedefAciklamasi);
         Assert.True(buYil.Duzenleyebilir);
 
+        // Önlem dönem sonucunu içerir: kaynak dönemin raporu gönderilmeden bölüm başkanı görmez; uygulama döneminin raporu
+        // gönderilmeden de sonraki başarıyı görmez
+        Assert.Empty((await baskan.GetFromJsonAsync<List<OnlemBilgisi>>($"/api/dersler/{bu}/onlemler"))!);
+        using (var db = uygulama.Veritabani()) { db.Dersler.Single(d => d.Id == gecen).DonemRaporDurumu = RaporDurumu.Onaylandi; db.SaveChanges(); }
+        using (var db = uygulama.Veritabani()) { var x = db.Onlemler.Single(y => y.Id == o.Id); (x.Etki, x.DegerlendirmeNotu) = (OnlemEtkisi.Etkili, "+20 puan arttı"); db.SaveChanges(); }
+        var sonucsuz = (await baskan.GetFromJsonAsync<List<OnlemBilgisi>>($"/api/dersler/{bu}/onlemler"))!.Single(x => x.Id == o.Id);
+        Assert.Equal((null, null, null), (sonucsuz.SonrakiBasari, sonucsuz.Etki, sonucsuz.DegerlendirmeNotu));
+        using (var db = uygulama.Veritabani()) { var x = db.Onlemler.Single(y => y.Id == o.Id); (x.Etki, x.DegerlendirmeNotu) = (null, null); db.SaveChanges(); }
+        using (var db = uygulama.Veritabani()) { db.Dersler.Single(d => d.Id == bu).DonemRaporDurumu = RaporDurumu.Gonderildi; db.SaveChanges(); }
+        Assert.Equal(60m, (await baskan.GetFromJsonAsync<List<OnlemBilgisi>>($"/api/dersler/{bu}/onlemler"))!.Single(x => x.Id == o.Id).SonrakiBasari);
+        using (var db = uygulama.Veritabani()) { db.Dersler.Single(d => d.Id == bu).DonemRaporDurumu = RaporDurumu.Taslak; db.SaveChanges(); }
+
         // Bölüm başkanı görür ama güncelleyemez
         var baskanGorur = (await baskan.GetFromJsonAsync<List<OnlemBilgisi>>($"/api/dersler/{bu}/onlemler"))!.Single(x => x.Id == o.Id);
         Assert.False(baskanGorur.Duzenleyebilir);

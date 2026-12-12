@@ -28,9 +28,11 @@ public static class DegerlendirmeTaslagi
         Değerlendirme Formu"nun "Sınavın Değerlendirmesi" bölümü için öğretim elemanı adına resmî bir değerlendirme metni taslağı yaz.
         Kurallar:
         - Yalnızca verilen sayılara dayan; sayı uydurma. Yüzdeleri en fazla bir ondalıkla, Türkçe ondalık virgülüyle yaz (ör. %54,1).
-        - Metin 3–5 paragraf olsun: (1) katılım, ortalama, medyan, standart sapma ve başarı oranı; (2) en zor ve en kolay sorular,
-          dikkat çeken şık dağılımları ve olası cevap anahtarı / ifade sorunları; (3) öğrenme çıktılarının başarısı ve eşiğin altında
-          kalan çıktılar; (4) sonraki dönem için kısa, uygulanabilir öneriler.
+        - Metin 5 paragraf olsun ve sırayla şu konuları ele alsın: (1) sınavın genel başarı durumu: katılım, ortalama, medyan,
+          standart sapma ve başarı oranı; (2) öğrencilerin zorlandığı konular: en zor sorular, soru metni veya ilgili öğrenme çıktısı
+          verildiyse hangi konuyu ölçtükleri, dikkat çeken şık dağılımları ve olası cevap anahtarı / ifade sorunları; (3) başarılı
+          olunan öğrenme çıktıları; (4) eksik kalan kazanımlar: eşiğin altında kalan çıktılar (yoksa bunu belirt, en düşük çıktıyı yaz);
+          (5) öğretim sürecine yönelik kısa, uygulanabilir iyileştirme önerileri.
         - Soru numaralarını S5, çıktıları ÖÇ3 biçiminde yaz. Bir soru veya çıktının yüzdesini verirken numarasının hemen ardından yaz
           (ör. "S10 (%2,6)", "ÖÇ4 başarısı %33,6").
         - Öğrenci adı veya numarası yazma; birinci tekil şahıs kullanma ("…gözlenmiştir", "…önerilmektedir" gibi edilgen ve resmî dil).

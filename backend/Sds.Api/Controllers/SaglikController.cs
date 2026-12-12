@@ -7,6 +7,7 @@ namespace Sds.Api.Controllers;
 
 /// <summary>Sistemin ve veritabanının ayakta olduğunu kontrol etmek için basit uç nokta.</summary>
 [ApiController]
+[Microsoft.AspNetCore.Authorization.AllowAnonymous]
 [Route("api/saglik")]
 public class SaglikController(SdsDbContext db) : ControllerBase
 {

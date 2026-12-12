@@ -31,6 +31,7 @@ yönetim yetkisiyle erişmemeli; yardımcı öğretim elemanı yalnızca atandı
 
 **Son durum:** Tamamlandı. Başka bölümün dersine/hesabına, başka öğretim elemanının dersine ve yardımcının başka derslere
 erişememesi testlerle doğrulanıyor (`RolTestleri`, `YardimciTestleri`, `FakulteKapsamiTestleri`, `DekanlikYonetimiTestleri`, `HesapYonetimiTestleri`).
+`YetkiKapsamiTestleri` ayrıca giriş denetimi olmayan uç nokta kalmadığını denetler.
 
 ### 2. Kullanıcı şifreleri ve ilk giriş
 
@@ -185,7 +186,7 @@ yüklenmez. Öneri yalnızca doğru şıkkın yerini bildiğinden diğer şıkla
 bölümü olmalı.
 
 **Yapılan düzeltme:**
-- Analiz ekranında **"Sınavın Değerlendirmesi"** bölümü var. "Yapay zekâ ile taslak oluştur" 3–5 paragraflık bir taslak yazar:
+- Analiz ekranında **"Sınavın Değerlendirmesi"** bölümü var. "Yapay zekâ ile taslak oluştur" 5 paragraflık bir taslak yazar:
   genel başarı, zorlanılan konular ve sorular, başarılı ve eksik kalan öğrenme çıktıları, iyileştirme önerileri.
 - Taslaktaki sayılar analizle denetlenir. Taslak kaydedilmez; öğretim elemanı istediği gibi düzenler, ekler, çıkarır veya kendi
   metnini yazar.
@@ -203,7 +204,7 @@ durumlarıyla izlenmeli.
 - Sınav analiz raporu ve dönem değerlendirme raporu için **Bölüm Başkanlığına Gönder** eklendi.
 - Durumlar: Taslak → Gönderildi → Revizyon İstendi → Onaylandı. Bölüm başkanı gerekçeyle revizyon ister veya onaylar.
 - Bölüm başkanlığı ve dekanlık yalnızca gönderilmiş raporları görür; bölüm/fakülte ortalamaları yalnızca gönderilmiş raporlardan
-  hesaplanır.
+  hesaplanır. Karşılaştırma, sürekli iyileştirme ve soru bankası ekranları da gönderilmemiş raporun sonuçlarını göstermez.
 - Gönderilmiş raporu etkileyen her değişiklik sunucuda engellenir (önce gönderim geri çekilir). Her geçiş geçmişe ve işlem kaydına
   yazılır.
 

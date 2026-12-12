@@ -284,7 +284,8 @@ public partial class SoruBankasiController(SdsDbContext db) : ControllerBase
         {
             var sinav = sinavlar.FirstOrDefault(x => x.Id == k.SinavId);
             if (sinav is null) continue;
-            var a = await AnalizAsync(sinav);
+            // Bölüm başkanlığı ve dekanlık, raporu gönderilmemiş sınavın soru istatistiklerini görmez
+            var a = metinGorunur || RaporDurumlari.BirimeAcik(sinav.RaporDurumu) ? await AnalizAsync(sinav) : null;
             var q = a?.Sorular.FirstOrDefault(x => x.SoruNo == k.SoruNo);
             kullanimlar.Add(new KullanimBilgisi(sinav.Id, sinav.DersId, KuralServisi.DonemAdi(sinav.Ders.AkademikYil, sinav.Ders.Donem),
                 DonemAnalizServisi.SinavAdi(sinav), k.SoruNo, a?.Ozet.Giren, q is null || q.Iptal ? null : q.BasariOrani, q?.Guclik, q?.AyirtEdicilik,

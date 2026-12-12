@@ -454,7 +454,7 @@ public static class RaporIcerikleri
                     donemler.Select(d => d.Degerlendirildi
                         ? new[] { Kisa(d), string.Join(", ", d.Egitmenler), d.OgrenciSayisi!.Value.ToString(), Sayi(d.Ortalama), Isaretli(d.OrtalamaFarki),
                             Sayi(d.Medyan), Yuzde(d.BasariOrani), Isaretli(d.BasariFarki), Sayi(d.OrtalamaKatsayi), d.Plan + (d.PlanFarkli ? " (farklı)" : "") }
-                        : new[] { Kisa(d), string.Join(", ", d.Egitmenler), "-", "Değerlendirilmedi", "-", "-", "-", "-", "-", d.Plan + (d.PlanFarkli ? " (farklı)" : "") }).ToList(),
+                        : new[] { Kisa(d), string.Join(", ", d.Egitmenler), "-", d.RaporGonderilmedi ? "Rapor gönderilmedi" : "Değerlendirilmedi", "-", "-", "-", "-", "-", d.Plan + (d.PlanFarkli ? " (farklı)" : "") }).ToList(),
                     [2, 2.4f, 0.9f, 1.1f, 0.8f, 0.9f, 0.9f, 0.8f, 1, 2.4f]),
                 new RaporParagrafi("Fark: bir önceki değerlendirilmiş döneme göre (ortalamada puan, başarıda yüzde puanı).", true),
             ]),

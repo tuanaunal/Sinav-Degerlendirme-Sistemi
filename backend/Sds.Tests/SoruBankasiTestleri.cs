@@ -114,6 +114,10 @@ public class SoruBankasiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
         Assert.Equal((60m, 70m, 10m), (e.Kullanimlar[0].Basari!.Value, e.Kullanimlar[1].Basari!.Value, e.Degisim!.Value));
         Assert.Contains("en büyük", e.Metin);
 
+        // Raporu gönderilmemiş sınavların soru istatistikleri bölüm başkanına kapalıdır
+        var taslakken = (await baskan.GetFromJsonAsync<BankaListesi>($"/api/soru-bankasi/dersler/{yeniDers}"))!;
+        Assert.All(taslakken.Sorular.SelectMany(s => s.Kullanimlar), k => Assert.Null(k.Basari));
+
         // Gizlilik: bölüm başkanı istatistikleri görür, metni göremez; sınav işlemleri ve düzenleme yalnızca eğitmene
         await elif.SinavRaporunuGonderAsync(yeniSinav);
         var bb = (await baskan.GetFromJsonAsync<BankaListesi>($"/api/soru-bankasi/dersler/{yeniDers}"))!;

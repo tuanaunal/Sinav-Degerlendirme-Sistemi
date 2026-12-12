@@ -25,7 +25,8 @@ public class KarsilastirmaController(SdsDbContext db) : ControllerBase
         if (ders is null) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
         // Bölüm başkanlığı ve dekanlık yalnızca bölüm başkanlığına gönderilmiş dönem raporlarını karşılaştırır
         var erisilebilir = (await BirimErisimi.RaporuAcikDersler(gorulebilir.Where(d => d.Kod == ders.Kod), User.KullaniciId()).Select(d => d.Id).ToListAsync()).ToHashSet();
-        return await KarsilastirmaServisi.HesaplaAsync(db, ders, erisilebilir);
+        var ekip = await db.EgitmenMiAsync(id, User.KullaniciId());
+        return await KarsilastirmaServisi.HesaplaAsync(db, ders, erisilebilir, gonderilmeyeniGizle: !ekip);
     }
 
     /// <summary>Karşılaştırma raporu (PDF, Word veya Excel; varsayılan PDF).</summary>

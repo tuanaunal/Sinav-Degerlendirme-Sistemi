@@ -40,6 +40,8 @@ public class RaporGonderimiTestleri(TestUygulamasi uygulama) : IClassFixture<Tes
         }
         var vize = Sinav(SinavTuru.Vize, [80, 70, 60, 50], tamam: true);
         var final = Sinav(SinavTuru.Final, [90, 60, 55, 45], tamam: false);
+        if (!db.AkademikDonemler.Any(d => d.AkademikYil == Yil && d.Donem == Donem.Guz))
+            db.AkademikDonemler.Add(new AkademikDonem { AkademikYil = Yil, Donem = Donem.Guz });
         db.Dersler.Add(ders);
         db.Sinavlar.AddRange(vize, final);
         await db.SaveChangesAsync();
@@ -149,8 +151,15 @@ public class RaporGonderimiTestleri(TestUygulamasi uygulama) : IClassFixture<Tes
             db.SaveChanges();
         }
         Assert.Equal(HttpStatusCode.Forbidden, (await baskan.GetAsync($"/api/dersler/{dersId}/donem")).StatusCode);
+        // Karşılaştırma ekranı da gönderilmemiş raporun sonuçlarını ele vermez
+        async Task<KarsilastirmaDonemi> Karsilastirma(HttpClient c) =>
+            (await c.GetFromJsonAsync<KarsilastirmaYaniti>($"/api/dersler/{dersId}/karsilastirma"))!.Donemler.Single(x => x.DersId == dersId);
+        Assert.NotNull((await Karsilastirma(elif)).Ortalama);
+        var gizli = await Karsilastirma(baskan);
+        Assert.Equal((false, (decimal?)null, 0, 0), (gizli.Erisilebilir, gizli.Ortalama, gizli.Harfler.Count, gizli.Sinavlar.Count));
         bilgi = await Islem(elif, yol, "gonder");
         Assert.Equal("Gonderildi", bilgi.Durum);
+        Assert.NotNull((await Karsilastirma(baskan)).Ortalama);
         Assert.Equal(HttpStatusCode.OK, (await baskan.GetAsync($"/api/dersler/{dersId}/donem")).StatusCode);
 
         // Dönem raporu gönderildiyse dersin sınavları ve değerlendirme planı değiştirilemez; MÜDEK önlemleri serbesttir

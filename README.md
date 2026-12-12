@@ -265,8 +265,8 @@ tutmayan veya gerekçesiz öneriler işaretlenir. Öğretim elemanı öneriyi ka
 girer; bölüm başkanı ve dekanlık yalnızca kabul edilenleri görür.
 
 **Yapay zekâ ile değerlendirme metni:** Analiz ekranındaki "Sınavın Değerlendirmesi" bölümünde "Yapay zekâ ile taslak oluştur"
-resmî formun son bölümü için 3–5 paragraflık taslak yazar (katılım ve istatistikler, zor/kolay sorular ve şık dağılımları, çıktı
-başarısı, öneriler). Taslaktaki sayılar (soru ve çıktı yüzdeleri, ortalama, medyan, standart sapma, başarı oranı) analizle
+resmî formun son bölümü için 5 paragraflık taslak yazar (genel başarı, zorlanılan konular ve sorular, başarılı öğrenme
+çıktıları, eksik kalan kazanımlar, iyileştirme önerileri). Taslaktaki sayılar (soru ve çıktı yüzdeleri, ortalama, medyan, standart sapma, başarı oranı) analizle
 karşılaştırılır; uyuşmayanlar listelenir. Taslak kaydedilmez; öğretim elemanı düzenleyip kaydeder. Kaydedilen metin taslaktan
 geldiyse taslağı üreten model ekranda ve sınav raporunda belirtilir.
 

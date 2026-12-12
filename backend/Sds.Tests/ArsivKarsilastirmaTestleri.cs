@@ -115,6 +115,16 @@ public class ArsivKarsilastirmaTestleri(TestUygulamasi uygulama) : IClassFixture
             new DegerlendirmeKaydi("Yeni dönem metni."))).IsSuccessStatusCode);
 
         // Karşılaştırma: üç dönem, değerlendirilenlerin sonuçları dönem analiziyle aynı, fark önceki döneme göre
+        // Raporu gönderilmeyen dönemlerin sonuçları bölüm başkanına kapalıdır; nedeni notta yazar
+        var kapali = (await baskan.GetFromJsonAsync<KarsilastirmaYaniti>($"/api/dersler/{yeni}/karsilastirma"))!;
+        Assert.All(kapali.Donemler, d => Assert.Null(d.Ortalama));
+        Assert.All(kapali.Ciktilar.SelectMany(c => c.Degerler), c => Assert.Null(c.Basari));
+        Assert.Contains(kapali.Notlar, n => n.Contains("gönderilmedi"));
+        using (var vt = uygulama.Veritabani())
+        {
+            foreach (var d in vt.Dersler.Where(d => d.Id == eski || d.Id == yeni)) d.DonemRaporDurumu = RaporDurumu.Onaylandi;
+            vt.SaveChanges();
+        }
         var k = (await baskan.GetFromJsonAsync<KarsilastirmaYaniti>($"/api/dersler/{yeni}/karsilastirma"))!;
         Assert.Equal([eski, yeni, sonraki], k.Donemler.Select(d => d.DersId).ToList());
         var eskiAnaliz = (await elif.GetFromJsonAsync<DonemAnaliziYaniti>($"/api/dersler/{eski}/donem"))!;

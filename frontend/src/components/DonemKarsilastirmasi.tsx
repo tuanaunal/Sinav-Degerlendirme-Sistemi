@@ -17,6 +17,7 @@ interface KarsilastirmaDonemi {
   secili: boolean
   degerlendirildi: boolean
   erisilebilir: boolean
+  raporGonderilmedi: boolean
   ogrenciSayisi: number | null
   ortalama: number | null
   medyan: number | null
@@ -137,7 +138,7 @@ export default function DonemKarsilastirmasi({ dersId }: { dersId: number }) {
                         })}
                       </>
                     ) : (
-                      <td colSpan={3 + sinavlar.length} className="px-3 py-2.5 text-xs text-selcuk-metin-soluk">Dönem değerlendirmesi henüz yapılmadı.</td>
+                      <td colSpan={3 + sinavlar.length} className="px-3 py-2.5 text-xs text-selcuk-metin-soluk">{d.raporGonderilmedi ? 'Rapor henüz bölüm başkanlığına gönderilmedi.' : 'Dönem değerlendirmesi henüz yapılmadı.'}</td>
                     )}
                     <td className={`px-3 py-2.5 text-xs ${d.planFarkli ? 'font-semibold text-amber-700' : ''}`}>{d.plan}</td>
                   </tr>

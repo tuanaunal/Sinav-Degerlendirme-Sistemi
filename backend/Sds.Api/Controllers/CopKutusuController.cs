@@ -17,6 +17,7 @@ public record CopOgesi(string Tur, int Id, int DersId, string DersKodu, string D
 /// Geri alma ve kalıcı silme yalnızca dersin sorumlu öğretim elemanına veya sistem yöneticisine açıktır.
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/cop-kutusu")]
 public class CopKutusuController(SdsDbContext db, IConfiguration ayar) : ControllerBase
 {

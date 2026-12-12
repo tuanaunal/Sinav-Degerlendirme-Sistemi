@@ -15,7 +15,7 @@ public record KarsilastirmaDonemi(
     int DersId, string AkademikYil, string Donem, string DonemAdi, string DonemDurumu, List<string> Egitmenler, bool Secili, bool Degerlendirildi,
     bool Erisilebilir, int? OgrenciSayisi, decimal? Ortalama, decimal? Medyan, decimal? BasariOrani, decimal? OrtalamaKatsayi,
     List<SinavOrtalamasi> Sinavlar, List<HarfSayisi> Harfler, string Plan, bool PlanFarkli, int? KuralSurumNo,
-    decimal? OrtalamaFarki, decimal? BasariFarki);
+    decimal? OrtalamaFarki, decimal? BasariFarki, bool RaporGonderilmedi = false);
 
 /// <summary>Bir öğrenme çıktısının bir dönemdeki değeri. Tanimsiz: o dönemde bu sıra numaralı çıktı yoktu.</summary>
 public record CiktiDegeri(int DersId, decimal? Basari, string? Aciklama, bool TanimDegisti, bool Tanimsiz);
@@ -35,7 +35,8 @@ public static class KarsilastirmaServisi
 {
     private static string Normal(string s) => string.Join(' ', s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLower(ResmiFormUretici.Tr);
 
-    public static async Task<KarsilastirmaYaniti> HesaplaAsync(SdsDbContext db, Ders secili, ISet<int> erisilebilir)
+    /// <param name="gonderilmeyeniGizle">Bölüm başkanlığı ve dekanlık için: raporu gönderilmemiş dönemin sonuçları hesaplanmaz, yanıta girmez</param>
+    public static async Task<KarsilastirmaYaniti> HesaplaAsync(SdsDbContext db, Ders secili, ISet<int> erisilebilir, bool gonderilmeyeniGizle = false)
     {
         var dersler = await db.Dersler.AsNoTracking()
             .Where(d => d.Kod == secili.Kod && d.OgretimTuru == secili.OgretimTuru)
@@ -46,11 +47,14 @@ public static class KarsilastirmaServisi
 
         var analizler = new Dictionary<int, DonemAnaliziYaniti?>();
         var planlar = new Dictionary<int, string>();
+        var gizlenen = new HashSet<int>();
         foreach (var d in dersler)
         {
             DonemAnaliziYaniti? a = null;
             if (DerslerController.DonemDegerlendirmeAcikMi(d.Sinavlar, d.Bilesenler))
             {
+                if (gonderilmeyeniGizle && !erisilebilir.Contains(d.Id)) gizlenen.Add(d.Id);
+                else
                 try { a = await DonemAnalizServisi.HesaplaAsync(db, d); }
                 catch (InvalidOperationException) { }
             }
@@ -76,7 +80,8 @@ public static class KarsilastirmaServisi
                 erisilebilir.Contains(d.Id), a?.Ozet.Toplam, a?.Ozet.AgirlikliOrtalama, a?.Ozet.Medyan, a?.Ozet.BasariOrani, a?.Ozet.OrtalamaKatsayi,
                 a?.Sinavlar.Select(s => new SinavOrtalamasi(s.Sinav, s.Ortalama, s.BasariOrani)).ToList() ?? [], a?.HarfDagilimi ?? [],
                 planlar[d.Id], planlar[d.Id] != planlar[secili.Id], a?.Genel.KuralSurumNo,
-                a is null ? null : Fark(a.Ozet.AgirlikliOrtalama, onceki?.Ozet.AgirlikliOrtalama), a is null ? null : Fark(a.Ozet.BasariOrani, onceki?.Ozet.BasariOrani)));
+                a is null ? null : Fark(a.Ozet.AgirlikliOrtalama, onceki?.Ozet.AgirlikliOrtalama), a is null ? null : Fark(a.Ozet.BasariOrani, onceki?.Ozet.BasariOrani),
+                gizlenen.Contains(d.Id)));
             if (a is not null) onceki = a;
         }
 
@@ -103,6 +108,9 @@ public static class KarsilastirmaServisi
         }
         foreach (var d in donemler.Where(x => x.PlanFarkli))
             notlar.Add($"Değerlendirme planı {d.DonemAdi} döneminde farklıydı: {d.Plan}.");
+
+        foreach (var d in donemler.Where(x => x.RaporGonderilmedi))
+            notlar.Insert(0, $"{d.DonemAdi} döneminin raporu henüz bölüm başkanlığına gönderilmedi; sonuçları gösterilmiyor.");
 
         return new KarsilastirmaYaniti(secili.Kod, secili.Ad, secili.OgretimTuru.ToString(), secili.Id, donemler, ciktilar, notlar);
     }
