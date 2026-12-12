@@ -40,7 +40,7 @@ public record CiktiEslestirmeKaydi(List<CiktiSorulari>? Eslestirmeler, bool Tama
 public record CiktiOneriIstegi(List<int>? Sorular = null, bool KisiselVeriYokOnayi = false);
 
 /// <summary>
-/// 5. adım: B, C… kitapçıklarının sorularının A kitapçığındaki karşılıkları ve
+/// Kitapçık eşleştirmesi (2. adım) ve öğrenme çıktıları (5. adım): B, C… kitapçıklarının sorularının A kitapçığındaki karşılıkları ve
 /// dersin öğrenme çıktılarının hangi sorularla ölçüldüğü. Tamamlanınca sınav analize hazır olur.
 /// </summary>
 [ApiController]
@@ -83,7 +83,8 @@ public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : Control
         var anahtar = await db.KitapcikSorulari.Where(k => k.SinavId == id).ToListAsync();
         var aAnahtari = anahtar.Where(k => k.Kitapcik == 'A').ToDictionary(k => k.SoruNo, k => k.DogruCevap);
         if (KitapcikEslestirmesiniDogrula(sinav.TestSoruSayisi, sinav.KitapcikSayisi, aAnahtari,
-                anahtar.Where(k => k.Kitapcik != 'A').ToDictionary(k => (k.Kitapcik, k.SoruNo), k => k.DogruCevap), istek.Kitapciklar) is { } hata)
+                anahtar.Where(k => k.Kitapcik != 'A').ToDictionary(k => (k.Kitapcik, k.SoruNo), k => k.DogruCevap), istek.Kitapciklar,
+                (await db.SinavSorulari.Where(q => q.SinavId == id && q.Iptal).Select(q => q.SoruNo).ToListAsync()).ToHashSet()) is { } hata)
             return BadRequest(new { mesaj = hata });
 
         var sikli = 0;
@@ -111,7 +112,8 @@ public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : Control
 
     public static string? KitapcikEslestirmesiniDogrula(
         int n, int kitapcikSayisi, IReadOnlyDictionary<int, string> aAnahtari,
-        IReadOnlyDictionary<(char, int), string> digerAnahtar, List<KitapcikSiralamasi>? kitapciklar)
+        IReadOnlyDictionary<(char, int), string> digerAnahtar, List<KitapcikSiralamasi>? kitapciklar,
+        IReadOnlySet<int>? iptaller = null)
     {
         var beklenen = Enumerable.Range(1, kitapcikSayisi - 1).Select(i => (char)('A' + i)).ToList();
         if (kitapciklar is null || !kitapciklar.Select(k => k.Kitapcik).Order().SequenceEqual(beklenen))
@@ -140,6 +142,8 @@ public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : Control
                 return new string(digerAnahtar.GetValueOrDefault((kit.Kitapcik, no), "").Select(k.AyaCevir).Order().ToArray());
             }
             var uyusmayan = Enumerable.Range(1, n)
+                // İptal edilen soruda herkes tam puan alır; cevabı boş bırakılabildiği için karşılaştırılmaz
+                .Where(no => iptaller?.Contains(kit.AnaSoruNolari[no - 1]!.Value) != true)
                 .Where(no => AyaCevrilmis(no) != new string(aAnahtari.GetValueOrDefault(kit.AnaSoruNolari[no - 1]!.Value, "").Order().ToArray()))
                 .Take(3)
                 .Select(no => $"{kit.Kitapcik}{no} ({digerAnahtar.GetValueOrDefault((kit.Kitapcik, no))}" +
@@ -239,7 +243,7 @@ public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : Control
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         if (sinav.TamamlananAdim < 4) return BadRequest(new { mesaj = "Önce not düzenleme adımını tamamlayın." });
         if (sinav.KitapcikSayisi > 1 && !sinav.KitapcikEslestirmeKaydedildi)
-            return BadRequest(new { mesaj = "Kazanım girişi için önce kitapçık soru eşleştirmesini tamamlayıp kaydedin." });
+            return BadRequest(new { mesaj = "Kazanım girişi için önce 2. adımdaki (Cevap Anahtarı) kitapçık eşleştirmesini tamamlayıp kaydedin." });
 
         var ciktilar = await db.OgrenmeCiktilari.Where(c => c.DersId == sinav.DersId).OrderBy(c => c.SiraNo).ToListAsync();
         var iliskiler = istek.Iliskiler ?? EskiBicimden(istek.Eslestirmeler ?? [], ciktilar);
@@ -299,7 +303,7 @@ public class OgrenmeCiktilariController(SdsDbContext db, YzServisi yz) : Control
 
         // Metni kaydedilmemiş sorular soru dosyasından okunur
         var eksikNolar = puanlar.Keys.Where(Secili).Except(sorular.Select(s => s.SoruNo)).Order().ToList();
-        var dosya = eksikNolar.Count > 0 ? await db.SoruDosyalari.AsNoTracking().FirstOrDefaultAsync(d => d.SinavId == id, iptal) : null;
+        var dosya = eksikNolar.Count > 0 ? await db.SoruDosyalari.AsNoTracking().FirstOrDefaultAsync(d => d.SinavId == id && d.Kitapcik == 'A', iptal) : null;
         var kimlik = await KimlikHazirlayici.SinavIcinAsync(db, sinav, iptal);
         List<YzEki>? ekler = null;
         string? dosyaBolumu = null;

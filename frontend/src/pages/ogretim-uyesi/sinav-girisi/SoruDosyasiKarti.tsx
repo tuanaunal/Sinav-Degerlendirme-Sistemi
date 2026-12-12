@@ -41,7 +41,12 @@ export function SoruDosyasiKarti({ sinav, aktar }: { sinav: SinavBilgisi; aktar:
       form.append('dosya', f)
       return (await api.post<SoruDosyasiBilgisi>(`/sinavlar/${sinav.id}/soru-dosyasi`, form)).data
     },
-    onSuccess: (d) => { queryClient.setQueryData(anahtar, d); setOnay(false) },
+    onSuccess: (d) => {
+      queryClient.setQueryData(anahtar, d)
+      setOnay(false)
+      // A dosyası değişince diğer kitapçıkların eşleştirme önerileri geçersizleşir
+      queryClient.invalidateQueries({ queryKey: anahtar })
+    },
   })
   const sil = useMutation({
     meta: { bildirim: 'Soru dosyası kaldırıldı' },
@@ -67,6 +72,7 @@ export function SoruDosyasiKarti({ sinav, aktar }: { sinav: SinavBilgisi; aktar:
           <p className="mt-0.5 max-w-3xl text-sm text-selcuk-metin-soluk">
             Soru dosyasını (PDF veya Word) yükleyin; yapay zekâ soruları, seçenekleri, cevapları ve puanları önerir. Belgede olmayan cevap
             uydurulmaz, boş bırakılır. Öneriyi aşağıdaki anahtara aktarıp kontrol ettikten sonra kaydettiğinizde kesinleşir.
+            Birden çok kitapçık varsa buraya A kitapçığının dosyası yüklenir.
           </p>
         </div>
         <input ref={input} type="file" accept=".pdf,.docx" hidden onChange={(e) => { if (e.target.files?.[0]) yukle.mutate(e.target.files[0]); e.target.value = '' }} />

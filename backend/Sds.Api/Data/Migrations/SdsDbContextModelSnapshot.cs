@@ -1608,6 +1608,9 @@ namespace Sds.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("bytea");
 
+                    b.Property<char>("Kitapcik")
+                        .HasColumnType("character(1)");
+
                     b.Property<string>("MimeTuru")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -1632,7 +1635,7 @@ namespace Sds.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SinavId")
+                    b.HasIndex("SinavId", "Kitapcik")
                         .IsUnique();
 
                     b.ToTable("SoruDosyalari");

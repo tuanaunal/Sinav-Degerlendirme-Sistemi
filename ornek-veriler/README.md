@@ -20,6 +20,7 @@ dotnet run --project araclar/Sds.OrnekVeri
 | `Final_Acik_Uclu_Notlar_3301751.xlsx` | Final (açık uçlu, 10 soru × 10 puan) | `OGRENCINO, ADSOYAD, S1 … S10` |
 | `Proje_Notlari_3301751.xlsx` | Not düzenleme adımında "Proje Notları Yükle" | `OGRENCINO, ADSOYAD, SINAVNOTU` (sınav notuna eklenecek 1–5 puan) |
 | `Vize_Sorulari_3301751.docx` | Vize soru dosyası (2. adımda "Soru dosyasından ayrıştır") | Word: 25 soru, A–E şıkları, her soruda "(4 puan)", sonda "CEVAP ANAHTARI" bölümü; doğru şıklar vize A kitapçığı anahtarıyla aynıdır |
+| `Vize_Sorulari_3301751_B_Kitapcigi.docx` | Vize B kitapçığı (2. adımda "Kitapçık Eşleştirme") | Word: aynı 25 soru farklı sırada, her üçüncü soruda iki şık yer değiştirmiş; cevap anahtarı yoktur, A kitapçığından çıkarılır |
 | `OBIS_Sinif_Listesi_3301751_2026-2027_Guz_Butunleme.xlsx` | Bütünleme sınıf listesi (yalnızca hakkı olan 61 öğrenci) | OBİS sınav şablonu |
 | `Optik_3301751_Butunleme.txt` | Bütünleme (çoktan seçmeli, 25 soru, A/B kitapçık) | Optik okuyucu çıktısı |
 | `Karma_Klasik_Notlar_3301751.xlsx` | Karma sınavın klasik kısmı (vize optiği test kısmıdır) | `OGRENCINO, ADSOYAD, S26, S27` (sistemin klasik not şablonunun doldurulmuş hâli) |

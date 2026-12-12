@@ -101,7 +101,7 @@ export default function SinavGirisi() {
             <Adim4NotDuzenleme sinav={sinav.data} geri={() => setAdim(3)} ileri={() => setAdim(5)} />
           </>
         ) : adim === 5 && sinav.data ? (
-          <Adim5OgrenmeCiktilari sinav={sinav.data} geri={() => setAdim(4)} />
+          <Adim5OgrenmeCiktilari sinav={sinav.data} geri={() => setAdim(4)} anahtaraGit={() => setAdim(2)} />
         ) : (
           <YapimAsamasinda
             metin="Önce önceki adımları tamamlayın."

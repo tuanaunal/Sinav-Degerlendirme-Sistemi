@@ -37,7 +37,8 @@ Demo hesapları README'de. Önerilen akış:
 3. **K3:** Ders sayfası → Bologna Bilgileri → bir çıktının açıklamasını değiştirin. Önceki dönemin dersinde eski açıklama durur;
    ders sayfasındaki "Önceki Dönemlerle Karşılaştırma" kartında "tanım farklı" etiketi çıkar.
 4. **K4:** Sınav girişi → optik dosya yükle (örnek: `ornek-veriler/`): okunuş önizlemesinde boş/çift işaret ve geçersiz kitapçık
-   uyarıları; Veri Eşleştirme adımında numarası tek hane hatalı öğrenci "öneri" olarak onaya gelir; Adım 5'te B kitapçığı eşleştirmesi.
+   uyarıları; Veri Eşleştirme adımında numarası tek hane hatalı öğrenci "öneri" olarak onaya gelir; Adım 2'de
+   B kitapçığı eşleştirmesi (yapay zekâ önerisi veya elle; `Vize_Sorulari_3301751_B_Kitapcigi.docx`).
 5. **K5:** Sınav girişi → 1. adımda veya Soru Dosyası kartından Word dosyası (`ornek-veriler/Vize_Sorulari_3301751.docx`) →
    "Yapay zekâ ile ayrıştır" → anahtarı aktar → bir cevabı değiştir → kaydet. Aynı adımdaki "Cevap anahtarı sürüm geçmişi"nde değişen
    soru (ör. "S1 (A): C → A") görünür.

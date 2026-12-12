@@ -334,7 +334,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
 
         b.Entity<SoruDosyasi>(e =>
         {
-            e.HasIndex(x => x.SinavId).IsUnique();
+            e.HasIndex(x => new { x.SinavId, x.Kitapcik }).IsUnique();
             e.HasOne(x => x.Sinav).WithMany().HasForeignKey(x => x.SinavId).OnDelete(DeleteBehavior.Cascade);
             e.Property(x => x.DosyaAdi).HasMaxLength(260);
             e.Property(x => x.MimeTuru).HasMaxLength(120);

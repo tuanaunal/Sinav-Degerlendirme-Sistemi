@@ -34,11 +34,14 @@ public record CevapAnahtari(
 /// <summary>
 /// SoruMetinleri verilirse test sorularının metinleri bununla değiştirilir (null: mevcutlar korunur). YzOneriCagriId, anahtarın
 /// yapay zekâ önerisinden aktarıldığını belirtir; işlem kaydına önerinin kaç soruda değiştirildiği yazılır.
+/// Eslestirme: B, C… kitapçıklarının A ile soru ve şık eşleştirmesi (null: mevcut korunur; eksik numaralar sonra tamamlanabilir).
+/// EslestirmeCagrilari: eşleştirmenin dayandığı yapay zekâ önerileri.
 /// </summary>
 public record CevapAnahtariKaydi(
     int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, bool PuanlariDinamikDagit, bool BirdenFazlaDogruKabul,
     List<SoruPuani> Sorular, List<KitapcikCevaplari> Kitapciklar,
-    List<SoruMetniKaydi>? SoruMetinleri = null, long? YzOneriCagriId = null, string? Gerekce = null);
+    List<SoruMetniKaydi>? SoruMetinleri = null, long? YzOneriCagriId = null, string? Gerekce = null,
+    List<KitapcikSiralamasi>? Eslestirme = null, List<long>? EslestirmeCagrilari = null);
 
 /// <summary>
 /// Sınav girişi sihirbazı: 1. adım dosya yükleme, 2. adım cevap anahtarı. Sınav bilgisini bölüm başkanı ve dekanlık da
@@ -270,6 +273,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             ? PuanDagitimi.EsitDagit(istek.MaksimumPuan, n)
             : istek.Sorular.OrderBy(s => s.SoruNo).Select(s => s.Puan).ToArray();
         var iptaller = IptalSorular(istek);
+        if (EslestirmeHatasi(istek, iptaller, sinav.TamamlananAdim) is { } eslestirmeHatasi) return BadRequest(new { mesaj = eslestirmeHatasi });
 
         var oncekiAnahtar = AnahtarOzeti(await db.SinavSorulari.AsNoTracking().Where(s => s.SinavId == id).ToListAsync(),
             await db.KitapcikSorulari.AsNoTracking().Where(k => k.SinavId == id).ToListAsync());
@@ -298,6 +302,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
 
         foreach (var k in istek.Kitapciklar)
         {
+            var gelen = k.Kitapcik == 'A' ? null : istek.Eslestirme?.FirstOrDefault(e => e.Kitapcik == k.Kitapcik);
             for (var i = 0; i < n; i++)
             {
                 var no = i + 1;
@@ -305,9 +310,10 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
                 {
                     SinavId = id, Kitapcik = k.Kitapcik, SoruNo = no,
                     DogruCevap = new string(k.Cevaplar[i].ToUpperInvariant().Distinct().Order().ToArray()),
-                    // A kitapçığı esastır; diğer kitapçıkların A karşılığı 5. adımda girilir (soru sayısı değişmediyse korunur)
-                    AnaSoruNo = k.Kitapcik == 'A' ? no : soruSayisiDegisti ? null : eskiEslestirme.GetValueOrDefault((k.Kitapcik, no)).AnaSoruNo,
-                    SikEslemesi = k.Kitapcik == 'A' || soruSayisiDegisti ? null : eskiEslestirme.GetValueOrDefault((k.Kitapcik, no)).SikEslemesi,
+                    // A kitapçığı esastır; eşleştirme gönderilmediyse mevcut olan korunur (soru sayısı değişmediyse)
+                    AnaSoruNo = k.Kitapcik == 'A' ? no : gelen is not null ? gelen.AnaSoruNolari[i] : soruSayisiDegisti ? null : eskiEslestirme.GetValueOrDefault((k.Kitapcik, no)).AnaSoruNo,
+                    SikEslemesi = gelen is not null ? OgrenmeCiktilariController.SikEslemesiNormal(gelen.SikEslemeleri?.ElementAtOrDefault(i))
+                        : k.Kitapcik == 'A' || soruSayisiDegisti ? null : eskiEslestirme.GetValueOrDefault((k.Kitapcik, no)).SikEslemesi,
                 });
             }
         }
@@ -337,7 +343,9 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         sinav.KitapcikSayisi = istek.KitapcikSayisi;
         sinav.PuanlariDinamikDagit = istek.PuanlariDinamikDagit;
         sinav.BirdenFazlaDogruKabul = istek.BirdenFazlaDogruKabul;
-        sinav.KitapcikEslestirmeKaydedildi = istek.KitapcikSayisi == 1 || (!soruSayisiDegisti && sinav.KitapcikEslestirmeKaydedildi);
+        sinav.KitapcikEslestirmeKaydedildi = istek.KitapcikSayisi == 1 ||
+            (yeniAnahtar.All(k => k.AnaSoruNo is not null) && (istek.Eslestirme is not null || sinav.KitapcikEslestirmeKaydedildi));
+        await EslestirmeIziAsync(id, istek, yeniAnahtar);
         sinav.TamamlananAdim = Math.Max(sinav.TamamlananAdim, 2);
         sinav.GuncellemeTarihi = DateTime.UtcNow;
         await db.SaveChangesAsync();
@@ -419,7 +427,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         else db.SoruMetinleri.RemoveRange(mevcut.Where(m => m.SoruNo > n));
 
         if (istek.YzOneriCagriId is { } cagri
-            && await db.SoruDosyalari.AsNoTracking().FirstOrDefaultAsync(d => d.SinavId == id && d.OneriCagriId == cagri) is { OneriJson: { } json })
+            && await db.SoruDosyalari.AsNoTracking().FirstOrDefaultAsync(d => d.SinavId == id && d.Kitapcik == 'A' && d.OneriCagriId == cagri) is { OneriJson: { } json })
         {
             var oneri = JsonSerializer.Deserialize<AnahtarOnerisi>(json, JsonAyari)!;
             var a = istek.Kitapciklar.FirstOrDefault(k => k.Kitapcik == 'A')?.Cevaplar ?? [];
@@ -481,8 +489,9 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             for (var i = 0; i < kit.Cevaplar.Count; i++)
             {
                 var c = (kit.Cevaplar[i] ?? "").Trim().ToUpperInvariant();
-                // İptal A kitapçığına göre işaretlenir; A'da iptal sorunun cevabı boş bırakılabilir
-                if (c.Length == 0 && !(kit.Kitapcik == 'A' && iptaller.Contains(i + 1)))
+                // İptal A kitapçığına göre işaretlenir; iptal sorunun (diğer kitapçıklardaki karşılığının da) cevabı boş bırakılabilir
+                var anaNo = kit.Kitapcik == 'A' ? i + 1 : k.Eslestirme?.FirstOrDefault(e => e.Kitapcik == kit.Kitapcik)?.AnaSoruNolari?.ElementAtOrDefault(i) ?? 0;
+                if (c.Length == 0 && !iptaller.Contains(anaNo))
                     return $"{kit.Kitapcik} kitapçığının {i + 1}. sorusunun cevabı girilmemiş.";
                 if (c.Any(h => !Siklar.Contains(h))) return $"{kit.Kitapcik} kitapçığının {i + 1}. sorusunda geçersiz şık var (yalnızca A-E).";
                 if (c.Distinct().Count() > 1 && !k.BirdenFazlaDogruKabul)
@@ -491,6 +500,54 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// Gönderilen kitapçık eşleştirmesinin hatası; geçerliyse null. Eşleştirme eksik bırakılabilir (5. adımdan önce tamamlanır); tamamsa
+    /// eşlenen soruların doğru cevapları uyuşmalıdır. Tamamlanmış sınavda eşleştirme eksiltilemez.
+    /// </summary>
+    private static string? EslestirmeHatasi(CevapAnahtariKaydi k, HashSet<int> iptaller, int tamamlananAdim)
+    {
+        if (k.Eslestirme is not { } liste || k.KitapcikSayisi < 2) return null;
+        var beklenen = Enumerable.Range(1, k.KitapcikSayisi - 1).Select(i => (char)('A' + i)).ToList();
+        if (!liste.Select(e => e.Kitapcik).Order().SequenceEqual(beklenen))
+            return $"{string.Join(", ", beklenen)} kitapçıklarının her biri için eşleştirme gönderilmelidir.";
+        if (liste.Any(e => e.AnaSoruNolari is null || e.AnaSoruNolari.Count != k.SoruSayisi))
+            return $"Kitapçık eşleştirmesi {k.SoruSayisi} soru için gönderilmelidir.";
+        if (liste.Any(e => e.AnaSoruNolari.Contains(null)))
+        {
+            if (tamamlananAdim >= 5) return "Sınav tamamlandığı için kitapçık eşleştirmesi eksik bırakılamaz; her sorunun A kitapçığındaki karşılığını seçin.";
+            foreach (var e in liste)
+            {
+                if (e.AnaSoruNolari.Any(x => x < 1 || x > k.SoruSayisi)) return "Geçersiz soru numarası.";
+                if (e.AnaSoruNolari.Where(x => x is not null).GroupBy(x => x).FirstOrDefault(g => g.Count() > 1) is { } t)
+                    return $"A kitapçığının {t.Key}. sorusu {e.Kitapcik} kitapçığında birden fazla soruyla eşleştirilmiş.";
+            }
+            return null;
+        }
+        static string Sade(string? c) => new((c ?? "").Trim().ToUpperInvariant().Distinct().Order().ToArray());
+        return OgrenmeCiktilariController.KitapcikEslestirmesiniDogrula(k.SoruSayisi, k.KitapcikSayisi,
+            k.Kitapciklar.Single(x => x.Kitapcik == 'A').Cevaplar.Select((c, i) => (c, No: i + 1)).ToDictionary(x => x.No, x => Sade(x.c)),
+            k.Kitapciklar.Where(x => x.Kitapcik != 'A').SelectMany(x => x.Cevaplar.Select((c, i) => (x.Kitapcik, No: i + 1, c)))
+                .ToDictionary(x => (x.Kitapcik, x.No), x => Sade(x.c)),
+            liste, iptaller);
+    }
+
+    /// <summary>Eşleştirme yapay zekâ önerisine dayanıyorsa öğretim elemanının kaç soruda değişiklik yaptığı işlem kaydına yazılır.</summary>
+    private async Task EslestirmeIziAsync(int id, CevapAnahtariKaydi istek, List<KitapcikSorusu> yeniAnahtar)
+    {
+        if (istek.Eslestirme is null || istek.EslestirmeCagrilari is not { Count: > 0 } cagrilar) return;
+        var dosyalar = await db.SoruDosyalari.AsNoTracking()
+            .Where(d => d.SinavId == id && d.Kitapcik != 'A' && d.OneriCagriId != null && cagrilar.Contains(d.OneriCagriId.Value))
+            .Select(d => new { d.Kitapcik, d.OneriJson }).ToListAsync();
+        foreach (var d in dosyalar.Where(d => d.OneriJson is not null).OrderBy(d => d.Kitapcik))
+        {
+            var oneri = JsonSerializer.Deserialize<KitapcikOnerisi>(d.OneriJson!, JsonAyari)!;
+            var onerilen = oneri.Sorular.ToDictionary(o => o.SoruNo, o => (o.AnaSoruNo, o.SikEslemesi));
+            var degisen = yeniAnahtar.Count(k => k.Kitapcik == d.Kitapcik && onerilen.GetValueOrDefault(k.SoruNo) != (k.AnaSoruNo, k.SikEslemesi));
+            HttpContext.IslemAyrintisiEkle($"{d.Kitapcik} kitapçığı eşleştirmesi yapay zekâ önerisinden onaylandı (çağrı #{oneri.CagriId}, model {oneri.Model}); " +
+                                           $"{degisen} soruda öğretim elemanı öneriyi değiştirdi.");
+        }
     }
 
     /// <summary>İptal işaretlenen soru numaraları (A kitapçığına göre, geçerli aralıkta olanlar).</summary>

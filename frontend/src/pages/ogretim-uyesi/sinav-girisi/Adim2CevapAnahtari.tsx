@@ -5,6 +5,8 @@ import { Uyari } from '../../../components/form'
 import NotDosyasiOnayPenceresi, { notDosyasiOnayi } from '../../../components/NotDosyasiOnayi'
 import { api, hataMesaji } from '../../../lib/api'
 import { esitDagit, puanYaz, sinavAnahtari, type AnahtarOnerisi, type CevapAnahtari, type SinavBilgisi, type SoruMetni } from '../../../lib/sinav'
+import { SIKLAR as TUM_SIKLAR, bosEsleme, type KitapcikEslestirmeBilgisi, type SoruEsleme } from '../../../lib/kitapcik'
+import { KitapcikEslestirme, type YzEslestirme } from './KitapcikEslestirme'
 import { SoruDosyasiKarti } from './SoruDosyasiKarti'
 
 const SIKLAR = ['A', 'B', 'C', 'D', 'E']
@@ -14,7 +16,7 @@ const kutu =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20 disabled:bg-slate-50 disabled:text-slate-400'
 
 /**
- * 2. adım: maksimum puan, kitapçık sayısı, soru puanları ve her kitapçığın cevap anahtarı.
+ * 2. adım: maksimum puan, kitapçık sayısı, soru puanları, her kitapçığın cevap anahtarı ve kitapçıkların A ile eşleştirmesi.
  * İptal edilen soru herkese tam puan verir; iptal A kitapçığındaki soru numarasına göre işaretlenir.
  */
 export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: SinavBilgisi; geri: () => void; ileri: () => void }) {
@@ -22,6 +24,11 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
   const veri = useQuery({
     queryKey: ['cevap-anahtari', sinav.id],
     queryFn: async () => (await api.get<CevapAnahtari>(`/sinavlar/${sinav.id}/cevap-anahtari`)).data,
+  })
+
+  const eslestirme = useQuery({
+    queryKey: ['kitapcik-eslestirme', sinav.id],
+    queryFn: async () => (await api.get<KitapcikEslestirmeBilgisi>(`/sinavlar/${sinav.id}/kitapcik-eslestirme`)).data,
   })
 
   const [maks, setMaks] = useState(100)
@@ -33,6 +40,8 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
   const [cevaplar, setCevaplar] = useState<string[][]>([])
   const [iptalListesi, setIptalListesi] = useState<boolean[]>([])
   // Yapay zekâ önerisinden aktarılan soru metinleri ve çağrı (kaydedilince kesinleşir)
+  const [eslemeler, setEslemeler] = useState<Record<string, SoruEsleme[]>>({})
+  const [yzEslestirme, setYzEslestirme] = useState<Record<string, YzEslestirme>>({})
   const [aktarilan, setAktarilan] = useState<{ cagriId: number; metinler: SoruMetni[]; ozet: string } | null>(null)
 
   useEffect(() => {
@@ -48,6 +57,13 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
     setIptalListesi(d.sorular.map((s) => s.iptal))
   }, [veri.data])
 
+  useEffect(() => {
+    if (!eslestirme.data) return
+    setEslemeler(Object.fromEntries(eslestirme.data.kitapciklar.map((k) => [k.kitapcik,
+      k.anaSoruNolari.map((a, i) => ({ a, sik: k.sikEslemeleri?.[i] ?? TUM_SIKLAR }))])))
+    setYzEslestirme({})
+  }, [eslestirme.data])
+
   // Soru veya kitapçık sayısı değişince dizileri boyutlandır (girilenler korunur)
   const boyutla = (dizi: string[], n: number) => Array.from({ length: n }, (_, i) => dizi[i] ?? '')
   const tumCevaplar = useMemo(
@@ -56,6 +72,12 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
   )
   const puanlar = dinamik ? esitDagit(maks, soruSayisi) : Array.from({ length: soruSayisi }, (_, i) => elPuanlari[i] ?? 0)
   const iptaller = Array.from({ length: soruSayisi }, (_, i) => iptalListesi[i] ?? false)
+  /** A dışındaki kitapçıklar ve eşleştirmeleri; soru sayısı azaldıysa olmayan A sorusuna bağlı satırlar boşalır */
+  const digerKitapciklar = Array.from({ length: kitapcikSayisi - 1 }, (_, i) => harf(i + 1))
+  const tumEslemeler = Object.fromEntries(digerKitapciklar.map((k) => [k, Array.from({ length: soruSayisi }, (_, i) => {
+    const e = eslemeler[k]?.[i] ?? bosEsleme()
+    return e.a !== null && e.a > soruSayisi ? bosEsleme() : e
+  })]))
   const iptalDegistir = (soru: number) => setIptalListesi(iptaller.map((x, i) => (i === soru ? !x : x)))
   const puanToplami = Math.round(puanlar.reduce((a, b) => a + b, 0) * 100) / 100
 
@@ -114,19 +136,31 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
         soruMetinleri: aktarilan?.metinler ?? null,
         yzOneriCagriId: aktarilan?.cagriId ?? null,
         gerekce: gerekce ?? null,
+        eslestirme: kitapcikSayisi < 2 ? null : digerKitapciklar.map((k) => ({
+          kitapcik: k,
+          anaSoruNolari: tumEslemeler[k].map((e) => e.a),
+          sikEslemeleri: tumEslemeler[k].map((e) => (e.sik === TUM_SIKLAR ? null : e.sik)),
+        })),
+        eslestirmeCagrilari: digerKitapciklar.map((k) => yzEslestirme[k]?.cagriId).filter(Boolean),
       })).data,
     onSuccess: (s) => {
       queryClient.setQueryData(sinavAnahtari(s.dersId, s.yol), s)
-      queryClient.invalidateQueries({ queryKey: ['cevap-anahtari', s.id] })
+      for (const a of ['cevap-anahtari', 'kitapcik-eslestirme', 'ogrenme-ciktilari', 'notlar']) queryClient.invalidateQueries({ queryKey: [a, s.id] })
       ileri()
     },
   })
 
-  if (veri.isLoading) return <div className="kart flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
-  if (veri.isError) return <Uyari tur="hata">{hataMesaji(veri.error)}</Uyari>
+  if (veri.isLoading || eslestirme.isLoading) return <div className="kart flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
+  if (veri.isError || eslestirme.isError) return <Uyari tur="hata">{hataMesaji(veri.error ?? eslestirme.error)}</Uyari>
 
-  // A kitapçığında iptal edilen sorunun cevabı girilmeyebilir
-  const eksik = tumCevaplar.reduce((t, c, k) => t + c.filter((x, i) => !x && !(k === 0 && iptaller[i])).length, 0)
+  // İptal edilen sorunun (diğer kitapçıklardaki karşılığının da) cevabı girilmeyebilir
+  const iptalMi = (k: number, i: number) => {
+    const a = k === 0 ? i + 1 : tumEslemeler[harf(k)][i].a
+    return a !== null && iptaller[a - 1]
+  }
+  const eksik = tumCevaplar.reduce((t, c, k) => t + c.filter((x, i) => !x && !iptalMi(k, i)).length, 0)
+  const eslesmeyen = digerKitapciklar.reduce((t, k) => t + tumEslemeler[k].filter((e) => e.a === null).length, 0)
+  const onaysiz = digerKitapciklar.filter((k) => yzEslestirme[k] && !yzEslestirme[k].onay)
   const iptalSayisi = iptaller.filter(Boolean).length
 
   return (
@@ -195,9 +229,24 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
         <div className="mt-4">
           <Uyari tur="uyari">
             {iptaller.map((x, i) => (x ? `${i + 1}` : null)).filter(Boolean).join(', ')}. {iptalSayisi === 1 ? 'soru' : 'sorular'} iptal edildi; tüm öğrencilere bu {iptalSayisi === 1 ? 'sorunun' : 'soruların'} tam puanı verilecek.
-            {kitapcikSayisi > 1 && ' Diğer kitapçıklardaki karşılıkları 5. adımdaki soru eşleştirmesiyle bulunur.'}
+            {kitapcikSayisi > 1 && ' Diğer kitapçıklardaki karşılıkları kitapçık eşleştirmesiyle bulunur.'}
           </Uyari>
         </div>
+      )}
+
+      {kitapcikSayisi > 1 && (
+        <KitapcikEslestirme sinav={sinav} soruSayisi={soruSayisi} kitapciklar={digerKitapciklar} eslemeler={tumEslemeler}
+          degistir={(k, satirlar) => setEslemeler((s) => ({ ...s, [k]: satirlar }))}
+          aCevaplari={tumCevaplar[0]} iptaller={iptaller}
+          cevaplar={Object.fromEntries(digerKitapciklar.map((k, i) => [k, tumCevaplar[i + 1]]))}
+          cevaplariYaz={(k, yeni) => setCevaplar(tumCevaplar.map((c, i) => (harf(i) === k ? yeni : c)))}
+          yz={yzEslestirme}
+          yzDegistir={(k, d) => setYzEslestirme((s) => {
+            const yeni = { ...s }
+            if (d) yeni[k] = d
+            else delete yeni[k]
+            return yeni
+          })} />
       )}
 
       <AnahtarSurumleri sinavId={sinav.id} />
@@ -209,13 +258,17 @@ export default function Adim2CevapAnahtari({ sinav, geri, ileri }: { sinav: Sina
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <button className="btn-ikincil" onClick={geri}><ChevronLeft className="h-4 w-4" /> Geri</button>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
           {eksik > 0 ? (
             <span className="text-sm text-amber-700">{eksik} cevap eksik</span>
+          ) : onaysiz.length > 0 ? (
+            <span className="text-sm text-amber-700">{onaysiz.join(', ')} kitapçığı eşleştirmesini inceleyip onaylayın</span>
+          ) : eslesmeyen > 0 ? (
+            <span className="text-sm text-amber-700">Kitapçık eşleştirmesi eksik; 5. adımdan önce tamamlanmalıdır</span>
           ) : (
             <span className="flex items-center gap-1 text-sm text-emerald-600"><CheckCircle2 className="h-4 w-4" /> Tüm cevaplar girildi</span>
           )}
-          <button data-rehber="sinav2-kaydet" className="btn-birincil" disabled={kaydet.isPending || eksik > 0} onClick={() => kaydet.mutate(undefined)}>
+          <button data-rehber="sinav2-kaydet" className="btn-birincil" disabled={kaydet.isPending || eksik > 0 || onaysiz.length > 0} onClick={() => kaydet.mutate(undefined)}>
             {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Kaydet ve İleri <ChevronRight className="h-4 w-4" />
           </button>
         </div>

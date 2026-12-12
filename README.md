@@ -367,13 +367,16 @@ puanı geçmişe yazılır. **Eşleştirme** sonradan değiştirilirse (eşleşm
 o anki hâli saklanır; eşleştirme yeniden tamamlanırken ham puanı veya sınava girme durumu değişen öğrenciler gösterilir ve
 gerekçeyle geçmişe yazılır. Notu değiştirmeyen kayıtlar gerekçe istemez.
 
-**Kitapçık eşleştirme (soru ve şık):** Birden çok kitapçıkta 5. adımda her B/C… sorusunun A kitapçığındaki numarası girilir.
-Kitapçıklarda şıkların sırası da karıştırıldıysa **şık eşlemesi** açılır: her soru için o kitapçığın A-E şıklarının A
-kitapçığındaki karşılıkları yazılır (ör. CABDE). Puanlama her öğrencinin kendi kitapçık anahtarıyla yapılır; öğrenci cevapları
-A kitapçığı şıklarına çevrilerek saklanır, böylece şık dağılımı, madde analizi ve öğrenci incelemesi tüm kitapçıklar için A'ya
-göre birleşik görülür. Eşlenen soruların (şık eşlemesiyle çevrilmiş) doğru cevapları A'nınkiyle uyuşmazsa kayıt reddedilir;
-ekranda uyuşmayan sorular kırmızı işaretlenir ve **Anahtardan öner** doğru şıkkın yerinden en basit eşlemeyi önerir
-(diğer şıklar soru kâğıdından kontrol edilir).
+**Kitapçık eşleştirme (soru ve şık):** Birden çok kitapçıkta, cevap anahtarı adımındaki (2. adım) **Kitapçık Eşleştirme**
+bölümünde her B/C… sorusunun ve şıkkının A kitapçığındaki karşılığı belirlenir. Kitapçığın soru dosyası (PDF/Word) yüklenip kişisel
+veri onayı verilirse yapay zekâ eşleştirmeyi önerir; karşılığını bulamadığı soruyu boş bırakır. İki dosya da Word ise öneri ayrıca
+metin karşılaştırmasıyla denetlenir, farklı sonuç çıkan soru "kontrol edin" diye işaretlenir. Öğretim elemanı her satırı elle
+değiştirebilir (seçilen numara veya şık başka satırdaysa ikisi yer değiştirir). **Anahtarını A'dan Çıkar**, bu kitapçığın doğru
+cevaplarını A anahtarından hesaplar. Öneri, öğretim elemanı "inceledim, onaylıyorum" demeden kaydedilmez; kaç soruda değiştirdiği
+işlem kaydına yazılır. Puanlama her öğrencinin kendi kitapçık anahtarıyla yapılır; öğrenci cevapları A kitapçığı şıklarına çevrilerek
+saklanır, böylece şık dağılımı, madde analizi ve öğrenci incelemesi tüm kitapçıklar için A'ya göre birleşik görülür. Eşlenen
+soruların doğru cevapları uyuşmazsa kayıt reddedilir. Eşleştirme eksikken anahtar kaydedilebilir; öğrenme çıktıları adımından önce
+tamamlanması gerekir. Deneme için `ornek-veriler/` klasöründe vizenin A ve B kitapçığı Word dosyaları vardır.
 
 **Karma sınav:** Çoktan seçmeli ve açık uçlu sınavın yanında üçüncü biçim: test soruları optikten (S1…S25), klasik sorular
 Excel not şablonundan (S26…) puanlanır; öğrencinin sınav puanı ikisinin toplamıdır. Klasik soru puanları cevap anahtarından
