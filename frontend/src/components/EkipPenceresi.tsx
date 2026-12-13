@@ -59,8 +59,8 @@ export default function EkipPenceresi({ dersId, kapat }: { dersId: number; kapat
           {duzenle ? (
             <>
               <p className="text-xs text-selcuk-metin-soluk">
-                Derse atanacak öğretim elemanlarını işaretleyin ve birini <b>sorumlu</b> seçin. Sorumlu dersi ve sınavları silebilir, yardımcı ekleyebilir;
-                yardımcılar sınav girişinin tüm adımlarını yapar.
+                Derse atanacak öğretim elemanlarını işaretleyin ve birini <b>sorumlu</b> seçin. Sorumlu dersi silebilir ve yardımcı ekleyebilir;
+                yardımcılar sınav girişinin ve değerlendirmenin tüm adımlarını yapar.
               </p>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
