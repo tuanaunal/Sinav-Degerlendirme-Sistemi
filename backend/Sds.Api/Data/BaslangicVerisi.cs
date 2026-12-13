@@ -37,6 +37,7 @@ public static class BaslangicVerisi
         await db.SaveChangesAsync();
         if (!demo)
         {
+            await VarsayilanBolognaAsync(db);
             await IlkYoneticiAsync(db, gunluk, ilkYoneticiEposta);
             await db.SaveChangesAsync();
             return;
@@ -185,6 +186,38 @@ public static class BaslangicVerisi
         var surumlu = await db.OptikSablonSurumleri.Where(s => s.SablonId != null).Select(s => s.SablonId!.Value).Distinct().ToListAsync();
         foreach (var sablon in await db.OptikSablonlari.Include(s => s.Alanlar).Where(s => !surumlu.Contains(s.Id)).ToListAsync())
             await Degerlendirme.SurumKaydi.OptikSablonAsync(db, sablon, "Sistem (ilk kayıt)");
+    }
+
+    /// <summary>Bölümün Bologna Bilgi Paketi'ndeki program kodu ("Bologna'dan Dersleri Getir" bu adresten okur; bölüm başkanı değiştirebilir).</summary>
+    public const string VarsayilanBolognaKodu = "teknoloji_fakultesi-bilgisayar_muhendisligi";
+
+    /// <summary>Bilgisayar Mühendisliği'nin Bologna Bilgi Paketi'nde yayımlanan program çıktıları.</summary>
+    public static readonly string[] VarsayilanProgramCiktilari =
+    [
+        "Matematik, temel bilimler, temel mühendislik, bilgisayar bilimi ve bilgisayar mühendisliği alanlarında ileri düzeyde kuramsal, metodolojik ve uygulamalı bilgiye sahip olur ve bu bilgileri mühendislik problemlerinin çözümünde kullanabilir.",
+        "Bilgisayar mühendisliği alanındaki temel ilke, yöntem ve güncel teknolojileri; bilgisayar tabanlı sistemlerin analiz, tasarım, uygulama ve değerlendirme süreçlerinde sorgulayıcı bir yaklaşımla kullanabilir.",
+        "Karmaşık bilgisayar mühendisliği problemlerini Birleşmiş Milletler Sürdürülebilir Kalkınma Amaçlarını dikkate alarak tanımlayabilir, formüle edebilir ve analiz edebilir.",
+        "Belirlenen gereksinimleri karşılamak üzere bilgisayar tabanlı bir sistemi, süreci, yazılımı veya donanım ürününü; teknik, ekonomik, çevresel, etik, iş sağlığı ve güvenliği ile sürdürülebilirlik boyutlarını dikkate alarak tasarlayabilir ve geliştirebilir.",
+        "Bilgisayar mühendisliği problemlerinin çözümünde uygun modern mühendislik yöntemlerini, bilişim araçlarını ve tekniklerini seçebilir, etkin kullanabilir ve sınırlılıklarını değerlendirebilir.",
+        "Bilgisayar mühendisliği alanındaki bir problemi veya araştırma konusunu inceleyebilir; literatür araştırması yapabilir, deney tasarlayabilir, veri toplayabilir, analiz edebilir, sonuçları yorumlayabilir.",
+        "Bireysel olarak veya disiplin içi ve çok disiplinli takımlarda etkin biçimde çalışabilir; gerektiğinde takım üyesi veya lideri olarak sorumluluk alabilir.",
+        "Karmaşık bilgisayar mühendisliği projelerini, iş hayatındaki uygulamaları, zaman, kaynak, maliyet ve risk boyutlarını dikkate alarak planlayabilir, yönetebilme ve girişimcilik/yenilikçilik süreçlerini değerlendirebilir.",
+        "Kendi öğrenme gereksinimlerini belirleyebilir; bilimsel ve teknolojik gelişmeleri takip ederek yeni bilgi ve teknolojileri bağımsız olarak öğrenebilir ve mesleki bilgi-becerilerini yaşam boyu geliştirebilir.",
+        "Bilgisayar mühendisliği alanındaki bilgi, görüş ve proje çıktılarını Türkçe ve en az bir yabancı dilde sözlü, yazılı ve görsel olarak etkin biçimde ifade edebilir; mühendislik uygulamalarının toplum, sağlık, çevre ve sürdürülebilirlik üzerindeki ulusal ve küresel etkilerini değerlendirebilir.",
+        "Bilgisayar mühendisliği uygulamalarında mesleki etik ilkelerine, ilgili mevzuata ve standartlara uygun hareket edebilir; bilgi güvenliği, veri mahremiyeti, yapay zekâ etiği ve dijital teknolojilerin toplumsal boyutlarını değerlendirerek sorumlu mühendislik çözümleri geliştirebilir.",
+    ];
+
+    /// <summary>
+    /// Yalnızca ilk kurulumda (henüz kullanıcı yokken): varsayılan bölümün Bologna adresi ve program çıktıları. Böylece bölüm başkanı
+    /// ilk girişinde ek ayar yapmadan dersleri, öğrenme çıktılarını ve ÖÇ–PÇ ilişkilerini aktarabilir; ikisini de sonradan düzenleyebilir.
+    /// </summary>
+    private static async Task VarsayilanBolognaAsync(SdsDbContext db)
+    {
+        if (await db.Kullanicilar.AnyAsync()) return;
+        if (await db.Bolumler.FirstOrDefaultAsync(b => b.Ad == VarsayilanBolum && b.Fakulte.Ad == VarsayilanFakulte) is not { } bolum) return;
+        bolum.BolognaProgramKodu ??= VarsayilanBolognaKodu;
+        if (!await db.ProgramCiktilari.AnyAsync(p => p.BolumId == bolum.Id))
+            db.ProgramCiktilari.AddRange(VarsayilanProgramCiktilari.Select((a, i) => new ProgramCiktisi { BolumId = bolum.Id, SiraNo = i + 1, Aciklama = a }));
     }
 
     /// <summary>Hiç kullanıcı yoksa ilk sistem yöneticisi: rastgele geçici şifre, ilk girişte değiştirme zorunlu.</summary>

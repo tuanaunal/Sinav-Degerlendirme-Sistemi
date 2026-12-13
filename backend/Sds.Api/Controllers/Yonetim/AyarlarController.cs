@@ -72,7 +72,8 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
 
     /// <summary>
     /// Yeni kural sürümü. Yürürlük tarihi bugünün döneminden önceki bir döneme düşemez: geçmiş dönemlerin sonuçları yeni
-    /// kurallardan etkilenmez. Harfler, katsayılar ve durumlar yönetmelikle sabittir; yalnızca aralıklar değiştirilebilir.
+    /// kurallardan etkilenmez. Arşivlenmiş bir dönemi veya bölüm başkanının onayladığı bir raporu değiştirecek sürüm de oluşturulamaz
+    /// (yönerge: "arşivdeki dönemler yeni ayarlardan etkilenmez", "kesinleşmiş geçmiş sonuçlar kendiliğinden değişmez"). Harfler, katsayılar ve durumlar yönetmelikle sabittir; yalnızca aralıklar değiştirilebilir.
     /// </summary>
     [HttpPost("notlandirma/surumler")]
     [Authorize(Policy = Yetki.DekanlikYonetimi)]
@@ -99,6 +100,8 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
         if (KuralServisi.DonemAnahtari(yil, donem) < BugununAnahtari())
             return BadRequest(new { mesaj = $"Yürürlük tarihi geçmiş bir döneme ({KuralServisi.DonemAdi(yil, donem)}) düşüyor. " +
                                             "Geçmiş dönemlerin sonuçları değişmesin diye kurallar geriye dönük değiştirilemez." });
+
+        if (await KesinlesmisSonucEngeli(yil, donem, fakulteId!.Value) is { } engel) return Conflict(new { mesaj = engel });
 
         var onceki = await KuralServisi.DonemIcinAsync(db, yil, donem, fakulteId);
         var ciktiEsigi = istek.CiktiBasariEsigi ?? onceki.CiktiBasariEsigi;
@@ -170,6 +173,30 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
         k.Harfler.OrderBy(h => h.Sira).Select(h => new HarfAraligi(h.Harf, h.Katsayi, h.AltSinir, h.UstSinir, h.Durum)).ToList();
 
     private static int Anahtar(KuralSurumu k) => KuralServisi.DonemAnahtari(k.YururlukAkademikYil, k.YururlukDonem);
+
+    /// <summary>Yeni sürümün kapsayacağı derslerden arşivde olan veya onaylanmış raporu bulunan varsa engelin açıklaması.</summary>
+    private async Task<string?> KesinlesmisSonucEngeli(string yil, Donem donem, int fakulteId)
+    {
+        var yeniAnahtar = KuralServisi.DonemAnahtari(yil, donem);
+        // Fakültenin daha ileri tarihli bir sürümü varsa o dönemden sonrasını yeni sürüm etkilemez
+        var sonrakiSurum = (await db.KuralSurumleri.AsNoTracking().Where(k => k.FakulteId == fakulteId).ToListAsync())
+            .Select(Anahtar).Where(a => a > yeniAnahtar).DefaultIfEmpty(int.MaxValue).Min();
+        var arsiv = await db.AkademikDonemler.AsNoTracking().Where(x => x.Durum == DonemDurumu.Arsiv).Select(x => new { x.AkademikYil, x.Donem }).ToListAsync();
+        var dersler = (await db.Dersler.AsNoTracking().Where(x => x.Bolum.FakulteId == fakulteId)
+                .Select(x => new
+                {
+                    x.AkademikYil, x.Donem,
+                    Onayli = (x.DonemRaporDurumu == RaporDurumu.Onaylandi ? 1 : 0) + x.Sinavlar.Count(s => s.RaporDurumu == RaporDurumu.Onaylandi),
+                }).ToListAsync())
+            .Where(x => KuralServisi.DonemAnahtari(x.AkademikYil, x.Donem) is var a && a >= yeniAnahtar && a < sonrakiSurum).ToList();
+        if (dersler.FirstOrDefault(x => arsiv.Any(a => a.AkademikYil == x.AkademikYil && a.Donem == x.Donem)) is { } arsivli)
+            return $"{KuralServisi.DonemAdi(arsivli.AkademikYil, arsivli.Donem)} dönemi arşivlendi; arşivdeki sonuçlar yeni kurallardan etkilenemez. " +
+                   "Yürürlük tarihini sonraki dönemin içinden seçin.";
+        var onayli = dersler.Sum(x => x.Onayli);
+        return onayli == 0 ? null
+            : $"Bu tarih, bölüm başkanının onayladığı {onayli} raporun bulunduğu bir dönemi etkiler. Kesinleşmiş sonuçlar değişmesin diye " +
+              "yürürlük tarihini sonraki dönemin içinden seçin.";
+    }
 
     private static int BugununAnahtari()
     {

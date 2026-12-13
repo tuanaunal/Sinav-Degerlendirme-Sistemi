@@ -104,7 +104,8 @@ manuel işlemler çalışmalı.
 
 **Yapılan düzeltme:**
 - Bölüm başkanı **"Bologna'dan Dersleri Getir"** düğmesiyle bölümün ders listesini Selçuk Bologna Bilgi Paketi'nden canlı okur.
-  Site ulaşılamazsa aynı akış Excel şablonuyla yapılır.
+  Site ulaşılamazsa aynı akış Excel şablonuyla yapılır; sitenin güvenlik sertifikası geçersizse neden ekranda açıkça yazılır.
+- Temiz kurulumda bölümün Bologna adresi ve 11 program çıktısı hazır gelir; bölüm başkanı ayar yapmadan aktarıma başlar.
 - Aktarılan bilgiler:
   - kod, ad, yarıyıl (güz/bahar), zorunlu/seçmeli,
   - kredi, AKTS, teorik/uygulama saatleri,
@@ -269,5 +270,7 @@ API anahtarı yönetim ekranı. Akademik değerlendirme yetkisi olmamalı.
 ## D. Tamamlanamayan veya sınırlı işlevler
 
 - **Yapay zekâ kotası:** Gemini'nin ücretsiz katmanında günlük istek sınırı vardır. Sınır dolunca bütün işlemler elle yapılabilir.
-- **Canlı Bologna aktarımı:** Bologna sitesine erişime bağlıdır; erişilemezse Excel şablonuyla aynı akış kullanılır.
+- **Canlı Bologna aktarımı:** Bologna sitesine erişime bağlıdır; erişilemezse Excel şablonuyla aynı akış kullanılır. Üniversitenin
+  Bologna sitesinin güvenlik sertifikasının süresi 12 Aralık 2026'da doldu; sertifika yenilenene kadar canlı okuma yapılamaz.
+  Bölümün 61 dersi `ornek-veriler/Bologna_Yedek_Ders_Listesi_Bilgisayar_Muhendisligi.xlsx` dosyasından aynı ekranla aktarılabilir.
 - **Kurumsal kimlik doğrulama (LDAP):** Bağlantı hazırdır ama üniversitenin servis bilgisi olmadığından kapalıdır.

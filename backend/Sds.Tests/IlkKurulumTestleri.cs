@@ -73,6 +73,24 @@ public class IlkKurulumTestleri(DemosuzUygulama uygulama) : IClassFixture<Demosu
         Assert.True((await giris.Content.ReadFromJsonAsync<OturumYaniti>())!.Kullanici.SifreDegistirmeli);
     }
 
+    /// <summary>İlk kurulumda bölümün Bologna adresi ve 11 program çıktısı hazırdır; kullanıcısı olan sisteme sonradan dokunulmaz.</summary>
+    [Fact]
+    public async Task IlkKurulumda_BolognaAdresiVeProgramCiktilariHazir_MevcutSistemeDokunulmaz()
+    {
+        _ = uygulama.CreateClient();
+        using var db = uygulama.Veritabani();
+        var bolum = db.Bolumler.Single(b => b.Ad == Sds.Api.Data.BaslangicVerisi.VarsayilanBolum);
+        Assert.Equal("teknoloji_fakultesi-bilgisayar_muhendisligi", bolum.BolognaProgramKodu);
+        Assert.Equal(Enumerable.Range(1, 11), db.ProgramCiktilari.Where(p => p.BolumId == bolum.Id).OrderBy(p => p.SiraNo).Select(p => p.SiraNo).ToList());
+
+        bolum.BolognaProgramKodu = null;
+        db.ProgramCiktilari.RemoveRange(db.ProgramCiktilari.ToList());
+        await db.SaveChangesAsync();
+        await Sds.Api.Data.BaslangicVerisi.UygulaAsync(db, demo: false);
+        Assert.Null(db.Bolumler.Single(b => b.Id == bolum.Id).BolognaProgramKodu);
+        Assert.Empty(db.ProgramCiktilari.ToList());
+    }
+
     /// <summary>
     /// Boş PostgreSQL veritabanında KuralSurumleri migration'ı ilk sürümü harf aralıkları olmadan oluşturur. Başlangıç verisi bunu
     /// onarmalıdır; yoksa sıfırdan kurulan sistemde hiçbir dersin dönem değerlendirmesi açılmaz (gerçek fakülte verisi aktarılırken

@@ -46,7 +46,8 @@ Demo hesapları README'de. Önerilen akış:
 7. **K7:** Not Düzenleme → bir öğrencinin puanını gerekçeyle değiştirin → analiz ekranında ortalama/medyan anında değişir, not geçmişinde
    eski/yeni değer görünür. Notlar hesaplandıktan sonra cevap anahtarında bir soruyu iptal edince "Notlar değişiyor" penceresi gerekçe
    ister. Dekanlık hesabıyla Bölümler ve Dönemler → eski bir dönemi kapatıp arşivleyin; o dönemin dersinde değişiklik reddedilir. Notlandırma
-   Kuralları'nda yeni sürüm oluşturmak arşivdeki sonuçları değiştirmez.
+   Kuralları'nda arşivdeki veya onaylanmış raporu olan bir dönemi etkileyecek yürürlük tarihi kabul edilmez; sonraki dönem için yeni
+   sürüm oluşturmak arşivdeki sonuçları değiştirmez.
 8. **K8:** Sınav analizi → İyileştirme Önerileri → "Öneri Üret": her önerinin altında dayanak sayıları; tutmayanlar "Tutarsız" etiketiyle gelir. Aynı ekranda "Yapay zekâ ile taslak oluştur" ve Dönem Analiz Raporu'nda "Yapay zekâ ile yorumla": kaç sayının denetlendiği ve uyuşmayanlar gösterilir.
 9. **K9:** Sınav analizi → "Sınav Raporu ▾" → PDF / Word / Excel: üst bilgi ve ortalama, katılım, başarı, ÖÇ değerleri ekrandakiyle
    aynıdır. Aynı karşılaştırma öğrenci performans raporu (analizde öğrenci seçince), Dönem Değerlendirme → "Dönem Raporu" / "Çıktı

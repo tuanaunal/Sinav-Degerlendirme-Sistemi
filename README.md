@@ -239,7 +239,7 @@ ilk kullanıma göre değişim ve uyarılar (düşük ayırt edicilik, çok kola
 yalnızca o ders kodunun öğretim elemanlarına açıktır; bölüm başkanı ve dekanlık yalnızca istatistikleri görür.
 
 **Dönem arşivi ve önceki dönemlerle karşılaştırma:** Yönetici dönemleri açar, kapatır ve arşivler. Kapalı döneme yeni ders
-açılmaz; mevcut derslerde gerekçeli düzeltmeler sürer. Arşivleme, tüm sınav girişleri tamamlanmış kapalı bir dönemde yapılır ve geri
+açılmaz; mevcut derslerde gerekçeli düzeltmeler sürer. Dekanlığın yeni notlandırma kuralı, arşivlenmiş veya onaylanmış raporu olan bir dönemi etkileyemez. Arşivleme, tüm sınav girişleri tamamlanmış kapalı bir dönemde yapılır ve geri
 alınamaz: o dönemin derslerine ve sınavlarına yazan her istek sunucuda tek bir filtreyle reddedilir; analizler, raporlar ve
 karşılaştırmalar okunmaya devam eder. Ders sayfasında aynı ders kodunun dönemleri yan yana karşılaştırılır: öğrenci sayısı, ağırlıklı
 ortalama, başarı oranı ve bir önceki döneme göre fark, sınav ortalamaları, değerlendirme planı ve öğrenme çıktısı başarıları. Tanımı
@@ -423,7 +423,8 @@ Liste iki yoldan gelir: **Bologna sisteminden (canlı)** — bölümün Bologna 
 `https://bolognayeni.selcuk.edu.tr/teknoloji_fakultesi-bilgisayar_muhendisligi/dersler`) bir kez kaydedilir, "Bologna'dan Getir"
 düğmesi ders listesini, öğrenme çıktılarını ve program çıktısı ilişkilerini doğrudan sitedeki ders sayfalarından okur (yalnızca
 `Bologna:Adres` ayarındaki sunucuya bağlanılır; sonuç 10 dakika önbelleğe alınır). Site ulaşılamazsa aynı karşılaştırma
-**Excel şablonuyla** yapılır. Bologna sitesi program çıktısı katkısını düzey olarak vermediği için canlı aktarımda ilişkili
+**Excel şablonuyla** yapılır (bölümün gerçek ders listesi: `ornek-veriler/Bologna_Yedek_Ders_Listesi_Bilgisayar_Muhendisligi.xlsx`).
+İlk kurulumda Bilgisayar Mühendisliği'nin adresi ve program çıktıları hazır gelir. Bologna sitesi program çıktısı katkısını düzey olarak vermediği için canlı aktarımda ilişkili
 çıktıların katkısı varsayılan değerle (ilk ilişki 4, diğerleri 3) gelir; ders sayfasındaki Bologna Bilgileri ekranında düzeltilebilir.
 Sınav analizi ve dönem raporunda her program çıktısının başarısı, katkı veren öğrenme çıktılarının başarılarının katkı
 düzeyiyle ağırlıklı ortalaması olarak hesaplanır; %50 hedefinin altında kalan çıktılar işaretlenir, otomatik değerlendirme

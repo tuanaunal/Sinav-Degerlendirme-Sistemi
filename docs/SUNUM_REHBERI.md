@@ -210,7 +210,7 @@ Yukarıdan aşağı kaydırarak:
 
 ## 5. Kapanış (1 dakika)
 
-- "Sistem ASP.NET Core 8, PostgreSQL ve React ile yazıldı; **228 otomatik test** ve yönergedeki **kabul kriterlerinin her biri
+- "Sistem ASP.NET Core 8, PostgreSQL ve React ile yazıldı; **232 otomatik test** ve yönergedeki **kabul kriterlerinin her biri
   için testler** var (docs/KABUL_KRITERLERI.md). Docker ile tek komutla kurulabiliyor."
 - "Güvenlik: rol ve ders bazında yetki, şifrelerin hiçbir kayda yazılmaması, değiştirilemez işlem kaydı, gerekçeli not değişikliği,
   yapay zekâya kimliksiz veri."

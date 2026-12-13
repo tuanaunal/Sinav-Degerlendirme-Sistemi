@@ -69,6 +69,10 @@ public class SelcukBolognaKaynagi(HttpClient http, IMemoryCache onbellek, Bologn
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !iptal.IsCancellationRequested)
         {
+            // Sunucunun güvenlik sertifikası doğrulanamıyorsa bağlantı bilerek kurulmaz; neden ayrıca yazılır
+            if (e.InnerException is System.Security.Authentication.AuthenticationException)
+                throw new BolognaErisimHatasi("Üniversitenin Bologna sitesinin güvenlik sertifikası geçersiz veya süresi dolmuş. Bu yüzden site şu an güvenle okunamıyor; " +
+                                              "sertifika yenilenince düğme kendiliğinden çalışır. Beklemeden ilerlemek için aşağıdaki Excel dosyasıyla aktarım yolunu kullanın.", e);
             throw new BolognaErisimHatasi("Bologna sistemine ulaşılamadı. Biraz sonra tekrar deneyin veya Excel şablonuyla aktarın.", e);
         }
     }

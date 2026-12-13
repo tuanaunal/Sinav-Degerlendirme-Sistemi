@@ -27,7 +27,7 @@ Bundan sonra `main` dalına her gönderimde Render sistemi kendiliğinden yenide
 ## 3. İlk hesapları oluşturma (dekanlık ve bölüm başkanı)
 
 Canlı sistem temiz kurulur. İçinde demo hesap, ders, öğrenci veya not yoktur; yalnızca fakülte/bölüm tanımı, notlandırma
-kuralları, optik form şablonu ve ilk bilgi işlem hesabı bulunur.
+kuralları, optik form şablonu, Bilgisayar Mühendisliği'nin Bologna adresi ile 11 program çıktısı ve ilk bilgi işlem hesabı bulunur.
 
 Hesaplar basamak basamak açılır; her kademe yalnızca bir altının hesabını açabilir:
 
@@ -39,7 +39,12 @@ Hesaplar basamak basamak açılır; her kademe yalnızca bir altının hesabın�
 4. Her hesap için ekranda **bir kez** gösterilen geçici şifreyi not alın. Bu hesaplar ilk girişte şifre değiştirmek zorundadır.
 5. Hesapların e-postalarını teslim e-postasına yazın. Geçici şifreleri e-postaya yazmayın, ayrı ve güvenli bir yoldan iletin.
 
-Bölüm başkanı daha sonra **Bologna'dan Dersleri Getir** ile dersleri ve öğretim elemanlarını aktarabilir.
+Bölüm başkanı daha sonra **Bologna'dan Dersleri Getir** ile dersleri ve öğretim elemanlarını aktarabilir. Öğretim elemanı hesapları
+önce açılırsa derslerin sorumluları da adlarından eşleştirilip önerilir.
+
+Üniversitenin Bologna sitesi açılmıyorsa (13 Aralık 2026'da sitenin güvenlik sertifikasının süresi dolmuştu) aynı ekrandaki Excel
+yolunu kullanın: `ornek-veriler/Bologna_Yedek_Ders_Listesi_Bilgisayar_Muhendisligi.xlsx` dosyasında Bologna'nın 9 Aralık 2026'daki
+61 dersi (37 güz, 24 bahar), öğrenme çıktıları ve öğretim elemanları hazırdır. Güz ve bahar ayrı ayrı seçilip yüklenir.
 
 ## 4. Ücretsiz planın sınırları
 
@@ -56,6 +61,7 @@ Bölüm başkanı daha sonra **Bologna'dan Dersleri Getir** ile dersleri ve öğ
 |---|---|
 | Derleme hatası (Events / Logs) | Aynı imaj her gönderimde GitHub Actions'ta da derlenip denenir; CI yeşilse Render'da **Manual Deploy → Clear build cache & deploy** deneyin. |
 | `Jwt:Anahtar en az 32 bayt olmalıdır` | Environment sekmesinde `Jwt__Anahtar` tanımlı olmalı (Blueprint rastgele üretir). |
+| Bologna "güvenlik sertifikası geçersiz" diyor | Sorun üniversitenin sitesindedir; sertifika yenilenince düğme kendiliğinden çalışır. O zamana kadar Excel yolunu kullanın (3. bölüm). |
 | Yapay zekâ "anahtar yok" diyor | Bilgi işlem hesabıyla **Yapay Zekâ → API Anahtarları** bölümünden anahtarı girin. |
 | Geçici yönetici şifresi kayboldu | Veritabanında yönetici zaten var. Sıfırlamak için veritabanını silip yeniden oluşturmak gerekir; bu yüzden şifreyi ilk girişte hemen değiştirin. |
 

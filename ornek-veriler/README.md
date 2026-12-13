@@ -76,6 +76,12 @@ Dosyada bilerek bırakılan durumlar:
 Sonuç: 114 öğrenci puanlanır, 1 öğrencinin klasik notu yoktur. Her öğrencinin test puanı, klasik puanı ve toplamı
 `_dogrulama/karma_beklenen_sonuclar.csv` dosyasındadır (ortalama toplam 52,2).
 
+## Bologna yedek ders listesi (gerçek veri)
+
+`Bologna_Yedek_Ders_Listesi_Bilgisayar_Muhendisligi.xlsx`, bölümün Bologna Bilgi Paketi'nin 9 Aralık 2026 tarihli Excel kopyasıdır:
+61 ders (37 güz, 24 bahar), 545 öğrenme çıktısı, program çıktısı ilişkileri ve dersin öğretim elemanı. Bologna sitesine ulaşılamadığında
+bölüm başkanı bu dosyayı **Bologna'dan Dersleri Getir** ekranında yükler. `araclar/Sds.FakulteVerisi/veri/bologna_excel.py` ile üretilir.
+
 ## Bologna toplu aktarım denemesi
 
 Bölüm başkanı hesabıyla (ahmet.arslan@…) **Bologna'dan Dersleri Getir** ekranında 2026-2027 **Güz** seçilip

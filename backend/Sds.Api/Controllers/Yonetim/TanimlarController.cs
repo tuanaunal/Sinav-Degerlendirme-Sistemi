@@ -197,6 +197,16 @@ public class TanimlarController(SdsDbContext db) : ControllerBase
         if (istek.Any(g => g.Id is { } pid && mevcut.All(m => m.Id != pid))) return BadRequest(new { mesaj = "Program çıktısı bu bölüme ait değil." });
 
         var silinecek = mevcut.Where(m => istek.All(g => g.Id != m.Id)).ToList();
+        if (silinecek.Count > 0)
+        {
+            // Arşivdeki derslerin program çıktısı başarısı bu ilişkilerden hesaplanır; silinirse arşiv sonuçları değişir
+            var silinenler = silinecek.Select(s => s.Id).ToList();
+            var arsivdeki = await db.CiktiKatkilari.Where(k => silinenler.Contains(k.ProgramCiktisiId)
+                    && db.AkademikDonemler.Any(a => a.Durum == DonemDurumu.Arsiv && a.AkademikYil == k.OgrenmeCiktisi.Ders.AkademikYil && a.Donem == k.OgrenmeCiktisi.Ders.Donem))
+                .Select(k => (int?)k.ProgramCiktisiId).FirstOrDefaultAsync();
+            if (arsivdeki is { } kullanilan)
+                return Conflict(new { mesaj = $"PÇ{mevcut.Single(m => m.Id == kullanilan).SiraNo} arşivlenmiş bir dönemin derslerinde kullanılıyor; silinirse arşivdeki sonuçlar değişir. Metnini düzenleyebilir veya yeni çıktı ekleyebilirsiniz." });
+        }
         var katkiSayisi = await db.CiktiKatkilari.CountAsync(k => silinecek.Select(s => s.Id).Contains(k.ProgramCiktisiId));
 
         // (Bölüm, sıra) benzersiz olduğu için önce geçici sıralara alınır, sonra 1..n verilir; ikisi tek işlemde
