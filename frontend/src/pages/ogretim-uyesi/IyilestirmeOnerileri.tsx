@@ -90,7 +90,7 @@ export default function IyilestirmeOnerileri({ sinavId, dersId, egitmen }: { sin
           <BolumBasligi rapor={`/sinavlar/${sinavId}/analiz/rapor`} kisim="iyilestirme-onerileri" ad={<h2 className="flex items-center gap-2 font-bold"><Bot className="h-5 w-5 text-indigo-600" /> İyileştirme Önerileri</h2>} />
           <p className="max-w-3xl text-sm text-selcuk-metin-soluk">
             {egitmen
-              ? 'Yapay zekâ bu sınavın analiz verilerine dayanarak öneri üretir; her önerinin gerekçe sayıları analizle karşılaştırılır. Önerileri kabul edin, düzenleyin, reddedin veya kendi önerinizi ekleyin. Kabul edilenler resmi forma girer.'
+              ? 'Yapay zekâ bu sınavın analiz verilerine dayanarak öneri üretir; her önerinin gerekçe sayıları analizle karşılaştırılır. Önerileri kabul edin, düzenleyin, reddedin veya kendi önerinizi ekleyin. Kabul edilenler resmî forma girer.'
               : 'Dersin öğretim elemanının kabul ettiği iyileştirme önerileri.'}
           </p>
           {egitmen && <YzUyarisi className="mt-2 max-w-3xl" />}

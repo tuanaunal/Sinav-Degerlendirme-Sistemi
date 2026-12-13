@@ -96,7 +96,7 @@ export default function DonemDegerlendirme() {
   const gecen = o.basarili + o.sartliGecen
   const oran = (n: number) => (o.toplam ? Math.round((n / o.toplam) * 1000) / 10 : 0)
   const indir = () => dosyaIndir(`/dersler/${dersId}/donem/excel`, 'Donem_Analiz_Raporu.xlsx').catch((e) => setIndirHata(hataMesaji(e)))
-  const harfler = a.harfDagilimi.filter((h) => h.sayi > 0).sort((x, y) => y.sayi - x.sayi)
+  const harfler = a.harfDagilimi.filter((h) => h.sayi > 0)
   const harfSec = (h: string | null) => setHarf((onceki) => (onceki === h ? null : h))
   const ortAraligi = o.agirlikliOrtalama === null ? null
     : a.puanDagilimi.find((d) => o.agirlikliOrtalama! >= d.alt && (d.ust === 100 ? o.agirlikliOrtalama! <= 100 : o.agirlikliOrtalama! < d.ust))
@@ -145,7 +145,7 @@ export default function DonemDegerlendirme() {
           Ikon={Scale} renk="bg-amber-50 text-amber-600" />
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section data-rehber="donem-sinav-ortalamalari" className="kart p-5">
           <BolumBasligi rapor={`/dersler/${dersId}/donem/rapor`} kisim="sinav-istatistikleri" ad={<h2 className="font-bold">Sınav Ortalamaları Karşılaştırması</h2>} />
           <p className="text-sm text-selcuk-metin-soluk">Not ortalaması (100 üzerinden)</p>
@@ -212,7 +212,7 @@ export default function DonemDegerlendirme() {
         </section>
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section data-rehber="donem-harf-notu" className="kart p-5">
           <BolumBasligi rapor={`/dersler/${dersId}/donem/rapor`} kisim="harf-ve-puan-dagilimi" ad={<h2 className="font-bold">Harf Notu Dağılımı</h2>} />
           <p className="text-sm text-selcuk-metin-soluk">Bir barı tıklayarak öğrenci listesini filtreleyin</p>

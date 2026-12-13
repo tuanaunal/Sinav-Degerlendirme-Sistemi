@@ -134,7 +134,7 @@ export default function SoruBankasi() {
                           <td />
                           <td colSpan={6} className="py-3 pr-5">
                             {s.secenekler && (
-                              <ul className="mb-2 grid gap-0.5 text-xs sm:grid-cols-2">
+                              <ul className="mb-2 grid grid-cols-1 gap-0.5 text-xs sm:grid-cols-2">
                                 {s.secenekler.map((o) => (
                                   <li key={o.harf} className={s.dogruCevap?.includes(o.harf) ? 'font-semibold text-emerald-700' : ''}>{o.harf}) {o.metin}</li>
                                 ))}

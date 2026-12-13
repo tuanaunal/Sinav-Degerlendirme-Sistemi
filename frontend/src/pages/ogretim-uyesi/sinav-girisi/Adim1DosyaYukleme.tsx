@@ -13,7 +13,7 @@ const EN_FAZLA_LISTE = 2
 interface SeciliOptik {
   dosya: File
   onizleme?: OptikOnizleme
-  /** Dosyanın ham satırları: okunan kağıtlar tablosunda satırın şablon renkleriyle gösterilmesi için */
+  /** Dosyanın ham satırları: okunan kâğıtlar tablosunda satırın şablon renkleriyle gösterilmesi için */
   hamSatirlar?: string[]
   hata?: string
 }
@@ -22,6 +22,9 @@ interface SeciliListe {
   onizleme?: SinifListesiOnizleme
   hata?: string
 }
+
+/** Bugünün tarihi (yyyy-aa-gg): sınav tarihi ileri bir gün olamaz */
+const bugun = () => new Date().toLocaleDateString('sv-SE')
 
 const boyut = (b: number) => (b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`)
 
@@ -47,6 +50,7 @@ export default function Adim1DosyaYukleme({
   ileri: () => void
 }) {
   const acikUclu = format === 'AcikUclu'
+  const [tarih, setTarih] = useState(sinav?.tarih ?? '')
   const queryClient = useQueryClient()
   const ders = useQuery(dersSorgulari.detay(dersId))
   const [optik, setOptik] = useState<SeciliOptik | null>(null)
@@ -140,6 +144,7 @@ export default function Adim1DosyaYukleme({
     mutationFn: async () => {
       const form = new FormData()
       form.append('format', format)
+      form.append('tarih', tarih)
       if (!acikUclu) {
         form.append('optik', optik!.dosya)
         if (sablonId) form.append('optikSablonId', String(sablonId))
@@ -159,9 +164,29 @@ export default function Adim1DosyaYukleme({
   // Dosyalar daha önce yüklendiyse yalnızca seçilen soru dosyası eklenir
   const soruEkle = useMutation({ mutationFn: async (sinavId: number) => soruYukle(sinavId), onSuccess: (tamam) => tamam && ileri() })
 
+  // Dosyalar yüklüyken tarih tek başına düzeltilebilir
+  const tarihDegisti = !!sinav && !!tarih && tarih !== sinav.tarih
+  const tarihKaydet = useMutation({
+    meta: { bildirim: 'Sınav tarihi kaydedildi' },
+    mutationFn: async () => (await api.put<SinavBilgisi>(`/sinavlar/${sinav!.id}/tarih`, { tarih })).data,
+    onSuccess: (s) => {
+      queryClient.setQueryData(sinavAnahtari(dersId, yol), s)
+      queryClient.invalidateQueries({ queryKey: ['dersler'] })
+    },
+  })
+  const ilerle = async () => {
+    if (!oncekiKullan || !sinav) return yukle.mutate()
+    if (tarihDegisti) {
+      try { await tarihKaydet.mutateAsync() } catch { return }
+    }
+    if (soruDosyasi) soruEkle.mutate(sinav.id)
+    else ileri()
+  }
+  const bekliyor = yukle.isPending || soruEkle.isPending || tarihKaydet.isPending
+
   const yeniDosyalarHazir =
     (acikUclu || (!!optik?.onizleme && !optik.hata)) && listeler.length > 0 && listeler.every((l) => l.onizleme)
-  const devamEdilebilir = oncekiKullan || yeniDosyalarHazir
+  const devamEdilebilir = oncekiKullan || (yeniDosyalarHazir && !!tarih)
   const toplamOgrenci = listeler.reduce((t, l) => t + (l.onizleme?.ogrenciSayisi ?? 0), 0)
 
   return (
@@ -182,13 +207,22 @@ export default function Adim1DosyaYukleme({
             Dosyalar daha önce yüklendi:{' '}
             {sinav.optikDosyaAdi && (
               <>
-                <b>{sinav.optikDosyaAdi}</b> ({sinav.optikKagitSayisi} kağıt{sinav.optikSablonAdi && <>, “{sinav.optikSablonAdi}” şablonunun {sinav.optikSablonSurumNo ? `${sinav.optikSablonSurumNo}. sürümüyle` : 'ile'}</>}) ve{' '}
+                <b>{sinav.optikDosyaAdi}</b> ({sinav.optikKagitSayisi} kâğıt{sinav.optikSablonAdi && <>, “{sinav.optikSablonAdi}” şablonunun {sinav.optikSablonSurumNo ? `${sinav.optikSablonSurumNo}. sürümüyle` : 'ile'}</>}) ve{' '}
               </>
             )}
             <b>{sinav.sinifListesiDosyaAdi}</b> ({sinav.sinifMevcudu} öğrenci). Değiştirmek için yeni dosya seçin.
           </Uyari>
         </div>
       )}
+
+      <div data-rehber="sinav1-tarih" className="mt-5 rounded-xl border border-slate-200 bg-white p-3">
+        <label className="block max-w-xs">
+          <span className="text-xs font-semibold text-selcuk-metin-soluk">Sınav Tarihi <span className="text-red-600">*</span></span>
+          <input type="date" value={tarih} max={bugun()} onChange={(e) => setTarih(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20" />
+        </label>
+        <p className="mt-1.5 text-xs text-selcuk-metin-soluk">Sınavın yapıldığı gün. Bütün raporlarda bu tarih yer alır.</p>
+      </div>
 
       <div className={`mt-5 grid gap-5 ${acikUclu ? 'max-w-xl' : 'lg:grid-cols-2'}`}>
         {/* Optik dosyası */}
@@ -234,7 +268,7 @@ export default function Adim1DosyaYukleme({
           {optik?.onizleme && (
             <div className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <Ozet etiket="Öğrenci kağıdı" deger={optik.onizleme.ogrenciSayisi} />
+                <Ozet etiket="Öğrenci kâğıdı" deger={optik.onizleme.ogrenciSayisi} />
                 <Ozet etiket="Cevap anahtarı" deger={optik.onizleme.cevapAnahtariSayisi} />
                 <Ozet etiket="Soru" deger={optik.onizleme.tahminiSoruSayisi} />
                 <Ozet etiket="Kitapçık" deger={Object.entries(optik.onizleme.kitapcikDagilimi).map(([k, v]) => `${k}:${v}`).join(' ')} />
@@ -351,6 +385,7 @@ export default function Adim1DosyaYukleme({
         {soruHatasi && <div className="mt-3"><Uyari tur="uyari">{soruHatasi}</Uyari></div>}
       </div>
 
+      {tarihKaydet.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(tarihKaydet.error)}</Uyari></div>}
       {yukle.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(yukle.error)}</Uyari></div>}
       {yukle.data && yeniUyarilar(yukle.data.s).length > 0 && (
         <div className="mt-4 space-y-2">
@@ -365,10 +400,10 @@ export default function Adim1DosyaYukleme({
         ) : (
           <button
             className="btn-birincil"
-            disabled={!devamEdilebilir || yukle.isPending || soruEkle.isPending}
-            onClick={() => (oncekiKullan ? (soruDosyasi && sinav ? soruEkle.mutate(sinav.id) : ileri()) : yukle.mutate())}
+            disabled={!devamEdilebilir || bekliyor}
+            onClick={ilerle}
           >
-            {yukle.isPending || soruEkle.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Yükleniyor…</> : <>İleri <ChevronRight className="h-4 w-4" /></>}
+            {bekliyor ? <><Loader2 className="h-4 w-4 animate-spin" /> Yükleniyor…</> : <>İleri <ChevronRight className="h-4 w-4" /></>}
           </button>
         )}
       </div>

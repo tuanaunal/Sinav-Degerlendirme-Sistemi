@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Sds.Api.Controllers;
+using Sds.Api.Degerlendirme;
 using Sds.Api.Domain;
 
 namespace Sds.Tests;
@@ -69,6 +70,46 @@ public class SinavGirisiTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
 
         var getir = await elif.GetFromJsonAsync<SinavBilgisi>($"/api/dersler/{dersId}/sinavlar/vize");
         Assert.Equal(s.Id, getir!.Id);
+    }
+
+    [Fact]
+    public async Task SinavTarihi_YuklerkenGirilir_SonradanDuzeltilir_GecersizTarihReddedilir()
+    {
+        var elif = await Elif();
+        var dersId = DersId("3301751");
+        var bugun = DateOnly.FromDateTime(DateTime.Now);
+        var tarih = bugun < new DateOnly(2027, 6, 1) ? bugun : new DateOnly(2027, 6, 1);
+
+        // Tarih girilmediyse yükleme günü sınav tarihi sayılmaz
+        var tarihsiz = await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/butunleme/dosyalar",
+            Form("Optik_3301751_Vize.txt", "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx"));
+        Assert.Null((await tarihsiz.Content.ReadFromJsonAsync<SinavBilgisi>())!.Tarih);
+
+        var s = await VizeYukle(elif, dersId);
+        var form = Form("Optik_3301751_Vize.txt", "OBIS_Sinif_Listesi_3301751_2026-2027_Guz.xlsx");
+        form.Add(new StringContent(tarih.ToString("yyyy-MM-dd")), "tarih");
+        var yanit = await elif.PostAsync($"/api/dersler/{dersId}/sinavlar/vize/dosyalar", form);
+        Assert.True(yanit.IsSuccessStatusCode, await yanit.Content.ReadAsStringAsync());
+        Assert.Equal(tarih, (await yanit.Content.ReadFromJsonAsync<SinavBilgisi>())!.Tarih);
+
+        var yeni = tarih.AddDays(-1);
+        yanit = await elif.PutAsJsonAsync($"/api/sinavlar/{s.Id}/tarih", new SinavTarihiKaydi(yeni));
+        Assert.True(yanit.IsSuccessStatusCode, await yanit.Content.ReadAsStringAsync());
+        Assert.Equal(yeni, uygulama.Veritabani().Sinavlar.Single(x => x.Id == s.Id).Tarih);
+
+        foreach (var gecersiz in new DateOnly?[] { null, bugun.AddDays(1), new DateOnly(2025, 11, 3) })
+            Assert.Equal(HttpStatusCode.BadRequest, (await elif.PutAsJsonAsync($"/api/sinavlar/{s.Id}/tarih", new SinavTarihiKaydi(gecersiz))).StatusCode);
+        Assert.Equal(yeni, uygulama.Veritabani().Sinavlar.Single(x => x.Id == s.Id).Tarih);
+    }
+
+    [Fact]
+    public void SinavTarihi_AkademikYilIcindeVeBugundenIleriOlmamali()
+    {
+        var bugun = new DateOnly(2026, 12, 13);
+        Assert.Null(SinavTarihi.Hata("2026-2027", new DateOnly(2026, 11, 2), bugun));
+        Assert.Null(SinavTarihi.Hata("2025-2026", new DateOnly(2026, 1, 5), bugun));
+        Assert.Contains("ileri", SinavTarihi.Hata("2026-2027", new DateOnly(2026, 12, 28), bugun));
+        Assert.Contains("2025-2026", SinavTarihi.Hata("2025-2026", new DateOnly(2026, 12, 9), bugun));
     }
 
     [Fact]

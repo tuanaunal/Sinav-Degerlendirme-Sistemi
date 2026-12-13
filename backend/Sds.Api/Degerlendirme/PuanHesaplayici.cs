@@ -8,7 +8,7 @@ public record PuanlanmisSoru(int SoruNo, char? VerilenCevap, bool DogruMu, decim
 public record PuanSonucu(int Dogru, int Yanlis, int Bos, decimal HamPuan, List<PuanlanmisSoru> Sorular);
 
 /// <summary>
-/// Çoktan seçmeli kağıdı cevap anahtarıyla karşılaştırır. Kağıt kendi kitapçığının anahtarıyla puanlanır;
+/// Çoktan seçmeli kâğıdı cevap anahtarıyla karşılaştırır. Kâğıt kendi kitapçığının anahtarıyla puanlanır;
 /// soru puanları A kitapçığı sırasındadır, diğer kitapçıklar 5. adımdaki soru eşleştirmesiyle A'ya çevrilir
 /// (eşleştirme henüz girilmemişse kitapçıktaki sıra kullanılır, dinamik dağıtımda sonuç değişmez).
 /// Kitapçıkta şıklar karıştırıldıysa verilen cevap şık eşlemesiyle A kitapçığı şıkkına çevrilerek saklanır.

@@ -37,7 +37,7 @@ menüden **Çıkış Yap**, sonra diğer hesapla giriş.
 **Söylenecek:**
 - "Sınav Değerlendirme Sistemi, Selçuk Üniversitesi Teknoloji Fakültesi Bilgisayar Mühendisliği için yaptığımız uçtan uca bir
   ölçme-değerlendirme platformu. Sınavın optik okuyucudan çıkan dosyasından başlayıp notlara, istatistiklere, öğrenme ve program
-  çıktısı başarısına, resmi analiz formuna ve MÜDEK sürekli iyileştirme kaydına kadar bütün süreci yönetiyor."
+  çıktısı başarısına, resmî analiz formuna ve MÜDEK sürekli iyileştirme kaydına kadar bütün süreci yönetiyor."
 - "Sol taraftaki sayılar sistemin özeti: **6 adımlı** sınav süreci, **3 sınav biçimi** (çoktan seçmeli, açık uçlu, karma),
   **4 kullanıcı rolü** (öğretim elemanı, bölüm başkanı, dekanlık, bilgi işlem)."
 - "Sistemdeki kadro, dersler, öğrenme çıktıları ve program çıktıları gerçek: Bologna Bilgi Paketi'nden alındı. Öğrenciler ve
@@ -210,7 +210,7 @@ Yukarıdan aşağı kaydırarak:
 
 ## 5. Kapanış (1 dakika)
 
-- "Sistem ASP.NET Core 8, PostgreSQL ve React ile yazıldı; **223 otomatik test** ve yönergedeki **kabul kriterlerinin her biri
+- "Sistem ASP.NET Core 8, PostgreSQL ve React ile yazıldı; **228 otomatik test** ve yönergedeki **kabul kriterlerinin her biri
   için testler** var (docs/KABUL_KRITERLERI.md). Docker ile tek komutla kurulabiliyor."
 - "Güvenlik: rol ve ders bazında yetki, şifrelerin hiçbir kayda yazılmaması, değiştirilemez işlem kaydı, gerekçeli not değişikliği,
   yapay zekâya kimliksiz veri."

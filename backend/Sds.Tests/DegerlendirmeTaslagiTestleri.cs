@@ -192,4 +192,10 @@ public class DegerlendirmeTaslagiTestleri(SahteGeminiUygulamasi uygulama) : ICla
         Assert.Contains("yarım", await yanit.Content.ReadAsStringAsync());
         Assert.Equal(2, s.CagriSayisi);
     }
+
+    [Theory]
+    [InlineData("S17 %78.3 ve p: 0.71; ortalama 60.5.", "S17 %78,3 ve p: 0,71; ortalama 60,5.")]
+    [InlineData("Sınav 09.12.2026 tarihinde yapıldı; %54,1.", "Sınav 09.12.2026 tarihinde yapıldı; %54,1.")]
+    public void YapayZekaMetni_TurkceOndalikVirgulluYazilir(string gelen, string beklenen) =>
+        Assert.Equal(beklenen, DegerlendirmeTaslagi.TurkceOndalik(gelen));
 }

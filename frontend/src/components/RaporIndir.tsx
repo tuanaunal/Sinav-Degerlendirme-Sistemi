@@ -13,7 +13,7 @@ export function BolumBasligi({ ad, rapor, kisim, className = '' }: {
   ad: React.ReactNode
   /** Bölümün ait olduğu raporun API yolu */
   rapor: string
-  /** Rapordaki bölümün anahtarı: başlığın küçük harfli, tireli hali (ör. soru-analizi) */
+  /** Rapordaki bölümün anahtarı: başlığın küçük harfli, tireli hâli (ör. soru-analizi) */
   kisim: string
   className?: string
 }) {

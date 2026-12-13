@@ -203,7 +203,7 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
         return File(icerik, mime, ad);
     }
 
-    /// <summary>Sınav Başarısı Analiz ve Değerlendirme Formu (varsayılan Excel: Analiz, Liste, İÖK Kağıt sayfaları; bicim=pdf veya docx).</summary>
+    /// <summary>Sınav Başarısı Analiz ve Değerlendirme Formu (varsayılan Excel: Analiz, Liste, İÖK Kâğıt sayfaları; bicim=pdf veya docx).</summary>
     /// <remarks>
     /// Öğrenci kimlikleri varsayılan olarak gizlidir. <paramref name="kimlik"/>=acik ile kimlikli form yalnızca dersin eğitmenince
     /// (kendi arşivi ve örnek kâğıtları bulmak için) indirilebilir; bu indirme işlem kaydına yazılır.
@@ -220,7 +220,7 @@ public class AnalizController(SdsDbContext db, IslemGunlugu gunluk, YzServisi yz
         {
             if (!await db.EgitmenMiAsync(sinav.DersId, User.KullaniciId()))
                 return StatusCode(403, new { mesaj = "Kimlikli form yalnızca dersin öğretim elemanlarınca indirilebilir." });
-            await gunluk.YazAsync(IslemKategorisi.Sinav, "Kimlikli resmi form indirildi", await SinavHedefi(sinav), sinavId: sinav.Id, dersId: sinav.DersId);
+            await gunluk.YazAsync(IslemKategorisi.Sinav, "Kimlikli resmî form indirildi", await SinavHedefi(sinav), sinavId: sinav.Id, dersId: sinav.DersId);
         }
         var (icerik, mime, ad) = await FormAsync(sinav, acik, b);
         return File(icerik, mime, ad);

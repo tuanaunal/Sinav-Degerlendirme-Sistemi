@@ -36,7 +36,7 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
 
         var oneriler = Eslestirici.NumaraOnerileri(sinif[..3], [kagitlar[0], kagitlar[1], kagitlar[2], kagitlar[4]]);
         Assert.Equal([(10, 1, true), (11, 2, true)], oneriler.Select(x => (x.KagitId, x.OgrenciId, x.NumaraFarkli)).OrderBy(x => x.Item1));
-        Assert.Equal(3, Eslestirici.Oner(kagitlar[2], [sinif[2]])!.Id); // numarasız kağıt isimden önerilir
+        Assert.Equal(3, Eslestirici.Oner(kagitlar[2], [sinif[2]])!.Id); // numarasız kâğıt isimden önerilir
         Assert.Null(Eslestirici.Oner(kagitlar[4], [sinif[2]]));
     }
 
@@ -135,7 +135,7 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         Assert.Null(durum.BekleyenKagitlar.Single(k => k.OgrenciNo == "233302014").OneriSonucId);
         Assert.Equal(8, durum.BekleyenOgrenciler.Count); // 5 girmeyen + numarasını kodlamayan + 2 yanlış kodlayan
 
-        // Bekleyen kağıt (onaylanmamış öneri) varken tamamlanamaz
+        // Bekleyen kâğıt (onaylanmamış öneri) varken tamamlanamaz
         Assert.Equal(HttpStatusCode.BadRequest, (await elif.PostAsync($"/api/sinavlar/{sinavId}/eslestirme/tamamla", null)).StatusCode);
 
         // Aynı öğrenci iki eşleşmede kullanılamaz; numara önerileri toplu onaylanır
@@ -333,14 +333,14 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
         Assert.Contains("S17 sorusunda", degerlendirme.Otomatik);
         Assert.Contains("115 öğrenci katılmış", degerlendirme.Otomatik);
 
-        // Resmi form, otomatik metinle: üç sayfa, aralık sayıları giren öğrenci sayısını verir
+        // Resmî form, otomatik metinle: üç sayfa, aralık sayıları giren öğrenci sayısını verir
         var form = await elif.GetAsync($"/api/sinavlar/{sinavId}/resmi-form");
         Assert.True(form.IsSuccessStatusCode, await form.Content.ReadAsStringAsync());
         Assert.Equal("3301104_Vize_Sinav_Basarisi_Analiz_Formu.xlsx", form.Content.Headers.ContentDisposition!.FileNameStar);
         using (var wb = new XLWorkbook(await form.Content.ReadAsStreamAsync()))
         {
             // Bologna katkı matrisi girildiği için "Program Çıktıları" sayfası da eklenir
-            Assert.Equal(["Analiz", "Liste", "İÖK Kağıt", "Program Çıktıları", "Madde Analizi"], wb.Worksheets.Select(w => w.Name));
+            Assert.Equal(["Analiz", "Liste", "İÖK Kâğıt", "Program Çıktıları", "Madde Analizi"], wb.Worksheets.Select(w => w.Name));
             var ws = wb.Worksheet("Analiz");
             Assert.Equal("SELÇUK ÜNİVERSİTESİ", ws.Cell(2, 2).GetString());
             Assert.Single(ws.Pictures);
@@ -355,7 +355,7 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
             Assert.Equal(130, liste.LastRowUsed()!.RowNumber());
             Assert.Equal(5, liste.Column(4).CellsUsed(c => c.GetString() == "GİRMEDİ").Count());
             // İÖK: en yüksek, orta ve en düşük puanı alan öğrencilerin tamamı
-            var wi = wb.Worksheet("İÖK Kağıt");
+            var wi = wb.Worksheet("İÖK Kâğıt");
             var gruplar = wi.CellsUsed(c => c.GetString().StartsWith("DERSTE ")).Select(c => c.GetString()).ToList();
             Assert.Equal(3, gruplar.Count);
             Assert.Contains($"({(int)Math.Round(analiz.Ozet.EnYuksek!.Value, MidpointRounding.AwayFromZero)} Puan)", gruplar[0]);

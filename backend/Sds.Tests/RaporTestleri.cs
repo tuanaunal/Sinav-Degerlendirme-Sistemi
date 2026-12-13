@@ -168,7 +168,7 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         {
             // Ortak üst bilgi: yıl, dönem, fakülte, bölüm, ders, öğretim elemanı, sınav türü, rapor tarihi
             foreach (var alan in new[] { "Akademik Yıl", "2026-2027", "Dönem", "Güz", fakulteAdi, bolumAdi, "9990025 Rapor Test Dersi (NÖ)", egitmenAdi,
-                         "Sınav Türü", "Ara Sınav (Vize)", "Rapor Tarihi", DateTime.Now.ToString("d.MM.yyyy", Tr), "SINAV RAPORU", "SELÇUK ÜNİVERSİTESİ" })
+                         "Sınav Türü", "Ara Sınav (Vize)", "Rapor Tarihi", DateTime.Now.ToString("dd.MM.yyyy", Tr), "SINAV RAPORU", "SELÇUK ÜNİVERSİTESİ" })
                 Assert.Contains(alan, metin);
             // Ekrandaki değerler (katılım: giren / kayıtlı ve oranı)
             Assert.Contains(ortalama, metin);

@@ -103,8 +103,40 @@ public class KimlikGizlemeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
 
         // İndirmeler işlem kaydında
         var islemler = uygulama.Veritabani().IslemKayitlari.AsNoTracking().Where(k => k.SinavId == id).Select(k => k.Islem).ToList();
-        Assert.Contains("Kimlikli resmi form indirildi", islemler);
+        Assert.Contains("Kimlikli resmî form indirildi", islemler);
         Assert.Contains("Öğrenci performans raporu indirildi", islemler);
+    }
+
+    [Fact]
+    public async Task IslemKayitlarinda_DersiYurutmeyenOkuyucuOgrenciKimligiGormez()
+    {
+        var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
+        var baskan = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
+        var id = await NotDuzenlemesiTamamSinav(elif);
+        var ogrenci = (await elif.GetFromJsonAsync<SinavAnaliziYaniti>($"/api/sinavlar/{id}/analiz"))!.Ogrenciler.First(o => o.SinavaGirdi);
+        (await elif.PutAsJsonAsync($"/api/sinavlar/{id}/notlar/{ogrenci.SonucId}/manuel", new ManuelPuanIstegi(50, "İtiraz üzerine düzeltildi"))).EnsureSuccessStatusCode();
+
+        async Task<Sds.Api.Controllers.Yonetim.IslemKaydiSatiri> Kayit(HttpClient c) =>
+            (await c.GetFromJsonAsync<Sds.Api.Controllers.Yonetim.IslemKaydiSayfasi>("/api/islem-gecmisi?kategori=Not"))!.Kayitlar
+                .First(k => k.SinavId == id && k.Islem == "Puan elle düzeltildi");
+        var egitmende = await Kayit(elif);
+        Assert.StartsWith($"{ogrenci.OgrenciNo} {ogrenci.AdSoyad}: ", egitmende.Ayrinti);
+
+        var baskanda = await Kayit(baskan);
+        var maskeli = KimlikGizleyici.MaskeliNo(ogrenci.OgrenciNo);
+        Assert.StartsWith($"{maskeli}: ", baskanda.Ayrinti);
+        Assert.StartsWith($"{maskeli}: ", baskanda.Yeni);
+        Assert.Contains("İtiraz üzerine düzeltildi", baskanda.Ayrinti);
+
+        // Adla veya numarayla arama da kaydı bulmaz; indirilen belgede de kimlik yoktur
+        var arama = await baskan.GetFromJsonAsync<Sds.Api.Controllers.Yonetim.IslemKaydiSayfasi>($"/api/islem-gecmisi?arama={ogrenci.OgrenciNo}");
+        Assert.Empty(arama!.Kayitlar);
+        Assert.NotEmpty((await elif.GetFromJsonAsync<Sds.Api.Controllers.Yonetim.IslemKaydiSayfasi>($"/api/islem-gecmisi?arama={ogrenci.OgrenciNo}"))!.Kayitlar);
+        using var wb = new XLWorkbook(new MemoryStream(await baskan.GetByteArrayAsync("/api/islem-gecmisi/excel?kategori=Not")));
+        var metin = string.Join("\n", wb.Worksheets.First().CellsUsed().Select(h => h.GetString()));
+        Assert.Contains(maskeli, metin);
+        Assert.DoesNotContain(ogrenci.OgrenciNo, metin);
+        Assert.DoesNotContain(ogrenci.AdSoyad, metin);
     }
 
     private async Task<int> NotDuzenlemesiTamamSinav(HttpClient istemci)

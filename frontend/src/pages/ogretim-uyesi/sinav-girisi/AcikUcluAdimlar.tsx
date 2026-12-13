@@ -154,7 +154,7 @@ export function AcikAdim3NotYukleme({ sinav, geri, ileri }: { sinav: SinavBilgis
         Öğrencilerin her sorudan aldığı puanları içeren Excel dosyasını yükleyin. Satırı tamamen boş olan öğrenci sınava girmemiş sayılır.
       </p>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200 p-4">
           <div className="font-semibold">1. Şablonu indirin ve doldurun</div>
           <p className="mt-1 text-sm text-selcuk-metin-soluk">

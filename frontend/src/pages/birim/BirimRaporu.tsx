@@ -155,7 +155,7 @@ export default function BirimRaporu() {
 
       {r && g && (
         <>
-          <div data-rehber="rapor-ozet" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div data-rehber="rapor-ozet" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Kart etiket="Değerlendirmesi tamamlanan" deger={`${g.tamamlananDers} / ${g.dersSayisi} ders`} alt={`Tüm adımlarda %${g.tamamlanmaYuzdesi} tamamlanma`} Ikon={ClipboardCheck} />
             <Kart etiket="Öğrenci (dönem sonucu olan)" deger={String(g.ogrenciSayisi)} Ikon={Users} />
             <Kart etiket="Ağırlıklı ortalama / başarı" deger={`${sayi(g.ortalama)} / ${yuzde(g.basariOrani)}`} alt="Öğrenci sayısıyla ağırlıklı" Ikon={TrendingUp} />

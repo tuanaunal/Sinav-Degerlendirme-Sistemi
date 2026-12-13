@@ -75,9 +75,9 @@ export default function YonetimDuzeni() {
         <h1 className="text-2xl font-bold text-selcuk-lacivert">{baslik}</h1>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[250px_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[250px_1fr]">
         <nav data-rehber="yonetim-menu" aria-label="Yönetim menüsü" className="kart h-fit min-w-0 p-3">
-          <ul className="flex gap-1 overflow-x-auto xl:flex-col">
+          <ul className="flex flex-wrap gap-1 xl:flex-col xl:flex-nowrap">
             {gorunen.map(({ yol, ad, Ikon }) => (
               <li key={yol} className="shrink-0">
                 <NavLink

@@ -188,7 +188,7 @@ public static class DonemYorumu
         JsonNode? kok;
         try { kok = JsonNode.Parse(json); }
         catch (JsonException) { throw new YapayZeka.YzHatasi("Yapay zekâ yanıtı geçerli JSON değil; tekrar deneyin."); }
-        var yorum = (kok?["yorum"]?.GetValue<string>() ?? "").Trim();
+        var yorum = DegerlendirmeTaslagi.TurkceOndalik((kok?["yorum"]?.GetValue<string>() ?? "").Trim());
         if (yorum.Length == 0) throw new YapayZeka.YzHatasi("Yapay zekâ boş bir yorum döndürdü; tekrar deneyin.");
         var tutarsizliklar = new List<string>();
         var denetlenen = 0;
@@ -208,8 +208,8 @@ public static class DonemYorumu
         {
             try
             {
-                var baslik = (o["baslik"]?.GetValue<string>() ?? "").Trim();
-                var metin = (o["metin"]?.GetValue<string>() ?? "").Trim();
+                var baslik = DegerlendirmeTaslagi.TurkceOndalik((o["baslik"]?.GetValue<string>() ?? "").Trim());
+                var metin = DegerlendirmeTaslagi.TurkceOndalik((o["metin"]?.GetValue<string>() ?? "").Trim());
                 if (baslik.Length == 0 && metin.Length == 0) continue;
                 var ciktiNo = o["ciktiNo"]?.GetValue<int>() is int n && n > 0 && a.Ciktilar.Any(c => c.SiraNo == n) ? n : (int?)null;
                 var hedef = o["hedefTuru"]?.GetValue<string>() == "cikti" && ciktiNo is not null ? "OgrenmeCiktisi" : "Genel";

@@ -75,7 +75,7 @@ export default function SurekliIyilestirme({ dersId, akademikYil, donem, duzenle
       {(hata || indirHata) && <div className="mt-3"><Uyari tur="hata">{indirHata ?? hataMesaji(hata)}</Uyari></div>}
 
       {yeni && (
-        <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 p-4 md:grid-cols-[180px_1fr]">
+        <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 p-4 md:grid-cols-[180px_1fr]">
           <label className="text-xs font-semibold text-selcuk-metin-soluk">Hedef
             <select className={`${kutu} mt-1`} value={yeni.hedefTuru} onChange={(e) => setYeni({ ...yeni, hedefTuru: e.target.value as Onlem['hedefTuru'], hedefNo: '1' })}>
               <option value="OgrenmeCiktisi">Öğrenme çıktısı</option>

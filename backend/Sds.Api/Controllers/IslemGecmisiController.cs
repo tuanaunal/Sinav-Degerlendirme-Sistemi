@@ -16,6 +16,7 @@ namespace Sds.Api.Controllers;
 /// <item>Bölüm başkanı bölümünün derslerindeki ve bölüm hesaplarının işlemlerini görür.</item>
 /// <item>Dekanlık fakültesinin derslerindeki ve hesaplarının işlemlerini görür.</item>
 /// </list>
+/// Dersi yürütmeyen okuyucu (bölüm başkanı, dekanlık) kayıtlardaki öğrenci kimliğini maskeli görür.
 /// Başkasının oturum kayıtları (giriş/çıkış, başarısız giriş) ve IP adresleri yalnızca Sistem Yönetimi ekranında görülür.
 /// </summary>
 [ApiController]
@@ -27,16 +28,16 @@ public class IslemGecmisiController(SdsDbContext db) : ControllerBase
     public async Task<IslemKaydiSayfasi> Listele([FromQuery] IslemFiltresi filtre, [FromQuery] int sayfa = 1)
     {
         var (sorgu, kapsam) = await KapsamAsync();
-        var ben = User.KullaniciId();
-        return await IslemKayitlariController.SayfalaAsync(IslemKayitlariController.Filtrele(sorgu, filtre), sayfa, k => k.KullaniciId == ben, kapsam);
+        var okuyucu = await KayitOkuyucu.AlAsync(db, User.KullaniciId(), tumIpler: false);
+        return await IslemKayitlariController.SayfalaAsync(IslemKayitlariController.Filtrele(sorgu, filtre, okuyucu), sayfa, okuyucu, kapsam);
     }
 
     [HttpGet("excel")]
     public async Task<IActionResult> Excel([FromQuery] IslemFiltresi filtre)
     {
         var (sorgu, _) = await KapsamAsync();
-        var ben = User.KullaniciId();
-        return await IslemKayitlariController.ExcelAsync(this, IslemKayitlariController.Filtrele(sorgu, filtre), k => k.KullaniciId == ben);
+        var okuyucu = await KayitOkuyucu.AlAsync(db, User.KullaniciId(), tumIpler: false);
+        return await IslemKayitlariController.ExcelAsync(this, IslemKayitlariController.Filtrele(sorgu, filtre, okuyucu), okuyucu);
     }
 
     /// <summary>Filtreye uyan kayıtların belgesi (PDF, Word veya Excel).</summary>
@@ -44,8 +45,8 @@ public class IslemGecmisiController(SdsDbContext db) : ControllerBase
     public async Task<IActionResult> Rapor([FromQuery] IslemFiltresi filtre, [FromQuery] string? bicim = null)
     {
         var (sorgu, _) = await KapsamAsync();
-        var ben = User.KullaniciId();
-        return await IslemKayitlariController.RaporAsync(this, db, IslemKayitlariController.Filtrele(sorgu, filtre), k => k.KullaniciId == ben, bicim);
+        var okuyucu = await KayitOkuyucu.AlAsync(db, User.KullaniciId(), tumIpler: false);
+        return await IslemKayitlariController.RaporAsync(this, db, IslemKayitlariController.Filtrele(sorgu, filtre, okuyucu), okuyucu, bicim);
     }
 
     /// <summary>Kullanıcının görebildiği kayıtlar ve bunun açıklaması</summary>

@@ -4,7 +4,7 @@
 
 Ölçme ve değerlendirme işlemlerinin yönetilmesini ve takibini kolaylaştıran platform. Öğretim üyesi yalnızca
 sınıf listesini (OBİS `.xlsx`) ve optik okuyucu dosyasını (`.txt`) yükler; eşleştirme, puanlama, harf notu,
-öğrenme çıktısı analizi ve AMÜDEK için resmi "Sınav Başarısı Analiz ve Değerlendirme Formu" sistem tarafından üretilir.
+öğrenme çıktısı analizi ve AMÜDEK için resmî "Sınav Başarısı Analiz ve Değerlendirme Formu" sistem tarafından üretilir.
 
 ## Kullanılan teknolojiler
 
@@ -15,7 +15,7 @@ sınıf listesini (OBİS `.xlsx`) ve optik okuyucu dosyasını (`.txt`) yükler;
 | Dağıtım ve test | Docker + Nginx, GitHub Actions (CI), xUnit |
 
 Arayüz, Selçuk Üniversitesi kurumsal kimliğine göre hazırlanmıştır: lacivert `#0D2D5E`, kurumsal mavi `#1C458B`,
-altın `#FFC90D`, Montserrat yazı tipi ve resmi amblem.
+altın `#FFC90D`, Montserrat yazı tipi ve resmî amblem.
 
 ## Klasör yapısı
 
@@ -276,7 +276,7 @@ tıkla önleme dönüştürülür. "MÜDEK Kaydı" PDF, Word veya Excel olarak i
 **İyileştirme önerileri:** Analiz ekranında yapay zekâ, sınavın soru ve çıktı istatistiklerine dayanarak öneri üretir (öğrenci
 kimliği gönderilmez). Her öneri gerekçe sayılarıyla (ör. "S17 B şıkkı %78,3") gelir; bu sayılar gerçek analizle karşılaştırılır,
 tutmayan veya gerekçesiz öneriler işaretlenir. Öğretim elemanı öneriyi kabul eder, düzenleyerek kabul eder, reddeder veya kendi
-önerisini yazar; yeniden üretimde karar verilmiş öneriler korunur. Kabul edilenler resmi formda "İyileştirme Önerileri" sayfasına
+önerisini yazar; yeniden üretimde karar verilmiş öneriler korunur. Kabul edilenler resmî formda "İyileştirme Önerileri" sayfasına
 girer; bölüm başkanı ve dekanlık yalnızca kabul edilenleri görür.
 
 **Yapay zekâ ile değerlendirme metni:** Analiz ekranındaki "Sınavın Değerlendirmesi" bölümünde "Yapay zekâ ile taslak oluştur"
@@ -296,7 +296,7 @@ denenmez. Gemini ücretsiz katmanında her model için günlük istek sınırı 
 Türkçe uyarı verir, Sistem Yönetimi → Yapay Zekâ ekranından başka bir model (ör. `gemini-3.5-flash-lite`) seçilebilir veya Google AI
 Studio'da faturalandırma açılabilir. Varsayılan model `gemini-3.5-flash`'tır.
 
-**Kimlik gizleme ve öğrenci raporu:** Toplu raporlarda (resmi form, dönem raporu) öğrenci numarası kısmen yıldızlanır
+**Kimlik gizleme ve öğrenci raporu:** Toplu raporlarda (resmî form, dönem raporu) öğrenci numarası kısmen yıldızlanır
 (213****26), ad soyad yerine takma ad ("Öğrenci 001") yazılır. Bölüm başkanı ve dekanlık analiz ekranlarında da kimlik görmez.
 Dersin öğretim elemanı kendi arşivi için kimlikli formu/raporu indirebilir; bu indirme işlem kaydına yazılır. Analiz ekranında
 yüksek / orta / düşük başarıyı temsil eden örnek kâğıtlar gösterilir; öğrenci incelemesinden öğrenciye özel performans raporu
@@ -317,7 +317,7 @@ kurallarında sürümlü olarak ayarlanır. Öğrenci incelemesinde her öğrenc
 **Madde analizi:** Her soru için güçlük indeksi (p = ortalama puan / soru puanı) ve toplam puana göre üst–alt %27 gruplarla
 ayırt edicilik indeksi (D) hesaplanır; sınavın güvenirliği Cronbach alfa ile verilir. Ayırt edicilik ve güvenirlik en az 20
 öğrenciyle hesaplanır; iptal edilen sorular katılmaz. D 0,20'nin altındaki sorular incelenmek üzere işaretlenir. Açık uçlu ve
-klasik sorularda puan dağılımı (0, %1–25 … tam puan) gösterilir. Analiz ekranında ve resmi formun "Madde Analizi" sayfasında yer alır.
+klasik sorularda puan dağılımı (0, %1–25 … tam puan) gösterilir. Analiz ekranında ve resmî formun "Madde Analizi" sayfasında yer alır.
 
 **Kural sürümleme:** Notlandırma kuralları (sınav ağırlıkları, final alt sınırı, harf aralıkları) yerinde değiştirilmez;
 yönetici yürürlük tarihi ve gerekçe belirterek yeni sürüm oluşturur. Her ders kendi döneminde yürürlükte olan sürümle

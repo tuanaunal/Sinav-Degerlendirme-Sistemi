@@ -72,7 +72,7 @@ Hesap Yönetimi.
   ağırlıklar ayrı tanımlanır; toplamlar sistemce denetlenir. Bonus ayrı bir ek puan, nihai not 100'ü aşamaz."
 - **Yardımcı atama:** "Dersin sorumlusu olarak yardımcı öğretim elemanı ekliyorum; yardımcı yalnızca bu derste benimle aynı
   sınav işlemlerini yapar."
-- **1. Dosya yükleme:** "OBİS sınıf listesi, optik okuyucu dosyası ve soru kâğıdı (PDF/Word)."
+- **1. Dosya yükleme:** "Sınav tarihi, OBİS sınıf listesi, optik okuyucu dosyası ve soru kâğıdı (PDF/Word)."
 - **2. Cevap anahtarı:** "Üç yol var: yapay zekâ soru kâğıdından ayrıştırır, elle girerim ya da optikteki anahtar satırından
   yüklerim. Hangisi olursa olsun anahtar bana gösterilir; kaydedip onaylamadan değerlendirme başlamaz."
 - **Kitapçık eşleştirme (aynı adımda):** "A ve B kitapçığında sorular ve şıklar farklı sırada. B'nin soru dosyasını yüklüyorum;

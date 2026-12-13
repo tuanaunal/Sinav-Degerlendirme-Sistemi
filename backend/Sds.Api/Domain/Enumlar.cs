@@ -69,7 +69,7 @@ public enum EslesmeDurumu
     NotDosyasindan = 4,
 }
 
-/// <summary>Optik kağıdın sınıf listesiyle eşleştirme durumu.</summary>
+/// <summary>Optik kâğıdın sınıf listesiyle eşleştirme durumu.</summary>
 public enum OptikKayitDurumu
 {
     Bekliyor = 1,

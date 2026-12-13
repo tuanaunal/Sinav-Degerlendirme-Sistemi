@@ -144,7 +144,7 @@ export default function DersDetay() {
         </div>
       )}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {(['Vize', 'Final', 'Butunleme'] as SinavTuru[]).map((t) => (
           <SinavKarti key={t} ders={d} tur={t} sinav={d.sinavlar.find((s) => s.tur === t)} yeniGiris={() => setFormatSecimi(t)} />
         ))}
@@ -202,7 +202,7 @@ function SinavKarti({ ders, tur, sinav, yeniGiris }: { ders: DersDetayi; tur: Si
         onClick={() => setAcik((a) => !a)}
         aria-haspopup="menu"
         aria-expanded={acik}
-        className={`kart flex w-full flex-col items-center px-5 pb-5 pt-7 text-center transition-shadow hover:shadow-md ${acik ? 'ring-2 ring-selcuk-mavi/40' : ''}`}
+        className={`kart flex h-full w-full flex-col items-center px-5 pb-5 pt-7 text-center transition-shadow hover:shadow-md ${acik ? 'ring-2 ring-selcuk-mavi/40' : ''}`}
       >
         <span className={`flex h-14 w-14 items-center justify-center rounded-xl ${zemin} ${renk}`}>
           <Ikon className="h-7 w-7" />

@@ -82,8 +82,8 @@ export function YuzdeHalkasi({ yuzde, boyut = 64, renk: sabitRenk }: { yuzde: nu
       <circle cx={boyut / 2} cy={boyut / 2} r={r} fill="none" stroke="#E2E8F0" strokeWidth={6} />
       <circle cx={boyut / 2} cy={boyut / 2} r={r} fill="none" stroke={renk} strokeWidth={6} strokeLinecap="round"
         strokeDasharray={`${(Math.min(100, Math.max(0, yuzde)) / 100) * cevre} ${cevre}`} transform={`rotate(-90 ${boyut / 2} ${boyut / 2})`} />
-      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="fill-selcuk-metin text-[13px] font-bold">
-        %{yuzde.toLocaleString('tr-TR', { maximumFractionDigits: 0 })}
+      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="fill-selcuk-metin text-[12px] font-bold">
+        %{yuzde.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}
       </text>
     </svg>
   )

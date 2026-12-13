@@ -95,7 +95,7 @@ export default function DonemYapayZekaYorumu({ dersId, ekip }: { dersId: number;
           {y.oneriler.length > 0 && (
             <div>
               <h3 className="text-sm font-bold">Dönem Önerileri</h3>
-              <div className="mt-2 grid gap-3 lg:grid-cols-2">
+              <div className="mt-2 grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {y.oneriler.map((o) => (
                   <div key={o.baslik} className={`rounded-lg border p-3 ${o.tutarli ? 'border-slate-200' : 'border-amber-300 bg-amber-50/40'}`}>
                     <div className="flex items-start justify-between gap-2">

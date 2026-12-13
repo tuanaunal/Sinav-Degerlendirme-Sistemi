@@ -92,7 +92,7 @@ export default function OrnekKagitlar({ sinavId, incele, onHata }: { sinavId: nu
           {v.sayi < v.istenen && (
             <div className="mt-3"><Uyari tur="bilgi">Sınava {v.giren} öğrenci girdiği için grup başına en fazla {v.sayi} kâğıt seçilebildi (bir öğrenci tek grupta yer alır).</Uyari></div>
           )}
-          <div className={`mt-3 grid gap-3 lg:grid-cols-3 ${sorgu.isFetching ? 'opacity-60' : ''}`}>
+          <div className={`mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3 ${sorgu.isFetching ? 'opacity-60' : ''}`}>
             {v.gruplar.map((g) => (
               <div key={g.duzey} className={`rounded-xl border p-3 ${GRUP_STILI[g.duzey].kutu}`}>
                 <div className={`text-[11px] font-bold uppercase tracking-wide ${GRUP_STILI[g.duzey].baslik}`}>{g.ad}</div>

@@ -28,7 +28,7 @@ export default function EkranTercihi() {
       <h2 className="text-lg font-bold text-selcuk-lacivert">Ekran Tercihi</h2>
       <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">Hangi bölümleri kullanmak istediğinizi seçin. Tercihiniz hesabınızda saklanır, istediğiniz zaman değiştirebilirsiniz.</p>
       {kaydet.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari></div>}
-      <fieldset data-rehber="yonetim-ekran-secenekler" className="mt-5 grid gap-4 md:grid-cols-2" disabled={kaydet.isPending}>
+      <fieldset data-rehber="yonetim-ekran-secenekler" className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2" disabled={kaydet.isPending}>
         <legend className="sr-only">Kullanılacak bölümler</legend>
         {secenekler.map(({ deger, ad, aciklama, Ikon }) => {
           const secili = kullanici?.bolumIzleme === deger

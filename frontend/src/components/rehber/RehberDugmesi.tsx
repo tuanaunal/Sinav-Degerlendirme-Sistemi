@@ -55,7 +55,7 @@ export default function RehberDugmesi() {
   return (
     <>
       <div ref={kap} className="relative yazdirma-gizle">
-        <button data-rehber="rehber-dugmesi" type="button" onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu}
+        <button data-rehber="rehber-dugmesi" type="button" onClick={() => setMenu((m) => !m)} aria-label="Rehber" aria-haspopup="menu" aria-expanded={menu}
           className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 px-2.5 py-1.5 text-sm font-semibold text-white hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-selcuk-altin/60">
           <HelpCircle className="h-4 w-4 text-selcuk-altin" />
           <span className="hidden sm:inline">Rehber</span>

@@ -34,7 +34,7 @@ public static class OneriUretici
     public const string Talimat = """
         Sen bir ölçme-değerlendirme uzmanısın. Bir sınavın analiz verilerine bakarak öğretim elemanına somut iyileştirme önerileri yaz.
         Kurallar:
-        - Yalnızca verilen sayılara dayan; sayı uydurma. Oranları en fazla bir ondalıkla, güçlük ve ayırt edicilik indekslerini
+        - Yalnızca verilen sayılara dayan; sayı uydurma. Oranları en fazla bir ondalıkla, Türkçe ondalık virgülüyle (ör. %78,3), güçlük ve ayırt edicilik indekslerini
           veride yazdığı gibi iki ondalıkla yaz.
         - Her öneriyi en az bir "dayanak" ile gerekçelendir: dayanak, veride geçen bir sayıdır (ör. S17 için B şıkkı oranı 78,3).
         - Dayanak türleri: soruBasari (soruNo), sikOrani (soruNo, sik), guclik (soruNo), ayirtEdicilik (soruNo),
@@ -177,8 +177,8 @@ public static class OneriUretici
         {
             try
             {
-                var baslik = (o["baslik"]?.GetValue<string>() ?? "").Trim();
-                var metin = (o["metin"]?.GetValue<string>() ?? "").Trim();
+                var baslik = DegerlendirmeTaslagi.TurkceOndalik((o["baslik"]?.GetValue<string>() ?? "").Trim());
+                var metin = DegerlendirmeTaslagi.TurkceOndalik((o["metin"]?.GetValue<string>() ?? "").Trim());
                 if (baslik.Length == 0 && metin.Length == 0) continue;
                 var tur = (o["tur"]?.GetValue<string>() ?? "") switch { "konu" => OneriTuru.Konu, "soru" => OneriTuru.Soru, "cikti" => OneriTuru.Cikti, _ => OneriTuru.Genel };
                 var dayanaklar = (o["dayanaklar"] as JsonArray ?? []).OfType<JsonObject>().Select(d =>

@@ -26,7 +26,7 @@ public record OnerileriOnayla(List<ElleEslestir> Eslesmeler);
 public record KitapcikSec(int SinavSonucuId, char Kitapcik);
 
 /// <summary>
-/// 3. adım: optik kağıtlarının sınıf listesiyle eşleştirilmesi. İlk açılışta numarası birebir aynı olanlar eşleştirilir;
+/// 3. adım: optik kâğıtlarının sınıf listesiyle eşleştirilmesi. İlk açılışta numarası birebir aynı olanlar eşleştirilir;
 /// şüpheli eşleşmeler (tek hane farklı numara, benzer isim) öneri olarak sunulur ve öğretim üyesi onaylar.
 /// Kalanlar elle eşleştirilir veya göz ardı edilir. Tamamlanınca eşleşmeyen öğrenciler "sınava girmedi" olur ve puanlar hesaplanır.
 /// </summary>
@@ -52,7 +52,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPost("eslestir")]
-    [Islem(IslemKategorisi.Sinav, "Kağıt elle eşleştirildi", IslemHedefi.Sinav)]
+    [Islem(IslemKategorisi.Sinav, "Kâğıt elle eşleştirildi", IslemHedefi.Sinav)]
     public async Task<ActionResult<EslestirmeDurumu>> Eslestir(int id, ElleEslestir istek)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
@@ -60,9 +60,9 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
 
         var kagit = await db.OptikKayitlari.FirstOrDefaultAsync(o => o.Id == istek.OptikKaydiId && o.SinavId == id && !o.CevapAnahtariMi);
         var sonuc = await db.SinavSonuclari.Include(s => s.Ogrenci).FirstOrDefaultAsync(s => s.Id == istek.SinavSonucuId && s.SinavId == id);
-        if (kagit is null || sonuc is null) return NotFound(new { mesaj = "Kağıt veya öğrenci bulunamadı." });
-        if (kagit.Durum == OptikKayitDurumu.Eslesti) return BadRequest(new { mesaj = "Bu kağıt zaten bir öğrenciyle eşleşmiş." });
-        if (sonuc.SinavaGirdi) return BadRequest(new { mesaj = $"{sonuc.Ogrenci.AdSoyad} zaten bir kağıtla eşleşmiş." });
+        if (kagit is null || sonuc is null) return NotFound(new { mesaj = "Kâğıt veya öğrenci bulunamadı." });
+        if (kagit.Durum == OptikKayitDurumu.Eslesti) return BadRequest(new { mesaj = "Bu kâğıt zaten bir öğrenciyle eşleşmiş." });
+        if (sonuc.SinavaGirdi) return BadRequest(new { mesaj = $"{sonuc.Ogrenci.AdSoyad} zaten bir kâğıtla eşleşmiş." });
 
         await PuanlamaDegisiyorAsync(sinav);
         Bagla(kagit, sonuc, EslesmeDurumu.Manuel);
@@ -97,7 +97,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
         if (istek.Eslesmeler is not { Count: > 0 }) return BadRequest(new { mesaj = "Onaylanacak eşleşme seçilmedi." });
         if (istek.Eslesmeler.Select(e => e.OptikKaydiId).Distinct().Count() != istek.Eslesmeler.Count ||
             istek.Eslesmeler.Select(e => e.SinavSonucuId).Distinct().Count() != istek.Eslesmeler.Count)
-            return BadRequest(new { mesaj = "Bir kağıt veya öğrenci birden fazla eşleşmede kullanılamaz." });
+            return BadRequest(new { mesaj = "Bir kâğıt veya öğrenci birden fazla eşleşmede kullanılamaz." });
 
         var kagitIdleri = istek.Eslesmeler.Select(e => e.OptikKaydiId).ToList();
         var sonucIdleri = istek.Eslesmeler.Select(e => e.SinavSonucuId).ToList();
@@ -107,9 +107,9 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
         foreach (var e in istek.Eslesmeler)
         {
             if (!kagitlar.TryGetValue(e.OptikKaydiId, out var kagit) || !sonuclar.TryGetValue(e.SinavSonucuId, out var sonuc))
-                return NotFound(new { mesaj = "Kağıt veya öğrenci bulunamadı." });
-            if (kagit.Durum != OptikKayitDurumu.Bekliyor) return BadRequest(new { mesaj = $"{kagit.SatirNo}. satırdaki kağıt artık eşleşme beklemiyor." });
-            if (sonuc.SinavaGirdi) return BadRequest(new { mesaj = $"{sonuc.Ogrenci.AdSoyad} zaten bir kağıtla eşleşmiş." });
+                return NotFound(new { mesaj = "Kâğıt veya öğrenci bulunamadı." });
+            if (kagit.Durum != OptikKayitDurumu.Bekliyor) return BadRequest(new { mesaj = $"{kagit.SatirNo}. satırdaki kâğıt artık eşleşme beklemiyor." });
+            if (sonuc.SinavaGirdi) return BadRequest(new { mesaj = $"{sonuc.Ogrenci.AdSoyad} zaten bir kâğıtla eşleşmiş." });
             Bagla(kagit, sonuc, EslesmeDurumu.Manuel);
         }
         await PuanlamaDegisiyorAsync(sinav);
@@ -118,14 +118,14 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPost("gozardi/{kagitId:int}")]
-    [Islem(IslemKategorisi.Sinav, "Kağıt göz ardı edildi", IslemHedefi.Sinav)]
+    [Islem(IslemKategorisi.Sinav, "Kâğıt göz ardı edildi", IslemHedefi.Sinav)]
     public async Task<ActionResult<EslestirmeDurumu>> GozArdi(int id, int kagitId, [FromQuery] bool geriAl = false)
     {
         var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
         if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı." });
         var kagit = await db.OptikKayitlari.FirstOrDefaultAsync(o => o.Id == kagitId && o.SinavId == id && !o.CevapAnahtariMi);
-        if (kagit is null) return NotFound(new { mesaj = "Kağıt bulunamadı." });
-        if (kagit.Durum == OptikKayitDurumu.Eslesti) return BadRequest(new { mesaj = "Eşleşmiş kağıt göz ardı edilemez; önce eşleşmeyi kaldırın." });
+        if (kagit is null) return NotFound(new { mesaj = "Kâğıt bulunamadı." });
+        if (kagit.Durum == OptikKayitDurumu.Eslesti) return BadRequest(new { mesaj = "Eşleşmiş kâğıt göz ardı edilemez; önce eşleşmeyi kaldırın." });
 
         kagit.Durum = geriAl ? OptikKayitDurumu.Bekliyor : OptikKayitDurumu.GozArdiEdildi;
         await db.SaveChangesAsync();
@@ -195,7 +195,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
     }
 
     /// <summary>
-    /// "İleri": bekleyen kağıt kalmamalı (eşleştirilmeli veya göz ardı edilmeli) ve her kağıdın kitapçığı belli olmalı.
+    /// "İleri": bekleyen kâğıt kalmamalı (eşleştirilmeli veya göz ardı edilmeli) ve her kâğıdın kitapçığı belli olmalı.
     /// Eşleşmeyen öğrenciler sınava girmedi sayılır, puanlar hesaplanır.
     /// </summary>
     [HttpPost("tamamla")]
@@ -207,7 +207,7 @@ public class EslestirmeController(SdsDbContext db) : ControllerBase
 
         var bekleyen = await db.OptikKayitlari.CountAsync(o => o.SinavId == id && !o.CevapAnahtariMi && o.Durum == OptikKayitDurumu.Bekliyor);
         if (bekleyen > 0)
-            return BadRequest(new { mesaj = $"{bekleyen} optik kağıdı henüz eşleştirilmedi. Bir öğrenciyle eşleştirin veya göz ardı edin." });
+            return BadRequest(new { mesaj = $"{bekleyen} optik kâğıdı henüz eşleştirilmedi. Bir öğrenciyle eşleştirin veya göz ardı edin." });
 
         var sonuclar = await db.SinavSonuclari.Where(s => s.SinavId == id).ToListAsync();
         if (sinav.KitapcikSayisi > 1 && sonuclar.Any(s => s.SinavaGirdi && s.Kitapcik is null))

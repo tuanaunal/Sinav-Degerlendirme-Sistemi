@@ -141,7 +141,7 @@ export default function BirimPanosu() {
               })}
             </div>
           )}
-          <div data-rehber="birim-ozet" className={`mt-6 grid gap-4 sm:grid-cols-2 ${dekanlik && !secili ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+          <div data-rehber="birim-ozet" className={`mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 ${dekanlik && !secili ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
             {dekanlik && !secili && <Ozet etiket="Bölüm" deger={o.bolumler.length} Ikon={Building2} />}
             <Ozet etiket="Ders" deger={dersler.length} Ikon={BookOpen} />
             <Ozet etiket="Tamamlanan sınav" deger={sinavlar.filter((s) => s.durum === 'Tamamlandi').length} Ikon={CheckCircle2} />

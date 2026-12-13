@@ -21,7 +21,7 @@ export default function BolumHocalariPenceresi({ bolumId, bolumAdi, akademikYil,
       {!!veri.data?.length && (
         <ul className="mt-3 max-h-[60vh] divide-y divide-slate-100 overflow-y-auto">
           {veri.data.map((h) => (
-            <li key={h.id} className="grid gap-1 py-2.5 pr-2 sm:grid-cols-2 sm:gap-4">
+            <li key={h.id} className="grid grid-cols-1 gap-1 py-2.5 pr-2 sm:grid-cols-2 sm:gap-4">
               <div>
                 <div className="text-sm font-semibold">{h.tamAd} {h.baskan && <span className="ml-1 rounded-full bg-selcuk-altin/20 px-2 py-0.5 text-[11px] text-amber-800">Bölüm Başkanı</span>}</div>
                 <div className="text-xs text-selcuk-metin-soluk">{h.eposta}</div>

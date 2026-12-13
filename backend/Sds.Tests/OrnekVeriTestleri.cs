@@ -49,8 +49,8 @@ public class KarmaOrnekDosyaTestleri(TestUygulamasi uygulama) : IClassFixture<Te
         (await elif.PutAsJsonAsync($"/api/sinavlar/{id}/cevap-anahtari", new CevapAnahtariKaydi(25, 75, 2, true, false, [], kitapciklar))).EnsureSuccessStatusCode();
         (await elif.PutAsJsonAsync($"/api/sinavlar/{id}/klasik/ayarlar", new KlasikAyarKaydi([10, 15]))).EnsureSuccessStatusCode();
 
-        // Eşleştirme: öneriler onaylanır, numarasız kağıt isimden eşleştirilir, başka şube öğrencisi göz ardı edilir,
-        // kitapçığı boş kağıda gerçek kitapçığı (B) seçilir
+        // Eşleştirme: öneriler onaylanır, numarasız kâğıt isimden eşleştirilir, başka şube öğrencisi göz ardı edilir,
+        // kitapçığı boş kâğıda gerçek kitapçığı (B) seçilir
         var d = (await elif.GetFromJsonAsync<EslestirmeDurumu>($"/api/sinavlar/{id}/eslestirme"))!;
         var tr = new CultureInfo("tr-TR");
         foreach (var k in d.BekleyenKagitlar)

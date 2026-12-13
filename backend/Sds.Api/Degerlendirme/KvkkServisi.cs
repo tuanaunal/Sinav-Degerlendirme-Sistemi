@@ -90,7 +90,7 @@ public static class KvkkServisi
         ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13);
         string[][] bilgi =
         [
-            ["Öğrenci No", o.OgrenciNo], ["Ad Soyad", o.AdSoyad], ["Döküm Tarihi", DateTime.Now.ToString("d.MM.yyyy HH:mm", ResmiFormUretici.Tr)],
+            ["Öğrenci No", o.OgrenciNo], ["Ad Soyad", o.AdSoyad], ["Döküm Tarihi", DateTime.Now.ToString("dd.MM.yyyy HH:mm", ResmiFormUretici.Tr)],
             ["İşlenen veriler", "Kimlik (numara, ad soyad), sınav cevapları ve puanları, bileşen notları, not değişikliği geçmişi"],
             ["İşleme amacı", "Ölçme-değerlendirme, öğrenme çıktısı ve program çıktısı analizi, akreditasyon (MÜDEK) raporlaması"],
             ["Erişim", "Yalnızca dersin öğretim elemanları kimlikli görür; toplu raporlarda kimlik gizlenir"],
@@ -126,7 +126,7 @@ public static class KvkkServisi
         r = 2;
         foreach (var n in degisiklikler)
         {
-            s3.Cell(r, 1).Value = n.Tarih.ToLocalTime().ToString("d.MM.yyyy HH:mm", ResmiFormUretici.Tr); s3.Cell(r, 2).Value = n.Kapsam;
+            s3.Cell(r, 1).Value = n.Tarih.ToLocalTime().ToString("dd.MM.yyyy HH:mm", ResmiFormUretici.Tr); s3.Cell(r, 2).Value = n.Kapsam;
             s3.Cell(r, 3).Value = n.EskiPuan; s3.Cell(r, 4).Value = n.YeniPuan; s3.Cell(r, 5).Value = n.Gerekce; s3.Cell(r, 6).Value = n.KullaniciAdi;
             r++;
         }

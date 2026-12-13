@@ -138,7 +138,7 @@ export default function OptikFormAyarlari() {
         </p>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* Şablon listesi */}
         <div data-rehber="yonetim-optik-liste" className="kart h-fit p-3">
           <ul className="space-y-1.5">
@@ -224,7 +224,7 @@ export default function OptikFormAyarlari() {
             {kaydet.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari></div>}
             {varsayilanYap.isError && <div className="mt-4"><Uyari tur="hata">{hataMesaji(varsayilanYap.error)}</Uyari></div>}
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="text-xs font-semibold text-selcuk-metin-soluk">
                 Şablon Adı
                 <input className={`${kutu} mt-1`} value={taslak.ad} maxLength={100} placeholder="ör. Fakülte Standart Formu"
@@ -239,7 +239,7 @@ export default function OptikFormAyarlari() {
 
             <div className="mt-4 space-y-2.5">
               {taslak.alanlar.map((a) => (
-                <div key={a.alan} className="grid items-end gap-3 rounded-xl border border-slate-200 bg-selcuk-zemin/60 p-3.5 sm:grid-cols-[1fr_130px_130px]">
+                <div key={a.alan} className="grid grid-cols-1 items-end gap-3 rounded-xl border border-slate-200 bg-selcuk-zemin/60 p-3.5 sm:grid-cols-[1fr_130px_130px]">
                   <div className="flex items-center gap-2 self-center">
                     <span className={`h-3 w-3 rounded-full ${alanBilgisi[a.alan].nokta}`} />
                     <span className="font-semibold">{alanBilgisi[a.alan].ad}</span>
@@ -308,7 +308,7 @@ export default function OptikFormAyarlari() {
             <input className={`${kutu} mt-3 font-mono`} value={ornek} spellCheck={false} aria-label="Örnek optik satırı"
               onChange={(e) => setOrnek(e.target.value)} />
             <div className="mt-3"><OptikSatirGorunumu satir={ornek} alanlar={taslak.alanlar} /></div>
-            <dl className="mt-4 grid gap-2 sm:grid-cols-2">
+            <dl className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {taslak.alanlar.map((a) => (
                 <div key={a.alan} className="rounded-lg border border-slate-200 px-3 py-2">
                   <dt className="flex items-center gap-1.5 text-xs font-semibold text-selcuk-metin-soluk">

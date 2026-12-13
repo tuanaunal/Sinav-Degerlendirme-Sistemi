@@ -7,7 +7,7 @@ using QuestPDF.Infrastructure;
 namespace Sds.Api.Degerlendirme.Raporlama;
 
 /// <summary>
-/// Rapor grafiklerini (sütun grafiği) tek bir SVG olarak çizer. PDF SVG'yi doğrudan, Word ve Excel aynı SVG'den üretilen resmi
+/// Rapor grafiklerini (sütun grafiği) tek bir SVG olarak çizer. PDF SVG'yi doğrudan, Word ve Excel aynı SVG'den üretilen resmî
 /// kullanır; böylece grafik üç biçimde de aynıdır. Siyah-beyaz baskıda da okunsun diye tek renk ve sütun üstü değer kullanılır.
 /// </summary>
 internal static class RaporGrafikCizici

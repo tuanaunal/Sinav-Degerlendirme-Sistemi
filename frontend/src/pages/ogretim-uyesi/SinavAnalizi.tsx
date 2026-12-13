@@ -191,12 +191,12 @@ export default function SinavAnalizi() {
       </div>
 
       {acikUclu ? (
-        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
           <OgrenciIncelemesi sinavId={sinav.data.id} ogrenciler={a.ogrenciler} acikUclu secili={seciliOgrenci} setSecili={setSeciliOgrenci} />
           {puanDagilimi}
         </div>
       ) : (
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(260px,1fr)_2fr]">
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(260px,1fr)_2fr]">
         <section data-rehber="analiz-genel-bilgiler" className="kart">
           <BolumBasligi className="border-b border-slate-100 px-5 py-3.5" rapor={raporYolu} kisim="sinav-bilgileri" ad={<h2 className="font-bold">Genel Bilgiler</h2>} />
           <dl className="divide-y divide-slate-100 px-5 py-2 text-sm">
@@ -253,7 +253,7 @@ export default function SinavAnalizi() {
         <section data-rehber="analiz-sik-dagilimi" className="kart mt-5 p-5">
           <BolumBasligi rapor={raporYolu} kisim="sik-dagilimi" ad={<h2 className="font-bold">Şık Bazlı Seçenek Dağılımı</h2>} />
           <p className="text-sm text-selcuk-metin-soluk">Her soru için öğrencilerin şık seçim oranları; yanlışlarda hangi seçeneğe yönelindiği</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {a.sorular.filter((s) => !s.klasik).map((s) => <SikKarti key={s.soruNo} soru={s} />)}
           </div>
         </section>
@@ -301,7 +301,7 @@ function yazanMetni(d?: Degerlendirme) {
   return `Son kaydeden: ${d.yazan}${t ? ` · ${t}` : ''}${d.yzModeli ? ` · yapay zekâ taslağından (${d.yzModeli})` : ''}`
 }
 
-/** "Sınavın Değerlendirmesi": resmi formun son bölümü. Boş bırakılırsa forma otomatik metin yazılır. */
+/** "Sınavın Değerlendirmesi": resmî formun son bölümü. Boş bırakılırsa forma otomatik metin yazılır. */
 function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duzenleyebilir: boolean }) {
   const istemci = useQueryClient()
   const anahtar = ['sinav', sinavId, 'degerlendirme']

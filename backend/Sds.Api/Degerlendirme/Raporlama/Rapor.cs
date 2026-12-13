@@ -49,7 +49,7 @@ public record RaporUstBilgisi(string AkademikYil, string Donem, string Fakulte, 
     [
         .. OzelAlanlar ?? [("Akademik Yıl", AkademikYil), ("Dönem", Donem), ("Fakülte", Fakulte), ("Bölüm", Bolum), ("Ders", Ders),
             ("Öğretim Elemanı", OgretimElemani), .. SinavTuru.Length > 0 ? new[] { ("Sınav Türü", SinavTuru) } : []],
-        ("Rapor Tarihi", RaporTarihi.ToString("d.MM.yyyy HH:mm", ResmiFormUretici.Tr)),
+        ("Rapor Tarihi", RaporTarihi.ToString("dd.MM.yyyy HH:mm", ResmiFormUretici.Tr)),
     ];
 
     /// <summary>Başlık satırları: T.C. / üniversite / fakülte / bölüm.</summary>

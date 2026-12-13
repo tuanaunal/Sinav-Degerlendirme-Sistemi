@@ -12,7 +12,7 @@ namespace Sds.Api.Degerlendirme;
 /// <summary>
 /// AMÜDEK / MÜDEK süreçleri için "Sınav Başarısı Analiz ve Değerlendirme Formu" (Excel).
 /// Sayfalar: Analiz (ders ve sınav bilgileri, puan aralıkları, öğrenme çıktıları, değerlendirme),
-/// Liste (öğrenci bazlı soru puanları) ve İÖK Kağıt (en yüksek, orta ve en düşük puanlı, arşivlenecek örnek kağıtlar).
+/// Liste (öğrenci bazlı soru puanları) ve İÖK Kâğıt (en yüksek, orta ve en düşük puanlı, arşivlenecek örnek kâğıtlar).
 /// </summary>
 public static class ResmiFormUretici
 {
@@ -157,7 +157,7 @@ public static class ResmiFormUretici
         var ir = dr + 12;
         ws.Range(ir, 6, ir, 10).Merge().Value = "Dersin Öğretim Elemanı";
         ws.Range(ir + 1, 6, ir + 1, 10).Merge().Value = string.Join(", ", ders.Egitmenler.Select(e => e.Kullanici.TamAd.ToUpper(Tr)));
-        ws.Range(ir + 2, 6, ir + 2, 10).Merge().Value = DateTime.Now.ToString("d.MM.yyyy", Tr);
+        ws.Range(ir + 2, 6, ir + 2, 10).Merge().Value = DateTime.Now.ToString("dd.MM.yyyy", Tr);
         ws.Range(ir + 3, 6, ir + 3, 10).Merge().Value = "İmza: ..............................";
         ws.Range(ir, 6, ir + 3, 10).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center).Font.SetBold();
 
@@ -213,9 +213,9 @@ public static class ResmiFormUretici
         Sayfa(wl, XLPageOrientation.Landscape);
         wl.PageSetup.SetRowsToRepeatAtTop(10, 10);
 
-        // ---------------------------------------------------------------- İÖK Kağıt
-        var wi = wb.AddWorksheet("İÖK Kağıt");
-        UstBilgi(wi, bolum, baslik, "1/1", sonSutun, "İYİ/ORTA/KÖTÜ SINAV KAĞIDI BİLGİLERİ", KagitDokumanNo, "06.02.2025", "01");
+        // ---------------------------------------------------------------- İÖK Kâğıt
+        var wi = wb.AddWorksheet("İÖK Kâğıt");
+        UstBilgi(wi, bolum, baslik, "1/1", sonSutun, "İYİ/ORTA/KÖTÜ SINAV KÂĞIDI BİLGİLERİ", KagitDokumanNo, "06.02.2025", "01");
         var ir2 = 8;
         if (girenler.Count > 0)
         {
@@ -240,8 +240,8 @@ public static class ResmiFormUretici
                 wi.Range(ir2 + 2, 4, Math.Max(k - 1, ir2 + 2), sonSutun).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
                 ir2 = k + 1;
             }
-            wi.Cell(ir2, 1).Value = "Bu öğrencilerin sınav kağıtları ders dosyasında iyi / orta / kötü örnek olarak arşivlenmelidir." +
-                                    (gizle.Etkin ? " Kimlikler gizlidir; kağıtları bulmak için dersin öğretim elemanı kimlikli formu indirebilir." : "");
+            wi.Cell(ir2, 1).Value = "Bu öğrencilerin sınav kâğıtları ders dosyasında iyi / orta / kötü örnek olarak arşivlenmelidir." +
+                                    (gizle.Etkin ? " Kimlikler gizlidir; kâğıtları bulmak için dersin öğretim elemanı kimlikli formu indirebilir." : "");
             wi.Cell(ir2, 1).Style.Font.SetItalic().Font.SetFontSize(9);
         }
         wi.Column(1).Width = 5; wi.Column(2).Width = 12; wi.Column(3).Width = 28; wi.Column(4).Width = 9;
@@ -486,7 +486,7 @@ public static class ResmiFormUretici
 
     /// <summary>
     /// "Program Çıktıları" sayfası: her program çıktısının başarısı, katkı veren öğrenme çıktıları (düzey ve başarıyla)
-    /// ve hedefe (%50) ulaşılıp ulaşılmadığı. Resmi form ve dönem raporu ortak kullanır.
+    /// ve hedefe (%50) ulaşılıp ulaşılmadığı. Resmî form ve dönem raporu ortak kullanır.
     /// </summary>
     internal static void ProgramCiktisiSayfasi(XLWorkbook wb, IReadOnlyList<ProgramCiktisiAnalizi> pcler, Action<IXLWorksheet> ustBilgi, string aciklama)
     {

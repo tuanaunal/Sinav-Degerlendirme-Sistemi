@@ -22,6 +22,10 @@ public static class GonderimKontrolu
         var analiz = await SinavAnalizServisi.HesaplaAsync(db, sinav);
         var l = new List<GonderimKontrolSatiri>();
 
+        l.Add(sinav.Tarih is { } t
+            ? new("Sınav tarihi", false, t.ToString("d MMMM yyyy", Tr) + ".")
+            : new("Sınav tarihi", true, "Girilmedi; raporda tarih boş görünür. Sınav girişinin 1. adımından ekleyebilirsiniz."));
+
         l.Add(string.IsNullOrWhiteSpace(sinav.DegerlendirmeMetni)
             ? new("Değerlendirme metni", true, "Henüz kaydedilmedi; raporda sistemin sayılardan yazdığı metin yer alır.")
             : new("Değerlendirme metni", false, $"Kayıtlı{(sinav.DegerlendirmeYazan is { } y ? $" ({y})" : "")}."));

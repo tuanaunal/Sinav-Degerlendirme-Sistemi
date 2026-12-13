@@ -30,7 +30,6 @@ import EkranTercihi from './pages/yonetim/EkranTercihi'
 import KvkkAraclari from './pages/yonetim/KvkkAraclari'
 import CopKutusu from './pages/CopKutusu'
 import KvkkAydinlatma from './pages/KvkkAydinlatma'
-import Karsilama from './pages/Karsilama'
 import SistemRehberi from './pages/SistemRehberi'
 import IslemGecmisi from './pages/IslemGecmisi'
 
@@ -48,7 +47,6 @@ export default function App() {
       <Route path="/giris" element={<Giris />} />
       <Route path="/sifremi-unuttum" element={<SifremiUnuttum />} />
       <Route path="/sifre-degistir" element={<SifreDegistir />} />
-      <Route path="/sistem-durumu" element={<Karsilama />} />
       <Route path="/kvkk" element={<KvkkAydinlatma />} />
 
       {/* Sistem rehberi: giriş yapmış her kullanıcıya açık */}

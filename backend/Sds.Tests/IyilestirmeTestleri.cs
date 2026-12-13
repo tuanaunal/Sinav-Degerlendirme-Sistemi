@@ -104,7 +104,7 @@ public class IyilestirmeTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
         Assert.Equal(HttpStatusCode.Conflict, (await elif.DeleteAsync($"{yol}/{kendi.Id}")).StatusCode);
         Assert.True((await elif.PostAsJsonAsync($"/api/sinavlar/{id}/rapor-gonderimi/geri-cek", new { })).IsSuccessStatusCode);
 
-        // Resmi formda kabul edilen öneriler sayfası
+        // Resmî formda kabul edilen öneriler sayfası
         using (var wb = new XLWorkbook(new MemoryStream(await elif.GetByteArrayAsync($"/api/sinavlar/{id}/resmi-form"))))
         {
             var ws = wb.Worksheet("İyileştirme Önerileri");

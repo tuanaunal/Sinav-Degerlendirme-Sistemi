@@ -12,7 +12,7 @@ public record RaporHareketiBilgisi(string Durum, string DurumAdi, string? Not, s
 public record RaporGonderimBilgisi(
     string Durum, string DurumAdi, DateTime? Tarih, bool Hazir, string? HazirDegilNedeni,
     bool Gonderebilir, bool GeriCekebilir, bool KararVerebilir, string? SonRevizyonNotu, List<RaporHareketiBilgisi> Gecmis);
-/// <summary>Incelendi: öğretim elemanının "Raporu inceledim, bu haliyle onaylıyorum" beyanı; göndermek için zorunludur.</summary>
+/// <summary>Incelendi: öğretim elemanının "Raporu inceledim, bu hâliyle onaylıyorum" beyanı; göndermek için zorunludur.</summary>
 public record RaporIslemIstegi(string? Not, bool Incelendi = false);
 
 /// <summary>

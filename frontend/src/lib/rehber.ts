@@ -64,7 +64,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
       { hedef: 'sinav-karti-Vize', baslik: 'Ara Sınav (Vize)', aciklama: 'Karta tıklayınca menü açılır: yeni sınav girişi başlatılır, yarım kalan girişe devam edilir, girilmiş sınav düzenlenir veya analiz raporu açılır. Girişte çoktan seçmeli (optik), açık uçlu veya karma biçim seçilir.' },
       { hedef: 'sinav-karti-Final', baslik: 'Final', aciklama: 'Vize ile aynı adımlarla girilir. Vize ve final girilince dönem değerlendirmesi açılır.' },
       { hedef: 'sinav-karti-Butunleme', baslik: 'Bütünleme', aciklama: 'Yalnızca bütünleme hakkı olan öğrencilerin listesiyle girilir. Bütünleme notu, dönem notunda finalin yerine geçer.' },
-      { hedef: 'donem-karti', baslik: 'Dönem Değerlendirme', aciklama: 'Vize ve final (veya bütünleme) girilince açılır. Öğrencilerin ağırlıklı dönem notları, harf notları, öğrenme çıktılarının dönem başarısı ve resmi dönem raporu buradadır.' },
+      { hedef: 'donem-karti', baslik: 'Dönem Değerlendirme', aciklama: 'Vize ve final (veya bütünleme) girilince açılır. Öğrencilerin ağırlıklı dönem notları, harf notları, öğrenme çıktılarının dönem başarısı ve resmî dönem raporu buradadır.' },
       { hedef: 'degerlendirme-plani', baslik: 'Değerlendirme Planı', aciklama: 'Dönem notu iki gruptan oluşur: Ara Sınav Grubu ve Dönem Sonu Grubu. Her bileşenin grup içi payı ve dönem notuna etkisi ayrı gösterilir; varsa bonus (ek puan) ayrı kutudadır. Plan tanımlanmamışsa yönetmelikteki vize ve final ağırlıkları kullanılır.' },
       { hedef: 'degerlendirme-plani-indir', baslik: 'Planı İndir', aciklama: 'Değerlendirme planını PDF, Word veya Excel belgesi olarak indirir.' },
       { hedef: 'degerlendirme-plani-duzenle', baslik: 'Plan oluştur / düzenle', aciklama: 'Bileşenler ara sınav veya dönem sonu grubuna eklenir; her grubun içindeki ağırlıklar %100 olur, ara sınav grubunun dönem notuna etkisi belirlenir (dönem sonu = kalan). İsteğe bağlı bonus, dönem notuna en fazla belirlenen puan kadar ek puan verir. Ek bileşenlerin notları kendi not giriş ekranından girilir.' },
@@ -82,6 +82,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
     roller: DERS_VERENLER,
     adimlar: [
       { hedef: 'sinav-adimlar', baslik: 'Adım göstergesi', aciklama: 'Beş adım ve durumları: yeşil tamamlandı, altın şu anki adım, gri henüz sırası gelmedi. Tamamlanmış adımlara buradan geri dönülür.' },
+      { hedef: 'sinav1-tarih', baslik: 'Sınav tarihi', aciklama: 'Sınavın yapıldığı gün girilir; bütün raporlarda bu tarih yer alır. Sonradan buradan düzeltilebilir, notlar etkilenmez.' },
       { hedef: 'sinav1-sablon', baslik: 'Optik form şablonu', aciklama: 'Optik dosyasındaki her satırın hangi sütununda öğrenci numarası, kitapçık türü ve cevapların bulunduğunu tanımlar. Fakültenin varsayılan şablonu hazır seçili gelir; farklı form kullanıldıysa yönetimin tanımladığı başka şablon seçilir.' },
       { hedef: 'sinav1-optik', baslik: 'Optik dosyası', aciklama: 'Optik okuyucunun ürettiği .txt veya .dat dosyası seçilir. Dosya hemen okunur ve kaç kâğıt bulunduğu, hatalı kodlamalar önizlemede gösterilir.' },
       { hedef: 'sinav1-okunan', baslik: 'Okunan kâğıtlar', aciklama: 'Dosyadan okunan her kâğıdın öğrenci numarası, kitapçığı ve cevapları satır satır görünür. Boş veya bozuk kodlanmış alanlar renkle işaretlenir; yüklemeden önce dosyanın doğru okunduğunu buradan denetlersiniz.' },
@@ -159,11 +160,11 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
 
   analiz: {
     baslik: 'Sınav Analiz Raporu',
-    aciklama: 'Tamamlanan sınavın bütün istatistikleri tek sayfada: genel sonuçlar, puan ve harf notu dağılımları, soru ve şık analizleri, madde analizi, öğrenme ve program çıktısı başarıları, yapay zekâ destekli iyileştirme önerileri ve resmi değerlendirme formu.',
+    aciklama: 'Tamamlanan sınavın bütün istatistikleri tek sayfada: genel sonuçlar, puan ve harf notu dağılımları, soru ve şık analizleri, madde analizi, öğrenme ve program çıktısı başarıları, yapay zekâ destekli iyileştirme önerileri ve resmî değerlendirme formu.',
     roller: DERS_VERENLER,
     adimlar: [
       { hedef: 'rapor-gonderim', baslik: 'Bölüm Başkanlığına Gönderim', aciklama: 'Rapor oluşturulduğu anda bölüm başkanlığına açılmaz. Durum rozeti raporun nerede olduğunu gösterir: Taslak (yalnızca ders ekibi görür), Onay bekliyor, Revizyon istendi, Onaylandı. Gönderim geçmişinde kimin ne zaman ne yaptığı ve notları görünür.' },
-      { hedef: 'rapor-gonder', baslik: 'İncele ve Gönder', aciklama: 'Açılan pencerede raporun bölüm başkanlığına gidecek hali ve otomatik kontroller (eksik metin, analizle uyuşmayan sayılar, eşleştirilmemiş sorular) görünür. Düzeltme gerekiyorsa pencere kapatılıp düzeltilir; "Raporu inceledim" kutusu işaretlenmeden rapor gönderilemez. Bölüm başkanı ve dekanlık raporu ancak gönderildikten sonra görür. Gönderilmiş raporun içeriği kilitlenir; değişiklik için "Gönderimi Geri Çek" kullanılır.' },
+      { hedef: 'rapor-gonder', baslik: 'İncele ve Gönder', aciklama: 'Açılan pencerede raporun bölüm başkanlığına gidecek hâli ve otomatik kontroller (eksik metin, analizle uyuşmayan sayılar, eşleştirilmemiş sorular) görünür. Düzeltme gerekiyorsa pencere kapatılıp düzeltilir; "Raporu inceledim" kutusu işaretlenmeden rapor gönderilemez. Bölüm başkanı ve dekanlık raporu ancak gönderildikten sonra görür. Gönderilmiş raporun içeriği kilitlenir; değişiklik için "Gönderimi Geri Çek" kullanılır.' },
       { hedef: 'rapor-onayla', baslik: 'Onayla (bölüm başkanı)', aciklama: 'Bölüm başkanı gönderilen raporu inceleyip onaylar; rapor resmî değerlendirme raporu olur ve artık değiştirilemez.' },
       { hedef: 'rapor-revizyon', baslik: 'Revizyon İste (bölüm başkanı)', aciklama: 'Bölüm başkanı gerekçesini yazarak düzeltme ister; rapor öğretim elemanına döner, gerekçe kartta görünür. Öğretim elemanı düzeltip yeniden gönderir.' },
       { hedef: 'analiz-yazdir', baslik: 'Yazdır', aciklama: 'Sayfayı düğmeler ve menüler olmadan, yazıcıya uygun düzenle yazdırır.' },
@@ -187,7 +188,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
       { hedef: 'analiz-oneri-uret', baslik: 'Yapay zekâ ile öneri üret', aciklama: 'Yapay zekâ sınavın istatistiklerini (öğrenci kimlikleri olmadan) inceler ve somut öneriler yazar. Önerideki sayılar analizle karşılaştırılır; tutarsızlık varsa uyarı verilir.' },
       { hedef: 'analiz-kendi-oneri', baslik: 'Kendi önerim', aciklama: 'Öğretim elemanı kendi gözlemine dayanan bir öneriyi de aynı listeye ekleyebilir.' },
       { hedef: 'analiz-soru-bankasi', baslik: 'Soru bankasına ekle', aciklama: 'Bu sınavın soruları istatistikleriyle birlikte dersin soru bankasına eklenir; sonraki dönemlerde tekrar kullanım izlenir.' },
-      { hedef: 'analiz-degerlendirme', baslik: 'Sınavın değerlendirmesi', aciklama: 'Resmi formun son bölümündeki değerlendirme metni. Boş bırakılırsa sistemin istatistiklerden ürettiği otomatik metin kullanılır.' },
+      { hedef: 'analiz-degerlendirme', baslik: 'Sınavın değerlendirmesi', aciklama: 'Resmî formun son bölümündeki değerlendirme metni. Boş bırakılırsa sistemin istatistiklerden ürettiği otomatik metin kullanılır.' },
       { hedef: 'analiz-yz-taslak', baslik: 'Yapay zekâ ile taslak oluştur', aciklama: 'Yapay zekâ sınav sonuçlarını yorumlayan bir değerlendirme taslağı yazar; taslaktaki her sayı analizle denetlenir. Kaydetmeden önce dilediğiniz gibi düzenlersiniz; hangi modelin yazdığı kayda geçer.' },
       { hedef: 'analiz-otomatik-metin', baslik: 'Otomatik metni kullan', aciklama: 'Yapay zekâ kullanmadan, kurallarla üretilen standart değerlendirme metnini düzenleme alanına getirir.' },
     ],
@@ -195,11 +196,11 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
 
   donem: {
     baslik: 'Dönem Değerlendirmesi',
-    aciklama: 'Dersin dönem sonu tablosu: vize, final ve bütünleme notlarından ağırlıklı dönem notu ve harf notu hesaplanır; öğrenme çıktılarının dönem başarısı, yapay zekâ dönem yorumu ve resmi raporlar bu sayfadadır.',
+    aciklama: 'Dersin dönem sonu tablosu: vize, final ve bütünleme notlarından ağırlıklı dönem notu ve harf notu hesaplanır; öğrenme çıktılarının dönem başarısı, yapay zekâ dönem yorumu ve resmî raporlar bu sayfadadır.',
     roller: DERS_VERENLER,
     adimlar: [
       { hedef: 'rapor-gonderim', baslik: 'Bölüm Başkanlığına Gönderim', aciklama: 'Rapor oluşturulduğu anda bölüm başkanlığına açılmaz. Durum rozeti raporun nerede olduğunu gösterir: Taslak (yalnızca ders ekibi görür), Onay bekliyor, Revizyon istendi, Onaylandı. Gönderim geçmişinde kimin ne zaman ne yaptığı ve notları görünür.' },
-      { hedef: 'rapor-gonder', baslik: 'İncele ve Gönder', aciklama: 'Açılan pencerede raporun bölüm başkanlığına gidecek hali ve otomatik kontroller (eksik metin, analizle uyuşmayan sayılar, eşleştirilmemiş sorular) görünür. Düzeltme gerekiyorsa pencere kapatılıp düzeltilir; "Raporu inceledim" kutusu işaretlenmeden rapor gönderilemez. Bölüm başkanı ve dekanlık raporu ancak gönderildikten sonra görür. Gönderilmiş raporun içeriği kilitlenir; değişiklik için "Gönderimi Geri Çek" kullanılır.' },
+      { hedef: 'rapor-gonder', baslik: 'İncele ve Gönder', aciklama: 'Açılan pencerede raporun bölüm başkanlığına gidecek hâli ve otomatik kontroller (eksik metin, analizle uyuşmayan sayılar, eşleştirilmemiş sorular) görünür. Düzeltme gerekiyorsa pencere kapatılıp düzeltilir; "Raporu inceledim" kutusu işaretlenmeden rapor gönderilemez. Bölüm başkanı ve dekanlık raporu ancak gönderildikten sonra görür. Gönderilmiş raporun içeriği kilitlenir; değişiklik için "Gönderimi Geri Çek" kullanılır.' },
       { hedef: 'rapor-onayla', baslik: 'Onayla (bölüm başkanı)', aciklama: 'Bölüm başkanı gönderilen raporu inceleyip onaylar; rapor resmî değerlendirme raporu olur ve artık değiştirilemez.' },
       { hedef: 'rapor-revizyon', baslik: 'Revizyon İste (bölüm başkanı)', aciklama: 'Bölüm başkanı gerekçesini yazarak düzeltme ister; rapor öğretim elemanına döner, gerekçe kartta görünür. Öğretim elemanı düzeltip yeniden gönderir.' },
       { hedef: 'donem-rapor', baslik: 'Dönem Raporu', aciklama: 'Dönem sonuçlarının resmî raporunu PDF, Word veya Excel olarak indirir; öğrenci kimlikleri gizlidir. Tek bir bölüm için o bölümün başlığındaki "İndir" düğmesi kullanılır.' },

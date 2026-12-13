@@ -47,6 +47,9 @@ public static class DegerlendirmeTaslagi
     /// </summary>
     public static bool MetinTamMi(string metin) => Regex.IsMatch(metin, @"[.!?…][""'”’)\]]*\s*$");
 
+    /// <summary>Yapay zekâ bazen "%78.3" yazar; metinler raporlardaki gibi Türkçe ondalık virgülüyle saklanır. Tarihlere dokunmaz.</summary>
+    public static string TurkceOndalik(string metin) => Regex.Replace(metin, @"(?<![\d.,])(\d{1,3})\.(\d{1,2})(?!\d|[.,]\d)", "$1,$2");
+
     public static JsonObject Sema()
     {
         // Dayanak öğesi iyileştirme önerileriyle aynı yapıdadır (aynı denetimden geçer)
@@ -70,7 +73,7 @@ public static class DegerlendirmeTaslagi
         JsonNode? kok;
         try { kok = JsonNode.Parse(json); }
         catch (JsonException) { throw new YapayZeka.YzHatasi("Yapay zekâ yanıtı geçerli JSON değil; tekrar deneyin."); }
-        var metin = (kok?["metin"]?.GetValue<string>() ?? "").Trim();
+        var metin = TurkceOndalik((kok?["metin"]?.GetValue<string>() ?? "").Trim());
         if (metin.Length == 0) throw new YapayZeka.YzHatasi("Yapay zekâ boş bir taslak döndürdü; tekrar deneyin.");
         if (metin.Length > 4000) metin = metin[..4000];
 

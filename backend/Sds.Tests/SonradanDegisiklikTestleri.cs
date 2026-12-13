@@ -77,7 +77,7 @@ public class SonradanDegisiklikTestleri(TestUygulamasi uygulama) : IClassFixture
         Assert.Equal(2, s.TamamlananAdim);
         Assert.NotNull(s.PuanlamaGoruntusu);
 
-        // Kağıt göz ardı edilip yeniden tamamlanınca öğrenci "girmedi" olur: gerekçesiz 409 ile listelenir, hiçbir şey kaydedilmez
+        // Kâğıt göz ardı edilip yeniden tamamlanınca öğrenci "girmedi" olur: gerekçesiz 409 ile listelenir, hiçbir şey kaydedilmez
         var kagit = (await elif.GetFromJsonAsync<EslestirmeDurumu>($"{yol}/eslestirme"))!.BekleyenKagitlar.Single();
         (await elif.PostAsync($"{yol}/eslestirme/gozardi/{kagit.Id}", null)).EnsureSuccessStatusCode();
         var onay = await elif.PostAsync($"{yol}/eslestirme/tamamla", null);
@@ -90,14 +90,14 @@ public class SonradanDegisiklikTestleri(TestUygulamasi uygulama) : IClassFixture
         Assert.Equal(HttpStatusCode.Conflict, (await elif.PostAsJsonAsync($"{yol}/eslestirme/tamamla", new GerekceIstegi("kısa"))).StatusCode); // çok kısa gerekçe kabul edilmez
 
         // Gerekçeyle tamamlanır: geçmişe eski puan → girmedi yazılır, görüntü silinir
-        (await elif.PostAsJsonAsync($"{yol}/eslestirme/tamamla", new GerekceIstegi("Kağıt başka öğrenciye aitti, eşleşme düzeltildi"))).EnsureSuccessStatusCode();
+        (await elif.PostAsJsonAsync($"{yol}/eslestirme/tamamla", new GerekceIstegi("Kâğıt başka öğrenciye aitti, eşleşme düzeltildi"))).EnsureSuccessStatusCode();
         var g = Assert.Single(Gecmis(sinavId, NotDegisiklikTuru.Eslestirme));
-        Assert.Equal((hedef.OgrenciNo, hedef.HamPuan, (decimal?)null, "Kağıt başka öğrenciye aitti, eşleşme düzeltildi"), (g.OgrenciNo, g.EskiPuan!.Value, g.YeniPuan, g.Gerekce));
+        Assert.Equal((hedef.OgrenciNo, hedef.HamPuan, (decimal?)null, "Kâğıt başka öğrenciye aitti, eşleşme düzeltildi"), (g.OgrenciNo, g.EskiPuan!.Value, g.YeniPuan, g.Gerekce));
         s = uygulama.Veritabani().Sinavlar.AsNoTracking().Single(x => x.Id == sinavId);
         Assert.Equal((3, (string?)null), (s.TamamlananAdim, s.PuanlamaGoruntusu));
         Assert.False((await elif.GetFromJsonAsync<NotListesi>($"{yol}/notlar"))!.Satirlar.Single(x => x.SonucId == hedef.SonucId).SinavaGirdi);
 
-        // Kağıt yeniden eşleştirilirse öğrenci tekrar girer; değişiklik yine gerekçeyle geçmişe yazılır
+        // Kâğıt yeniden eşleştirilirse öğrenci tekrar girer; değişiklik yine gerekçeyle geçmişe yazılır
         (await elif.PostAsync($"{yol}/eslestirme/gozardi/{kagit.Id}?geriAl=true", null)).EnsureSuccessStatusCode();
         (await elif.PostAsJsonAsync($"{yol}/eslestirme/eslestir", new ElleEslestir(kagit.Id, hedef.SonucId))).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Conflict, (await elif.PostAsync($"{yol}/eslestirme/tamamla", null)).StatusCode);

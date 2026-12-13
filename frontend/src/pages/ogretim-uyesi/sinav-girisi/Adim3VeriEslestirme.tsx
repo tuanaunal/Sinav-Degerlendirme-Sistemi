@@ -48,9 +48,9 @@ interface EslestirmeDurumu {
 const harf = (i: number) => String.fromCharCode(65 + i)
 
 /**
- * 3. adım: optik kağıtları sınıf listesiyle eşleştirilir. Yalnızca numarası birebir aynı olanlar otomatik eşleşir;
+ * 3. adım: optik kâğıtları sınıf listesiyle eşleştirilir. Yalnızca numarası birebir aynı olanlar otomatik eşleşir;
  * şüpheli eşleşmeler (tek hane farklı numara, benzer isim) "Onay Bekleyen Eşleşmeler" panelinde onaylanır.
- * Kalanlar için soldan bir kağıt, sağdan bir öğrenci seçilip "Seçili Kayıtları Eşleştir" ile bağlanır veya kağıt göz ardı edilir.
+ * Kalanlar için soldan bir kâğıt, sağdan bir öğrenci seçilip "Seçili Kayıtları Eşleştir" ile bağlanır veya kâğıt göz ardı edilir.
  */
 export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: SinavBilgisi; geri: () => void; ileri: () => void }) {
   const queryClient = useQueryClient()
@@ -110,17 +110,17 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
       </div>
 
       {renkKodlari && (
-        <div className="mt-3 grid gap-2 rounded-lg border border-slate-200 p-3 text-xs sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 rounded-lg border border-slate-200 p-3 text-xs sm:grid-cols-2">
           <span className="flex items-center gap-2"><Rozet renk="yesil">Otomatik</Rozet> Numarası birebir eşleşti</span>
           <span className="flex items-center gap-2"><Rozet renk="sari">Numara farklı</Rozet> Bir hanesi yanlış kodlanmış, öğretim üyesi onayladı</span>
           <span className="flex items-center gap-2"><Rozet renk="mavi">Elle</Rozet> Öğretim üyesi eşleştirdi</span>
-          <span className="flex items-center gap-2"><Rozet renk="gri">Göz ardı</Rozet> Kağıt değerlendirmeye alınmayacak</span>
+          <span className="flex items-center gap-2"><Rozet renk="gri">Göz ardı</Rozet> Kâğıt değerlendirmeye alınmayacak</span>
         </div>
       )}
 
-      <div data-rehber="sinav3-sayaclar" className="mt-4 grid gap-3 sm:grid-cols-3">
+      <div data-rehber="sinav3-sayaclar" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Sayac etiket="Sınıf mevcudu" deger={d.sinifMevcudu} />
-        <Sayac etiket="Optik kağıdı" deger={d.kagitSayisi} />
+        <Sayac etiket="Optik kâğıdı" deger={d.kagitSayisi} />
         <Sayac etiket="Eşleşen" deger={d.eslesenler.length} vurgu />
       </div>
 
@@ -141,7 +141,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
             </p>
           ) : (
             <p className="mt-5 max-w-md text-sm text-selcuk-metin-soluk">
-              Tüm optik kağıtları işlendi. Sınıf listesinde eşleşmeyen <b>{d.bekleyenOgrenciler.length} öğrenci</b> "sınava girmedi" olarak kaydedilecek.
+              Tüm optik kâğıtları işlendi. Sınıf listesinde eşleşmeyen <b>{d.bekleyenOgrenciler.length} öğrenci</b> "sınava girmedi" olarak kaydedilecek.
             </p>
           )}
           <span className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-4 py-1.5 text-sm font-semibold text-emerald-700">
@@ -159,7 +159,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
                     <span className="rounded-full bg-selcuk-altin px-2 text-xs text-selcuk-lacivert">{oneriler.length}</span>
                   </div>
                   <p className="mt-0.5 text-xs text-selcuk-metin-soluk">
-                    Bu kağıtların numarası listeyle birebir uyuşmuyor. Sistem en olası öğrenciyi öneriyor; onaylamadığınız öneri eşleştirilmez.
+                    Bu kâğıtların numarası listeyle birebir uyuşmuyor. Sistem en olası öğrenciyi öneriyor; onaylamadığınız öneri eşleştirilmez.
                   </p>
                 </div>
                 {topluOnaylanabilir.length > 1 && (
@@ -181,7 +181,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
                       <NumaraKarsilastir no={k.oneriOgrenciNo ?? ''} karsi={k.oneriNedeni === 'Numara' ? k.ogrenciNo : null} /> {k.oneriAdSoyad}
                     </div>
                     <Rozet renk="sari">{k.oneriNedeni === 'Numara' ? 'Numarada 1 hane farklı' : 'İsim benzer'}</Rozet>
-                    {cakisiyor(k) && <span className="text-xs font-semibold text-red-600">Aynı öğrenci başka bir kağıda da öneriliyor</span>}
+                    {cakisiyor(k) && <span className="text-xs font-semibold text-red-600">Aynı öğrenci başka bir kâğıda da öneriliyor</span>}
                     <button className="ml-auto inline-flex items-center gap-1 rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-blue-100"
                       disabled={islem.isPending} onClick={() => onayla([k])}>
                       <Link2 className="h-3.5 w-3.5" /> Onayla
@@ -192,7 +192,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
             </div>
           )}
 
-          <div data-rehber="sinav3-elle" className="mt-5 grid gap-5 xl:grid-cols-2">
+          <div data-rehber="sinav3-elle" className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
             {/* Optik verisi */}
             <div className="rounded-xl border border-slate-200">
               <div className="border-b border-slate-100 px-4 py-3 font-semibold">
@@ -207,7 +207,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
                 {d.bekleyenKagitlar.map((k) => (
                   <li key={k.id} className={`flex items-start gap-3 px-4 py-3 ${seciliKagit === k.id ? 'bg-amber-50' : ''}`}>
                     <input type="radio" name="kagit" className="mt-1 h-4 w-4 accent-selcuk-altin" checked={seciliKagit === k.id}
-                      onChange={() => setSeciliKagit(k.id)} aria-label={`${k.adSoyad} kağıdını seç`} />
+                      onChange={() => setSeciliKagit(k.id)} aria-label={`${k.adSoyad} kâğıdını seç`} />
                     <div className="min-w-0 flex-1 text-sm">
                       <div className="font-semibold">{k.adSoyad || '(isimsiz)'}</div>
                       <div className="text-xs text-selcuk-metin-soluk">
@@ -281,7 +281,7 @@ export default function Adim3VeriEslestirme({ sinav, geri, ileri }: { sinav: Sin
 
       {d.gozArdiEdilenler.length > 0 && (
         <div className="mt-5 rounded-lg border border-slate-200 p-3 text-sm">
-          <div className="font-semibold text-selcuk-metin-soluk">Göz ardı edilen kağıtlar</div>
+          <div className="font-semibold text-selcuk-metin-soluk">Göz ardı edilen kâğıtlar</div>
           {d.gozArdiEdilenler.map((k) => (
             <div key={k.id} className="mt-2 flex items-center gap-3">
               <span className="font-mono text-xs">{k.ogrenciNo || '—'}</span>

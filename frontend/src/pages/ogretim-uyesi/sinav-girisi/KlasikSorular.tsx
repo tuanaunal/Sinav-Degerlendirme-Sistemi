@@ -90,7 +90,7 @@ export function KlasikAyarKarti({ sinav, ileri }: { sinav: SinavBilgisi; ileri: 
               &nbsp;=&nbsp; <b className="text-selcuk-lacivert">{puanYaz(ayar.data.testPuani + toplam)} puan</b>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {puanlar.map((p, i) => (
               <label key={i} className="text-xs font-semibold text-selcuk-metin-soluk">
                 S{t + i + 1} puanı

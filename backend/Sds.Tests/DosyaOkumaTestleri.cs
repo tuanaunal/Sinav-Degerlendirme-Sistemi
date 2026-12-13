@@ -124,7 +124,7 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         // Varsayılan düzende isimdeki harfler kitapçık ve cevap alanına düşer
         var hata = Assert.Throws<DosyaOkumaHatasi>(() => OptikOkuyucu.Oku(Dosya("hoca-ornegi/ornek_optik_cikti.txt"), VarsayilanDuzen));
         Assert.Contains("optik şablonun düzenine uymuyor", hata.Message);
-        Assert.Contains("15 kağıdın 15 tanesinde", hata.Message);
+        Assert.Contains("15 kâğıdın 15 tanesinde", hata.Message);
         Assert.Contains("kitapçık türü A–E dışında", hata.Message);
         Assert.Contains("Optik Form Ayarları", hata.Message);
     }
@@ -151,7 +151,7 @@ public class DosyaOkumaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUyg
         var s = OptikOkuyucu.Oku(Encoding.UTF8.GetBytes(string.Join("\r\n", satirlar)), VarsayilanDuzen);
 
         Assert.Null(s.Ogrenciler.Single(o => o.OgrenciNo == "233301002").Kitapcik);
-        Assert.Contains(s.Uyarilar, u => u.StartsWith("1 kağıtta kitapçık türü geçersiz (X)"));
+        Assert.Contains(s.Uyarilar, u => u.StartsWith("1 kâğıtta kitapçık türü geçersiz (X)"));
         Assert.DoesNotContain(s.Uyarilar, u => u.Contains("boş bırakılmış"));
     }
 

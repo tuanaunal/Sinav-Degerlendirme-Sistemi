@@ -75,7 +75,7 @@ export default function KurumVeDonemler() {
 
       {islem.isError && !duzenleme && !silme && <Uyari tur="hata">{hataMesaji(islem.error)}</Uyari>}
 
-      <div className={dekanlik ? 'grid gap-5 xl:grid-cols-[1.3fr_1fr]' : ''}>
+      <div className={dekanlik ? 'grid grid-cols-1 gap-5 xl:grid-cols-[1.3fr_1fr]' : ''}>
         {/* Fakülteler ve bölümler */}
         <div data-rehber="yonetim-kurum-fakulteler" className="kart p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
@@ -304,8 +304,8 @@ function Donemler({ donemler, yukleniyor, bekliyor, ekle, guncelYap, sil, durumD
           {donemler?.map((d) => (
             <li key={d.id} className={`flex items-center gap-3 px-4 py-2.5 ${d.guncel ? 'bg-amber-50/60' : ''}`}>
               <div>
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  {d.ad}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
+                  <span className="whitespace-nowrap">{d.ad}</span>
                   {d.guncel && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-selcuk-altin/20 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
                       <Star className="h-3 w-3" /> Güncel

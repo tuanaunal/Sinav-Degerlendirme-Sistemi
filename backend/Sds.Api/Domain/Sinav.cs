@@ -41,7 +41,7 @@ public class Sinav
     public bool KitapcikEslestirmeKaydedildi { get; set; }
     /// <summary>Öğretim elemanının seçtiği, yüksek/orta/düşük başarı grubu başına örnek kâğıt sayısı (raporlarda kullanılır)</summary>
     public int OrnekKagitSayisi { get; set; } = 1;
-    /// <summary>Resmi formdaki "Sınavın Değerlendirmesi" metni (dersin sorumlu veya yardımcı öğretim elemanı yazar / düzenler)</summary>
+    /// <summary>Resmî formdaki "Sınavın Değerlendirmesi" metni (dersin sorumlu veya yardımcı öğretim elemanı yazar / düzenler)</summary>
     public string? DegerlendirmeMetni { get; set; }
     /// <summary>Değerlendirme metnini son kaydeden (ad anlık görüntüsü) ve zamanı</summary>
     public string? DegerlendirmeYazan { get; set; }
@@ -180,7 +180,7 @@ public class PuanEklemesi
 }
 
 /// <summary>
-/// Yüklenen optik dosyanın bir satırı (öğrenci kağıdı veya cevap anahtarı kağıdı).
+/// Yüklenen optik dosyanın bir satırı (öğrenci kâğıdı veya cevap anahtarı kâğıdı).
 /// 2. adımda "Optikten seç", 3. adımda sınıf listesiyle eşleştirme bu kayıtlar üzerinden yapılır.
 /// </summary>
 public class OptikKaydi

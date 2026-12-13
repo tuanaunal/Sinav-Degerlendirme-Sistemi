@@ -16,7 +16,9 @@ public record SinavBilgisi(
     int SoruSayisi, decimal MaksimumPuan, int KitapcikSayisi, bool PuanlariDinamikDagit, bool BirdenFazlaDogruKabul,
     string? OptikDosyaAdi, string? SinifListesiDosyaAdi, int SinifMevcudu, int OptikKagitSayisi, List<string> Uyarilar,
     int? OptikSablonId = null, string? OptikSablonAdi = null, int KlasikSoruSayisi = 0, bool KlasikNotlarYuklendi = false,
-    string Yol = "", string Ad = "", int? BilesenId = null, int? OptikSablonSurumNo = null);
+    string Yol = "", string Ad = "", int? BilesenId = null, int? OptikSablonSurumNo = null, DateOnly? Tarih = null);
+
+public record SinavTarihiKaydi(DateOnly? Tarih);
 
 /// <summary>Iptal: soru iptal edildi, herkese tam puan verilir (SoruNo A kitapçığına göredir).</summary>
 public record SoruPuani(int SoruNo, decimal Puan, bool Iptal = false);
@@ -79,7 +81,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
     [Islem(IslemKategorisi.Sinav, "Sınav dosyaları yüklendi", IslemHedefi.DersSinavi)]
     public async Task<ActionResult<SinavBilgisi>> DosyalariYukle(
         int dersId, string tur, [FromForm] SinavFormati format, IFormFile? optik, [FromForm] List<IFormFile>? sinifListeleri,
-        [FromForm] int? optikSablonId)
+        [FromForm] int? optikSablonId, [FromForm] DateOnly? tarih = null)
     {
         if (SinavAnahtari.Coz(tur) is not { } anahtar) return NotFound(new { mesaj = "Geçersiz sınav türü." });
         var sinavTuru = anahtar.Tur;
@@ -97,6 +99,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
                 return Conflict(new { mesaj = $"{bilesen.Ad} için Excel'den {notSayisi} not girilmiş. Sınav girişi yapmak için önce bu notları silin; ikisi birlikte kullanılamaz." });
         }
         if (!Enum.IsDefined(format)) return BadRequest(new { mesaj = "Geçersiz sınav formatı." });
+        if (tarih is { } gun && await TarihHatasiAsync(dersId, gun) is { } tarihHatasi) return BadRequest(new { mesaj = tarihHatasi });
         // Çoktan seçmeli ve karma sınavda optik dosyası okunur; açık uçluda yalnızca sınıf listesi
         var coktanSecmeli = format != SinavFormati.AcikUclu;
         // Açık uçlu sınavda yalnızca sınıf listesi yüklenir
@@ -146,7 +149,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         var beklenenTurKodu = sinavTuru switch { SinavTuru.Vize => '1', SinavTuru.Final => '2', _ => '3' };
         var farkliTur = optikSonuc?.Ogrenciler.Count(o => o.SinavTuru is { } t && t != beklenenTurKodu) ?? 0;
         if (bilesen is null && optikSonuc is not null && farkliTur > optikSonuc.Ogrenciler.Count() / 2)
-            uyarilar.Add($"Optik dosyasındaki kağıtların çoğunda sınav türü {beklenenTurKodu} değil; doğru dosyayı yüklediğinizden emin olun.");
+            uyarilar.Add($"Optik dosyasındaki kâğıtların çoğunda sınav türü {beklenenTurKodu} değil; doğru dosyayı yüklediğinizden emin olun.");
 
         // Tüm değişiklikler tek SaveChanges ile atomik olarak kaydedilir
         if (sinav is null)
@@ -154,7 +157,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
             sinav = new Sinav
             {
                 DersId = dersId, Tur = sinavTuru, Format = format, OlusturanKullaniciId = User.KullaniciId(),
-                Tarih = DateOnly.FromDateTime(DateTime.Now), BilesenId = bilesen?.Id, BilesenAdi = bilesen?.Ad,
+                BilesenId = bilesen?.Id, BilesenAdi = bilesen?.Ad,
             };
             db.Sinavlar.Add(sinav);
         }
@@ -166,6 +169,7 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
                 .Include(c => c.SoruCevaplari).Include(c => c.Eklemeler).ToListAsync());
         }
 
+        if (tarih is not null) sinav.Tarih = tarih;
         sinav.OptikDosyaAdi = optik?.FileName;
         sinav.OptikSablonId = sablon?.Id;
         sinav.OptikSablonAdi = sablon?.Ad;
@@ -213,6 +217,27 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         await db.SaveChangesAsync();
         return await Bilgi(sinav, uyarilar);
     }
+
+    /// <summary>Sınavın yapıldığı gün sonradan düzeltilir (notlara dokunmaz). Raporlarda bu tarih yer alır.</summary>
+    [HttpPut("api/sinavlar/{id:int}/tarih")]
+    [Authorize(Policy = Yetki.OgretimUyesi)]
+    [Islem(IslemKategorisi.Sinav, "Sınav tarihi kaydedildi", IslemHedefi.Sinav)]
+    public async Task<ActionResult<SinavBilgisi>> TarihKaydet(int id, SinavTarihiKaydi istek)
+    {
+        var sinav = await db.ErisilebilirSinavAsync(id, User.KullaniciId());
+        if (sinav is null) return NotFound(new { mesaj = "Sınav bulunamadı veya erişim yetkiniz yok." });
+        if (istek.Tarih is not { } tarih) return BadRequest(new { mesaj = "Sınav tarihini girin." });
+        if (await TarihHatasiAsync(sinav.DersId, tarih) is { } hata) return BadRequest(new { mesaj = hata });
+        var eski = sinav.Tarih;
+        sinav.Tarih = tarih;
+        sinav.GuncellemeTarihi = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        HttpContext.IslemAyrintisi($"{eski?.ToString("dd.MM.yyyy") ?? "girilmemiş"} → {tarih:dd.MM.yyyy}");
+        return await Bilgi(sinav, []);
+    }
+
+    private async Task<string?> TarihHatasiAsync(int dersId, DateOnly tarih) =>
+        SinavTarihi.Hata(await db.Dersler.Where(d => d.Id == dersId).Select(d => d.AkademikYil).FirstAsync(), tarih, DateOnly.FromDateTime(DateTime.Now));
 
     /// <summary>2. adım verileri: mevcut cevap anahtarı ve "Optikten seç" seçenekleri.</summary>
     [HttpGet("api/sinavlar/{id:int}/cevap-anahtari")]
@@ -573,6 +598,6 @@ public class SinavlarController(SdsDbContext db) : ControllerBase
         return new SinavBilgisi(s.Id, s.DersId, s.Tur.ToString(), s.Format.ToString(), s.Durum.ToString(), s.TamamlananAdim,
             s.SoruSayisi, s.MaksimumPuan, s.KitapcikSayisi, s.PuanlariDinamikDagit, s.BirdenFazlaDogruKabul,
             s.OptikDosyaAdi, s.SinifListesiDosyaAdi, mevcut, kagit, uyarilar, s.OptikSablonId, s.OptikSablonAdi,
-            s.KlasikSoruSayisi, s.KlasikNotlarYuklendi, SinavAnahtari.Yol(s), SinavAnahtari.Ad(s), s.BilesenId, s.OptikSablonSurumNo);
+            s.KlasikSoruSayisi, s.KlasikNotlarYuklendi, SinavAnahtari.Yol(s), SinavAnahtari.Ad(s), s.BilesenId, s.OptikSablonSurumNo, s.Tarih);
     }
 }

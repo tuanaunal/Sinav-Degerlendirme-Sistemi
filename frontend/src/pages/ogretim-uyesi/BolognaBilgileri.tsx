@@ -158,7 +158,7 @@ export default function BolognaBilgileri() {
       {/* Ders bilgileri */}
       <section data-rehber="bologna-ders-bilgileri" className="kart mt-5 p-5">
         <h2 className="font-bold">Ders Bilgileri</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <label className="text-xs font-semibold text-selcuk-metin-soluk">
             Yarıyıl
             <input type="number" min={1} max={12} className={`${kutu} mt-1`} disabled={!duzenle} value={taslak.yariyil ?? ''}

@@ -11,7 +11,7 @@ const SUREC = [
   { no: 3, ad: 'Veri Eşleştirme', metin: 'Kâğıtlar öğrencilere bağlanır' },
   { no: 4, ad: 'Not Düzenleme', metin: 'Gerekçeli düzeltme, bonus, proje puanı' },
   { no: 5, ad: 'Öğrenme Çıktıları', metin: 'Her soru ölçtüğü çıktıyla eşlenir' },
-  { no: 6, ad: 'Analiz ve Rapor', metin: 'İstatistikler, yapay zekâ yorumu, resmi form' },
+  { no: 6, ad: 'Analiz ve Rapor', metin: 'İstatistikler, yapay zekâ yorumu, resmî form' },
 ]
 
 /**
@@ -42,7 +42,7 @@ export default function SistemRehberi() {
           <div className="text-[11px] font-bold uppercase tracking-wider text-selcuk-altin">Uçtan uca süreç</div>
           <h2 className="mt-0.5 text-lg font-bold">Bir sınavın sistemdeki yolculuğu: 6 adım</h2>
         </div>
-        <ol className="grid gap-px bg-slate-100 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <ol className="grid grid-cols-1 gap-px bg-slate-100 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           {SUREC.map((a) => (
             <li key={a.no} className="flex gap-3 bg-white p-4">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-selcuk-altin text-sm font-bold text-selcuk-lacivert">{a.no}</span>
@@ -74,7 +74,7 @@ export default function SistemRehberi() {
         )}
       </section>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[240px_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr]">
         {/* İçindekiler */}
         <nav aria-label="İçindekiler" className="yazdirma-gizle hidden lg:block">
           <div className="kart sticky top-4 p-3">

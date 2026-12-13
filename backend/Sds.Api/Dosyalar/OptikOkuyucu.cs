@@ -41,8 +41,8 @@ public static partial class OptikOkuyucu
     /// <summary>Cevap alanında beklenen karakterler: şıklar, boş (' ') ve birden fazla işaret ('*').</summary>
     public const string CevapKarakterleri = "ABCDE *";
 
-    // Kağıtların bu oranından fazlasında düzensizlik varsa dosya seçili optik form düzenine uymuyor sayılır.
-    // Doğru düzende düzensizlik nadirdir (ör. ilk soruyu boş bırakan öğrenci); kayık düzende neredeyse her kağıtta görülür.
+    // Kâğıtların bu oranından fazlasında düzensizlik varsa dosya seçili optik form düzenine uymuyor sayılır.
+    // Doğru düzende düzensizlik nadirdir (ör. ilk soruyu boş bırakan öğrenci); kayık düzende neredeyse her kâğıtta görülür.
     private const double DuzensizKagitSiniri = 0.4;
 
     public static OptikOkumaSonucu Oku(byte[] icerik, IReadOnlyCollection<OptikFormAlani> alanlar)
@@ -81,7 +81,7 @@ public static partial class OptikOkuyucu
             var ogrenciNo = no.Kes(satir).Trim();
             var kitapcikHarfi = Karakter(kitapcik.Kes(satir));
             var adSoyad = Metin.AdSoyad(ad.Kes(satir));
-            // Öğretim üyesinin optiğe okuttuğu cevap anahtarı kağıdı: numara sıfırlarla ya da ad "CEVAP ANAHTARI"
+            // Öğretim üyesinin optiğe okuttuğu cevap anahtarı kâğıdı: numara sıfırlarla ya da ad "CEVAP ANAHTARI"
             var anahtarMi = (ogrenciNo.Length > 0 && ogrenciNo.All(c => c == '0')) ||
                             Metin.Anahtar(adSoyad).StartsWith("cevapanahtari");
 
@@ -108,17 +108,17 @@ public static partial class OptikOkuyucu
         SablonUyumunuDenetle(satirlar.Where(s => !s.CevapAnahtariMi).ToList(), gecersizKitapcik, uyarilar);
 
         var bosNo = satirlar.Count(s => !s.CevapAnahtariMi && s.OgrenciNo.Length == 0);
-        if (bosNo > 0) uyarilar.Add($"{bosNo} kağıtta öğrenci numarası kodlanmamış; eşleştirme adımında elle eşleştirilebilir.");
+        if (bosNo > 0) uyarilar.Add($"{bosNo} kâğıtta öğrenci numarası kodlanmamış; eşleştirme adımında elle eşleştirilebilir.");
         var bosKitapcik = satirlar.Count(s => !s.CevapAnahtariMi && s.Kitapcik is null) - gecersizKitapcik.Count;
-        if (bosKitapcik > 0) uyarilar.Add($"{bosKitapcik} kağıtta kitapçık türü boş bırakılmış.");
+        if (bosKitapcik > 0) uyarilar.Add($"{bosKitapcik} kâğıtta kitapçık türü boş bırakılmış.");
 
         return new OptikOkumaSonucu(kodlama, satirlar, uyarilar);
     }
 
     /// <summary>
     /// Dosya seçili optik form düzenine uymuyorsa (alanlar kaymışsa) isimdeki harfler ve boşluklar kitapçık veya cevap
-    /// alanına düşer ve dosya sessizce yanlış okunur. Her kağıtta düzensizlik aranır: geçersiz kitapçık harfi, boşlukla
-    /// başlayan cevaplar, şık olmayan karakter, cevapların ortasında uzun boşluk, harf içeren numara. Düzensiz kağıt oranı
+    /// alanına düşer ve dosya sessizce yanlış okunur. Her kâğıtta düzensizlik aranır: geçersiz kitapçık harfi, boşlukla
+    /// başlayan cevaplar, şık olmayan karakter, cevapların ortasında uzun boşluk, harf içeren numara. Düzensiz kâğıt oranı
     /// yüksekse dosya reddedilir; tek tük düzensizlikler uyarı olarak bildirilir.
     /// </summary>
     private static void SablonUyumunuDenetle(List<OptikSatir> ogrenciler, Dictionary<int, char> gecersizKitapcik, List<string> uyarilar)
@@ -150,18 +150,18 @@ public static partial class OptikOkuyucu
         if (duzensiz >= Math.Max(2, ogrenciler.Count * DuzensizKagitSiniri))
         {
             var bulgular = new List<string>();
-            if (gecersizKitapcik.Count > 0) bulgular.Add($"{gecersizKitapcik.Count} kağıtta kitapçık türü A–E dışında ({Ornek(gecersizKitapcik.Values)})");
-            if (bosBaslayan.Count > 0) bulgular.Add($"{bosBaslayan.Count} kağıtta cevap alanı boşlukla başlıyor");
-            if (sikDisiKagit > 0) bulgular.Add($"{sikDisiKagit} kağıtta cevap alanında şık olmayan karakter var ({Ornek(sikDisi)})");
-            if (aradaBosluk > 0) bulgular.Add($"{aradaBosluk} kağıtta cevapların arasında uzun boşluk var");
-            if (harfliNumara > 0) bulgular.Add($"{harfliNumara} kağıtta öğrenci numarası harf içeriyor");
+            if (gecersizKitapcik.Count > 0) bulgular.Add($"{gecersizKitapcik.Count} kâğıtta kitapçık türü A–E dışında ({Ornek(gecersizKitapcik.Values)})");
+            if (bosBaslayan.Count > 0) bulgular.Add($"{bosBaslayan.Count} kâğıtta cevap alanı boşlukla başlıyor");
+            if (sikDisiKagit > 0) bulgular.Add($"{sikDisiKagit} kâğıtta cevap alanında şık olmayan karakter var ({Ornek(sikDisi)})");
+            if (aradaBosluk > 0) bulgular.Add($"{aradaBosluk} kâğıtta cevapların arasında uzun boşluk var");
+            if (harfliNumara > 0) bulgular.Add($"{harfliNumara} kâğıtta öğrenci numarası harf içeriyor");
             throw new DosyaOkumaHatasi(
-                $"Optik dosyası, seçilen optik şablonun düzenine uymuyor; {ogrenciler.Count} kağıdın {duzensiz} tanesinde alanlar beklenen yerde değil: " +
+                $"Optik dosyası, seçilen optik şablonun düzenine uymuyor; {ogrenciler.Count} kâğıdın {duzensiz} tanesinde alanlar beklenen yerde değil: " +
                 string.Join("; ", bulgular) + ". Dosyanız başka bir optik formla basılmış olabilir: listeden doğru optik şablonu seçin; uygun şablon yoksa dekanlık Optik Form Ayarları'ndan ekleyebilir.");
         }
 
         if (gecersizKitapcik.Count > 0)
-            uyarilar.Add($"{gecersizKitapcik.Count} kağıtta kitapçık türü geçersiz ({Ornek(gecersizKitapcik.Values)}); boş sayıldı, eşleştirme adımında seçebilirsiniz.");
+            uyarilar.Add($"{gecersizKitapcik.Count} kâğıtta kitapçık türü geçersiz ({Ornek(gecersizKitapcik.Values)}); boş sayıldı, eşleştirme adımında seçebilirsiniz.");
         if (sikDisi.Count > 0)
             uyarilar.Add($"Cevap alanında şık olmayan {sikDisi.Count} karakter var ({Ornek(sikDisi)}); bu cevaplar yanlış sayılır.");
     }

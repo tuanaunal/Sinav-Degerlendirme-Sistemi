@@ -69,7 +69,7 @@ export default function DersPanosu() {
         </label>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {dersler.isLoading && (
           <div className="kart col-span-full flex justify-center p-10">
             <Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" />
@@ -243,14 +243,14 @@ function YeniDersFormu({ varsayilanYil, kapat, eklendi }: { varsayilanYil: strin
         }}
       >
         {kaydet.isError && <Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari>}
-        <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[140px_1fr]">
           <Alan etiket="Ders Kodu" placeholder="3301104" value={form.kod} onChange={set('kod')} required autoFocus />
           <Alan etiket="Ders Adı" placeholder="Ayrık Matematik" value={form.ad} onChange={set('ad')} required />
         </div>
         {donemler.data?.length === 0 && (
           <Uyari tur="uyari">Sistemde tanımlı akademik dönem yok. Dönemleri dekanlık, Bölümler ve Dönemler ekranından tanımlar.</Uyari>
         )}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="text-sm font-semibold">
             Akademik Dönem
             <select className={`${secimSinifi} mt-1.5`} value={secilenDonem} onChange={set('donem')} disabled={!donemler.data?.length}>

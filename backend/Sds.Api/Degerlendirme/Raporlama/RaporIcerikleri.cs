@@ -76,7 +76,7 @@ public static class RaporIcerikleri
         {
             new("Sınav Bilgileri", [new RaporBilgileri([
                 ("Biçim", FormatAdi(a.Genel.Format)),
-                ("Sınav Tarihi", a.Genel.Tarih?.ToString("d.MM.yyyy", Tr) ?? "-"), ("Soru Sayısı", a.Genel.SoruSayisi.ToString()),
+                ("Sınav Tarihi", a.Genel.Tarih?.ToString("dd.MM.yyyy", Tr) ?? "-"), ("Soru Sayısı", a.Genel.SoruSayisi.ToString()),
                 ("Maksimum Puan", Sayi(a.Genel.MaksimumPuan)), ("Kitapçık Sayısı", a.Genel.KitapcikSayisi.ToString()),
                 ("Geçme Sınırı", a.GecmeSiniri.ToString()),
             ])]),
@@ -312,7 +312,7 @@ public static class RaporIcerikleri
             new("Sınav İstatistikleri", [new RaporTablosu(["SINAV", "BİÇİM", "TARİH", "SORU", "KATILIM", "ORTALAMA", "MEDYAN", "S. SAPMA", "MİN / MAKS", "BAŞARI"],
                 a.Sinavlar.Select(s => new[]
                 {
-                    s.Sinav, FormatAdi(s.Format), s.Tarih?.ToString("d.MM.yyyy", Tr) ?? "-", s.SoruSayisi.ToString(), Katilim(s.Giren, s.Toplam),
+                    s.Sinav, FormatAdi(s.Format), s.Tarih?.ToString("dd.MM.yyyy", Tr) ?? "-", s.SoruSayisi.ToString(), Katilim(s.Giren, s.Toplam),
                     Sayi(s.Ortalama), Sayi(s.Medyan), Sayi(s.StandartSapma), $"{Sayi(s.EnDusuk)} / {Sayi(s.EnYuksek)}", Yuzde(s.BasariOrani),
                 }).ToList())]),
             new("Harf ve Puan Dağılımı", [

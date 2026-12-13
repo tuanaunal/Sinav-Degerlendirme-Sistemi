@@ -294,7 +294,7 @@ function KitapcikKarti({
 }) {
   const [manuel, setManuel] = useState(false)
   const [secili, setSecili] = useState('')
-  // Önce bu kitapçığın cevap anahtarı kağıdı, sonra diğer anahtarlar, sonra öğrenci kağıtları
+  // Önce bu kitapçığın cevap anahtarı kâğıdı, sonra diğer anahtarlar, sonra öğrenci kâğıtları
   const sirali = [...secenekler].sort(
     (a, b) => Number(b.cevapAnahtariMi && b.kitapcik === harf) - Number(a.cevapAnahtariMi && a.kitapcik === harf),
   )

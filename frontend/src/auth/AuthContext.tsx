@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { api, oturumDusunceCagir, tokenDeposu } from '../lib/api'
 
 import type { Rol } from '../lib/roller'
@@ -31,6 +32,8 @@ interface AuthDegeri {
   kullanici: Kullanici | null
   /** İlk açılışta kayıtlı token doğrulanırken true */
   yukleniyor: boolean
+  /** Açılışta sunucuya ulaşılamadı; oturum korunur ve bağlantı yeniden denenir */
+  baglantiYok: boolean
   oturumAc: (oturum: OturumYaniti) => void
   cikisYap: () => void
   kullaniciGuncelle: (kullanici: Kullanici) => void
@@ -48,6 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient()
   const [kullanici, setKullanici] = useState<Kullanici | null>(null)
   const [yukleniyor, setYukleniyor] = useState(() => tokenDeposu.oku() !== null)
+  const [baglantiYok, setBaglantiYok] = useState(false)
 
   const cikisYap = useCallback(() => {
     tokenDeposu.yaz(null)
@@ -60,14 +64,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setKullanici(oturum.kullanici)
   }, [])
 
-  // Sayfa yenilendiğinde kayıtlı token ile kullanıcıyı geri yükle
+  // Sayfa yenilendiğinde kayıtlı token ile kullanıcıyı geri yükle. Oturum yalnızca sunucu tokenı reddederse kapanır;
+  // sunucu yeniden başlıyorsa veya bağlantı koptuysa birkaç saniye arayla yeniden denenir.
   useEffect(() => {
     if (!tokenDeposu.oku()) return
-    api
-      .get<Kullanici>('/auth/ben')
-      .then((r) => setKullanici(r.data))
-      .catch(() => tokenDeposu.yaz(null))
-      .finally(() => setYukleniyor(false))
+    let bekleyen: number | undefined
+    let birakildi = false
+    const dogrula = async () => {
+      try {
+        const r = await api.get<Kullanici>('/auth/ben')
+        if (birakildi) return
+        setKullanici(r.data)
+      } catch (hata) {
+        if (birakildi) return
+        const durum = isAxiosError(hata) ? hata.response?.status : undefined
+        if (durum === undefined || durum >= 500) {
+          setBaglantiYok(true)
+          bekleyen = window.setTimeout(dogrula, 3000)
+          return
+        }
+        tokenDeposu.yaz(null)
+      }
+      setBaglantiYok(false)
+      setYukleniyor(false)
+    }
+    dogrula()
+    return () => { birakildi = true; window.clearTimeout(bekleyen) }
   }, [])
 
   useEffect(() => {
@@ -79,6 +101,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       kullanici,
       yukleniyor,
+      baglantiYok,
       oturumAc,
       cikisYap,
       kullaniciGuncelle: setKullanici,
@@ -86,7 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       hesapYonetir: !!kullanici && (kullanici.rol === 'Admin' || kullanici.rol === 'BolumBaskani' || kullanici.rol === 'Dekanlik'),
       dekanlikYonetir: kullanici?.rol === 'Dekanlik',
     }),
-    [kullanici, yukleniyor, oturumAc, cikisYap],
+    [kullanici, yukleniyor, baglantiYok, oturumAc, cikisYap],
   )
 
   return <AuthContext.Provider value={deger}>{children}</AuthContext.Provider>

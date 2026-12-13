@@ -3,9 +3,11 @@ import { Loader2 } from 'lucide-react'
 import { anaSayfaYolu, useAuth, type Rol } from './AuthContext'
 
 function YukleniyorEkrani() {
+  const { baglantiYok } = useAuth()
   return (
-    <div className="flex min-h-screen items-center justify-center bg-selcuk-zemin">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-selcuk-zemin px-6 text-center">
       <Loader2 className="h-8 w-8 animate-spin text-selcuk-mavi" aria-label="Yükleniyor" />
+      {baglantiYok && <p role="status" className="text-sm text-selcuk-metin-soluk">Sunucuya şu anda ulaşılamıyor. Oturumunuz açık; bağlantı yeniden deneniyor…</p>}
     </div>
   )
 }

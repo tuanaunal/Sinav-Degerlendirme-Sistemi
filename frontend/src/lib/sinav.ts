@@ -29,6 +29,8 @@ export interface SinavBilgisi {
   yol: string
   ad: string
   bilesenId: number | null
+  /** Sınavın yapıldığı gün (yyyy-aa-gg) */
+  tarih: string | null
 }
 
 export interface OptikOnizleme {

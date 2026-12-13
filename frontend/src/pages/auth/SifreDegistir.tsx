@@ -78,7 +78,7 @@ function SifreFormu({ zorunlu }: { zorunlu: boolean }) {
         onChange={(e) => setYeni(e.target.value)}
         required
       />
-      <ul className="grid gap-1 text-xs sm:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-1 text-xs sm:grid-cols-3">
         {kurallar.map((k) => {
           const tamam = k.kontrol(yeni)
           return (

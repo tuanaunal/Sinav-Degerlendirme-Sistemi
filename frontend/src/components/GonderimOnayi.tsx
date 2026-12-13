@@ -25,7 +25,7 @@ export default function GonderimOnayi({ tur, id, yol, raporAdi, not, setNot, gon
   kapat: () => void
 }) {
   const raporYolu = tur === 'sinav' ? `/sinavlar/${id}/analiz/rapor` : `/dersler/${id}/donem/rapor`
-  // Pencere her açıldığında güncel hali okunur
+  // Pencere her açıldığında güncel hâli okunur
   const kontrol = useQuery({ queryKey: ['rapor-gonderimi', tur, id, 'kontrol'], queryFn: async () => (await api.get<KontrolSatiri[]>(`${yol}/kontrol`)).data, gcTime: 0, staleTime: 0 })
   const belge = useQuery({
     queryKey: ['rapor-gonderimi', tur, id, 'onizleme'],
@@ -46,8 +46,8 @@ export default function GonderimOnayi({ tur, id, yol, raporAdi, not, setNot, gon
 
   return (
     <Modal cokGenis baslik="Raporu İncele ve Gönder" kapat={kapat}
-      aciklama={`${raporAdi} aşağıdaki haliyle bölüm başkanlığına gidecek. Düzeltme gerekiyorsa pencereyi kapatıp düzeltin; siz gönderene kadar bölüm başkanı ve dekanlık raporu göremez.`}>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      aciklama={`${raporAdi} aşağıdaki hâliyle bölüm başkanlığına gidecek. Düzeltme gerekiyorsa pencereyi kapatıp düzeltin; siz gönderene kadar bölüm başkanı ve dekanlık raporu göremez.`}>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold">Rapor önizlemesi</h3>
@@ -96,7 +96,7 @@ export default function GonderimOnayi({ tur, id, yol, raporAdi, not, setNot, gon
           <label className={`flex items-start gap-2 rounded-lg border p-3 text-sm ${adres ? 'cursor-pointer border-selcuk-mavi/40 bg-blue-50/50' : 'border-slate-200 text-selcuk-metin-soluk'}`}>
             <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={inceledim} disabled={!adres} onChange={(e) => setInceledim(e.target.checked)} />
             <span>
-              <b>Raporu inceledim, bu haliyle onaylıyorum.</b>
+              <b>Raporu inceledim, bu hâliyle onaylıyorum.</b>
               <span className="block text-xs text-selcuk-metin-soluk">Gönderildikten sonra içerik kilitlenir; değişiklik için gönderimi geri çekmeniz gerekir.</span>
             </span>
           </label>

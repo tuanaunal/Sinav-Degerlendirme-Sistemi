@@ -54,7 +54,7 @@ public static class RaporCizici
 
     private static string BolumBasligi(RaporBelgesi r, int i) => $"{i + 1}. {r.Bolumler[i].Baslik.ToUpper(ResmiFormUretici.Tr)}";
 
-    private static string TarihMetni(RaporBelgesi r) => $"Rapor tarihi: {r.UstBilgi.RaporTarihi.ToString("d.MM.yyyy", ResmiFormUretici.Tr)}";
+    private static string TarihMetni(RaporBelgesi r) => $"Rapor tarihi: {r.UstBilgi.RaporTarihi.ToString("dd.MM.yyyy", ResmiFormUretici.Tr)}";
 
     /// <summary>Ad–değer çiftlerini satırlara böler: kısa değerler ikişer yan yana, uzun değer (ve tek kalan) bütün satırı kaplar.</summary>
     private static List<(string Ad, string Deger)[]> Satirla(List<(string Ad, string Deger)> ciftler)
@@ -117,6 +117,11 @@ public static class RaporCizici
 
     // ------------------------------------------------------------------------------------------------------------------ PDF
 
+    /// <summary>Dosya özellikleri (PDF, Word, Excel): görüntüleyicinin başlığında ve belge bilgisinde görünür.</summary>
+    private static (string Baslik, string Konu, string Yazar) DosyaBilgisi(RaporBelgesi r) =>
+        (r.UstBilgi.Ders.Length > 0 ? $"{r.Baslik} - {r.UstBilgi.Ders}" : r.Baslik, $"{r.UstBilgi.AkademikYil} {r.UstBilgi.Donem}".Trim(),
+            $"Selçuk Üniversitesi {r.UstBilgi.Fakulte}".Trim());
+
     public static byte[] Pdf(RaporBelgesi r) => PdfBelgesi(r).GeneratePdf();
 
     public static IDocument PdfBelgesi(RaporBelgesi r)
@@ -124,6 +129,7 @@ public static class RaporCizici
         var sayfa = r.Yatay ? PageSizes.A4.Landscape() : PageSizes.A4;
         var yanBosluk = r.Yatay ? 42f : 51f; // 1,5 / 1,8 cm
         var genislik = sayfa.Width - 2 * yanBosluk;
+        var bilgi = DosyaBilgisi(r);
         return Document.Create(belge => belge.Page(p =>
         {
             p.Size(sayfa);
@@ -165,8 +171,24 @@ public static class RaporCizici
                 // Son kısa içerik, not ve imza alanı birlikte basılır: imza sayfada tek başına kalmaz
                 var son = parcalar.Count > 0 && (parcalar[^1].Oge is RaporTablosu { Satirlar.Count: 0 }
                     || parcalar[^1].Oge is RaporParagrafi sp && MetinYuksekligi(sp.Metin, genislik, 10.5f) < 230) ? 1 : 0;
-                foreach (var parca in parcalar.SkipLast(son))
-                    Bas(Bolunmez(parca.Oge, genislik) ? c.Item().ShowEntire() : c.Item().EnsureSpace(parca.Baslik is null ? 60 : 95), parca);
+                for (var i = 0; i < parcalar.Count - son; i++)
+                {
+                    // Tablonun üstündeki ara başlık (ör. "DERSTE EN YÜKSEK PUAN ALAN ÖĞRENCİLER") sayfa sonunda tek başına kalmaz
+                    if (parcalar[i].Oge is RaporParagrafi { Kucuk: false, Metin.Length: < 120 } && i + 1 < parcalar.Count - son
+                        && parcalar[i + 1] is { Baslik: null, Oge: RaporTablosu })
+                    {
+                        var (baslik, tablo) = (parcalar[i], parcalar[i + 1]);
+                        (Bolunmez(tablo.Oge, genislik) ? c.Item().ShowEntire() : c.Item().EnsureSpace(140)).Column(k =>
+                        {
+                            k.Spacing(7);
+                            Bas(k.Item(), baslik);
+                            Bas(k.Item(), tablo);
+                        });
+                        i++;
+                        continue;
+                    }
+                    Bas(Bolunmez(parcalar[i].Oge, genislik) ? c.Item().ShowEntire() : c.Item().EnsureSpace(parcalar[i].Baslik is null ? 60 : 95), parcalar[i]);
+                }
                 c.Item().ShowEntire().Column(k =>
                 {
                     k.Spacing(7);
@@ -185,7 +207,10 @@ public static class RaporCizici
                     t.Span("Sayfa "); t.CurrentPageNumber(); t.Span(" / "); t.TotalPages();
                 });
             });
-        }));
+        })).WithMetadata(new DocumentMetadata
+        {
+            Title = bilgi.Baslik, Subject = bilgi.Konu, Author = bilgi.Yazar, Creator = "Sınav Değerlendirme Sistemi", Language = "tr-TR",
+        });
     }
 
     /// <summary>Sayfaya bölünmeden basılacak kısa öğeler (bir sayfadan uzun olamayacak kadar küçük olanlar).</summary>
@@ -306,6 +331,8 @@ public static class RaporCizici
         using var ms = new MemoryStream();
         using (var doc = WordprocessingDocument.Create(ms, WordprocessingDocumentType.Document))
         {
+            var bilgi = DosyaBilgisi(r);
+            (doc.PackageProperties.Title, doc.PackageProperties.Subject, doc.PackageProperties.Creator) = (bilgi.Baslik, bilgi.Konu, bilgi.Yazar);
             var ana = doc.AddMainDocumentPart();
             ana.Document = new W.Document(new W.Body());
             var govde = ana.Document.Body!;
@@ -551,6 +578,7 @@ public static class RaporCizici
     public static byte[] Excel(RaporBelgesi r)
     {
         using var wb = new XLWorkbook();
+        (wb.Properties.Title, wb.Properties.Subject, wb.Properties.Author) = DosyaBilgisi(r);
         wb.Style.Font.FontName = YaziTipiAdi;
         wb.Style.Font.FontSize = 10;
         var ws = wb.AddWorksheet("Rapor");

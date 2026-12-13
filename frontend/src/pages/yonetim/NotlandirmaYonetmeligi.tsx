@@ -178,7 +178,7 @@ export default function NotlandirmaYonetmeligi() {
                 </span>
               </button>
               {acik === s.id && (
-                <div className="grid gap-5 bg-slate-50/60 px-4 pb-4 pt-1 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 bg-slate-50/60 px-4 pb-4 pt-1 lg:grid-cols-2">
                   <HarfTablosu harfler={s.harfler} />
                   <div className="space-y-2 text-sm">
                     <div><span className="text-selcuk-metin-soluk">Gerekçe / dayanak:</span> {s.aciklama}</div>
@@ -307,7 +307,7 @@ function SurumDuzenleyici({ temel, fakulteId, kapsamAdi, enYeniDonem, kapat, kay
         <button className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Vazgeç" onClick={kapat}><X className="h-5 w-5" /></button>
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-[220px_1fr]">
+      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[220px_1fr]">
         <label className="block text-sm font-semibold">
           Yürürlük tarihi <span className="text-red-600">*</span>
           <input type="date" value={tarih} onChange={(e) => setTarih(e.target.value)}
@@ -325,7 +325,7 @@ function SurumDuzenleyici({ temel, fakulteId, kapsamAdi, enYeniDonem, kapat, kay
         </div>
       </div>
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
         <div className="rounded-xl border border-slate-200 p-4">
           <h4 className="font-bold">Harf Notu Aralıkları</h4>
           <p className="mt-1 text-xs text-selcuk-metin-soluk">Mutlak Değerlendirme Sistemi · harfler, katsayılar ve durumlar yönetmelikle sabittir.</p>
@@ -355,7 +355,7 @@ function SurumDuzenleyici({ temel, fakulteId, kapsamAdi, enYeniDonem, kapat, kay
       <div className="mt-5 rounded-xl border border-slate-200 p-4">
         <h4 className="font-bold">Çıktı Başarı Eşikleri</h4>
         <p className="mt-1 text-xs text-selcuk-metin-soluk">Öğrenme ve program çıktısı başarısının yorumlandığı eşikler. Eşiğin altındaki çıktılar analizde işaretlenir; en az öğrenci sayısına ulaşmayan çıktılar "Yetersiz veri" sayılır.</p>
-        <div className="mt-3 grid gap-4 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <EsikAlani ad="Öğrenme çıktısı eşiği" birim="%" deger={ciktiEsigi} degistir={setCiktiEsigi} min={1} max={100} />
           <EsikAlani ad="Program çıktısı eşiği" birim="%" deger={pcEsigi} degistir={setPcEsigi} min={1} max={100} />
           <EsikAlani ad="Yeterli veri için en az öğrenci" birim="öğrenci" deger={minOgrenci} degistir={setMinOgrenci} min={1} max={200} />

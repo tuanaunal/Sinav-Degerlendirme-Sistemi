@@ -5,16 +5,16 @@ namespace Sds.Api.Degerlendirme;
 public record EslestirmeOgrencisi(int Id, string OgrenciNo, string AdSoyad);
 public record EslestirmeKagidi(int Id, string OgrenciNo, string AdSoyad);
 
-/// <summary>Kağıt–öğrenci eşleşmesi. NumaraFarkli: optikteki numara listedekinden bir hane farklı (yanlış kodlama).</summary>
+/// <summary>Kâğıt–öğrenci eşleşmesi. NumaraFarkli: optikteki numara listedekinden bir hane farklı (yanlış kodlama).</summary>
 public record Eslesme(int KagitId, int OgrenciId, bool NumaraFarkli);
 
 /// <summary>
-/// Optik kağıtlarını sınıf listesiyle eşleştirir (3. adım). Yalnızca numarası birebir aynı olanlar otomatik eşleşir.
+/// Optik kâğıtlarını sınıf listesiyle eşleştirir (3. adım). Yalnızca numarası birebir aynı olanlar otomatik eşleşir.
 /// Şüpheli durumlar (tek hane farklı numara, isim benzerliği) öğretim üyesine öneri olarak sunulur ve onaylanmadan birleştirilmez.
 /// </summary>
 public static class Eslestirici
 {
-    /// <summary>Numarası birebir aynı olan kağıtlar (aynı numarayla birden fazla kağıt varsa hiçbiri eşleşmez).</summary>
+    /// <summary>Numarası birebir aynı olan kâğıtlar (aynı numarayla birden fazla kâğıt varsa hiçbiri eşleşmez).</summary>
     public static List<Eslesme> Eslestir(IReadOnlyList<EslestirmeOgrencisi> ogrenciler, IReadOnlyList<EslestirmeKagidi> kagitlar)
     {
         var sonuc = new List<Eslesme>();
@@ -31,7 +31,7 @@ public static class Eslestirici
     }
 
     /// <summary>
-    /// Numarası tek hane farklı kağıtlar için öneriler. Hem kağıdın hem öğrencinin tek adayı birbiri olmalı;
+    /// Numarası tek hane farklı kâğıtlar için öneriler. Hem kâğıdın hem öğrencinin tek adayı birbiri olmalı;
     /// belirsiz durumda (iki aday) öneri yapılmaz.
     /// </summary>
     public static List<Eslesme> NumaraOnerileri(IReadOnlyList<EslestirmeOgrencisi> ogrenciler, IReadOnlyList<EslestirmeKagidi> kagitlar)
@@ -41,12 +41,12 @@ public static class Eslestirici
             .Where(x => x.Ogrenciler.Count == 1)
             .ToList();
         return adaylar
-            .Where(x => adaylar.Count(y => y.Ogrenciler[0].Id == x.Ogrenciler[0].Id) == 1) // iki kağıt aynı öğrenciye benziyorsa öneri yok
+            .Where(x => adaylar.Count(y => y.Ogrenciler[0].Id == x.Ogrenciler[0].Id) == 1) // iki kâğıt aynı öğrenciye benziyorsa öneri yok
             .Select(x => new Eslesme(x.Kagit.Id, x.Ogrenciler[0].Id, true))
             .ToList();
     }
 
-    /// <summary>Eşleşmeyen kağıt için isim benzerliğine göre en olası öğrenci (yoksa null).</summary>
+    /// <summary>Eşleşmeyen kâğıt için isim benzerliğine göre en olası öğrenci (yoksa null).</summary>
     public static EslestirmeOgrencisi? Oner(EslestirmeKagidi kagit, IEnumerable<EslestirmeOgrencisi> bosOgrenciler)
     {
         var ad = Metin.Anahtar(kagit.AdSoyad);

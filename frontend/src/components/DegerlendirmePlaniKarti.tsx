@@ -59,7 +59,7 @@ export default function DegerlendirmePlaniKarti({ dersId, sinavGirebilir = false
                 className={`${g === 'AraSinav' ? ARA_RENK[i % ARA_RENK.length] : SON_RENK[i % SON_RENK.length]} border-r border-white last:border-0`} />
             )))}
           </div>
-          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
             {(['AraSinav', 'DonemSonu'] as const).map((g) => {
               const liste = p.bilesenler.filter((b) => b.grup === g)
               if (liste.length === 0) return null

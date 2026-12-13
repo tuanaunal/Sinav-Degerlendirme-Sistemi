@@ -123,7 +123,7 @@ export default function YapayZekaAyarlari() {
             Yapay zekâ özellikleri açık
           </label>
         </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
           {(['Deneme', 'Gemini', 'Claude'] as const).map((t) => {
             const d = durum(t)
             return (
@@ -142,7 +142,7 @@ export default function YapayZekaAyarlari() {
           })}
         </div>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <label className="text-xs font-semibold text-selcuk-metin-soluk">Gemini modeli
             <input className={`${kutu} mt-1`} value={gemini} onChange={(e) => setGemini(e.target.value)} list="gemini-modelleri" />
             <datalist id="gemini-modelleri">
@@ -177,7 +177,7 @@ export default function YapayZekaAyarlari() {
         <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">
           Anahtar şifrelenerek saklanır. Kaydettikten sonra tamamı bir daha gösterilmez, yalnızca son dört karakteri görünür.
         </p>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           {(['Gemini', 'Claude'] as const).map((t) => <AnahtarKarti key={t} durum={durum(t)} kullanimda={ayar.data.etkin && ayar.data.saglayici === t} />)}
         </div>
       </section>
@@ -198,7 +198,7 @@ export default function YapayZekaAyarlari() {
         {degisti && <p className="mt-2 text-right text-xs text-selcuk-metin-soluk">Denemeden önce değişiklikleri kaydedin.</p>}
         {dene.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(dene.error)}</Uyari></div>}
         {dene.data && (
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div>
               <div className="text-xs font-semibold text-selcuk-metin-soluk">Sağlayıcıya gönderilen ({dene.data.maskelenenSayisi} değer maskelendi)</div>
               <pre className="mt-1 max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs">{dene.data.gonderilenMetin}</pre>
@@ -230,7 +230,7 @@ export default function YapayZekaAyarlari() {
                 <span className="ml-auto flex items-center gap-1 text-xs text-selcuk-metin-soluk">{c.kullaniciAdi}<ChevronDown className={`h-4 w-4 transition ${acik === c.id ? 'rotate-180' : ''}`} /></span>
               </button>
               {acik === c.id && (
-                <div className="grid gap-3 bg-slate-50/60 px-4 pb-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 bg-slate-50/60 px-4 pb-4 lg:grid-cols-2">
                   <div>
                     <div className="text-xs font-semibold text-selcuk-metin-soluk">Gönderilen (kimliksizleştirilmiş)</div>
                     <pre className="mt-1 max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-white p-3 text-xs">{c.gonderilenMetin}</pre>

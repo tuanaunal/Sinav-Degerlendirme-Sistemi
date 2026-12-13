@@ -4,7 +4,7 @@ import OptikSatirGorunumu, { OptikAlanAciklamasi } from '../../../components/Opt
 import type { OptikAlanKonumu } from '../../../lib/optikSablon'
 import type { OptikSatir } from '../../../lib/sinav'
 
-/** Bir kağıtta öğretim üyesinin dikkatine sunulan durumlar (kaydı engellemez; eşleştirme adımında çözülür). */
+/** Bir kâğıtta öğretim üyesinin dikkatine sunulan durumlar (kaydı engellemez; eşleştirme adımında çözülür). */
 function kagitSorunlari(s: OptikSatir, beklenenTur: string): string[] {
   if (s.cevapAnahtariMi) return []
   const sorunlar: string[] = []
@@ -33,8 +33,8 @@ function Cevaplar({ metin, soruSayisi }: { metin: string; soruSayisi: number }) 
 }
 
 /**
- * 1. adımda, dosyalar kaydedilmeden önce optik dosyasından okunan kağıtlar. Öğretim üyesi seçtiği şablonun doğru olduğunu
- * ve sorunlu kağıtları burada görür; bir satıra tıklayınca ham satır şablonun renkleriyle açılır.
+ * 1. adımda, dosyalar kaydedilmeden önce optik dosyasından okunan kâğıtlar. Öğretim üyesi seçtiği şablonun doğru olduğunu
+ * ve sorunlu kâğıtları burada görür; bir satıra tıklayınca ham satır şablonun renkleriyle açılır.
  */
 export default function OkunanKagitlar({
   satirlar,
@@ -70,14 +70,14 @@ export default function OkunanKagitlar({
     <div data-rehber="sinav1-okunan" className="mt-5 rounded-xl border border-slate-200">
       <button className="flex w-full items-center gap-2 px-4 py-3 text-left" onClick={() => setAcik((a) => !a)} aria-expanded={acik}>
         {acik ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-        <span className="font-semibold">Okunan Kağıtlar</span>
+        <span className="font-semibold">Okunan Kâğıtlar</span>
         <span className="text-sm text-selcuk-metin-soluk">({satirlar.length} satır)</span>
         {sorunluSayisi > 0 ? (
           <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-            <AlertTriangle className="h-3.5 w-3.5" /> {sorunluSayisi} kağıt kontrol edilmeli
+            <AlertTriangle className="h-3.5 w-3.5" /> {sorunluSayisi} kâğıt kontrol edilmeli
           </span>
         ) : (
-          <span className="ml-auto rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Sorunlu kağıt yok</span>
+          <span className="ml-auto rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Sorunlu kâğıt yok</span>
         )}
       </button>
 
@@ -85,7 +85,7 @@ export default function OkunanKagitlar({
         <div className="border-t border-slate-100 p-4">
           <p className="text-sm text-selcuk-metin-soluk">
             Kaydetmeden önce dosyanın doğru okunduğunu kontrol edin: numaralar, adlar ve cevaplar kendi sütununda görünmelidir.
-            Bir satıra tıklayınca dosyadaki hâli şablonun renkleriyle açılır. İşaretli kağıtlar kaydı engellemez; numarası okunamayanlar
+            Bir satıra tıklayınca dosyadaki hâli şablonun renkleriyle açılır. İşaretli kâğıtlar kaydı engellemez; numarası okunamayanlar
             3. adımda (Veri Eşleştirme) eşleştirilir.
           </p>
 
@@ -97,7 +97,7 @@ export default function OkunanKagitlar({
                 placeholder="Numara veya ad ara"
                 value={arama}
                 onChange={(e) => setArama(e.target.value)}
-                aria-label="Kağıtlarda ara"
+                aria-label="Kâğıtlarda ara"
               />
             </label>
             <label className="flex items-center gap-2 text-sm">
@@ -163,7 +163,7 @@ export default function OkunanKagitlar({
                   )
                 })}
                 {gosterilen.length === 0 && (
-                  <tr><td colSpan={7} className="px-3 py-6 text-center text-sm text-selcuk-metin-soluk">Aramaya uyan kağıt yok.</td></tr>
+                  <tr><td colSpan={7} className="px-3 py-6 text-center text-sm text-selcuk-metin-soluk">Aramaya uyan kâğıt yok.</td></tr>
                 )}
               </tbody>
             </table>

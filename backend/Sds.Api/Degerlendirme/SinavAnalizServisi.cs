@@ -5,7 +5,7 @@ using Sds.Api.Domain;
 
 namespace Sds.Api.Degerlendirme;
 
-/// <summary>Analiz raporu ve resmi formun ortak hesaplaması; iki çıktı da aynı sayıları gösterir.</summary>
+/// <summary>Analiz raporu ve resmî formun ortak hesaplaması; iki çıktı da aynı sayıları gösterir.</summary>
 public static class SinavAnalizServisi
 {
     private const string Siklar = "ABCDE";

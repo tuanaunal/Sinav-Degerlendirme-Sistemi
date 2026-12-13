@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-/** Selçuk Üniversitesi resmi amblemi. Dosya bulunamazsa altın daire içinde "SÜ" gösterilir. */
+/** Selçuk Üniversitesi resmî amblemi. Dosya bulunamazsa altın daire içinde "SÜ" gösterilir. */
 export default function SelcukLogo({ boyut = 44 }: { boyut?: number }) {
   const [hata, setHata] = useState(false)
 

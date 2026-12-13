@@ -224,7 +224,7 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
         return File(ms.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"{ders.Kod}_Surekli_Iyilestirme_Kaydi.xlsx");
     }
 
-    /// <summary>MÜDEK kaydının PDF, Word veya Excel hali (Excel: bölümün çok sütunlu kayıt formu).</summary>
+    /// <summary>MÜDEK kaydının PDF, Word veya Excel hâli (Excel: bölümün çok sütunlu kayıt formu).</summary>
     [HttpGet("mudek-kaydi")]
     public async Task<IActionResult> MudekKaydi(int id, string? bicim = null)
     {

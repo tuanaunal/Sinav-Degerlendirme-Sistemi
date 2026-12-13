@@ -356,7 +356,7 @@ function OgrenmeCiktilari({ sinav, geri, anahtaraGit }: { sinav: SinavBilgisi; g
             {cokluSorular.length > 0 && (
               <div className="mt-5 border-t border-slate-100 pt-4">
                 <h3 className="font-semibold">Puan Dağılımı <span className="text-xs font-normal text-selcuk-metin-soluk">(birden fazla çıktıyı ölçen sorular)</span></h3>
-                <div className="mt-2 grid gap-2 lg:grid-cols-2">
+                <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-2">
                   {cokluSorular.map((no) => {
                     const l = soruIliskileri(no)
                     const toplam = toplamPay(l)
