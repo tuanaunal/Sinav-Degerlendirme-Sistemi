@@ -37,7 +37,7 @@ export default function DegerlendirmePlaniKarti({ dersId, sinavGirebilir = false
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <RaporIndir rehber="degerlendirme-plani-indir" yol={`/dersler/${dersId}/degerlendirme-plani/rapor`} etiket="Planı İndir" dosyaAdi="Degerlendirme_Plani" onHata={setIndirHata}
+          <RaporIndir rehber="degerlendirme-plani-indir" yol={`/dersler/${dersId}/degerlendirme-plani/rapor`} etiket="Planı İndir" dosyaAdi="Degerlendirme_Plani" belgeAdi="Değerlendirme Planı" onHata={setIndirHata}
             title="Değerlendirme planı belgesi (PDF, Word, Excel)" />
           {p?.duzenleyebilir && (
             <button data-rehber="degerlendirme-plani-duzenle" className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => setDuzenle(true)}>

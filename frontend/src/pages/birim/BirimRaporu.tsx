@@ -145,7 +145,7 @@ export default function BirimRaporu() {
               </label>
             )}
             <RaporIndir rehber="rapor-indir" yol={raporYolu} etiket="Rapor İndir" birincil
-              dosyaAdi={fakulteGorunumu ? 'Fakulte_Raporu' : 'Bolum_Raporu'} onHata={setIndirHata} title="Ekrandaki rapor (PDF, Word, Excel)" />
+              dosyaAdi={fakulteGorunumu ? 'Fakulte_Raporu' : 'Bolum_Raporu'} belgeAdi={fakulteGorunumu ? 'Fakülte Raporu' : 'Bölüm Raporu'} onHata={setIndirHata} title="Ekrandaki rapor (PDF, Word, Excel)" />
           </div>
         )}
       </div>
@@ -196,8 +196,8 @@ export default function BirimRaporu() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
               <h2 className="font-bold text-selcuk-lacivert">Değerlendirmelerin Tamamlanma Takibi</h2>
               <span className="ml-auto flex items-center gap-4">
-                <RaporIndir baglanti yol={kisimYolu('degerlendirmelerin-tamamlanma-takibi')} etiket="Takibi indir" dosyaAdi="Tamamlanma_Takibi" onHata={setIndirHata} />
-                <RaporIndir baglanti yol={kisimYolu('ders-sonuclari')} etiket="Sonuçları indir" dosyaAdi="Ders_Sonuclari" onHata={setIndirHata} />
+                <RaporIndir baglanti yol={kisimYolu('degerlendirmelerin-tamamlanma-takibi')} etiket="Takibi indir" dosyaAdi="Tamamlanma_Takibi" belgeAdi="Değerlendirmelerin Tamamlanma Takibi" onHata={setIndirHata} />
+                <RaporIndir baglanti yol={kisimYolu('ders-sonuclari')} etiket="Sonuçları indir" dosyaAdi="Ders_Sonuclari" belgeAdi="Ders Sonuçları" onHata={setIndirHata} />
               </span>
               <label data-rehber="rapor-eksikler" className="flex items-center gap-2 text-xs font-semibold text-selcuk-metin-soluk">
                 <input type="checkbox" checked={sadeceEksik} onChange={(e) => setSadeceEksik(e.target.checked)} /> Yalnızca eksik olanlar

@@ -85,13 +85,14 @@ Hesap Yönetimi.
 
 ## 7. Öğretim Elemanı — Analiz ve rapor (3 dk)
 **Ekran:** Analiz Raporu → istatistikler → madde analizi → öğrenme çıktısı başarısı → Örnek Kâğıtlar (sayı seç) → Sınavın
-Değerlendirmesi (yapay zekâ taslağı, düzenle, kaydet) → bir bölümün "İndir" düğmesi → Sınav Raporu (PDF, Word) → İncele ve Gönder.
+Değerlendirmesi (yapay zekâ taslağı, düzenle, kaydet) → bir bölümün "İndir" düğmesi → Sınav Raporu → **Önizle** → PDF veya Word indir → İncele ve Gönder.
 **Söylenecek:**
 - "Ortalama, medyan, standart sapma, başarı oranı; her soru için güçlük ve ayırt edicilik; her öğrenme çıktısının başarısı."
 - "Örnek kâğıtlar: her başarı grubundan kaç kâğıt alınacağını ben seçiyorum, 1 ile 10 arasında. Cevaplar, doğru-yanlış ve puanlar
   raporla indiriliyor."
 - "Sınavın genel değerlendirmesi: yapay zekâ analizdeki sayılara dayanan bir taslak yazıyor, sayılar analizle denetleniyor.
   Ben düzenliyorum, ekliyorum veya tamamen kendim yazıyorum. Yapay zekâ karar vermiyor, destekliyor."
+- "Her belgeyi indirmeden önce 'Önizle' ile ekranda görüyorum."
 - "Raporun tamamını veya yalnızca istediğim bölümü PDF, Word ya da Excel olarak indiriyorum. Belge resmî yazı düzeninde:
   üniversite başlığı, numaralı bölümler, imza alanı."
 - "Rapor bölüm başkanına kendiliğinden gitmiyor. 'İncele ve Gönder' raporun gidecek hâlini ve sistemin bulduğu eksikleri

@@ -40,7 +40,11 @@ export function oturumDusunceCagir(fn: (() => void) | null) {
 
 api.interceptors.response.use(
   (r) => r,
-  (hata: AxiosError) => {
+  async (hata: AxiosError) => {
+    // Dosya isteklerinde hata gövdesi de dosya olarak gelir; sunucunun mesajı okunabilsin diye çözülür
+    if (hata.response?.data instanceof Blob && hata.response.data.type.includes('json')) {
+      try { hata.response.data = JSON.parse(await hata.response.data.text()) } catch { /* mesaj yoksa genel mesaj gösterilir */ }
+    }
     const girisIstegi = hata.config?.url?.includes('/auth/giris')
     if (hata.response?.status === 401 && !girisIstegi) oturumDustu?.()
     return Promise.reject(hata)

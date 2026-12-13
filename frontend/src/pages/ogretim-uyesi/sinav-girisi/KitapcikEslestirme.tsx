@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowDownToLine, BookOpen, Bot, CheckCircle2, Download, FileText, FileUp, KeyRound, ListOrdered, Loader2, RotateCcw, Trash2 } from 'lucide-react'
+import { PdfOnizleDugmesi } from '../../../components/BelgeOnizleme'
 import { Uyari } from '../../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../../lib/api'
 import { tarihSaat } from '../../../lib/bicim'
@@ -177,6 +178,7 @@ function TekKitapcik({ sinav, soruSayisi, k, satirlar, degistir, aCevaplari, cev
               <span className="min-w-0 break-all font-semibold">{d.dosyaAdi}</span>
               <span className="text-xs text-selcuk-metin-soluk">{tarihSaat(d.yuklemeTarihi)} · {d.yukleyenAdi}</span>
               <span className="ml-auto flex gap-1">
+                {d.mimeTuru === 'application/pdf' && <PdfOnizleDugmesi yol={`${yol}/indir?kitapcik=${k}`} ad={d.dosyaAdi} etiket={`${k} kitapçığının soru dosyasını önizle`} />}
                 <button type="button" className="rounded p-1.5 text-slate-500 hover:bg-slate-100" title="İndir" aria-label={`${k} kitapçığının soru dosyasını indir`}
                   onClick={() => { setHata(null); dosyaIndir(`${yol}/indir?kitapcik=${k}`, d.dosyaAdi).catch((e) => setHata(hataMesaji(e))) }}>
                   <Download className="h-4 w-4" />

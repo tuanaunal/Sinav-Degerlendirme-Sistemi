@@ -350,7 +350,7 @@ function DegerlendirmeBolumu({ sinavId, duzenleyebilir }: { sinavId: number; duz
           {yazanMetni(veri.data) && <p className="mt-0.5 text-xs font-semibold text-selcuk-metin-soluk">{yazanMetni(veri.data)}</p>}
         </div>
         <div className="yazdirma-gizle flex flex-wrap items-center gap-2">
-          <RaporIndir yol={`/sinavlar/${sinavId}/analiz/rapor?kisim=sinavin-degerlendirmesi`} etiket="İndir" dosyaAdi="Sinavin_Degerlendirmesi" onHata={setIndirHata}
+          <RaporIndir yol={`/sinavlar/${sinavId}/analiz/rapor?kisim=sinavin-degerlendirmesi`} etiket="İndir" dosyaAdi="Sinavin_Degerlendirmesi" belgeAdi="Sınavın Değerlendirmesi" onHata={setIndirHata}
             title="Kaydedilmiş değerlendirme metnini indir (PDF, Word, Excel)" />
           <button data-rehber="analiz-yz-taslak" className="btn-ikincil" disabled={!veri.data || yzUret.isPending} onClick={() => yzUret.mutate()}
             title="Yapay zekâ sınav istatistiklerinden bir taslak yazar; sayılar analizle karşılaştırılır. Kaydetmeden önce düzenleyebilirsiniz.">

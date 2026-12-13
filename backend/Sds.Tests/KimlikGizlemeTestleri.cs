@@ -101,9 +101,14 @@ public class KimlikGizlemeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
             Assert.Equal(25, metinler.Count(m => System.Text.RegularExpressions.Regex.IsMatch(m, @"^S\d+$")));
         }
 
-        // İndirmeler işlem kaydında
+        // Ekrandaki önizleme PDF döner ve indirmeden ayrı kaydedilir
+        var onizleme = await elif.GetAsync($"/api/sinavlar/{id}/resmi-form?kimlik=acik&bicim=pdf&onizleme=true");
+        Assert.Equal("application/pdf", onizleme.Content.Headers.ContentType!.MediaType);
+
+        // İndirmeler ve önizlemeler işlem kaydında
         var islemler = uygulama.Veritabani().IslemKayitlari.AsNoTracking().Where(k => k.SinavId == id).Select(k => k.Islem).ToList();
         Assert.Contains("Kimlikli resmî form indirildi", islemler);
+        Assert.Contains("Kimlikli resmî form önizlendi", islemler);
         Assert.Contains("Öğrenci performans raporu indirildi", islemler);
     }
 

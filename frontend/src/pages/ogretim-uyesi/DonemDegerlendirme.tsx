@@ -123,7 +123,7 @@ export default function DonemDegerlendirme() {
           <RaporIndir rehber="donem-cikti-raporu" yol={`/dersler/${dersId}/donem/cikti-raporu`} etiket="Çıktı Raporu" dosyaAdi="Ogrenme_Ciktisi_Raporu" onHata={setIndirHata}
             title="Ders öğrenme çıktısı raporu: sınavlara göre ve dönem genelinde çıktı başarısı" />
           {ders.data?.gorevim && (
-            <RaporIndir rehber="donem-kimlikli" yol={`/dersler/${dersId}/donem/rapor?kimlik=acik`} etiket="Kimlikli" dosyaAdi="Donem_Raporu_Kimlikli" onHata={setIndirHata}
+            <RaporIndir rehber="donem-kimlikli" yol={`/dersler/${dersId}/donem/rapor?kimlik=acik`} etiket="Kimlikli" dosyaAdi="Donem_Raporu_Kimlikli" belgeAdi="Kimlikli Dönem Raporu" onHata={setIndirHata}
               title="Kendi arşiviniz için kimlikli dönem raporu; indirme işlem kaydına yazılır" />
           )}
           <button data-rehber="donem-excel" className="btn-ikincil py-1.5" onClick={indir} title="Dört sayfalık ayrıntılı dönem analizi (Excel, öğrenci kimlikleri gizli)"><Download className="h-4 w-4" /> Ayrıntılı Excel</button>
@@ -346,8 +346,8 @@ function OgrenciListesi({ ogrenciler, harfler, harf, setHarf, digerBilesenler, g
         <h2 className="font-bold">Tüm Öğrenci Listesi</h2>
         <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-selcuk-metin-soluk">{liste.length} / {ogrenciler.length} öğrenci</span>
         <span className="yazdirma-gizle ml-auto flex items-center gap-4">
-          <RaporIndir baglanti yol={`${rapor}?kisim=ogrenci-sonuclari`} etiket="İndir" dosyaAdi="Ogrenci_Sonuclari" onHata={onHata} title="Öğrenci listesi, kimlikler gizli (PDF, Word, Excel)" />
-          {kimlikli && <RaporIndir baglanti yol={`${rapor}?kimlik=acik&kisim=ogrenci-sonuclari`} etiket="Kimlikli" dosyaAdi="Ogrenci_Sonuclari_Kimlikli" onHata={onHata}
+          <RaporIndir baglanti yol={`${rapor}?kisim=ogrenci-sonuclari`} etiket="İndir" dosyaAdi="Ogrenci_Sonuclari" belgeAdi="Öğrenci Sonuçları" onHata={onHata} title="Öğrenci listesi, kimlikler gizli (PDF, Word, Excel)" />
+          {kimlikli && <RaporIndir baglanti yol={`${rapor}?kimlik=acik&kisim=ogrenci-sonuclari`} etiket="Kimlikli" dosyaAdi="Ogrenci_Sonuclari_Kimlikli" belgeAdi="Öğrenci Sonuçları (kimlikli)" onHata={onHata}
             title="Kimlikli öğrenci listesi; indirme işlem kaydına yazılır" />}
         </span>
       </div>
@@ -379,7 +379,7 @@ function OgrenciListesi({ ogrenciler, harfler, harf, setHarf, digerBilesenler, g
           </thead>
           <tbody>
             {liste.map((s) => (
-              <tr key={s.ogrenciNo} className="border-b border-slate-100 last:border-0">
+              <tr key={`${s.ogrenciNo} ${s.adSoyad}`} className="border-b border-slate-100 last:border-0">
                 <td className="py-2 pr-3 font-mono text-xs">{s.ogrenciNo}</td>
                 <td className="py-2 pr-3">
                   {s.adSoyad}

@@ -246,7 +246,7 @@ export default function BilesenNotGirisi() {
                 const mevcut = o.puan === null ? '' : String(o.puan)
                 const degisti = deger !== mevcut
                 return (
-                  <tr key={o.ogrenciNo} className={`border-t border-slate-100 ${degisti ? 'bg-amber-50/70' : ''}`}>
+                  <tr key={`${o.ogrenciNo} ${o.adSoyad}`} className={`border-t border-slate-100 ${degisti ? 'bg-amber-50/70' : ''}`}>
                     <td className="px-4 py-1.5 font-mono">{o.ogrenciNo}</td>
                     <td className="px-3 py-1.5">{o.adSoyad}</td>
                     <td className="px-3 py-1.5 text-center">

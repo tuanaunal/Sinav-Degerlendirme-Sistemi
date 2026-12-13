@@ -131,7 +131,7 @@ export default function IslemKayitlari({
               <Lock className="h-3.5 w-3.5" /> Kayıtlar değiştirilemez ve silinemez; şifreler hiçbir kayda yazılmaz.
             </p>
           </div>
-          <RaporIndir rehber={`${rehber}-excel`} yol={`${uc}/rapor?${parametreler()}`} etiket="Kayıtları İndir" dosyaAdi="Islem_Kayitlari" onHata={setIndirHata}
+          <RaporIndir rehber={`${rehber}-excel`} yol={`${uc}/rapor?${parametreler()}`} etiket="Kayıtları İndir" dosyaAdi="Islem_Kayitlari" belgeAdi="İşlem Kayıtları" onHata={setIndirHata}
             title="Süzülen kayıtlar (PDF, Word, Excel). PDF ve Word en yeni 1.000 kaydı içerir." />
         </div>
         {indirHata && <div className="mt-3"><Uyari tur="hata">{indirHata}</Uyari></div>}

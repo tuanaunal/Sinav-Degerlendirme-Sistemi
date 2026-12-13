@@ -118,7 +118,7 @@ Yukarıdan aşağı kaydırarak:
   "Kurallarla üretilen metin her zaman hazır."
 - Üstte **Resmî Form** ve **Sınav Raporu**: "Bölümün Sınav Başarısı Analiz ve Değerlendirme Formu kendiliğinden dolu iniyor.
   Raporlar resmî yazı düzeninde PDF, Word ve Excel olarak iniyor; yalnızca bir bölüm gerekiyorsa başlığındaki **İndir** yeterli."
-  İnen PDF'i açıp gösterin.
+  Menüden **Önizle** deyip belgeyi ekranda gösterin: "Her belge indirilmeden önce burada görülebiliyor."
 - **İncele ve Gönder**: "Rapor bölüm başkanına kendiliğinden gitmiyor. Önce gidecek hâlini ve sistemin bulduğu eksikleri
   görüyorum; 'Raporu inceledim' demeden gönder düğmesi açılmıyor." Denemeyi sürdürecekseniz **Vazgeç** ile kapatın; gönderirseniz
   rapor kilitlenir (**Gönderimi Geri Çek** ile açılır).

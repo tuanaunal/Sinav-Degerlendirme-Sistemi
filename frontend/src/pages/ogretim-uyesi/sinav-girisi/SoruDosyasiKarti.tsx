@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowDownToLine, Bot, ChevronDown, Download, FileText, FileUp, Loader2, Trash2 } from 'lucide-react'
+import { PdfOnizleDugmesi } from '../../../components/BelgeOnizleme'
 import { Uyari } from '../../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../../lib/api'
 import { tarihSaat } from '../../../lib/bicim'
@@ -91,6 +92,7 @@ export function SoruDosyasiKarti({ sinav, aktar }: { sinav: SinavBilgisi; aktar:
             <span className="font-semibold">{d.dosyaAdi}</span>
             <span className="text-xs text-selcuk-metin-soluk">{boyutYaz(d.boyut)} · {tarihSaat(d.yuklemeTarihi)} · {d.yukleyenAdi}</span>
             <span className="ml-auto flex gap-1">
+              {pdf && <PdfOnizleDugmesi yol={`/sinavlar/${sinav.id}/soru-dosyasi/indir`} ad={d.dosyaAdi} etiket="Soru dosyasını önizle" />}
               <button className="rounded p-1.5 text-slate-500 hover:bg-slate-100" title="İndir" aria-label="Soru dosyasını indir"
                 onClick={() => { setHata(null); dosyaIndir(`/sinavlar/${sinav.id}/soru-dosyasi/indir`, d.dosyaAdi).catch((e) => setHata(hataMesaji(e))) }}>
                 <Download className="h-4 w-4" />

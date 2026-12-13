@@ -265,7 +265,11 @@ Raporlarda ve indirilen işlem kayıtlarında yapay zekâ veya model adı geçme
 **Bölüm bölüm indirme ve diğer belgeler:** Sınav analizi, dönem değerlendirme ve birim raporu ekranlarında bölüm başlıklarının
 yanındaki "İndir" düğmesi yalnızca o bölümü indirir (API'de `kisim`, ör. `soru-analizi`). Resmî form, sınav ve bileşen not listeleri,
 değerlendirme planı, ders bilgi formu (Bologna), soru bankası, MÜDEK kaydı, birim ders listesi ve işlem kayıtları da PDF, Word ve
-Excel olarak iner. Kimlikli not listelerini yalnızca ders ekibi açık görür; işlem kayıtlarının PDF ve Word hali en yeni 1.000 kayıttır.
+Excel olarak iner. Kimlikli not listelerini yalnızca ders ekibi açık görür; işlem kayıtlarının PDF ve Word hâli en yeni 1.000 kayıttır.
+
+**Önizleme:** Bütün indirme menülerinin ilk seçeneği "Önizle"dir; belge indirilmeden, PDF görünümüyle aynı sayfada açılır ve oradan
+PDF, Word veya Excel olarak indirilebilir. Yüklenen PDF soru dosyaları da göz simgesiyle açılır. Kimlikli belgelerin önizlemesi de
+işlem kaydına yazılır (API'de `onizleme=true`, kayıtta "önizlendi").
 
 **Sürekli iyileştirme (MÜDEK):** Ders sayfasında, ders kodunun tüm dönemlerindeki önlemler listelenir: görülen sorun, hedef
 (öğrenme çıktısı, program çıktısı veya genel), kararlaştırılan önlem, uygulama dönemi, önceki başarı ve uygulama dönemindeki dönem

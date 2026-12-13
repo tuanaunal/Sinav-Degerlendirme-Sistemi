@@ -82,6 +82,9 @@ public class IslemGunlugu(SdsDbContext db, IHttpContextAccessor erisim)
         if (kullanici is null && http?.User.Identity?.IsAuthenticated == true)
             kullanici = await db.Kullanicilar.AsNoTracking().FirstOrDefaultAsync(k => k.Id == http.User.KullaniciId());
 
+        // Belge ekranda önizlendiğinde de kayıt yazılır; indirmeden ayırt edilir
+        if (http?.Request.Method == HttpMethods.Get && http.Request.Query["onizleme"] == "true") islem = islem.Replace("indirildi", "önizlendi");
+
         db.IslemKayitlari.Add(new IslemKaydi
         {
             KullaniciId = kullanici?.Id,

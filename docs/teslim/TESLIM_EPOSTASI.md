@@ -63,8 +63,8 @@ Proje incelemesinde bize özel ilettiğiniz 12 not için yapılanlar aynı belge
 - Yapay zekâ API anahtarı arayüzden girilip değiştirilebiliyor; şifreli saklanıyor.
 - Dekanlık ekranı "Dekanlık İşlemleri" ve "Bölümleri İzleme" olarak ikiye ayrıldı. Optik form şablonlarını ve harf notu kurallarını
   dekanlık belirliyor.
-- Raporların tamamı ve her bölümü resmî yazı düzeninde PDF, Word ve Excel olarak indiriliyor. Raporlarda yapay zekâ ibaresi
-  geçmiyor.
+- Raporların tamamı ve her bölümü resmî yazı düzeninde PDF, Word ve Excel olarak indiriliyor; her belge indirilmeden önce
+  "Önizle" ile ekranda görülebiliyor. Raporlarda yapay zekâ ibaresi geçmiyor.
 
 **6. Sesli tanıtım videosu**
 [Google Drive bağlantısı] (bağlantının erişime açık olduğu kontrol edildi)
