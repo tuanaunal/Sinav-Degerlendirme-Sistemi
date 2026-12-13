@@ -4,6 +4,7 @@
 Çalıştırma (depo kökünden): python araclar/Sds.FakulteVerisi/veri/bologna_excel.py
 """
 import json
+import shutil
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -51,4 +52,6 @@ for d in dersler:
 kitap.remove(kitap["Sheet"])
 cikti = KOK / "ornek-veriler" / "Bologna_Yedek_Ders_Listesi_Bilgisayar_Muhendisligi.xlsx"
 kitap.save(cikti)
+# Sistem de aynı dosyayı taşır ("Hazır Listeyle Karşılaştır" düğmesi)
+shutil.copyfile(cikti, KOK / "backend" / "Sds.Api" / "Kaynaklar" / "bologna-hazir-liste.xlsx")
 print(cikti.name, len(dersler), "ders,", cs.max_row - 1, "öğrenme çıktısı")

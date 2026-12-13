@@ -94,6 +94,28 @@ public class BolognaSertifikaTestleri
     }
 }
 
+/// <summary>"Hazır Listeyle Karşılaştır": yalnızca ait olduğu programın bölüm başkanına, tarihiyle sunulur.</summary>
+public class BolognaHazirListeTestleri(BolognaUygulamasi uygulama) : IClassFixture<BolognaUygulamasi>
+{
+    [Fact]
+    [Trait("Kabul", "K3")]
+    public async Task HazirListe_YalnizKendiProgramindaBaskanaAcik_OrnekDosyaylaAyni()
+    {
+        const string yol = "/api/birim/bologna/hazir-liste";
+        var baskan = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
+        var elif = await uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
+        async Task<string?> Kaydet(string kod) => (await (await baskan.PutAsJsonAsync("/api/birim/bologna/kaynak", new BolognaKaynakKaydi(kod)))
+            .Content.ReadFromJsonAsync<BolognaKaynakBilgisi>())!.HazirListeTarihi;
+
+        Assert.Null(await Kaydet("teknoloji_fakultesi-makine_muhendisligi"));
+        Assert.Equal(HttpStatusCode.NotFound, (await baskan.GetAsync(yol)).StatusCode);
+
+        Assert.Equal("2026-12-09", await Kaydet(BaslangicVerisi.VarsayilanBolognaKodu));
+        Assert.Equal(HttpStatusCode.Forbidden, (await elif.GetAsync(yol)).StatusCode);
+        Assert.Equal(await OrnekDosya.Icerik("Bologna_Yedek_Ders_Listesi_Bilgisayar_Muhendisligi.xlsx").ReadAsByteArrayAsync(), await baskan.GetByteArrayAsync(yol));
+    }
+}
+
 /// <summary>ornek-veriler/Bologna_Yedek_…xlsx: Bologna Bilgi Paketi'nin Excel kopyası; ilk kurulumdaki program çıktılarıyla eksiksiz okunur.</summary>
 public class BolognaYedekDosyaTestleri
 {

@@ -75,9 +75,12 @@ Sistemde ayrıca her ekranda "Rehber" düğmesiyle açılan tanıtım turu ve t�
 
 **8. Tamamlanamayan veya sınırlı işlevler**
 - Gemini'nin ücretsiz katmanında günlük istek sınırı vardır; sınır dolunca işlemler elle yapılır.
-- Canlı Bologna aktarımı Bologna sitesine erişime bağlıdır; erişilemezse Excel şablonuyla aynı akış kullanılır.
+- Canlı Bologna aktarımı Bologna sitesine erişime bağlıdır. Üniversitenin Bologna sitesinin güvenlik sertifikasının süresi 12 Aralık
+  2026'da dolduğu için canlı okuma geçici olarak yapılamamaktadır (göndermeden önce kontrol edin: site düzeldiyse bu cümleyi silin).
+  Aynı dersler, aynı ekrandaki "Hazır Listeyle Karşılaştır" düğmesiyle (sitenin 9 Aralık 2026 tarihli kopyası) veya Excel
+  şablonuyla aktarılabilir.
 - Üniversitenin kimlik servisine (LDAP) bağlantı hazırdır, servis bilgisi olmadığından kapalıdır.
-- [Varsa diğerleri]
+- Canlı sistem ücretsiz sunucudadır; bir süre kullanılmazsa uyur ve ilk açılış yaklaşık bir dakika sürebilir.
 
 Saygılarımızla,
 [Ad Soyad]

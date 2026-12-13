@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, CloudDownload, Download, FileUp, Globe, Loader2, Save, Upload, UserCheck } from 'lucide-react'
+import { AlertTriangle, BookOpen, CheckCircle2, ChevronDown, ChevronRight, CloudDownload, Download, FileUp, Globe, Loader2, Save, Upload, UserCheck } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import { Uyari } from '../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
@@ -32,7 +32,7 @@ type EkipDurumu = 'Atanacak' | 'Ayni' | 'Farkli' | 'Bulunamadi' | 'Belirsiz'
 
 interface AktarimOnizleme { akademikYil: string; donem: string; ogretimTuru: string; dersler: AktarimSatiri[]; uyarilar: string[] }
 interface AktarimSonucu { acilan: number; guncellenen: number; atlanan: number; uyarilar: string[]; ekipAtanan: number }
-interface BolognaKaynak { adres: string; programKodu: string | null; tamAdres: string | null }
+interface BolognaKaynak { adres: string; programKodu: string | null; tamAdres: string | null; hazirListeTarihi: string | null }
 
 const durumBilgisi: Record<Durum, { ad: string; renk: string; secilebilir: boolean }> = {
   Yeni: { ad: 'Yeni', renk: 'bg-emerald-100 text-emerald-800', secilebilir: true },
@@ -80,9 +80,9 @@ export default function BolognaAktarim() {
   const secilenDonem = donemAnahtari || (varsayilan ? `${varsayilan.akademikYil}|${varsayilan.donem}` : '')
   const [yil, donem] = secilenDonem.split('|')
 
-  const form = (secilenler?: string[]) => {
+  const form = (secilenler?: string[], d: File | null = dosya) => {
     const f = new FormData()
-    f.append('dosya', dosya!)
+    f.append('dosya', d!)
     f.append('akademikYil', yil)
     f.append('donem', donem)
     f.append('ogretimTuru', ogretimTuru)
@@ -92,7 +92,16 @@ export default function BolognaAktarim() {
   }
 
   const onizle = useMutation({
-    mutationFn: async () => (await api.post<AktarimOnizleme>('/birim/bologna/onizle', form())).data,
+    /** hazir: dosya seçmek yerine Bologna sitesinin sistemdeki hazır kopyası karşılaştırılır */
+    mutationFn: async ({ hazir }: { hazir: boolean }) => {
+      let d = dosya
+      if (hazir) {
+        const { data } = await api.get<Blob>('/birim/bologna/hazir-liste', { responseType: 'blob' })
+        d = new File([data], 'Bologna_Hazir_Ders_Listesi.xlsx')
+        setDosya(d)
+      }
+      return (await api.post<AktarimOnizleme>('/birim/bologna/onizle', form(undefined, d))).data
+    },
     onSuccess: (o) => {
       setKaynakTuru('excel')
       setOnizleme(o)
@@ -179,6 +188,20 @@ export default function BolognaAktarim() {
           {canliOnizle.isError && <div className="mt-2"><Uyari tur="hata">{hataMesaji(canliOnizle.error)}</Uyari></div>}
         </div>
 
+        {kaynak.data?.hazirListeTarihi && (
+          <div data-rehber="bologna-aktarim-hazir" className="rounded-lg border border-slate-200 p-4">
+            <h2 className="flex items-center gap-2 font-semibold text-selcuk-lacivert"><BookOpen className="h-4 w-4" /> Hazır ders listesiyle (Bologna'ya ulaşılamazsa)</h2>
+            <p className="mt-0.5 text-xs text-selcuk-metin-soluk">
+              Bölümün Bologna sayfasının {new Date(kaynak.data.hazirListeTarihi).toLocaleDateString('tr-TR')} tarihli kopyası sistemde hazırdır; dosya yüklemeniz gerekmez.
+              Dersler, öğrenme çıktıları ve öğretim elemanları aynı karşılaştırma ekranına gelir.
+            </p>
+            <button className="btn-ikincil mt-3" disabled={!secilenDonem || onizle.isPending} onClick={() => onizle.mutate({ hazir: true })}>
+              {onizle.isPending && onizle.variables?.hazir ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookOpen className="h-4 w-4" />} Hazır Listeyle Karşılaştır
+            </button>
+            {onizle.isError && onizle.variables?.hazir && <div className="mt-2"><Uyari tur="hata">{hataMesaji(onizle.error)}</Uyari></div>}
+          </div>
+        )}
+
         <div data-rehber="bologna-aktarim-excel" className="rounded-lg border border-slate-200 p-4">
           <h2 className="font-semibold text-selcuk-lacivert">Excel şablonuyla (Bologna'ya ulaşılamazsa)</h2>
           <div className="mt-3 flex flex-wrap items-end gap-3">
@@ -189,12 +212,12 @@ export default function BolognaAktarim() {
             <FileUp className="h-4 w-4" /> {dosya ? dosya.name : 'Dosya Seç (.xlsx)'}
           </button>
           <input ref={dosyaGirdisi} type="file" accept=".xlsx" className="hidden" onChange={(e) => { setDosya(e.target.files?.[0] ?? null); setOnizleme(null); e.target.value = '' }} />
-          <button className="btn-birincil" disabled={!dosya || !secilenDonem || onizle.isPending} onClick={() => onizle.mutate()}>
-            {onizle.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Karşılaştır
+          <button className="btn-birincil" disabled={!dosya || !secilenDonem || onizle.isPending} onClick={() => onizle.mutate({ hazir: false })}>
+            {onizle.isPending && !onizle.variables?.hazir ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Karşılaştır
           </button>
           </div>
           <p className="mt-2 text-xs text-selcuk-metin-soluk">Şablon bölümün mevcut derslerinin en son bilgileriyle doludur; düzenleyip yükleyin.</p>
-          {onizle.isError && <div className="mt-2"><Uyari tur="hata">{hataMesaji(onizle.error)}</Uyari></div>}
+          {onizle.isError && !onizle.variables?.hazir && <div className="mt-2"><Uyari tur="hata">{hataMesaji(onizle.error)}</Uyari></div>}
         </div>
       </section>
 
@@ -212,7 +235,7 @@ export default function BolognaAktarim() {
       {onizleme && (
         <section data-rehber="bologna-aktarim-karsilastirma" className="kart mt-5 overflow-x-auto">
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3">
-            <h2 className="mr-2 font-bold text-selcuk-lacivert">Karşılaştırma <span className="text-xs font-normal text-selcuk-metin-soluk">({kaynakTuru === 'canli' ? 'Bologna sisteminden' : 'Excel şablonundan'})</span></h2>
+            <h2 className="mr-2 font-bold text-selcuk-lacivert">Karşılaştırma <span className="text-xs font-normal text-selcuk-metin-soluk">({kaynakTuru === 'canli' ? 'Bologna sisteminden' : onizle.variables?.hazir ? 'hazır listeden' : 'Excel şablonundan'})</span></h2>
             {(Object.keys(durumBilgisi) as Durum[]).filter((d) => sayilar[d]).map((d) => (
               <span key={d} className={`rounded-full px-2 py-0.5 text-xs font-semibold ${durumBilgisi[d].renk}`}>{durumBilgisi[d].ad}: {sayilar[d]}</span>
             ))}

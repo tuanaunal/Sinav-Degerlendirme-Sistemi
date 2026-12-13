@@ -201,7 +201,16 @@ public class BirimController(SdsDbContext db) : ControllerBase
     {
         if (await BaskanBolumuAsync() is not { } bolum) return StatusCode(403, new { mesaj = BolognaYetkiHatasi });
         return new BolognaKaynakBilgisi(kaynak.Adres, bolum.BolognaProgramKodu,
-            bolum.BolognaProgramKodu is { } k ? $"{kaynak.Adres}/{k}/dersler" : null);
+            bolum.BolognaProgramKodu is { } k ? $"{kaynak.Adres}/{k}/dersler" : null, BolognaHazirListe.Tarih(bolum.BolognaProgramKodu));
+    }
+
+    /// <summary>Bologna sitesine ulaşılamadığında kullanılan hazır ders listesi (sitenin belirli tarihteki Excel kopyası).</summary>
+    [HttpGet("bologna/hazir-liste")]
+    public async Task<IActionResult> BolognaHazirListesi()
+    {
+        if (await BaskanBolumuAsync() is not { } bolum) return StatusCode(403, new { mesaj = BolognaYetkiHatasi });
+        if (BolognaHazirListe.Tarih(bolum.BolognaProgramKodu) is null) return NotFound(new { mesaj = "Bu programın hazır ders listesi yok; Excel şablonunu doldurup yükleyin." });
+        return File(BolognaHazirListe.Icerik(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Bologna_Hazir_Ders_Listesi.xlsx");
     }
 
     /// <summary>
@@ -220,7 +229,7 @@ public class BirimController(SdsDbContext db) : ControllerBase
         await db.SaveChangesAsync();
         HttpContext.IslemHedefAdi(bolum.Ad);
         HttpContext.IslemAyrintisi(kod);
-        return new BolognaKaynakBilgisi(kaynak.Adres, kod, $"{kaynak.Adres}/{kod}/dersler");
+        return new BolognaKaynakBilgisi(kaynak.Adres, kod, $"{kaynak.Adres}/{kod}/dersler", BolognaHazirListe.Tarih(kod));
     }
 
     /// <summary>
@@ -372,7 +381,7 @@ public class BirimController(SdsDbContext db) : ControllerBase
 }
 
 /// <summary>Bologna sunucusu ve bölümün program kodu; TamAdres: programın ders planı sayfası.</summary>
-public record BolognaKaynakBilgisi(string Adres, string? ProgramKodu, string? TamAdres);
+public record BolognaKaynakBilgisi(string Adres, string? ProgramKodu, string? TamAdres, string? HazirListeTarihi);
 public record BolognaKaynakKaydi(string ProgramKodu);
 /// <summary>Canlı aktarım isteği; Secilenler yalnızca uygulamada (aktarılacak ders kodları).</summary>
 public record BolognaCanliIstek(string AkademikYil, string Donem, string? OgretimTuru = null, List<string>? Secilenler = null, bool? EkipAta = null);

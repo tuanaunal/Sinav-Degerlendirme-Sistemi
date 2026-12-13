@@ -80,7 +80,7 @@ Sonuç: 114 öğrenci puanlanır, 1 öğrencinin klasik notu yoktur. Her öğren
 
 `Bologna_Yedek_Ders_Listesi_Bilgisayar_Muhendisligi.xlsx`, bölümün Bologna Bilgi Paketi'nin 9 Aralık 2026 tarihli Excel kopyasıdır:
 61 ders (37 güz, 24 bahar), 545 öğrenme çıktısı, program çıktısı ilişkileri ve dersin öğretim elemanı. Bologna sitesine ulaşılamadığında
-bölüm başkanı bu dosyayı **Bologna'dan Dersleri Getir** ekranında yükler. `araclar/Sds.FakulteVerisi/veri/bologna_excel.py` ile üretilir.
+bölüm başkanı **Bologna'dan Dersleri Getir** ekranında **Hazır Listeyle Karşılaştır** düğmesiyle kullanır (aynı dosya sistemin içindedir). `araclar/Sds.FakulteVerisi/veri/bologna_excel.py` ile üretilir.
 
 ## Bologna toplu aktarım denemesi
 

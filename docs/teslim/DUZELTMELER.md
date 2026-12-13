@@ -272,5 +272,5 @@ API anahtarı yönetim ekranı. Akademik değerlendirme yetkisi olmamalı.
 - **Yapay zekâ kotası:** Gemini'nin ücretsiz katmanında günlük istek sınırı vardır. Sınır dolunca bütün işlemler elle yapılabilir.
 - **Canlı Bologna aktarımı:** Bologna sitesine erişime bağlıdır; erişilemezse Excel şablonuyla aynı akış kullanılır. Üniversitenin
   Bologna sitesinin güvenlik sertifikasının süresi 12 Aralık 2026'da doldu; sertifika yenilenene kadar canlı okuma yapılamaz.
-  Bölümün 61 dersi `ornek-veriler/Bologna_Yedek_Ders_Listesi_Bilgisayar_Muhendisligi.xlsx` dosyasından aynı ekranla aktarılabilir.
+  Bölümün 61 dersi aynı ekrandaki "Hazır Listeyle Karşılaştır" düğmesiyle (sitenin 9 Aralık 2026 tarihli kopyası) aktarılabilir.
 - **Kurumsal kimlik doğrulama (LDAP):** Bağlantı hazırdır ama üniversitenin servis bilgisi olmadığından kapalıdır.

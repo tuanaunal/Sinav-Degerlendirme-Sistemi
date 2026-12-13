@@ -42,9 +42,9 @@ Hesaplar basamak basamak açılır; her kademe yalnızca bir altının hesabın�
 Bölüm başkanı daha sonra **Bologna'dan Dersleri Getir** ile dersleri ve öğretim elemanlarını aktarabilir. Öğretim elemanı hesapları
 önce açılırsa derslerin sorumluları da adlarından eşleştirilip önerilir.
 
-Üniversitenin Bologna sitesi açılmıyorsa (13 Aralık 2026'da sitenin güvenlik sertifikasının süresi dolmuştu) aynı ekrandaki Excel
-yolunu kullanın: `ornek-veriler/Bologna_Yedek_Ders_Listesi_Bilgisayar_Muhendisligi.xlsx` dosyasında Bologna'nın 9 Aralık 2026'daki
-61 dersi (37 güz, 24 bahar), öğrenme çıktıları ve öğretim elemanları hazırdır. Güz ve bahar ayrı ayrı seçilip yüklenir.
+Üniversitenin Bologna sitesi açılmıyorsa (13 Aralık 2026'da sitenin güvenlik sertifikasının süresi dolmuştu) aynı ekrandaki
+**Hazır Listeyle Karşılaştır** düğmesini kullanın; dosya yüklemek gerekmez. Listede Bologna'nın 9 Aralık 2026'daki 61 dersi
+(37 güz, 24 bahar), öğrenme çıktıları ve öğretim elemanları vardır. Güz ve bahar ayrı ayrı seçilip aktarılır.
 
 ## 4. Ücretsiz planın sınırları
 
@@ -61,7 +61,7 @@ yolunu kullanın: `ornek-veriler/Bologna_Yedek_Ders_Listesi_Bilgisayar_Muhendisl
 |---|---|
 | Derleme hatası (Events / Logs) | Aynı imaj her gönderimde GitHub Actions'ta da derlenip denenir; CI yeşilse Render'da **Manual Deploy → Clear build cache & deploy** deneyin. |
 | `Jwt:Anahtar en az 32 bayt olmalıdır` | Environment sekmesinde `Jwt__Anahtar` tanımlı olmalı (Blueprint rastgele üretir). |
-| Bologna "güvenlik sertifikası geçersiz" diyor | Sorun üniversitenin sitesindedir; sertifika yenilenince düğme kendiliğinden çalışır. O zamana kadar Excel yolunu kullanın (3. bölüm). |
+| Bologna "güvenlik sertifikası geçersiz" diyor | Sorun üniversitenin sitesindedir; sertifika yenilenince düğme kendiliğinden çalışır. O zamana kadar **Hazır Listeyle Karşılaştır** düğmesini kullanın (3. bölüm). |
 | Yapay zekâ "anahtar yok" diyor | Bilgi işlem hesabıyla **Yapay Zekâ → API Anahtarları** bölümünden anahtarı girin. |
 | Geçici yönetici şifresi kayboldu | Veritabanında yönetici zaten var. Sıfırlamak için veritabanını silip yeniden oluşturmak gerekir; bu yüzden şifreyi ilk girişte hemen değiştirin. |
 

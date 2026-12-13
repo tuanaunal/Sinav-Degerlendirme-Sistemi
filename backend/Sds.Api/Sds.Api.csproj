@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Kaynaklar\selcuk-logo.png" LogicalName="selcuk-logo.png" />
+    <EmbeddedResource Include="Kaynaklar\bologna-hazir-liste.xlsx" LogicalName="bologna-hazir-liste.xlsx" />
   </ItemGroup>
 
 </Project>

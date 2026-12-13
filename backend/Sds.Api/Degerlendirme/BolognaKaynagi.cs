@@ -72,9 +72,26 @@ public class SelcukBolognaKaynagi(HttpClient http, IMemoryCache onbellek, Bologn
             // Sunucunun güvenlik sertifikası doğrulanamıyorsa bağlantı bilerek kurulmaz; neden ayrıca yazılır
             if (e.InnerException is System.Security.Authentication.AuthenticationException)
                 throw new BolognaErisimHatasi("Üniversitenin Bologna sitesinin güvenlik sertifikası geçersiz veya süresi dolmuş. Bu yüzden site şu an güvenle okunamıyor; " +
-                                              "sertifika yenilenince düğme kendiliğinden çalışır. Beklemeden ilerlemek için aşağıdaki Excel dosyasıyla aktarım yolunu kullanın.", e);
-            throw new BolognaErisimHatasi("Bologna sistemine ulaşılamadı. Biraz sonra tekrar deneyin veya Excel şablonuyla aktarın.", e);
+                                              "sertifika yenilenince düğme kendiliğinden çalışır. Beklemeden ilerlemek için aşağıdaki hazır listeyi veya Excel şablonunu kullanın.", e);
+            throw new BolognaErisimHatasi("Bologna sistemine ulaşılamadı. Biraz sonra tekrar deneyin veya aşağıdaki hazır listeyi ya da Excel şablonunu kullanın.", e);
         }
+    }
+}
+
+/// <summary>
+/// Bologna Bilgi Paketi'nin sistemle gelen Excel kopyası. Siteye ulaşılamadığında bölüm başkanı canlı okuma yerine bunu kullanır;
+/// tarihi ekranda yazılır, yalnızca ait olduğu programda sunulur ve aynı karşılaştırma/onay akışından geçer.
+/// </summary>
+public static class BolognaHazirListe
+{
+    public static string? Tarih(string? programKodu) => programKodu == Data.BaslangicVerisi.VarsayilanBolognaKodu ? "2026-12-09" : null;
+
+    public static byte[] Icerik()
+    {
+        using var akis = typeof(BolognaHazirListe).Assembly.GetManifestResourceStream("bologna-hazir-liste.xlsx")!;
+        using var ms = new MemoryStream();
+        akis.CopyTo(ms);
+        return ms.ToArray();
     }
 }
 

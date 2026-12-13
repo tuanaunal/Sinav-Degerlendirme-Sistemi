@@ -423,7 +423,7 @@ Liste iki yoldan gelir: **Bologna sisteminden (canlı)** — bölümün Bologna 
 `https://bolognayeni.selcuk.edu.tr/teknoloji_fakultesi-bilgisayar_muhendisligi/dersler`) bir kez kaydedilir, "Bologna'dan Getir"
 düğmesi ders listesini, öğrenme çıktılarını ve program çıktısı ilişkilerini doğrudan sitedeki ders sayfalarından okur (yalnızca
 `Bologna:Adres` ayarındaki sunucuya bağlanılır; sonuç 10 dakika önbelleğe alınır). Site ulaşılamazsa aynı karşılaştırma
-**Excel şablonuyla** yapılır (bölümün gerçek ders listesi: `ornek-veriler/Bologna_Yedek_Ders_Listesi_Bilgisayar_Muhendisligi.xlsx`).
+**Hazır Listeyle Karşılaştır** düğmesiyle (sitenin sistemle gelen tarihli kopyası) veya **Excel şablonuyla** yapılır.
 İlk kurulumda Bilgisayar Mühendisliği'nin adresi ve program çıktıları hazır gelir. Bologna sitesi program çıktısı katkısını düzey olarak vermediği için canlı aktarımda ilişkili
 çıktıların katkısı varsayılan değerle (ilk ilişki 4, diğerleri 3) gelir; ders sayfasındaki Bologna Bilgileri ekranında düzeltilebilir.
 Sınav analizi ve dönem raporunda her program çıktısının başarısı, katkı veren öğrenme çıktılarının başarılarının katkı
