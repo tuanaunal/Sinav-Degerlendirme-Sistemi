@@ -18,10 +18,9 @@ yönetim yetkisiyle erişmemeli; yardımcı öğretim elemanı yalnızca atandı
 
 **Yapılan düzeltme:**
 - Üç akademik rol yönergedeki tanımlarla uygulandı. Ayrıca isteğe bağlı **Bilgi İşlem** rolü var (madde 12).
-  - **Dekanlık:** dönem açma, kapatma ve arşivleme; bölümler ve bölüm başkanları; optik form şablonları; harf notu ve
-    notlandırma kuralları; öğrencilerin KVKK talepleri. Tanımlar fakültenin bütün bölümlerinde geçerlidir.
+  - **Dekanlık:** dönem açma, kapatma ve arşivleme; bölümler ve bölüm başkanları; öğrencilerin KVKK talepleri.
   - **Bölüm başkanı:** Bologna'dan ders aktarma, derslere öğretim elemanı ve sorumlu atama, bölümünün öğretim elemanı
-    hesaplarını yönetme. Yalnızca kendi bölümünde çalışır.
+    hesaplarını yönetme, harf notu ve notlandırma kuralları, optik form şablonları. Yalnızca kendi bölümünde çalışır.
   - **Öğretim elemanı:** yalnızca ekibinde olduğu derslerin sınav, not, çıktı eşleştirmesi ve raporlarını yönetir.
 - Hesaplar basamaklıdır: herkes yalnızca bir alt basamağın hesaplarını açar, düzenler ve şifresini sıfırlar.
 - Dersin sorumlusu derse **yardımcı öğretim elemanı** ekleyip çıkarabilir. Yardımcı o dersin sınav ve değerlendirme işlemlerinin
@@ -32,7 +31,7 @@ yönetim yetkisiyle erişmemeli; yardımcı öğretim elemanı yalnızca atandı
   (403/404 döner).
 
 **Son durum:** Tamamlandı. Başka bölümün dersine/hesabına, başka öğretim elemanının dersine ve yardımcının başka derslere
-erişememesi testlerle doğrulanıyor (`RolTestleri`, `YardimciTestleri`, `FakulteKapsamiTestleri`, `DekanlikYonetimiTestleri`, `HesapYonetimiTestleri`).
+erişememesi testlerle doğrulanıyor (`RolTestleri`, `YardimciTestleri`, `BolumKapsamiTestleri`, `DekanlikYonetimiTestleri`, `HesapYonetimiTestleri`).
 `YetkiKapsamiTestleri` ayrıca giriş denetimi olmayan uç nokta kalmadığını denetler.
 
 ### 2. Kullanıcı şifreleri ve ilk giriş
@@ -250,7 +249,7 @@ API anahtarı yönetim ekranı. Akademik değerlendirme yetkisi olmamalı.
 | 8 | Her analiz PDF veya Word olarak, resmî Selçuk düzeninde indirilebilmeli. | Raporların tamamı ve her bölümü ayrı ayrı PDF, Word ve Excel olarak iner; her belge indirilmeden önce "Önizle" ile ekranda görülür. PDF ve Word belgeleri resmî yazı düzenindedir (üniversite başlığı, Times New Roman, imza alanı). | Tamamlandı |
 | 9 | Dekanlık ile bölüm başkanlığı iç içe bir hiyerarşide olmalı. | Dekanlık bölümleri ve bölüm başkanlarını yönetir; seçtiği bölümün başkanının gördüğü ekranı salt okunur açar. | Tamamlandı |
 | 10 | Raporları herkes görmemeli; bölüm başkanı ve dekanlık ancak öğretim elemanı onayladıktan sonra görmeli. | Gönderilmeyen raporun yalnızca durumu görünür, sonuçları görünmez. Bileşen notları da dönem raporu gönderilmeden açılmaz. Bölüm ve fakülte ortalamaları yalnızca gönderilmiş raporlardan hesaplanır. Bölüm başkanı ve dekanlık, işlem kayıtlarında da öğrencinin adını görmez; numarası maskelidir. | Tamamlandı |
-| 11 | Optik form şablonlarını ve harf notu kurallarını dekanlık belirlemeli. | İkisi de bilgi işlemden alınıp **Dekanlık İşlemleri**'ne taşındı; tanımlar fakültenin bütün bölümlerinde geçerlidir. | Tamamlandı |
+| 11 | Optik form şablonları ve harf notu kuralları derslerle ilgili olduğu için bölüm başkanında olmalı. | İkisi de bilgi işlem ve dekanlık ekranlarından alınıp bölüm başkanının **Bölüm Yönetimi** ekranına taşındı. Her bölüm başkanı yalnızca kendi bölümünün kurallarını ve şablonlarını belirler; diğer bölümler etkilenmez. | Tamamlandı |
 | 12 | Dekanlık ekranı işlemler ve izleme olarak ayrılmalı. | Ekran iki bölümdür: **Dekanlık İşlemleri** (yönetim) ve **Bölümleri İzleme** (salt okunur). İsteyen dekanlık yalnızca işlemler bölümünü kullanabilir (Ekran Tercihi). | Tamamlandı |
 
 ---

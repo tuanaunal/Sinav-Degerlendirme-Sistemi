@@ -168,7 +168,10 @@ Yukarıdan aşağı kaydırarak:
   Onaylamadan hiçbir şey değişmez." **Seçilenleri Aktar'a basmayın.**
 - **Bölüm Raporu ve Tamamlanma Takibi**: "Hangi dersin değerlendirmesinin eksik olduğu adım adım. **Yalnızca eksik olanlar** ile takip
   listesi çıkıyor; rapor PDF, Word, Excel iniyor."
-- (Kısaca) kullanıcı menüsü → **Hesap Yönetimi → Şifre Sıfırlama**: "Bölümündeki hocaların şifre taleplerini bölüm başkanı onaylıyor."
+- (Kısaca) kullanıcı menüsü → **Bölüm Yönetimi → Şifre Sıfırlama**: "Bölümündeki hocaların şifre taleplerini bölüm başkanı onaylıyor."
+- **Bölüm Yönetimi → Notlandırma Kuralları**: "Vize-final ağırlıkları, harf aralıkları, eşikler yönetmeliğe göre ve sürümlü: yeni sürüm yürürlük
+  döneminden itibaren uygulanıyor, geçmiş dönemlerin hesabı değişmiyor. Yalnızca bu bölümü etkiliyor."
+- **Optik Form Ayarları**: "Farklı optik formlar şablon olarak tanımlanıyor; dosyayla denenip alanların doğru okunduğu görülüyor."
 
 ---
 
@@ -180,9 +183,6 @@ Yukarıdan aşağı kaydırarak:
   bölümünü kapatabiliyor."
 - **Dekanlık İşlemleri → Bölüm Başkanları**: "Dekanlık bölüm başkanını belirliyor; bölüm başkanı da öğretim elemanlarını. Herkes
   yalnızca bir altını yönetiyor."
-- **Notlandırma Kuralları**: "Vize-final ağırlıkları, harf aralıkları, eşikler yönetmeliğe göre ve sürümlü: yeni sürüm yürürlük
-  döneminden itibaren uygulanıyor, geçmiş dönemlerin hesabı değişmiyor."
-- **Optik Form Ayarları**: "Farklı optik formlar şablon olarak tanımlanıyor; dosyayla denenip alanların doğru okunduğu görülüyor."
 - **KVKK**: "Öğrencinin kişisel veri dökümü, kimliğin anonimleştirilmesi ve saklama süresi dolanların toplu anonimleştirilmesi."
 - **Bölümleri İzleme**: "Bölüm başkanının gördüğü ekran, salt okunur. Gönderilmeyen raporun sonucu dekanlığa da görünmüyor."
 - **Fakülte Raporu ve Tamamlanma Takibi**: "Hangi dersin raporunun gönderildiği adım adım; ağırlıklı ortalama, hedefin altında

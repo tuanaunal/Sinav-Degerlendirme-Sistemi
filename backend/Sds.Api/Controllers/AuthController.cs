@@ -13,7 +13,7 @@ public record SifremiUnuttumIstegi(string Eposta);
 
 public record KullaniciBilgisi(
     int Id, string TamAd, string Unvan, string Ad, string Soyad, string Eposta,
-    string Rol, bool SifreDegistirmeli, string? Birim = null, bool BolumIzleme = true);
+    string Rol, bool SifreDegistirmeli, string? Birim = null, bool BolumIzleme = true, int? BolumId = null);
 /// <summary>Dekanlığın ekran tercihi: yalnızca Dekanlık İşlemleri (false) veya Bölümleri İzleme ile birlikte (true).</summary>
 public record EkranTercihi(bool BolumIzleme);
 
@@ -177,6 +177,6 @@ public class AuthController(SdsDbContext db, TokenServisi tokenServisi, IslemGun
         await db.Entry(k).Reference(x => x.Bolum).LoadAsync();
         await db.Entry(k).Reference(x => x.Fakulte).LoadAsync();
         return new(k.Id, k.TamAd, k.Unvan, k.Ad, k.Soyad, k.Eposta, k.Rol.ToString(), k.SifreDegistirmeli,
-            k.Fakulte?.Ad ?? k.Bolum?.Ad, k.BolumIzleme);
+            k.Fakulte?.Ad ?? k.Bolum?.Ad, k.BolumIzleme, k.BolumId);
     }
 }

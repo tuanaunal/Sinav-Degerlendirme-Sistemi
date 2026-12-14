@@ -17,14 +17,14 @@ public record OptikAlanBilgisi(string Alan, int Baslangic, int? Bitis);
 /// <summary>SurumNo: şablonun güncel sürümü (alan konumları her değiştiğinde artar).</summary>
 public record OptikSablonBilgisi(
     int Id, string Ad, string? Aciklama, bool Varsayilan, int KullananSinavSayisi, List<OptikAlanBilgisi> Alanlar, int SurumNo = 0,
-    int? FakulteId = null, string? FakulteAdi = null);
+    int? FakulteId = null, string? FakulteAdi = null, int? BolumId = null, string? BolumAdi = null);
 
-/// <summary>FakulteId: boşsa ortak şablon (yalnızca yönetici); dekanlık yalnızca kendi fakültesine şablon ekler.</summary>
-public record OptikSablonKaydi(string Ad, string? Aciklama, List<OptikAlanBilgisi> Alanlar, int? FakulteId = null);
+/// <summary>BolumId: verilmezse bölüm başkanının kendi bölümü; başka bölüme şablon eklenemez.</summary>
+public record OptikSablonKaydi(string Ad, string? Aciklama, List<OptikAlanBilgisi> Alanlar, int? BolumId = null);
 
 /// <summary>
 /// Adlandırılmış optik form şablonları. Listeyi tüm kullanıcılar görür (sınav girişinde şablon seçilir);
-/// ekleme, düzenleme ve silme yöneticiye aittir.
+/// ekleme, düzenleme ve silme bölüm başkanına aittir ve yalnızca kendi bölümünün derslerini etkiler.
 /// </summary>
 [ApiController]
 [Route("api/ayarlar/optik-sablonlar")]
@@ -35,15 +35,15 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
         [OptikAlan.OgrenciNo, OptikAlan.AdSoyad, OptikAlan.KitapcikTuru, OptikAlan.SinavTuru, OptikAlan.Cevaplar];
 
     /// <summary>
-    /// Şablonlar: kullanıcı ortak şablonları ve kendi fakültesinin şablonlarını görür (çok fakülteli kullanım).
+    /// Ortak şablonlar ve kullanıcının bölümünün şablonları. dersId verilirse (sınav girişi) kullanıcının değil dersin bölümü esas alınır:
+    /// başka bölümün dersini veren öğretim elemanı o bölümün formlarını görür.
     /// </summary>
     [HttpGet]
-    public async Task<List<OptikSablonBilgisi>> Listele()
+    public async Task<List<OptikSablonBilgisi>> Listele([FromQuery] int? dersId = null)
     {
-        var fakulte = await KullaniciFakultesiAsync(db, User.KullaniciId());
-        var sablonlar = await db.OptikSablonlari.AsNoTracking().Include(s => s.Alanlar).Include(s => s.Fakulte)
-            .Where(s => s.FakulteId == null || s.FakulteId == fakulte)
-            .OrderBy(s => s.FakulteId != null).ThenByDescending(s => s.Varsayilan).ThenBy(s => s.Ad).ToListAsync();
+        var (bolum, fakulte) = await BirimAsync(db, User.KullaniciId(), dersId);
+        var sablonlar = await Kapsamdakiler(db, bolum, fakulte).AsNoTracking().Include(s => s.Alanlar).Include(s => s.Fakulte).Include(s => s.Bolum)
+            .OrderBy(s => s.FakulteId != null).ThenBy(s => s.BolumId != null).ThenByDescending(s => s.Varsayilan).ThenBy(s => s.Ad).ToListAsync();
         var kullanim = await db.Sinavlar.Where(s => s.OptikSablonId != null)
             .GroupBy(s => s.OptikSablonId!.Value).Select(g => new { g.Key, Sayi = g.Count() })
             .ToDictionaryAsync(x => x.Key, x => x.Sayi);
@@ -53,17 +53,17 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Policy = Yetki.DekanlikYonetimi)]
+    [Authorize(Policy = Yetki.BolumYonetimi)]
     [Islem(IslemKategorisi.Ayar, "Optik şablon eklendi")]
     public async Task<ActionResult<OptikSablonBilgisi>> Ekle(OptikSablonKaydi istek)
     {
-        if (await Dogrula(istek, null) is { } hata) return BadRequest(new { mesaj = hata });
-        var fakulteId = (await YonetimKapsami.AlAsync(db, User)).FakulteId;
-        if (istek.FakulteId is { } f && f != fakulteId) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
-        if (!await db.Fakulteler.AnyAsync(x => x.Id == fakulteId)) return BadRequest(new { mesaj = "Fakülte bulunamadı." });
+        var kapsam = await BolumKapsami.AlAsync(db, User);
+        if (kapsam.BolumId == 0) return BadRequest(new { mesaj = BolumKapsami.BolumYokHatasi });
+        if (istek.BolumId is { } b && b != kapsam.BolumId) return StatusCode(403, new { mesaj = BolumKapsami.BolumDisiHatasi });
+        if (await Dogrula(istek, null, kapsam) is { } hata) return BadRequest(new { mesaj = hata });
 
-        // Yeni şablon fakülteye aittir; fakültenin varsayılanı ayrıca seçilir
-        var sablon = new OptikSablon { FakulteId = fakulteId };
+        // Yeni şablon bölüme aittir; bölümün varsayılanı ayrıca seçilir
+        var sablon = new OptikSablon { FakulteId = kapsam.FakulteId, BolumId = kapsam.BolumId };
         Uygula(sablon, istek);
         db.OptikSablonlari.Add(sablon);
         await db.SaveChangesAsync();
@@ -75,14 +75,14 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Policy = Yetki.DekanlikYonetimi)]
+    [Authorize(Policy = Yetki.BolumYonetimi)]
     [Islem(IslemKategorisi.Ayar, "Optik şablon güncellendi")]
     public async Task<ActionResult<OptikSablonBilgisi>> Guncelle(int id, OptikSablonKaydi istek)
     {
-        var sablon = await db.OptikSablonlari.Include(s => s.Alanlar).Include(s => s.Fakulte).FirstOrDefaultAsync(s => s.Id == id);
+        var sablon = await db.OptikSablonlari.Include(s => s.Alanlar).Include(s => s.Fakulte).Include(s => s.Bolum).FirstOrDefaultAsync(s => s.Id == id);
         if (sablon is null) return NotFound(new { mesaj = "Optik şablon bulunamadı." });
         if (await KapsamHatasiAsync(sablon) is { } yetki) return yetki;
-        if (await Dogrula(istek, id) is { } hata) return BadRequest(new { mesaj = hata });
+        if (await Dogrula(istek, id, await BolumKapsami.AlAsync(db, User)) is { } hata) return BadRequest(new { mesaj = hata });
 
         var onceki = AlanOzeti(Bilgi(sablon, 0).Alanlar);
         // Düzenlemeden önceki hâl de sürüm olarak saklanır (sürümü hiç yazılmamış eski şablonlar için)
@@ -109,24 +109,34 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
             .Select(s => new OptikSablonSurumBilgisi(s.SurumNo, DateTime.SpecifyKind(s.Tarih, DateTimeKind.Utc), s.DegistirenAdi, s.SablonAdi, s.Ozet)).ToList();
     }
 
-    /// <summary>Dekanlık yalnızca kendi fakültesinin şablonlarını düzenler; sistemle gelen ortak şablonlar değiştirilemez.</summary>
+    /// <summary>Bölüm başkanı yalnızca kendi bölümünün şablonlarını düzenler; ortak şablonlar değiştirilemez.</summary>
     private async Task<ActionResult?> KapsamHatasiAsync(OptikSablon sablon)
     {
-        var kapsam = await YonetimKapsami.AlAsync(db, User);
-        return sablon.FakulteId == kapsam.FakulteId ? null
-            : StatusCode(403, new { mesaj = sablon.FakulteId == null ? "Ortak şablon sistemle gelir ve değiştirilemez; fakülteniz için yeni şablon ekleyebilirsiniz." : YonetimKapsami.FakulteDisiHatasi });
+        var kapsam = await BolumKapsami.AlAsync(db, User);
+        return sablon.BolumId != null && sablon.BolumId == kapsam.BolumId ? null
+            : StatusCode(403, new { mesaj = sablon.BolumId == null ? "Ortak şablon değiştirilemez; bölümünüz için yeni şablon ekleyebilirsiniz." : BolumKapsami.BolumDisiHatasi });
     }
 
-    /// <summary>Kullanıcının fakültesi: bölümünün fakültesi veya dekanlık hesabının fakültesi.</summary>
-    public static async Task<int?> KullaniciFakultesiAsync(SdsDbContext db, int kullaniciId) =>
-        await db.Kullanicilar.AsNoTracking().Where(k => k.Id == kullaniciId)
-            .Select(k => k.FakulteId ?? (k.Bolum != null ? (int?)k.Bolum.FakulteId : null)).FirstOrDefaultAsync();
+    /// <summary>Şablonların seçileceği bölüm ve fakülte: ders verilmişse (ve kullanıcı dersi görebiliyorsa) dersin, yoksa kullanıcının birimi.</summary>
+    public static async Task<(int? Bolum, int? Fakulte)> BirimAsync(SdsDbContext db, int kullaniciId, int? dersId = null)
+    {
+        if (dersId is { } id && await (await db.GorulebilirDerslerAsync(kullaniciId)).Where(d => d.Id == id)
+                .Select(d => new { d.BolumId, d.Bolum.FakulteId }).FirstOrDefaultAsync() is { } ders)
+            return (ders.BolumId, ders.FakulteId);
+        var k = await db.Kullanicilar.AsNoTracking().Where(x => x.Id == kullaniciId)
+            .Select(x => new { x.BolumId, Fakulte = x.FakulteId ?? (x.Bolum != null ? (int?)x.Bolum.FakulteId : null) }).FirstOrDefaultAsync();
+        return (k?.BolumId, k?.Fakulte);
+    }
+
+    /// <summary>Bölümün kullanabileceği şablonlar: ortak, fakültenin (önceki uygulamadan kalan) ve bölümün kendi şablonları.</summary>
+    private static IQueryable<OptikSablon> Kapsamdakiler(SdsDbContext db, int? bolumId, int? fakulteId) => db.OptikSablonlari
+        .Where(s => (s.FakulteId == null && s.BolumId == null) || (s.BolumId == null && s.FakulteId == fakulteId) || (s.BolumId != null && s.BolumId == bolumId));
 
     private async Task<string> KullaniciAdiAsync() => (await db.Kullanicilar.FindAsync(User.KullaniciId()))?.TamAd ?? "";
 
     /// <summary>Optik dosya yüklenirken öğretim üyesine önce bu şablon seçili gelir.</summary>
     [HttpPost("{id:int}/varsayilan")]
-    [Authorize(Policy = Yetki.DekanlikYonetimi)]
+    [Authorize(Policy = Yetki.BolumYonetimi)]
     [Islem(IslemKategorisi.Ayar, "Varsayılan optik şablon değiştirildi")]
     public async Task<IActionResult> VarsayilanYap(int id)
     {
@@ -134,8 +144,8 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
         var secilen = sablonlar.FirstOrDefault(s => s.Id == id);
         if (secilen is null) return NotFound(new { mesaj = "Optik şablon bulunamadı." });
         if (await KapsamHatasiAsync(secilen) is { } yetki) return yetki;
-        // Varsayılan kendi kapsamında tektir: ortak şablonlar arasında veya fakültenin şablonları arasında
-        foreach (var s in sablonlar.Where(s => s.FakulteId == secilen.FakulteId)) s.Varsayilan = s.Id == id;
+        // Varsayılan kendi kapsamında tektir: yalnızca bölümün şablonları arasında
+        foreach (var s in sablonlar.Where(s => s.BolumId == secilen.BolumId)) s.Varsayilan = s.Id == id;
         await db.SaveChangesAsync();
         HttpContext.IslemHedefAdi(secilen.Ad);
         return Ok(new { mesaj = $"\"{secilen.Ad}\" varsayılan optik şablon yapıldı." });
@@ -143,18 +153,16 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
 
     /// <summary>
     /// Şablonu siler. Daha önce bu şablonla okunmuş sınavların kayıtları etkilenmez; sınav şablonun adını saklar.
-    /// Varsayılan şablon silinemez.
+    /// Bölümün varsayılanı silinirse ortak varsayılan geçerli olur.
     /// </summary>
     [HttpDelete("{id:int}")]
-    [Authorize(Policy = Yetki.DekanlikYonetimi)]
+    [Authorize(Policy = Yetki.BolumYonetimi)]
     [Islem(IslemKategorisi.Ayar, "Optik şablon silindi")]
     public async Task<IActionResult> Sil(int id)
     {
         var sablon = await db.OptikSablonlari.FindAsync(id);
         if (sablon is null) return NotFound(new { mesaj = "Optik şablon bulunamadı." });
         if (await KapsamHatasiAsync(sablon) is { } yetki) return yetki;
-        if (sablon.Varsayilan && sablon.FakulteId == null)
-            return BadRequest(new { mesaj = "Varsayılan şablon silinemez. Önce başka bir şablonu varsayılan yapın." });
 
         db.OptikSablonlari.Remove(sablon);
         await db.SaveChangesAsync();
@@ -178,7 +186,7 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
         }
     }
 
-    private async Task<string?> Dogrula(OptikSablonKaydi? istek, int? id)
+    private async Task<string?> Dogrula(OptikSablonKaydi? istek, int? id, BolumKapsami kapsam)
     {
         if (istek is null) return "Şablon bilgileri gönderilmedi.";
         var ad = (istek.Ad ?? "").Trim();
@@ -186,7 +194,7 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
         if (ad.Length > 100) return "Şablon adı en fazla 100 karakter olabilir.";
         if (istek.Aciklama?.Trim().Length > 300) return "Açıklama en fazla 300 karakter olabilir.";
         var adAnahtari = ad.ToLower();
-        if (await db.OptikSablonlari.AnyAsync(s => s.Id != id && s.Ad.ToLower() == adAnahtari))
+        if (await Kapsamdakiler(db, kapsam.BolumId, kapsam.FakulteId).AnyAsync(s => s.Id != id && s.Ad.ToLower() == adAnahtari))
             return $"\"{ad}\" adında bir şablon zaten var.";
         return AlanlariDogrula(istek.Alanlar);
     }
@@ -233,19 +241,16 @@ public class OptikSablonlarController(SdsDbContext db) : ControllerBase
     private static OptikSablonBilgisi Bilgi(OptikSablon s, int kullanan) => new(
         s.Id, s.Ad, s.Aciklama, s.Varsayilan, kullanan,
         s.Alanlar.OrderBy(a => Array.IndexOf(Sira, a.Alan))
-            .Select(a => new OptikAlanBilgisi(a.Alan.ToString(), a.Baslangic + 1, a.Bitis + 1)).ToList(), 0, s.FakulteId, s.Fakulte?.Ad);
+            .Select(a => new OptikAlanBilgisi(a.Alan.ToString(), a.Baslangic + 1, a.Bitis + 1)).ToList(), 0, s.FakulteId, s.Fakulte?.Ad, s.BolumId, s.Bolum?.Ad);
 
     /// <summary>
-    /// Optik dosyanın okunacağı şablon: id verilmezse varsayılan şablon. Dosya önizleme ve sınav yükleme bunu kullanır.
+    /// Optik dosyanın okunacağı şablon (dosya önizleme ve sınav yükleme kullanır): seçilen şablon bölümün kullanabildiklerinden olmalı;
+    /// seçilmediyse bölümün varsayılanı, yoksa fakültenin, o da yoksa ortak varsayılan.
     /// </summary>
-    /// <summary>
-    /// Seçilen şablon (ortak veya verilen fakültenin şablonu olmalı); seçilmediyse fakültenin varsayılanı, o da yoksa ortak varsayılan.
-    /// </summary>
-    public static async Task<OptikSablon?> SablonGetir(SdsDbContext db, int? id, int? fakulteId = null)
+    public static async Task<OptikSablon?> SablonGetir(SdsDbContext db, int? id, int? bolumId, int? fakulteId)
     {
-        var q = db.OptikSablonlari.AsNoTracking().Include(s => s.Alanlar);
-        if (id is { } sid) return await q.FirstOrDefaultAsync(s => s.Id == sid && (s.FakulteId == null || fakulteId == null || s.FakulteId == fakulteId));
-        return await q.Where(s => s.Varsayilan && (s.FakulteId == fakulteId || s.FakulteId == null))
-            .OrderBy(s => s.FakulteId == null).ThenBy(s => s.Id).FirstOrDefaultAsync();
+        var q = Kapsamdakiler(db, bolumId, fakulteId).AsNoTracking().Include(s => s.Alanlar);
+        if (id is { } sid) return await q.FirstOrDefaultAsync(s => s.Id == sid);
+        return await q.Where(s => s.Varsayilan).OrderBy(s => s.BolumId == null).ThenBy(s => s.FakulteId == null).ThenBy(s => s.Id).FirstOrDefaultAsync();
     }
 }

@@ -80,6 +80,9 @@ builder.Services.AddAuthorization(o =>
     o.AddPolicy(Yetki.DekanlikYonetimi, p => p.RequireAuthenticatedUser()
         .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
         .RequireRole(nameof(KullaniciRolu.Dekanlik)));
+    o.AddPolicy(Yetki.BolumYonetimi, p => p.RequireAuthenticatedUser()
+        .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
+        .RequireRole(nameof(KullaniciRolu.BolumBaskani)));
     o.AddPolicy(Yetki.KayitOkuma, p => p.RequireAuthenticatedUser()
         .RequireAssertion(c => c.User.FindFirst(Yetki.ClaimSifreDegistirmeli)?.Value != "true")
         .RequireRole(nameof(KullaniciRolu.Admin), nameof(KullaniciRolu.Dekanlik)));

@@ -772,6 +772,9 @@ namespace Sds.Api.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int?>("BolumId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("CiktiBasariEsigi")
                         .HasColumnType("integer");
 
@@ -819,6 +822,8 @@ namespace Sds.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BolumId");
 
                     b.HasIndex("FakulteId");
 
@@ -1141,6 +1146,9 @@ namespace Sds.Api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int?>("BolumId")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("FakulteId")
                         .HasColumnType("integer");
 
@@ -1152,10 +1160,10 @@ namespace Sds.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Ad")
-                        .IsUnique();
-
                     b.HasIndex("FakulteId");
+
+                    b.HasIndex("BolumId", "Ad")
+                        .IsUnique();
 
                     b.ToTable("OptikSablonlari");
                 });
@@ -2026,10 +2034,17 @@ namespace Sds.Api.Data.Migrations
 
             modelBuilder.Entity("Sds.Api.Domain.KuralSurumu", b =>
                 {
+                    b.HasOne("Sds.Api.Domain.Bolum", "Bolum")
+                        .WithMany()
+                        .HasForeignKey("BolumId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Sds.Api.Domain.Fakulte", "Fakulte")
                         .WithMany()
                         .HasForeignKey("FakulteId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Bolum");
 
                     b.Navigation("Fakulte");
                 });
@@ -2080,10 +2095,17 @@ namespace Sds.Api.Data.Migrations
 
             modelBuilder.Entity("Sds.Api.Domain.OptikSablon", b =>
                 {
+                    b.HasOne("Sds.Api.Domain.Bolum", "Bolum")
+                        .WithMany()
+                        .HasForeignKey("BolumId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Sds.Api.Domain.Fakulte", "Fakulte")
                         .WithMany()
                         .HasForeignKey("FakulteId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Bolum");
 
                     b.Navigation("Fakulte");
                 });

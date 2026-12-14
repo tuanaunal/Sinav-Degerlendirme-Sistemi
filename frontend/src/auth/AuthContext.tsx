@@ -18,6 +18,8 @@ export interface Kullanici {
   sifreDegistirmeli: boolean
   /** Bölüm (öğretim elemanı, bölüm başkanı) veya fakülte (dekanlık) adı */
   birim: string | null
+  /** Bölüm başkanı ve öğretim elemanının bölümü */
+  bolumId: number | null
   /** Dekanlık tercihi: "Bölümleri İzleme" bölümü de kullanılıyor mu */
   bolumIzleme: boolean
 }
@@ -41,7 +43,7 @@ interface AuthDegeri {
   yoneticiMi: boolean
   /** Hesap ve şifre yönetimi, her kademe yalnızca bir altını: bilgi işlem → dekanlık → bölüm başkanı → öğretim elemanı */
   hesapYonetir: boolean
-  /** Dekanlık İşlemleri: dönemler, bölümler, bölüm başkanları, optik form, notlandırma, KVKK (yalnızca dekanlık) */
+  /** Dekanlık İşlemleri: dönemler, bölümler, bölüm başkanları, KVKK (yalnızca dekanlık) */
   dekanlikYonetir: boolean
 }
 

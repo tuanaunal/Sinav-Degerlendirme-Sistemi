@@ -77,7 +77,7 @@ export default function App() {
         <Route path="/birim/rapor" element={<BirimRaporu />} />
         <Route path="/birim/bologna" element={<BolognaAktarim />} />
       </Route>
-      {/* Yönetim paneli: her kademe yalnızca bir altının hesaplarını yönetir. Dönem, notlandırma, optik form ve KVKK dekanlığa;
+      {/* Yönetim paneli: her kademe yalnızca bir altının hesaplarını yönetir. Dönemler ve KVKK dekanlığa; notlandırma kuralları ve optik form bölüm başkanına;
           fakülteler ve teknik modüller bilgi işleme; işlem ve hata kayıtları ikisine açıktır */}
       <Route element={<KorumaliRota hesapYonetimi />}>
         <Route path="/yonetim" element={<YonetimDuzeni />}>
@@ -89,9 +89,11 @@ export default function App() {
           <Route path="islem-kayitlari" element={<IslemKayitlari />} />
           <Route path="hata-kayitlari" element={<HataKayitlari />} />
           </Route>
-          <Route element={<KorumaliRota dekanlikYonetimi />}>
+          <Route element={<KorumaliRota roller={['BolumBaskani']} />}>
           <Route path="notlandirma" element={<NotlandirmaYonetmeligi />} />
           <Route path="optik-form" element={<OptikFormAyarlari />} />
+          </Route>
+          <Route element={<KorumaliRota dekanlikYonetimi />}>
           <Route path="kvkk" element={<KvkkAraclari />} />
           <Route path="ekran-tercihi" element={<EkranTercihi />} />
           </Route>

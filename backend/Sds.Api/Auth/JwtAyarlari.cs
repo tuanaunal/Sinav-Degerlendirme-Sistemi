@@ -28,10 +28,12 @@ public static class Yetki
     /// <summary>Hesap ve şifre yönetimi: herkes yalnızca bir alt kademenin hesaplarını yönetir (bkz. <see cref="HesapKapsami"/>)</summary>
     public const string HesapYonetimi = "HesapYonetimi";
     /// <summary>
-    /// Dekanlık Yönetimi: dönemler, bölümler, bölüm başkanı ataması, optik form ve notlandırma kuralları, KVKK araçları. Yalnızca
+    /// Dekanlık Yönetimi: dönemler, bölümler, bölüm başkanı ataması, KVKK araçları. Yalnızca
     /// dekanlık, kendi fakültesinde (bkz. <see cref="YonetimKapsami"/>); bilgi işlem fakültenin iç işleyişine karışmaz.
     /// </summary>
     public const string DekanlikYonetimi = "DekanlikYonetimi";
+    /// <summary>Bölüm ayarları: notlandırma kuralları ve optik form şablonları. Yalnızca bölüm başkanı, kendi bölümünde (bkz. <see cref="BolumKapsami"/>)</summary>
+    public const string BolumYonetimi = "BolumYonetimi";
     /// <summary>İşlem ve hata kayıtları: bilgi işlem (hesap ve sistem kayıtları) ve dekanlık (fakültesinin kayıtları)</summary>
     public const string KayitOkuma = "KayitOkuma";
 }

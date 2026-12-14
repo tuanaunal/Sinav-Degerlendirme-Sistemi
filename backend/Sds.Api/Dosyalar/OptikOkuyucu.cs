@@ -157,7 +157,7 @@ public static partial class OptikOkuyucu
             if (harfliNumara > 0) bulgular.Add($"{harfliNumara} kâğıtta öğrenci numarası harf içeriyor");
             throw new DosyaOkumaHatasi(
                 $"Optik dosyası, seçilen optik şablonun düzenine uymuyor; {ogrenciler.Count} kâğıdın {duzensiz} tanesinde alanlar beklenen yerde değil: " +
-                string.Join("; ", bulgular) + ". Dosyanız başka bir optik formla basılmış olabilir: listeden doğru optik şablonu seçin; uygun şablon yoksa dekanlık Optik Form Ayarları'ndan ekleyebilir.");
+                string.Join("; ", bulgular) + ". Dosyanız başka bir optik formla basılmış olabilir: listeden doğru optik şablonu seçin; uygun şablon yoksa bölüm başkanı Optik Form Ayarları'ndan ekleyebilir.");
         }
 
         if (gecersizKitapcik.Count > 0)

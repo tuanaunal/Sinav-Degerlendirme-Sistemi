@@ -12,7 +12,7 @@ const secenekler = [
   },
   {
     deger: false, ad: 'Yalnızca Dekanlık İşlemleri', Ikon: Settings,
-    aciklama: 'Yalnızca kendi işlemleriniz görünür: bölüm başkanları, bölümler, dönemler, notlandırma kuralları ve optik formlar.',
+    aciklama: 'Yalnızca kendi işlemleriniz görünür: bölüm başkanları, bölümler, dönemler ve KVKK talepleri.',
   },
 ]
 

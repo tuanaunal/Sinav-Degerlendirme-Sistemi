@@ -97,7 +97,7 @@ export default function KullaniciMenusu() {
           )}
           {!yoneticiMi && !dekanlikYonetir && hesapYonetir && (
             <Link role="menuitem" to="/yonetim/kullanicilar" className={menuOgesi} onClick={() => setAcik(false)}>
-              <Settings className="h-4 w-4 text-selcuk-mavi" /> Hesap Yönetimi
+              <Settings className="h-4 w-4 text-selcuk-mavi" /> Bölüm Yönetimi
             </Link>
           )}
           <Link role="menuitem" to="/rehber" className={menuOgesi} onClick={() => setAcik(false)}>

@@ -13,7 +13,7 @@ using Sds.Api.Domain;
 namespace Sds.Tests;
 
 /// <summary>
-/// Yönerge: "Arşivlenmiş dönemler yeni ayarlardan etkilenmez", "kesinleşmiş geçmiş sonuçlar kendiliğinden değişmez". Dekanlığın yeni
+/// Yönerge: "Arşivlenmiş dönemler yeni ayarlardan etkilenmez", "kesinleşmiş geçmiş sonuçlar kendiliğinden değişmez". Bölüm başkanının yeni
 /// notlandırma kuralı, kapsadığı dönemde arşiv veya onaylanmış rapor varsa kabul edilmez.
 /// </summary>
 public class KesinlesmisSonucTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulamasi>
@@ -24,19 +24,18 @@ public class KesinlesmisSonucTestleri(TestUygulamasi uygulama) : IClassFixture<T
     [Trait("Kabul", "K7")]
     public async Task OnayliRaporVeyaArsivVarken_AyniDonemeYeniKuralVerilemez_SonrakiDonemeVerilir()
     {
-        var dekanlik = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoDekanlik, "dekanlik.teknoloji10002*");
         var baskan = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
         var simdi = DateTime.UtcNow;
         var (yil, donem) = (AkademikTakvim.AkademikYil(simdi), AkademikTakvim.Donem(simdi));
         using var db = uygulama.Veritabani();
-        var ders = db.Dersler.Include(d => d.Bolum).First(d => d.AkademikYil == yil && d.Donem == donem && d.Bolum.Fakulte.Ad == BaslangicVerisi.VarsayilanFakulte);
-        var harfler = (await dekanlik.GetFromJsonAsync<NotlandirmaBilgisi>("/api/ayarlar/notlandirma"))!.Harfler;
+        var ders = db.Dersler.Include(d => d.Bolum).First(d => d.AkademikYil == yil && d.Donem == donem && d.Bolum.Ad == BaslangicVerisi.VarsayilanBolum);
+        var harfler = (await baskan.GetFromJsonAsync<NotlandirmaBilgisi>("/api/ayarlar/notlandirma"))!.Harfler;
         KuralSurumuKaydi Kayit(DateTime t) => new(t, 20, 80, 60, harfler, "Senato kararı 2026/99");
 
         // Onaylanmış dönem raporu: aynı dönemden geçerli sürüm reddedilir
         ders.DonemRaporDurumu = RaporDurumu.Onaylandi;
         db.SaveChanges();
-        var y = await dekanlik.PostAsJsonAsync(Yol, Kayit(simdi));
+        var y = await baskan.PostAsJsonAsync(Yol, Kayit(simdi));
         Assert.Equal(HttpStatusCode.Conflict, y.StatusCode);
         Assert.Contains("onayladığı 1 rapor", await y.Content.ReadAsStringAsync());
 
@@ -45,7 +44,7 @@ public class KesinlesmisSonucTestleri(TestUygulamasi uygulama) : IClassFixture<T
         var akademik = db.AkademikDonemler.Single(a => a.AkademikYil == yil && a.Donem == donem);
         akademik.Durum = DonemDurumu.Arsiv;
         db.SaveChanges();
-        y = await dekanlik.PostAsJsonAsync(Yol, Kayit(simdi));
+        y = await baskan.PostAsJsonAsync(Yol, Kayit(simdi));
         Assert.Equal(HttpStatusCode.Conflict, y.StatusCode);
         Assert.Contains("arşivlendi", await y.Content.ReadAsStringAsync());
 
@@ -64,7 +63,7 @@ public class KesinlesmisSonucTestleri(TestUygulamasi uygulama) : IClassFixture<T
         Assert.True(y.IsSuccessStatusCode, await y.Content.ReadAsStringAsync());
 
         // Arşivden sonraki dönem için yeni kural verilebilir
-        y = await dekanlik.PostAsJsonAsync(Yol, Kayit(simdi.AddYears(1)));
+        y = await baskan.PostAsJsonAsync(Yol, Kayit(simdi.AddYears(1)));
         Assert.True(y.IsSuccessStatusCode, await y.Content.ReadAsStringAsync());
     }
 }

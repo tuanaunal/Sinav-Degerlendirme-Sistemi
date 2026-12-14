@@ -94,7 +94,7 @@ public class KabulTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
     public async Task K7_NotDuzeltmesiIstatistigeYansir_ArsivYeniAyarlardanEtkilenmez()
     {
         var elif = await Elif();
-        var dekanlik = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoDekanlik, "dekanlik.teknoloji10002*");
+        var kuralBaskani = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
         var (dersId, vizeId, _) = await Ders("9990302", "2026-2027", [40, 60, 80, 100], [50, 50, 50, 50]);
 
         // Not düzeltmesi: 40 → 80. Ortalama 70'ten 80'e, medyan 70'ten 80'e çıkar; dönem ortalaması da değişir
@@ -119,33 +119,34 @@ public class KabulTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         }
         var (arsiv, arsivVize, _) = await Ders("9990303", "2020-2021", [40, 60, 80, 100], [50, 50, 50, 50]);
         var arsivOnce = (await elif.GetFromJsonAsync<DonemAnaliziYaniti>($"/api/dersler/{arsiv}/donem"))!;
-        var mevcut = (await dekanlik.GetFromJsonAsync<NotlandirmaBilgisi>("/api/ayarlar/notlandirma"))!;
+        var mevcut = (await kuralBaskani.GetFromJsonAsync<NotlandirmaBilgisi>("/api/ayarlar/notlandirma"))!;
         var harfler = mevcut.Harfler.Select(h => h.Harf switch { "AA" => h with { AltSinir = 95 }, "BA" => h with { UstSinir = 94 }, _ => h }).ToList();
         // Geçmişe dönük sürüm oluşturulamaz
-        Assert.Equal(HttpStatusCode.BadRequest, (await dekanlik.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
+        Assert.Equal(HttpStatusCode.BadRequest, (await kuralBaskani.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
             new KuralSurumuKaydi(new DateTime(2020, 10, 1, 0, 0, 0, DateTimeKind.Utc), 20, 80, 50, harfler, "Geriye dönük deneme"))).StatusCode);
-        (await dekanlik.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
+        (await kuralBaskani.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
             new KuralSurumuKaydi(DateTime.UtcNow.AddYears(1), 20, 80, 50, harfler, "Yeni yönetmelik", CiktiBasariEsigi: 70))).EnsureSuccessStatusCode();
         var arsivSonra = (await elif.GetFromJsonAsync<DonemAnaliziYaniti>($"/api/dersler/{arsiv}/donem"))!;
         Assert.Equal(arsivOnce.Ozet.AgirlikliOrtalama, arsivSonra.Ozet.AgirlikliOrtalama);
         Assert.Equal(arsivOnce.Ogrenciler.Select(o => (o.Harf, o.Durum)), arsivSonra.Ogrenciler.Select(o => (o.Harf, o.Durum)));
         Assert.Equal((arsivOnce.Genel.VizeAgirligi, arsivOnce.Genel.KuralSurumNo), (arsivSonra.Genel.VizeAgirligi, arsivSonra.Genel.KuralSurumNo));
-        // Diğer yeni ayarlar da arşivi değiştirmez: fakülteye özel kural sürümü (dekanlık) ve optik şablon düzenlemesi (sürümlenir)
+        // Diğer yeni ayarlar da arşivi değiştirmez: bölüme özel kural sürümü ve optik şablon düzenlemesi (sürümlenir)
         int sablonId;
         using (var db = uygulama.Veritabani())
         {
             var sablon = db.OptikSablonlari.Single(s => s.Varsayilan && s.FakulteId == null);
-            sablon.FakulteId = db.Fakulteler.Single(f => f.Ad == BaslangicVerisi.VarsayilanFakulte).Id; // dekanlığın kendi şablonu
+            var bolum = db.Bolumler.Single(b => b.Id == db.Kullanicilar.Single(k => k.Eposta == BaslangicVerisi.DemoBolumBaskani).BolumId);
+            (sablon.BolumId, sablon.FakulteId) = (bolum.Id, bolum.FakulteId); // bölümün kendi şablonu
             sablonId = sablon.Id;
             var sinav = db.Sinavlar.Single(s => s.Id == arsivVize);
             (sinav.OptikSablonId, sinav.OptikSablonAdi, sinav.OptikSablonSurumNo) = (sablon.Id, sablon.Ad, 1); // arşivdeki sınav 1. sürümle okunmuştu
             await db.SaveChangesAsync();
         }
-        var fakulteSurumu = await dekanlik.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
-            new KuralSurumuKaydi(DateTime.UtcNow.Date, 30, 70, 45, mevcut.Harfler, "Fakülte kurulu kararı"));
-        Assert.True(fakulteSurumu.IsSuccessStatusCode, await fakulteSurumu.Content.ReadAsStringAsync());
-        var sablonBilgisi = (await dekanlik.GetFromJsonAsync<List<OptikSablonBilgisi>>("/api/ayarlar/optik-sablonlar"))!.Single(s => s.Id == sablonId);
-        (await dekanlik.PutAsJsonAsync($"/api/ayarlar/optik-sablonlar/{sablonId}", new OptikSablonKaydi(sablonBilgisi.Ad, sablonBilgisi.Aciklama,
+        var bolumSurumu = await kuralBaskani.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
+            new KuralSurumuKaydi(DateTime.UtcNow.Date, 30, 70, 45, mevcut.Harfler, "Bölüm kurulu kararı"));
+        Assert.True(bolumSurumu.IsSuccessStatusCode, await bolumSurumu.Content.ReadAsStringAsync());
+        var sablonBilgisi = (await kuralBaskani.GetFromJsonAsync<List<OptikSablonBilgisi>>("/api/ayarlar/optik-sablonlar"))!.Single(s => s.Id == sablonId);
+        (await kuralBaskani.PutAsJsonAsync($"/api/ayarlar/optik-sablonlar/{sablonId}", new OptikSablonKaydi(sablonBilgisi.Ad, sablonBilgisi.Aciklama,
             sablonBilgisi.Alanlar.Select(a => a.Alan == "Cevaplar" ? a with { Bitis = (a.Bitis ?? a.Baslangic + 30) + 10 } : a).ToList()))).EnsureSuccessStatusCode();
         var arsivEnSon = (await elif.GetFromJsonAsync<DonemAnaliziYaniti>($"/api/dersler/{arsiv}/donem"))!;
         Assert.Equal(arsivOnce.Ozet.AgirlikliOrtalama, arsivEnSon.Ozet.AgirlikliOrtalama);

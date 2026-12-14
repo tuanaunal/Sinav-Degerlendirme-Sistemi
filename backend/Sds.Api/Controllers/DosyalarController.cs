@@ -30,10 +30,11 @@ public class DosyalarController(SdsDbContext db) : ControllerBase
     public const int EnBuyukBoyut = 5 * 1024 * 1024;
 
     [HttpPost("optik/onizle")]
-    public async Task<ActionResult<OptikOnizleme>> Optik(IFormFile dosya, [FromForm] int? sablonId)
+    public async Task<ActionResult<OptikOnizleme>> Optik(IFormFile dosya, [FromForm] int? sablonId, [FromForm] int? dersId = null)
     {
         if (Kontrol(dosya, ".txt", ".dat") is { } hata) return hata;
-        var sablon = await OptikSablonlarController.SablonGetir(db, sablonId, await OptikSablonlarController.KullaniciFakultesiAsync(db, User.KullaniciId()));
+        var (bolum, fakulte) = await OptikSablonlarController.BirimAsync(db, User.KullaniciId(), dersId);
+        var sablon = await OptikSablonlarController.SablonGetir(db, sablonId, bolum, fakulte);
         if (sablon is null) return BadRequest(new { mesaj = "Seçilen optik şablon bulunamadı." });
 
         using var ms = new MemoryStream();

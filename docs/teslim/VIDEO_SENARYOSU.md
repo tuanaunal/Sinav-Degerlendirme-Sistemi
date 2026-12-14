@@ -43,19 +43,18 @@ değiştirmeden hiçbir işlem yapamaz; bu kural API'de de uygulanır. Şifre s�
 - "Yedekleme, işlem ve hata kayıtları da teknik yönetimin parçası."
 
 ## 4. Dekanlık (2 dk)
-**Ekran:** Dekanlık İşlemleri → Bölüm Başkanları → Bölümler ve Dönemler (dönem ekle, güncel yap, kapat/arşivle) → Notlandırma
-Kuralları → Optik Form Ayarları → KVKK → Ekran Tercihi → Bölümleri İzleme → Fakülte Raporu.
+**Ekran:** Dekanlık İşlemleri → Bölüm Başkanları → Bölümler ve Dönemler (dönem ekle, güncel yap, kapat/arşivle) →
+KVKK → Ekran Tercihi → Bölümleri İzleme → Fakülte Raporu.
 **Söylenecek:**
 - "Dekanlık ekranı iki bölümden oluşuyor: kendi işlemleri ve bölümleri izleme. İsteyen dekanlık izleme bölümünü kapatabilir."
 - "Dekanlık akademik dönemleri açar, kapatır ve arşivler. Arşivlenen dönemde hiçbir kayıt değiştirilemez ama raporlar okunur."
-- "Bölüm başkanını dekanlık atar. Harf notu aralıkları, sınav ağırlıkları ve optik form şablonları burada tanımlanır ve
-  fakültenin bütün bölümlerinde geçerli olur."
+- "Bölüm başkanını dekanlık atar."
 - "Bölümleri İzleme'de bölüm başkanının gördüğü ekranı salt okunur açıyorum. Öğretim elemanının göndermediği raporun sonucunu
   dekanlık da göremez, yalnızca durumunu görür."
 
 ## 5. Bölüm Başkanı — Bologna ve ekip (3 dk)
 **Ekran:** Bölüm Panosu → Bologna'dan Dersleri Getir → önizleme → öğretim elemanı önerisi → Seçilenleri Aktar → Ekibi düzenle →
-Hesap Yönetimi.
+Bölüm Yönetimi → Notlandırma Kuralları → Optik Form Ayarları.
 **Söylenecek:**
 - "Dersler elle girilmiyor. 'Bologna'dan Getir' bölümün ders listesini Bologna Bilgi Paketi'nden okuyor: kod, ad, yarıyıl,
   kredi, AKTS, öğrenme çıktıları ve program çıktısı ilişkileri, dersin öğretim elemanı."
@@ -63,6 +62,8 @@ Hesap Yönetimi.
   onayladığım dersler aktarılıyor."
 - "Bologna'daki öğretim elemanı sistemdeki hesapla eşleşirse derse sorumlu olarak öneriliyor. Bulunamazsa eşleştirmeyi buradan,
   'Ekibi düzenle' ile ben yapıyorum."
+- "Harf notu aralıkları, sınav ağırlıkları ve optik form şablonları derslerle ilgili olduğu için bölüm başkanında. Burada yaptığım
+  değişiklik yalnızca bölümümün derslerinde geçerli olur."
 - "Bölüm başkanı yalnızca kendi bölümünü yönetir; başka bölümün derslerine ve hesaplarına erişemez."
 
 ## 6. Öğretim Elemanı — Sınav girişi (5 dk)

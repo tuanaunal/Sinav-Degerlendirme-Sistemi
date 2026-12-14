@@ -61,8 +61,8 @@ Her madde "Tespit edilen eksiklik – Yapılan düzeltme – Son durum" düzenin
 Proje incelemesinde bize özel ilettiğiniz 12 not için yapılanlar aynı belgenin B bölümündedir. Yukarıdakilere ek olarak:
 - Bilgi işlem ekranı sadeleştirildi: yalnızca fakülteler, dekanlık hesapları ve teknik işler.
 - Yapay zekâ API anahtarı arayüzden girilip değiştirilebiliyor; şifreli saklanıyor.
-- Dekanlık ekranı "Dekanlık İşlemleri" ve "Bölümleri İzleme" olarak ikiye ayrıldı. Optik form şablonlarını ve harf notu kurallarını
-  dekanlık belirliyor.
+- Dekanlık ekranı "Dekanlık İşlemleri" ve "Bölümleri İzleme" olarak ikiye ayrıldı.
+- Optik form şablonlarını ve harf notu kurallarını her bölüm başkanı kendi bölümü için belirliyor.
 - Raporların tamamı ve her bölümü resmî yazı düzeninde PDF, Word ve Excel olarak indiriliyor; her belge indirilmeden önce
   "Önizle" ile ekranda görülebiliyor. Raporlarda yapay zekâ ibaresi geçmiyor.
 

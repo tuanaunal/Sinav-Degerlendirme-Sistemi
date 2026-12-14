@@ -32,16 +32,19 @@ const menuler: Partial<Record<Rol, { baslik: string; ogeler: MenuOgesi[] }>> = {
       { yol: 'kullanicilar', ad: 'Bölüm Başkanları', Ikon: Users },
       sifre,
       { yol: 'kurum', ad: 'Bölümler ve Dönemler', Ikon: Building2 },
-      { yol: 'notlandirma', ad: 'Notlandırma Kuralları', Ikon: FileText },
-      { yol: 'optik-form', ad: 'Optik Form Ayarları', Ikon: ScanLine },
       { yol: 'kvkk', ad: 'KVKK', Ikon: ShieldCheck },
       ...kayitlar,
       { yol: 'ekran-tercihi', ad: 'Ekran Tercihi', Ikon: SlidersHorizontal },
     ],
   },
   BolumBaskani: {
-    baslik: 'Hesap Yönetimi',
-    ogeler: [{ yol: 'kullanicilar', ad: 'Öğretim Elemanları', Ikon: Users }, sifre],
+    baslik: 'Bölüm Yönetimi',
+    ogeler: [
+      { yol: 'kullanicilar', ad: 'Öğretim Elemanları', Ikon: Users },
+      sifre,
+      { yol: 'notlandirma', ad: 'Notlandırma Kuralları', Ikon: FileText },
+      { yol: 'optik-form', ad: 'Optik Form Ayarları', Ikon: ScanLine },
+    ],
   },
 }
 

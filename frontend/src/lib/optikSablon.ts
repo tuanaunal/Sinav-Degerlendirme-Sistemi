@@ -18,15 +18,28 @@ export interface OptikSablon {
   alanlar: OptikAlanKonumu[]
   /** Güncel sürüm (alan konumları her değiştiğinde artar) */
   surumNo: number
-  /** Boşsa ortak şablon; doluysa o fakültenin şablonu */
+  /** Boşsa ortak şablon */
   fakulteId: number | null
   fakulteAdi: string | null
+  /** Doluysa o bölümün kendi şablonu */
+  bolumId: number | null
+  bolumAdi: string | null
 }
 
 export const optikSablonSorgusu = {
   queryKey: ['ayarlar', 'optik-sablonlar'] as const,
   queryFn: async () => (await api.get<OptikSablon[]>('/ayarlar/optik-sablonlar')).data,
 }
+
+/** Sınav girişinde dersin bölümünün şablonları (başka bölümün dersini veren öğretim elemanı o bölümün formlarını görür). */
+export const dersSablonSorgusu = (dersId: number) => ({
+  queryKey: [...optikSablonSorgusu.queryKey, 'ders', dersId] as const,
+  queryFn: async () => (await api.get<OptikSablon[]>('/ayarlar/optik-sablonlar', { params: { dersId } })).data,
+})
+
+/** Hazır seçili gelecek şablon: bölümün varsayılanı, yoksa fakültenin, o da yoksa ortak varsayılan (sunucuyla aynı sıra). */
+export const varsayilanSablon = (liste: OptikSablon[] | undefined) =>
+  liste?.find((s) => s.varsayilan && s.bolumId) ?? liste?.find((s) => s.varsayilan && s.fakulteId) ?? liste?.find((s) => s.varsayilan)
 
 export const alanBilgisi: Record<OptikAlanAdi, { ad: string; renk: string; nokta: string }> = {
   OgrenciNo: { ad: 'Öğrenci Numarası', renk: 'bg-blue-100 text-blue-900', nokta: 'bg-blue-500' },

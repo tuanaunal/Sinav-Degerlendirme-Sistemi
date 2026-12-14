@@ -23,9 +23,12 @@ interface KuralSurumu {
   surumNo: number
   yururlukTarihi: string
   yururlukDonemi: string
-  /** Boşsa ortak sürüm; doluysa o fakülteye özel sürüm */
+  /** Boşsa ortak sürüm */
   fakulteId: number | null
   fakulteAdi: string | null
+  /** Doluysa o bölümün kendi sürümü */
+  bolumId: number | null
+  bolumAdi: string | null
   /** Gecmis: yerini yenisi aldı; Yururlukte: bugün geçerli; Gelecek: henüz yürürlükte değil */
   durum: 'Gecmis' | 'Yururlukte' | 'Gelecek'
   vizeAgirligi: number
@@ -78,43 +81,51 @@ const harfRengi = (durum: string) =>
 const sayiKutusu =
   'w-20 rounded-lg border border-slate-300 bg-white px-2 py-2 text-center text-sm font-semibold focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20'
 
+type Kapsam = 'bolum' | 'fakulte' | 'ortak'
+
+const surumSorgusu = (kapsam: Kapsam, params: { bolumId?: number; fakulteId?: number }, enabled = true) => ({
+  queryKey: ['ayarlar', 'notlandirma', 'surumler', kapsam, params] as const,
+  queryFn: async () => (await api.get<KuralSurumu[]>('/ayarlar/notlandirma/surumler', { params })).data,
+  enabled,
+})
+
 /**
- * Notlandırma kuralları sürümleri. Kurallar yerinde değiştirilmez: dekanlık yürürlük tarihi ve gerekçe belirterek yeni
+ * Notlandırma kuralları sürümleri. Kurallar yerinde değiştirilmez: bölüm başkanı bölümü için yürürlük tarihi ve gerekçe belirterek yeni
  * sürüm oluşturur; her ders kendi döneminde yürürlükte olan sürümle değerlendirilir, geçmiş dönemler etkilenmez.
  */
 export default function NotlandirmaYonetmeligi() {
   const queryClient = useQueryClient()
   const { kullanici } = useAuth()
-  const fakulteler = useQuery(tanimSorgulari.fakulteler)
-  // Kapsam: ortak kurallar veya bir fakülteye özel kurallar. Dekanlık kendi fakültesininkini düzenler, ortak kuralları yalnızca görür.
-  const kendiFakultem = fakulteler.data?.find((f) => f.ad === kullanici?.birim)?.id ?? null
-  const [secilenKapsam, setSecilenKapsam] = useState<number | null | undefined>(undefined)
-  const kapsam = secilenKapsam === undefined ? kendiFakultem : secilenKapsam
-  const saltOkunur = kapsam === null || kapsam !== kendiFakultem
-  const surumler = useQuery({
-    queryKey: ['ayarlar', 'notlandirma', 'surumler', kapsam],
-    queryFn: async () => (await api.get<KuralSurumu[]>('/ayarlar/notlandirma/surumler', { params: kapsam === null ? {} : { fakulteId: kapsam } })).data,
-    enabled: fakulteler.isSuccess,
-  })
-  // Fakültenin kendi sürümü yoksa yeni sürüm ortak yürürlükteki sürümden başlar
-  const ortak = useQuery({
-    queryKey: ['ayarlar', 'notlandirma', 'surumler', null],
-    queryFn: async () => (await api.get<KuralSurumu[]>('/ayarlar/notlandirma/surumler')).data,
-    enabled: kapsam !== null,
-  })
+  const bolumId = kullanici?.bolumId ?? 0
+  const tanimlar = useQuery(tanimSorgulari.fakulteler)
+  const fakulte = tanimlar.data?.find((f) => f.bolumler.some((b) => b.id === bolumId))
+  // Bölüm başkanı kendi bölümünün kurallarını düzenler. Ortak kurallar ve kuralları dekanlığın belirlediği dönemden kalan fakülte
+  // sürümleri yalnızca görülür; bölümün kendi sürümü yoksa dersler onlarla değerlendirilir.
+  const [kapsam, setKapsam] = useState<Kapsam>('bolum')
+  const saltOkunur = kapsam !== 'bolum'
+  const bolumSurumleri = useQuery(surumSorgusu('bolum', { bolumId }, bolumId > 0))
+  const fakulteSurumleri = useQuery(surumSorgusu('fakulte', { fakulteId: fakulte?.id }, !!fakulte))
+  const ortakSurumler = useQuery(surumSorgusu('ortak', {}))
+  const surumler = { bolum: bolumSurumleri, fakulte: fakulteSurumleri, ortak: ortakSurumler }[kapsam]
   const [taslak, setTaslak] = useState<KuralSurumu | null>(null)
   const [acik, setAcik] = useState<number | null>(null)
   const [silinecek, setSilinecek] = useState<KuralSurumu | null>(null)
 
-  if (surumler.isPending) return <div className="kart flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
+  if (bolumId === 0) return <Uyari tur="uyari">Hesabınız bir bölüme bağlı değil; dekanlıkla görüşün.</Uyari>
+  if (surumler.isPending || ortakSurumler.isPending || tanimlar.isPending || (!!fakulte && fakulteSurumleri.isPending)) return <div className="kart flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
   if (surumler.isError || !surumler.data) return <Uyari tur="hata">{hataMesaji(surumler.error)}</Uyari>
 
   const liste = surumler.data
-  const ortakYururlukte = ortak.data?.find((s) => s.durum === 'Yururlukte') ?? ortak.data?.[ortak.data.length - 1]
-  const yururlukte = liste.find((s) => s.durum === 'Yururlukte') ?? liste[liste.length - 1] ?? ortakYururlukte
-  const kapsamAdi = kapsam === null ? 'Ortak (tüm fakülteler)' : fakulteler.data?.find((f) => f.id === kapsam)?.ad ?? 'Fakülte'
-  const kapsamlar = [{ id: null as number | null, ad: 'Ortak (tüm fakülteler)' },
-    ...(fakulteler.data ?? []).filter((f) => f.id === kendiFakultem).map((f) => ({ id: f.id as number | null, ad: f.ad }))]
+  // Bölümün kendi sürümü yoksa yeni sürüm, derslere şu anda uygulanan üst kuraldan başlar
+  const gecerli = (l?: KuralSurumu[]) => l?.find((s) => s.durum === 'Yururlukte')
+  const ustKural = gecerli(fakulteSurumleri.data) ?? gecerli(ortakSurumler.data) ?? ortakSurumler.data?.[ortakSurumler.data.length - 1]
+  const yururlukte = gecerli(liste) ?? ustKural ?? liste[0]
+  const kapsamlar: { id: Kapsam; ad: string }[] = [
+    { id: 'bolum', ad: kullanici?.birim ?? 'Bölümüm' },
+    ...(fakulteSurumleri.data?.length ? [{ id: 'fakulte' as const, ad: fakulte!.ad }] : []),
+    { id: 'ortak', ad: 'Ortak (bütün bölümler)' },
+  ]
+  const kapsamAdi = kapsamlar.find((k) => k.id === kapsam)!.ad
 
   return (
     <div className="space-y-5">
@@ -122,7 +133,7 @@ export default function NotlandirmaYonetmeligi() {
         <div>
           <h2 className="text-xl font-bold text-selcuk-lacivert">Notlandırma Kuralları</h2>
           <p className="max-w-3xl text-sm text-selcuk-metin-soluk">
-            Sınav ağırlıkları, final alt sınırı ve harf aralıkları sürümlenir. Değişiklik, yürürlük tarihi ve gerekçesiyle yeni
+            Bölümünüzün derslerinde uygulanan sınav ağırlıkları, final alt sınırı ve harf aralıkları. Değişiklik, yürürlük tarihi ve gerekçesiyle yeni
             sürüm olarak kaydedilir; her ders kendi döneminde yürürlükte olan sürümle değerlendirilir, geçmiş dönemlerin sonuçları değişmez.
           </p>
         </div>
@@ -131,31 +142,29 @@ export default function NotlandirmaYonetmeligi() {
         )}
       </div>
 
-      {/* Kapsam seçimi: çok fakülteli kullanımda ortak kurallar ve fakülteye özel kurallar */}
-      {kapsamlar.length > 1 && (
+      {/* Kapsam seçimi: bölümün kendi kuralları ve yalnızca görülen üst kurallar */}
         <div className="kart flex flex-wrap items-center gap-3 p-4">
           <span className="text-sm font-semibold">Kapsam:</span>
           <div className="flex flex-wrap gap-2">
             {kapsamlar.map((k) => (
-              <button key={k.id ?? 'ortak'} className={`rounded-full px-3 py-1 text-sm font-semibold ${kapsam === k.id ? 'bg-selcuk-lacivert text-white' : 'bg-slate-100 text-selcuk-metin hover:bg-slate-200'}`}
-                onClick={() => { setTaslak(null); setAcik(null); setSecilenKapsam(k.id) }}>{k.ad}</button>
+              <button key={k.id} className={`rounded-full px-3 py-1 text-sm font-semibold ${kapsam === k.id ? 'bg-selcuk-lacivert text-white' : 'bg-slate-100 text-selcuk-metin hover:bg-slate-200'}`}
+                onClick={() => { setTaslak(null); setAcik(null); setKapsam(k.id) }}>{k.ad}</button>
             ))}
           </div>
           <p className="w-full text-xs text-selcuk-metin-soluk">
-            Ders, fakültesinin kendi sürümü varsa onunla, yoksa ortak sürümle değerlendirilir.
-            {saltOkunur && ' Ortak kurallar sistemle gelir ve değiştirilemez; değişiklik için fakültenizi seçip yeni sürüm oluşturun.'}
+            Bölümün kendi sürümü varsa dersler onunla, yoksa {fakulteSurumleri.data?.length ? 'fakülte sürümüyle' : 'ortak kurallarla'} değerlendirilir.
+            {saltOkunur && ' Bu kurallar buradan değiştirilemez; değişiklik için bölümünüzü seçip yeni sürüm oluşturun.'}
           </p>
         </div>
-      )}
-      {kapsam !== null && liste.length === 0 && (
+      {kapsam === 'bolum' && liste.length === 0 && (
         <Uyari tur="bilgi">
-          {kapsamAdi} için ayrı bir kural sürümü yok; bu fakültenin dersleri ortak kurallarla değerlendiriliyor. Yeni sürüm oluşturursanız
-          yürürlük döneminden itibaren fakültenin dersleri o sürümle değerlendirilir.
+          Bölümünüz için ayrı bir kural sürümü yok; dersleriniz {gecerli(fakulteSurumleri.data) ? 'fakülte sürümüyle' : 'ortak kurallarla'} değerlendiriliyor. Yeni sürüm oluşturursanız
+          yürürlük döneminden itibaren yalnızca bölümünüzün dersleri o sürümle değerlendirilir.
         </Uyari>
       )}
 
       {taslak && (
-        <SurumDuzenleyici temel={taslak} fakulteId={kapsam} kapsamAdi={kapsamAdi}
+        <SurumDuzenleyici temel={taslak} bolumId={bolumId} kapsamAdi={kapsamAdi}
           enYeniDonem={Math.max(0, ...liste.map((s) => donemBul(s.yururlukTarihi.slice(0, 10))?.anahtar ?? 0))}
           kapat={() => setTaslak(null)}
           kaydedildi={async (yeni) => { setTaslak(null); setAcik(yeni.id); await queryClient.invalidateQueries({ queryKey: ['ayarlar', 'notlandirma'] }) }} />
@@ -163,6 +172,7 @@ export default function NotlandirmaYonetmeligi() {
 
       <section data-rehber="yonetim-not-surumler" className="kart overflow-hidden">
         <h3 className="flex items-center gap-2 border-b border-slate-100 p-4 font-bold"><GitBranch className="h-5 w-5 text-selcuk-mavi" /> Sürümler · {kapsamAdi}</h3>
+        {liste.length === 0 && <p className="p-4 text-sm text-selcuk-metin-soluk">Henüz bölüme özel sürüm yok. Uygulanan kuralları görmek için yukarıdan “{ustKural?.fakulteId ? fakulte?.ad : 'Ortak (bütün bölümler)'}” kapsamını seçin.</p>}
         <ul>
           {liste.map((s) => (
             <li key={s.id} className="border-b border-slate-100 last:border-b-0">
@@ -248,8 +258,8 @@ function HarfTablosu({ harfler, altSiniriDegistir }: { harfler: HarfAraligi[]; a
 }
 
 /** Yeni sürüm: seçilen sürümün değerleriyle başlar; yürürlük tarihi ve gerekçe zorunludur. */
-function SurumDuzenleyici({ temel, fakulteId, kapsamAdi, enYeniDonem, kapat, kaydedildi }: {
-  temel: KuralSurumu; fakulteId: number | null; kapsamAdi: string; enYeniDonem: number; kapat: () => void; kaydedildi: (k: KuralSurumu) => void
+function SurumDuzenleyici({ temel, bolumId, kapsamAdi, enYeniDonem, kapat, kaydedildi }: {
+  temel: KuralSurumu; bolumId: number; kapsamAdi: string; enYeniDonem: number; kapat: () => void; kaydedildi: (k: KuralSurumu) => void
 }) {
   const [vize, setVize] = useState(temel.vizeAgirligi)
   const [final, setFinal] = useState(temel.finalAgirligi)
@@ -266,7 +276,7 @@ function SurumDuzenleyici({ temel, fakulteId, kapsamAdi, enYeniDonem, kapat, kay
     mutationFn: async () =>
       (await api.post<KuralSurumu>('/ayarlar/notlandirma/surumler', {
         yururlukTarihi: tarih, vizeAgirligi: vize, finalAgirligi: final, finalAltSiniri: altSinir, harfler, aciklama: gerekce,
-        ciktiBasariEsigi: ciktiEsigi, programCiktisiEsigi: pcEsigi, ciktiMinimumOgrenci: minOgrenci, fakulteId,
+        ciktiBasariEsigi: ciktiEsigi, programCiktisiEsigi: pcEsigi, ciktiMinimumOgrenci: minOgrenci, bolumId,
       })).data,
     onSuccess: kaydedildi,
   })

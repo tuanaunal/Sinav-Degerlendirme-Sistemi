@@ -83,7 +83,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
     adimlar: [
       { hedef: 'sinav-adimlar', baslik: 'Adım göstergesi', aciklama: 'Beş adım ve durumları: yeşil tamamlandı, altın şu anki adım, gri henüz sırası gelmedi. Tamamlanmış adımlara buradan geri dönülür.' },
       { hedef: 'sinav1-tarih', baslik: 'Sınav tarihi', aciklama: 'Sınavın yapıldığı gün girilir; bütün raporlarda bu tarih yer alır. Sonradan buradan düzeltilebilir, notlar etkilenmez.' },
-      { hedef: 'sinav1-sablon', baslik: 'Optik form şablonu', aciklama: 'Optik dosyasındaki her satırın hangi sütununda öğrenci numarası, kitapçık türü ve cevapların bulunduğunu tanımlar. Fakültenin varsayılan şablonu hazır seçili gelir; farklı form kullanıldıysa yönetimin tanımladığı başka şablon seçilir.' },
+      { hedef: 'sinav1-sablon', baslik: 'Optik form şablonu', aciklama: 'Optik dosyasındaki her satırın hangi sütununda öğrenci numarası, kitapçık türü ve cevapların bulunduğunu tanımlar. Bölümün varsayılan şablonu hazır seçili gelir; farklı form kullanıldıysa bölüm başkanının tanımladığı başka şablon seçilir.' },
       { hedef: 'sinav1-optik', baslik: 'Optik dosyası', aciklama: 'Optik okuyucunun ürettiği .txt veya .dat dosyası seçilir. Dosya hemen okunur ve kaç kâğıt bulunduğu, hatalı kodlamalar önizlemede gösterilir.' },
       { hedef: 'sinav1-okunan', baslik: 'Okunan kâğıtlar', aciklama: 'Dosyadan okunan her kâğıdın öğrenci numarası, kitapçığı ve cevapları satır satır görünür. Boş veya bozuk kodlanmış alanlar renkle işaretlenir; yüklemeden önce dosyanın doğru okunduğunu buradan denetlersiniz.' },
       { hedef: 'sinav1-liste', baslik: 'Sınıf listesi', aciklama: 'OBİS\'ten indirilen orijinal Excel listesi doğrudan yüklenir; sistem başlık satırını kendisi bulur. İki şube varsa iki liste yüklenir ve birleştirilir.' },
@@ -350,17 +350,17 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
   },
   'yonetim-notlandirma': {
     baslik: 'Notlandırma Kuralları',
-    aciklama: 'Dekanlık vize ve final ağırlıklarını, harf notu aralıklarını, geçme sınırlarını ve öğrenme çıktısı başarı eşiğini yönetmeliğe göre fakültesi için tanımlar. Kurallar sürümlüdür: her sürüm yürürlüğe girdiği dönemden itibaren uygulanır, geçmiş dönemlerin hesapları değişmez.',
-    roller: ['Dekanlik'],
+    aciklama: 'Bölüm başkanı vize ve final ağırlıklarını, harf notu aralıklarını, geçme sınırlarını ve öğrenme çıktısı başarı eşiğini yönetmeliğe göre bölümü için tanımlar. Bölümün kendi sürümü yoksa ortak kurallar geçerlidir. Kurallar sürümlüdür: her sürüm yürürlüğe girdiği dönemden itibaren uygulanır, geçmiş dönemlerin hesapları değişmez.',
+    roller: ['BolumBaskani'],
     adimlar: [
       { hedef: 'yonetim-not-yeni', baslik: 'Yeni Sürüm Oluştur', aciklama: 'Yürürlükteki kurallardan yeni bir sürüm taslağı açılır; yürürlük dönemi ve gerekçe girilerek kaydedilir.' },
-      { hedef: 'yonetim-not-surumler', baslik: 'Sürümler', aciklama: 'Bütün kural sürümleri, yürürlük dönemleri ve gerekçeleriyle listelenir. Hiçbir derste kullanılmamış sürüm silinebilir.' },
+      { hedef: 'yonetim-not-surumler', baslik: 'Sürümler', aciklama: 'Bütün kural sürümleri, yürürlük dönemleri ve gerekçeleriyle listelenir. Henüz yürürlüğe girmemiş sürüm silinebilir.' },
     ],
   },
   'yonetim-optik-form': {
     baslik: 'Optik Form Ayarları',
-    aciklama: 'Optik okuyucunun ürettiği dosyalardaki alanların yerleri (öğrenci numarası, ad, kitapçık, cevaplar) dekanlık tarafından fakülte şablonu olarak tanımlanır. Farklı optik formlar için birden çok şablon tutulabilir.',
-    roller: ['Dekanlik'],
+    aciklama: 'Optik okuyucunun ürettiği dosyalardaki alanların yerleri (öğrenci numarası, ad, kitapçık, cevaplar) bölüm başkanı tarafından bölüm şablonu olarak tanımlanır. Farklı optik formlar için birden çok şablon tutulabilir.',
+    roller: ['BolumBaskani'],
     adimlar: [
       { hedef: 'yonetim-optik-liste', baslik: 'Şablonlar', aciklama: 'Tanımlı şablonlar ve alan özetleri. Varsayılan şablon sınav girişinde hazır seçili gelir.' },
       { hedef: 'yonetim-optik-yeni', baslik: 'Yeni Şablon', aciklama: 'Yeni bir optik form şablonu tanımlamaya başlar.' },
@@ -475,13 +475,13 @@ export const ROL_REHBERLERI: { rol: Rol; ad: string; ozet: string; sayfalar: str
   },
   {
     rol: 'BolumBaskani', ad: 'Bölüm Başkanı',
-    ozet: 'Kendi derslerini veren bir öğretim elemanıdır; buna ek olarak bölümünün öğretim elemanlarının hesaplarını yönetir, Bologna\'dan ders listesini aktarır, derslere öğretim elemanı atar, program çıktılarını tanımlar, gönderilen raporları onaylar ve bölüm raporunu alır.',
-    sayfalar: ['birim', 'birim-rapor', 'bologna-aktarim', 'islem-gecmisi', 'yonetim-sifre-sifirlama', 'yonetim-kullanicilar'],
+    ozet: 'Kendi derslerini veren bir öğretim elemanıdır; buna ek olarak bölümünün öğretim elemanlarının hesaplarını yönetir, Bologna\'dan ders listesini aktarır, derslere öğretim elemanı atar, program çıktılarını, harf notu kurallarını ve optik form şablonlarını tanımlar, gönderilen raporları onaylar ve bölüm raporunu alır.',
+    sayfalar: ['birim', 'birim-rapor', 'bologna-aktarim', 'islem-gecmisi', 'yonetim-sifre-sifirlama', 'yonetim-kullanicilar', 'yonetim-notlandirma', 'yonetim-optik-form'],
   },
   {
     rol: 'Dekanlik', ad: 'Dekanlık',
-    ozet: 'Ekranı iki bölümdür. Dekanlık İşlemleri: bölümleri, bölüm başkanlarını, akademik dönemleri, harf notu kurallarını ve optik form şablonlarını yönetir, öğrencilerin KVKK taleplerini karşılar. Bölümleri İzleme: bölüm başkanlarının gördüğü sonuç ve raporları salt okunur izler, fakülte raporunu alır; isteyen dekanlık bu bölümü kapatabilir. Dekan ders veriyorsa öğretim elemanı ekranlarını da kullanır.',
-    sayfalar: ['yonetim-kullanicilar', 'yonetim-sifre-sifirlama', 'yonetim-kurum', 'yonetim-notlandirma', 'yonetim-optik-form', 'yonetim-kvkk', 'yonetim-islem-kayitlari', 'yonetim-hata-kayitlari', 'yonetim-ekran-tercihi', 'birim', 'birim-rapor'],
+    ozet: 'Ekranı iki bölümdür. Dekanlık İşlemleri: bölümleri, bölüm başkanlarını ve akademik dönemleri yönetir, öğrencilerin KVKK taleplerini karşılar. Bölümleri İzleme: bölüm başkanlarının gördüğü sonuç ve raporları salt okunur izler, fakülte raporunu alır; isteyen dekanlık bu bölümü kapatabilir. Dekan ders veriyorsa öğretim elemanı ekranlarını da kullanır.',
+    sayfalar: ['yonetim-kullanicilar', 'yonetim-sifre-sifirlama', 'yonetim-kurum', 'yonetim-kvkk', 'yonetim-islem-kayitlari', 'yonetim-hata-kayitlari', 'yonetim-ekran-tercihi', 'birim', 'birim-rapor'],
   },
   {
     rol: 'Admin', ad: 'Bilgi İşlem',

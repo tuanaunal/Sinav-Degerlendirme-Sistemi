@@ -11,11 +11,14 @@ public class KuralSurumu
     public int Id { get; set; }
     public int SurumNo { get; set; }
     /// <summary>
-    /// Kuralın geçerli olduğu fakülte; boşsa ortak (tüm fakülteler). Bir fakülte kendi sürümünü tanımladığı dönemden itibaren o fakültenin
-    /// dersleri bu sürümlerle, öncesinde ortak sürümlerle değerlendirilir (çok fakülteli kullanım).
+    /// Kuralın geçerli olduğu fakülte; boşsa ortak (tüm fakülteler). Bölüm sürümünde bölümün fakültesidir; bölümü boş fakülte sürümleri,
+    /// kuralları dekanlığın belirlediği dönemden kalan kayıtlardır ve bölümün kendi sürümü yoksa geçerlidir.
     /// </summary>
     public int? FakulteId { get; set; }
     public Fakulte? Fakulte { get; set; }
+    /// <summary>Kuralı tanımlayan bölüm. Bölümün dersleri kendi sürümüyle, yoksa fakültenin, o da yoksa ortak sürümle değerlendirilir.</summary>
+    public int? BolumId { get; set; }
+    public Bolum? Bolum { get; set; }
     /// <summary>Yürürlük tarihi (gün); akademik yıl ve dönem bu tarihten türetilir</summary>
     public DateTime YururlukTarihi { get; set; }
     /// <summary>Örn. "2027-2028"</summary>
@@ -67,11 +70,14 @@ public class OptikSablon
     public int Id { get; set; }
     public string Ad { get; set; } = "";
     public string? Aciklama { get; set; }
-    /// <summary>Kapsamındaki varsayılan şablon (ortak şablonlarda tüm sistemin, fakülte şablonlarında o fakültenin varsayılanı)</summary>
+    /// <summary>Kapsamındaki varsayılan şablon (ortak şablonlarda tüm sistemin, bölüm şablonlarında o bölümün varsayılanı)</summary>
     public bool Varsayilan { get; set; }
-    /// <summary>Şablonun ait olduğu fakülte; boşsa ortak şablon (tüm fakülteler kullanır)</summary>
+    /// <summary>Şablonun ait olduğu fakülte; boşsa ortak şablon (tüm fakülteler kullanır). Bölüm şablonunda bölümün fakültesidir.</summary>
     public int? FakulteId { get; set; }
     public Fakulte? Fakulte { get; set; }
+    /// <summary>Şablonu tanımlayan bölüm; yalnızca o bölümün derslerinde seçilebilir</summary>
+    public int? BolumId { get; set; }
+    public Bolum? Bolum { get; set; }
     public DateTime GuncellemeTarihi { get; set; } = DateTime.UtcNow;
     public List<OptikFormAlani> Alanlar { get; set; } = [];
 }

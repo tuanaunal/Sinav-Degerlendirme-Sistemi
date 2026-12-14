@@ -420,6 +420,7 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
         {
             e.HasIndex(x => x.SurumNo).IsUnique();
             e.HasOne(x => x.Fakulte).WithMany().HasForeignKey(x => x.FakulteId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Bolum).WithMany().HasForeignKey(x => x.BolumId).OnDelete(DeleteBehavior.Cascade);
             e.Property(x => x.YururlukAkademikYil).HasMaxLength(9);
             e.Property(x => x.Aciklama).HasMaxLength(500);
             e.Property(x => x.OlusturanAdi).HasMaxLength(150);
@@ -436,8 +437,10 @@ public class SdsDbContext(DbContextOptions<SdsDbContext> options) : DbContext(op
 
         b.Entity<OptikSablon>(e =>
         {
-            e.HasIndex(x => x.Ad).IsUnique();
+            // Farklı bölümler aynı adı kullanabilir; ortak şablonlarla çakışma kayıtta denetlenir
+            e.HasIndex(x => new { x.BolumId, x.Ad }).IsUnique();
             e.HasOne(x => x.Fakulte).WithMany().HasForeignKey(x => x.FakulteId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Bolum).WithMany().HasForeignKey(x => x.BolumId).OnDelete(DeleteBehavior.Cascade);
             e.Property(x => x.Ad).HasMaxLength(100);
             e.Property(x => x.Aciklama).HasMaxLength(300);
         });

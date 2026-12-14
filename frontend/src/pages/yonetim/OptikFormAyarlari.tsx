@@ -6,7 +6,6 @@ import OptikSatirGorunumu from '../../components/OptikSatirGorunumu'
 import { Uyari } from '../../components/form'
 import { api, hataMesaji } from '../../lib/api'
 import { useAuth } from '../../auth/AuthContext'
-import { tanimSorgulari } from '../../lib/tanimlar'
 import {
   alanBilgisi,
   alanSirasi,
@@ -48,10 +47,9 @@ export default function OptikFormAyarlari() {
   const [dosyaSatirlari, setDosyaSatirlari] = useState<string[]>([])
   const [silinecek, setSilinecek] = useState<OptikSablon | null>(null)
   const [surumleri, setSurumleri] = useState<OptikSablon | null>(null)
-  // Dekanlık kendi fakültesinin şablonlarını düzenler; sistemle gelen ortak şablonlar değiştirilemez
+  // Bölüm başkanı kendi bölümünün şablonlarını düzenler; sistemle gelen ortak şablonlar değiştirilemez
   const { kullanici } = useAuth()
-  const fakulteler = useQuery(tanimSorgulari.fakulteler)
-  const kendiFakultem = fakulteler.data?.find((f) => f.ad === kullanici?.birim)?.id ?? null
+  const bolumum = kullanici?.bolumId ?? null
   const dosyaInput = useRef<HTMLInputElement>(null)
 
   const sablon = veri.data?.find((s) => s.id === secili)
@@ -78,7 +76,7 @@ export default function OptikFormAyarlari() {
     meta: { bildirim: 'Optik şablon kaydedildi' },
     mutationFn: async () =>
       secili === 'yeni'
-        ? (await api.post<OptikSablon>('/ayarlar/optik-sablonlar', { ...taslak, fakulteId: kendiFakultem })).data
+        ? (await api.post<OptikSablon>('/ayarlar/optik-sablonlar', { ...taslak, bolumId: bolumum })).data
         : (await api.put<OptikSablon>(`/ayarlar/optik-sablonlar/${secili}`, taslak)).data,
     onSuccess: async (s) => {
       await yenile()
@@ -121,8 +119,8 @@ export default function OptikFormAyarlari() {
     if (satirlar[0]) setOrnek(satirlar[0])
   }
 
-  // Dekanlık ortak şablonu ve başka fakültenin şablonunu yalnızca görür
-  const duzenleyebilir = secili === 'yeni' || (!!sablon && sablon.fakulteId !== null && sablon.fakulteId === kendiFakultem)
+  // Ortak şablon (ve dekanlıktan kalan fakülte şablonu) yalnızca görülür
+  const duzenleyebilir = secili === 'yeni' || (!!sablon && sablon.bolumId !== null && sablon.bolumId === bolumum)
   const degisti = secili === 'yeni' || (!!sablon && JSON.stringify(taslakOlustur(sablon)) !== JSON.stringify(taslak))
 
   if (veri.isLoading) return <div className="kart flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-selcuk-mavi" /></div>
@@ -132,7 +130,7 @@ export default function OptikFormAyarlari() {
       <div className="kart p-5 sm:p-6">
         <h2 className="text-lg font-bold text-selcuk-lacivert">Optik Form Şablonları</h2>
         <p className="mt-1 text-sm text-selcuk-metin-soluk">
-          Fakültenizde kullanılan her optik form için alanların satırdaki konumunu bir şablon olarak kaydedin. Konumlar <b>1'den başlar</b>{' '}
+          Bölümünüzde kullanılan her optik form için alanların satırdaki konumunu bir şablon olarak kaydedin. Konumlar <b>1'den başlar</b>{' '}
           ve bitiş dahildir: satırın ilk 9 karakteri öğrenci numarasıysa Başlangıç 1, Bitiş 9 girin. Öğretim üyesi optik dosyasını
           yüklerken şablonu seçer; <b>varsayılan</b> şablon önceden seçili gelir.
         </p>
@@ -154,14 +152,14 @@ export default function OptikFormAyarlari() {
                     <span className="font-semibold text-selcuk-lacivert">{s.ad}</span>
                     {s.varsayilan && (
                       <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-selcuk-altin/20 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                        <Star className="h-3 w-3" /> {s.fakulteId ? 'Fakülte varsayılanı' : 'Varsayılan'}
+                        <Star className="h-3 w-3" /> {s.bolumId ? 'Bölüm varsayılanı' : s.fakulteId ? 'Fakülte varsayılanı' : 'Ortak varsayılan'}
                       </span>
                     )}
                   </div>
                   <div className="mt-1 font-mono text-[11px] leading-4 text-selcuk-metin-soluk">{sablonOzeti(s)}</div>
                   <div className="mt-1 text-xs text-selcuk-metin-soluk">
                     <span className={`mr-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${s.fakulteId ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'}`}>
-                      {s.fakulteAdi ?? 'Ortak'}
+                      {s.bolumAdi ?? s.fakulteAdi ?? 'Ortak'}
                     </span>
                     {s.surumNo > 0 && `Sürüm ${s.surumNo} · `}{s.kullananSinavSayisi > 0 ? `${s.kullananSinavSayisi} sınavda kullanıldı` : 'Henüz kullanılmadı'}
                   </div>
@@ -203,15 +201,14 @@ export default function OptikFormAyarlari() {
             {sablon && !duzenleyebilir && (
               <div className="mt-3">
                 <Uyari tur="bilgi">
-                  {sablon.fakulteId === null
-                    ? 'Bu ortak şablon sistemle gelir ve değiştirilemez. Fakülteniz için farklı bir form kullanılıyorsa "Yeni Şablon" ile fakültenize özel şablon ekleyip fakülte varsayılanı yapabilirsiniz.'
-                    : 'Bu şablon başka bir fakülteye ait.'}
+                  {sablon.fakulteId === null ? 'Bu ortak şablon sistemle gelir ve değiştirilemez.' : 'Bu şablon bütün fakülte için tanımlanmıştır ve buradan değiştirilemez.'}{' '}
+                  Bölümünüzde farklı bir form kullanılıyorsa "Yeni Şablon" ile bölümünüze özel şablon ekleyip bölüm varsayılanı yapabilirsiniz.
                 </Uyari>
               </div>
             )}
             {secili === 'yeni' && (
               <div className="mt-3 text-sm">
-                <p className="text-xs text-selcuk-metin-soluk">Şablon <b>{kullanici?.birim}</b> için eklenecek; yalnızca fakültenizin derslerinde seçilebilir.</p>
+                <p className="text-xs text-selcuk-metin-soluk">Şablon <b>{kullanici?.birim}</b> için eklenecek; yalnızca bölümünüzün derslerinde seçilebilir.</p>
               </div>
             )}
             {sablon && sablon.kullananSinavSayisi > 0 && (
@@ -227,7 +224,7 @@ export default function OptikFormAyarlari() {
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="text-xs font-semibold text-selcuk-metin-soluk">
                 Şablon Adı
-                <input className={`${kutu} mt-1`} value={taslak.ad} maxLength={100} placeholder="ör. Fakülte Standart Formu"
+                <input className={`${kutu} mt-1`} value={taslak.ad} maxLength={100} placeholder="ör. Bölüm Vize Formu"
                   onChange={(e) => { kaydet.reset(); setTaslak((t) => ({ ...t, ad: e.target.value })) }} />
               </label>
               <label className="text-xs font-semibold text-selcuk-metin-soluk">

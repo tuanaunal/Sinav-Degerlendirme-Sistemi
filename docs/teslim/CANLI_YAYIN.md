@@ -34,7 +34,7 @@ Hesaplar basamak basamak açılır; her kademe yalnızca bir altının hesabın�
 1. **Bilgi işlem** hesabıyla **Dekanlık Hesapları** ekranından bir dekanlık hesabı açın (Teknoloji Fakültesi).
 2. **Dekanlık** hesabıyla girin. **Bölümler ve Dönemler**'de güncel akademik dönemi kontrol edin; **Bölüm Başkanları** ekranından
    bir bölüm başkanı hesabı açın (Bilgisayar Mühendisliği).
-3. İsteğe bağlı: **bölüm başkanı** hesabıyla girip **Hesap Yönetimi → Öğretim Elemanları** ekranından denemek için bir öğretim
+3. İsteğe bağlı: **bölüm başkanı** hesabıyla girip **Bölüm Yönetimi → Öğretim Elemanları** ekranından denemek için bir öğretim
    elemanı hesabı açın.
 4. Her hesap için ekranda **bir kez** gösterilen geçici şifreyi not alın. Bu hesaplar ilk girişte şifre değiştirmek zorundadır.
 5. Hesapların e-postalarını teslim e-postasına yazın. Geçici şifreleri e-postaya yazmayın, ayrı ve güvenli bir yoldan iletin.

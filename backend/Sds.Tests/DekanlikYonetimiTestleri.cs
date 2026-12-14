@@ -62,13 +62,13 @@ public class DekanlikYonetimiTestleri(TestUygulamasi uygulama) : IClassFixture<T
         var donemId = await IdAsync(await dekanlik.PostAsJsonAsync("/api/tanimlar/donemler", new DonemKaydi("2031-2032", Donem.Guz)));
         Assert.Equal(HttpStatusCode.OK, (await dekanlik.DeleteAsync($"/api/tanimlar/donemler/{donemId}")).StatusCode);
 
-        // Optik form ve notlandırma kuralları: yetki dekanlıkta (geçersiz içerik doğrulamaya takılır, yetkiye değil); bölüm başkanında yok
+        // Optik form ve notlandırma kuralları: yetki bölüm başkanında (geçersiz içerik doğrulamaya takılır, yetkiye değil); dekanlıkta yok
         var baskan = await Baskan();
-        Assert.Equal(HttpStatusCode.BadRequest, (await dekanlik.PostAsJsonAsync("/api/ayarlar/optik-sablonlar", new OptikSablonKaydi("", null, []))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PostAsJsonAsync("/api/ayarlar/optik-sablonlar", new OptikSablonKaydi("", null, []))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await baskan.PostAsJsonAsync("/api/ayarlar/optik-sablonlar", new OptikSablonKaydi("", null, []))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await dekanlik.PostAsJsonAsync("/api/ayarlar/optik-sablonlar", new OptikSablonKaydi("", null, []))).StatusCode);
         var gecersizKural = new KuralSurumuKaydi(DateTime.UtcNow.AddYears(-50), 40, 60, 50, [], null);
-        Assert.Equal(HttpStatusCode.BadRequest, (await dekanlik.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler", gecersizKural)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler", gecersizKural)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await baskan.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler", gecersizKural)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await dekanlik.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler", gecersizKural)).StatusCode);
 
         // Teknik işler bilgi işlemde kalır
         Assert.Equal(HttpStatusCode.Forbidden, (await dekanlik.PostAsJsonAsync("/api/tanimlar/fakulteler", new FakulteKaydi("Dekanlığın Fakültesi"))).StatusCode);

@@ -171,8 +171,8 @@ geçici şifre bir kez gösterilir. Şifre sıfırlama talebi de bir üst kademe
 | Rol | Yönettiği hesaplar | Diğer işleri |
 |---|---|---|
 | Bilgi İşlem | Dekanlık | Fakülteler, yapay zekâ bağlantısı, yedekleme, sistem kayıtları. Ders, öğrenci ve not görmez |
-| Dekanlık | Fakültesinin bölüm başkanları | Bölümler, akademik dönemler, notlandırma kuralları, optik şablonlar, KVKK; fakültenin sonuçlarını salt okunur izler |
-| Bölüm Başkanı | Bölümünün öğretim elemanları | Bologna'dan ders aktarma, derslere öğretim elemanı atama, program çıktıları, gelen raporlar; kendi dersini de verir |
+| Dekanlık | Fakültesinin bölüm başkanları | Bölümler, akademik dönemler, KVKK; fakültenin sonuçlarını salt okunur izler |
+| Bölüm Başkanı | Bölümünün öğretim elemanları | Bologna'dan ders aktarma, derslere öğretim elemanı atama, program çıktıları, notlandırma kuralları, optik form şablonları, gelen raporlar; kendi dersini de verir |
 | Öğretim Elemanı | – | Kendi dersleri, sınavları ve raporları; derse yardımcı ekler |
 
 Dekanlık ekranı iki bölümdür: **Dekanlık İşlemleri** (fakültenin yönetimi) ve **Bölümleri İzleme** (bölüm başkanının gördüğü
@@ -239,7 +239,7 @@ ilk kullanıma göre değişim ve uyarılar (düşük ayırt edicilik, çok kola
 yalnızca o ders kodunun öğretim elemanlarına açıktır; bölüm başkanı ve dekanlık yalnızca istatistikleri görür.
 
 **Dönem arşivi ve önceki dönemlerle karşılaştırma:** Yönetici dönemleri açar, kapatır ve arşivler. Kapalı döneme yeni ders
-açılmaz; mevcut derslerde gerekçeli düzeltmeler sürer. Dekanlığın yeni notlandırma kuralı, arşivlenmiş veya onaylanmış raporu olan bir dönemi etkileyemez. Arşivleme, tüm sınav girişleri tamamlanmış kapalı bir dönemde yapılır ve geri
+açılmaz; mevcut derslerde gerekçeli düzeltmeler sürer. Bölüm başkanının yeni notlandırma kuralı, arşivlenmiş veya onaylanmış raporu olan bir dönemi etkileyemez. Arşivleme, tüm sınav girişleri tamamlanmış kapalı bir dönemde yapılır ve geri
 alınamaz: o dönemin derslerine ve sınavlarına yazan her istek sunucuda tek bir filtreyle reddedilir; analizler, raporlar ve
 karşılaştırmalar okunmaya devam eder. Ders sayfasında aynı ders kodunun dönemleri yan yana karşılaştırılır: öğrenci sayısı, ağırlıklı
 ortalama, başarı oranı ve bir önceki döneme göre fark, sınav ortalamaları, değerlendirme planı ve öğrenme çıktısı başarıları. Tanımı
@@ -324,7 +324,7 @@ ayırt edicilik indeksi (D) hesaplanır; sınavın güvenirliği Cronbach alfa i
 klasik sorularda puan dağılımı (0, %1–25 … tam puan) gösterilir. Analiz ekranında ve resmî formun "Madde Analizi" sayfasında yer alır.
 
 **Kural sürümleme:** Notlandırma kuralları (sınav ağırlıkları, final alt sınırı, harf aralıkları) yerinde değiştirilmez;
-yönetici yürürlük tarihi ve gerekçe belirterek yeni sürüm oluşturur. Her ders kendi döneminde yürürlükte olan sürümle
+bölüm başkanı bölümü için yürürlük tarihi ve gerekçe belirterek yeni sürüm oluşturur. Her ders kendi döneminde yürürlükte olan sürümle
 değerlendirilir, böylece geçmiş dönemlerin sonuçları yeni kurallardan etkilenmez. Henüz yürürlüğe girmemiş sürüm silinebilir.
 
 **Kurumsal kimlik doğrulama (LDAP):** Varsayılan olarak kapalıdır; sistem kendi hesaplarıyla çalışır (şifreler BCrypt özetiyle
@@ -347,11 +347,11 @@ dizin sunucusunda doğrulanır. Hesaplar (rol, bölüm) yine sistemde tanımlan�
 sistemde değiştirilmez veya sıfırlanmaz. Sistem yöneticisi, dizin servisine ulaşılamadığında da girebilmek için yerel şifresini
 kullanır; servis çalışmıyorsa kurumsal hesaplar yerel şifreye düşmez, "servise ulaşılamıyor" mesajı alır.
 
-**Çok fakülteli kullanım:** Notlandırma kuralları ve optik şablonlar **ortak** (tüm fakülteler) veya bir **fakülteye özel**
-olabilir. Ortaklar sistemle gelir ve değiştirilmez; fakülteye özel olanları o fakültenin dekanlığı yönetir. Ders, fakültesinin
-kendi kural sürümü varsa (yürürlük döneminden itibaren) onunla, yoksa ortak sürümle değerlendirilir. Optik dosya yüklenirken
-fakültenin varsayılan şablonu, yoksa ortak varsayılan şablon önceden seçili gelir; kullanıcılar yalnızca ortak şablonları ve kendi
-fakültelerinin şablonlarını görür.
+**Bölüme özel kurallar:** Notlandırma kuralları ve optik şablonlar **ortak** (bütün bölümler) veya **bölüme özel** olabilir. Ortaklar
+sistemle gelir ve değiştirilmez; bölüme özel olanları o bölümün başkanı yönetir (Bölüm Yönetimi) ve başka bölümü etkilemez. Ders,
+bölümünün kendi kural sürümü varsa (yürürlük döneminden itibaren) onunla, yoksa ortak sürümle değerlendirilir. Optik dosya
+yüklenirken dersin bölümünün varsayılan şablonu, yoksa ortak varsayılan şablon önceden seçili gelir; başka bölümün şablonu görünmez.
+Kuralları dekanlığın belirlediği önceki sürümlerden kalan fakülte kayıtları korunur ve kendi kaydı olmayan bölümlerde geçerli olur.
 
 **Sürüm geçmişleri:** Cevap anahtarı her değiştiğinde tamamı sürüm olarak saklanır (kaydeden, tarih, gerekçe ve değişen sorular;
 2. adımda "Cevap anahtarı sürüm geçmişi"). Optik şablonun alan konumları her değiştiğinde yeni sürüm oluşur; sınav okunduğu sürümün

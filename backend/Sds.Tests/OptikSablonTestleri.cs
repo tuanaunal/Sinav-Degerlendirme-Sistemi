@@ -20,7 +20,7 @@ public class OptikSablonTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
         return d!.FullName;
     }
 
-    private Task<HttpClient> Dekanlik() => uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoDekanlik, "dekanlik.teknoloji10002*");
+    private Task<HttpClient> Baskan() => uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
     private Task<HttpClient> Elif() => uygulama.GirisYapmisIstemciAsync("elif.yildirim@selcuk.edu.tr", "elif.yildirim20417*");
     private Task<HttpClient> Mehmet() => uygulama.GirisYapmisIstemciAsync("mehmet.kaya@selcuk.edu.tr", "mehmet.kaya20533*");
 
@@ -62,9 +62,9 @@ public class OptikSablonTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
     [Fact]
     public async Task Sablon_EklenirDuzenlenirVarsayilanYapilirVeSilinir()
     {
-        var dekanlik = await Dekanlik();
+        var baskan = await Baskan();
 
-        var yanit = await dekanlik.PostAsJsonAsync(Liste, new OptikSablonKaydi("  Fen Fakültesi Formu ", "Deneme", Alanlar()));
+        var yanit = await baskan.PostAsJsonAsync(Liste, new OptikSablonKaydi("  Fen Fakültesi Formu ", "Deneme", Alanlar()));
         Assert.Equal(HttpStatusCode.OK, yanit.StatusCode);
         var yeni = (await yanit.Content.ReadFromJsonAsync<OptikSablonBilgisi>())!;
         Assert.Equal("Fen Fakültesi Formu", yeni.Ad);
@@ -74,25 +74,25 @@ public class OptikSablonTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
         Assert.Equal((0, 8), (kayit.Baslangic, kayit.Bitis));
 
         // Aynı ad (büyük-küçük harf farkıyla) ikinci kez kullanılamaz
-        var ayniAd = await dekanlik.PostAsJsonAsync(Liste, new OptikSablonKaydi("fen fakültesi formu", null, Alanlar()));
+        var ayniAd = await baskan.PostAsJsonAsync(Liste, new OptikSablonKaydi("fen fakültesi formu", null, Alanlar()));
         Assert.Equal(HttpStatusCode.BadRequest, ayniAd.StatusCode);
 
         // Düzenleme: cevaplar artık sabit bir konumda bitiyor
-        var duzenle = await dekanlik.PutAsJsonAsync($"{Liste}/{yeni.Id}", new OptikSablonKaydi("Fen Fakültesi Formu", null, Alanlar(cevapBitis: 82)));
+        var duzenle = await baskan.PutAsJsonAsync($"{Liste}/{yeni.Id}", new OptikSablonKaydi("Fen Fakültesi Formu", null, Alanlar(cevapBitis: 82)));
         Assert.Equal(HttpStatusCode.OK, duzenle.StatusCode);
         Assert.Equal(82, (await duzenle.Content.ReadFromJsonAsync<OptikSablonBilgisi>())!.Alanlar.Single(a => a.Alan == "Cevaplar").Bitis);
 
-        // Fakültenin varsayılanı olur; sistemle gelen ortak varsayılan bozulmaz, dekanlık ortak şablonu değiştiremez ve silemez
-        Assert.Equal(HttpStatusCode.OK, (await dekanlik.PostAsync($"{Liste}/{yeni.Id}/varsayilan", null)).StatusCode);
-        var liste = (await dekanlik.GetFromJsonAsync<List<OptikSablonBilgisi>>(Liste))!;
-        Assert.Equal(yeni.Id, liste.Single(s => s.Varsayilan && s.FakulteId != null).Id);
+        // Bölümün varsayılanı olur; sistemle gelen ortak varsayılan bozulmaz, bölüm başkanı ortak şablonu değiştiremez ve silemez
+        Assert.Equal(HttpStatusCode.OK, (await baskan.PostAsync($"{Liste}/{yeni.Id}/varsayilan", null)).StatusCode);
+        var liste = (await baskan.GetFromJsonAsync<List<OptikSablonBilgisi>>(Liste))!;
+        Assert.Equal(yeni.Id, liste.Single(s => s.Varsayilan && s.BolumId != null).Id);
         var standart = liste.Single(s => s.Ad == BaslangicVerisi.StandartSablonAdi);
         Assert.Equal((true, (int?)null), (standart.Varsayilan, standart.FakulteId));
-        Assert.Equal(HttpStatusCode.Forbidden, (await dekanlik.DeleteAsync($"{Liste}/{standart.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await dekanlik.PostAsync($"{Liste}/{standart.Id}/varsayilan", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.DeleteAsync($"{Liste}/{standart.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await baskan.PostAsync($"{Liste}/{standart.Id}/varsayilan", null)).StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK, (await dekanlik.DeleteAsync($"{Liste}/{yeni.Id}")).StatusCode);
-        Assert.DoesNotContain((await dekanlik.GetFromJsonAsync<List<OptikSablonBilgisi>>(Liste))!, s => s.Id == yeni.Id);
+        Assert.Equal(HttpStatusCode.OK, (await baskan.DeleteAsync($"{Liste}/{yeni.Id}")).StatusCode);
+        Assert.DoesNotContain((await baskan.GetFromJsonAsync<List<OptikSablonBilgisi>>(Liste))!, s => s.Id == yeni.Id);
     }
 
     [Theory]
@@ -111,7 +111,7 @@ public class OptikSablonTestleri(TestUygulamasi uygulama) : IClassFixture<TestUy
             _ => [.. alanlar.Select(a => a.Alan == "Cevaplar" ? a with { Baslangic = 20 } : a)],
         };
 
-        var yanit = await (await Dekanlik()).PostAsJsonAsync(Liste, new OptikSablonKaydi("Hatalı Şablon", null, alanlar));
+        var yanit = await (await Baskan()).PostAsJsonAsync(Liste, new OptikSablonKaydi("Hatalı Şablon", null, alanlar));
 
         Assert.Equal(HttpStatusCode.BadRequest, yanit.StatusCode);
         Assert.Contains(beklenen, await Mesaj(yanit));

@@ -19,18 +19,18 @@ public record KuralSurumuBilgisi(
     int Id, int SurumNo, DateTime YururlukTarihi, string YururlukDonemi, string Durum, int VizeAgirligi, int FinalAgirligi,
     int FinalAltSiniri, List<HarfAraligi> Harfler, string Aciklama, string OlusturanAdi, DateTime OlusturmaTarihi,
     int DersSayisi, bool Silinebilir, int CiktiBasariEsigi = 50, int ProgramCiktisiEsigi = 50, int CiktiMinimumOgrenci = 5,
-    int? FakulteId = null, string? FakulteAdi = null);
+    int? FakulteId = null, string? FakulteAdi = null, int? BolumId = null, string? BolumAdi = null);
 
 /// <summary>Çıktı eşikleri verilmezse yürürlük dönemindeki önceki sürümün değerleri kullanılır.</summary>
-/// <summary>FakulteId: boşsa ortak sürüm (yalnızca yönetici); dekanlık yalnızca kendi fakültesine sürüm oluşturur.</summary>
+/// <summary>BolumId: verilmezse bölüm başkanının kendi bölümü; başka bölüme sürüm oluşturulamaz.</summary>
 public record KuralSurumuKaydi(DateTime YururlukTarihi, int VizeAgirligi, int FinalAgirligi, int FinalAltSiniri, List<HarfAraligi> Harfler, string? Aciklama,
-    int? CiktiBasariEsigi = null, int? ProgramCiktisiEsigi = null, int? CiktiMinimumOgrenci = null, int? FakulteId = null);
+    int? CiktiBasariEsigi = null, int? ProgramCiktisiEsigi = null, int? CiktiMinimumOgrenci = null, int? BolumId = null);
 
 /// <summary>
 /// Notlandırma kuralları ve sürümleri. Okuma tüm aktif kullanıcılara açıktır (sınav girişinde gerekir). Kurallar değiştirilmez;
-/// yürürlük tarihi belirterek yeni sürüm oluşturulur ve her ders kendi dönemindeki sürümle değerlendirilir. Çok fakülteli kullanım:
-/// ortak sürümleri yönetici, fakülteye özel sürümleri yönetici veya o fakültenin dekanlığı oluşturur; ders, fakültesinin kendi sürümü
-/// varsa onunla, yoksa ortak sürümle değerlendirilir.
+/// yürürlük tarihi belirterek yeni sürüm oluşturulur ve her ders kendi dönemindeki sürümle değerlendirilir. Sürümü bölüm başkanı kendi
+/// bölümü için oluşturur; ders, bölümünün sürümü varsa onunla, yoksa fakültesinin (önceki uygulamadan kalan) veya ortak sürümle
+/// değerlendirilir. Ortak sürüm sistemle gelir ve değiştirilemez.
 /// </summary>
 [ApiController]
 [Route("api/ayarlar")]
@@ -39,34 +39,35 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
 {
     /// <summary>Bugün yürürlükte olan kurallar.</summary>
     [HttpGet("notlandirma")]
-    public async Task<NotlandirmaBilgisi> Notlandirma([FromQuery] int? fakulteId = null)
+    public async Task<NotlandirmaBilgisi> Notlandirma([FromQuery] int? fakulteId = null, [FromQuery] int? bolumId = null)
     {
-        var k = await KuralServisi.GuncelAsync(db, fakulteId: fakulteId);
+        var k = await KuralServisi.GuncelAsync(db, fakulteId: bolumId is null ? fakulteId : await FakulteAsync(bolumId.Value), bolumId: bolumId);
         return new NotlandirmaBilgisi(k.SemaAdi, k.VizeAgirligi, k.FinalAgirligi, k.FinalAgirligi, k.FinalAltSiniri, Harfler(k),
             k.SurumNo, k.YururlukTarihi, KuralServisi.DonemAdi(k.YururlukAkademikYil, k.YururlukDonem));
     }
 
     /// <summary>
-    /// Bir kapsamın sürümleri (yeniden eskiye), her birinin uygulandığı ders sayısıyla. fakulteId boşsa ortak sürümler, doluysa o fakülteye
-    /// özel sürümler listelenir; Durum o kapsama göre hesaplanır.
+    /// Bir kapsamın sürümleri (yeniden eskiye), her birinin uygulandığı ders sayısıyla. bolumId verilirse o bölümün, fakulteId
+    /// verilirse fakültenin önceki uygulamadan kalan sürümleri, ikisi de boşsa ortak sürümler listelenir; Durum o kapsama göre hesaplanır.
     /// </summary>
     [HttpGet("notlandirma/surumler")]
-    public async Task<List<KuralSurumuBilgisi>> Surumler([FromQuery] int? fakulteId = null)
+    public async Task<List<KuralSurumuBilgisi>> Surumler([FromQuery] int? fakulteId = null, [FromQuery] int? bolumId = null)
     {
-        var surumler = await db.KuralSurumleri.AsNoTracking().Include(k => k.Harfler).Include(k => k.Fakulte).ToListAsync();
-        var dersDonemleri = await db.Dersler.AsNoTracking().Select(d => new { d.AkademikYil, d.Donem, d.Bolum.FakulteId }).ToListAsync();
+        if (bolumId is { } bid) fakulteId = await FakulteAsync(bid);
+        var surumler = await db.KuralSurumleri.AsNoTracking().Include(k => k.Harfler).Include(k => k.Fakulte).Include(k => k.Bolum).ToListAsync();
+        var dersDonemleri = await db.Dersler.AsNoTracking().Select(d => new { d.AkademikYil, d.Donem, d.Bolum.FakulteId, d.BolumId }).ToListAsync();
         var bugun = BugununAnahtari();
-        var guncel = KuralServisi.Sec(surumler, bugun, fakulteId);
-        return surumler.Where(k => k.FakulteId == fakulteId)
+        var guncel = KuralServisi.Sec(surumler, bugun, fakulteId, bolumId);
+        return surumler.Where(k => k.BolumId == bolumId && (bolumId != null || k.FakulteId == fakulteId))
             .OrderByDescending(k => Anahtar(k)).ThenByDescending(k => k.SurumNo)
             .Select(k =>
             {
-                var dersSayisi = dersDonemleri.Count(d => KuralServisi.Sec(surumler, KuralServisi.DonemAnahtari(d.AkademikYil, d.Donem), d.FakulteId)?.Id == k.Id);
+                var dersSayisi = dersDonemleri.Count(d => KuralServisi.Sec(surumler, KuralServisi.DonemAnahtari(d.AkademikYil, d.Donem), d.FakulteId, d.BolumId)?.Id == k.Id);
                 var durum = Anahtar(k) > bugun ? "Gelecek" : k.Id == guncel?.Id ? "Yururlukte" : "Gecmis";
                 return new KuralSurumuBilgisi(k.Id, k.SurumNo, k.YururlukTarihi, KuralServisi.DonemAdi(k.YururlukAkademikYil, k.YururlukDonem),
                     durum, k.VizeAgirligi, k.FinalAgirligi, k.FinalAltSiniri, Harfler(k), k.Aciklama, k.OlusturanAdi, k.OlusturmaTarihi,
                     dersSayisi, durum == "Gelecek" && k.SurumNo != 1, k.CiktiBasariEsigi, k.ProgramCiktisiEsigi, k.CiktiMinimumOgrenci,
-                    k.FakulteId, k.Fakulte?.Ad);
+                    k.FakulteId, k.Fakulte?.Ad, k.BolumId, k.Bolum?.Ad);
             }).ToList();
     }
 
@@ -76,14 +77,14 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
     /// (yönerge: "arşivdeki dönemler yeni ayarlardan etkilenmez", "kesinleşmiş geçmiş sonuçlar kendiliğinden değişmez"). Harfler, katsayılar ve durumlar yönetmelikle sabittir; yalnızca aralıklar değiştirilebilir.
     /// </summary>
     [HttpPost("notlandirma/surumler")]
-    [Authorize(Policy = Yetki.DekanlikYonetimi)]
+    [Authorize(Policy = Yetki.BolumYonetimi)]
     [Islem(IslemKategorisi.Ayar, "Notlandırma kuralı sürümü oluşturuldu")]
     public async Task<ActionResult<KuralSurumuBilgisi>> SurumOlustur(KuralSurumuKaydi istek)
     {
-        // Kapsam: dekanlık yalnızca kendi fakültesine sürüm oluşturur; ortak sürüm sistemle gelen başlangıç kuralıdır
-        int? fakulteId = (await YonetimKapsami.AlAsync(db, User)).FakulteId;
-        if (istek.FakulteId is { } f && f != fakulteId) return StatusCode(403, new { mesaj = YonetimKapsami.FakulteDisiHatasi });
-        if (!await db.Fakulteler.AnyAsync(x => x.Id == fakulteId)) return BadRequest(new { mesaj = "Fakülte bulunamadı." });
+        // Kapsam: bölüm başkanı yalnızca kendi bölümüne sürüm oluşturur; ortak sürüm sistemle gelen başlangıç kuralıdır
+        var kapsam = await BolumKapsami.AlAsync(db, User);
+        if (kapsam.BolumId == 0) return BadRequest(new { mesaj = BolumKapsami.BolumYokHatasi });
+        if (istek.BolumId is { } b && b != kapsam.BolumId) return StatusCode(403, new { mesaj = BolumKapsami.BolumDisiHatasi });
         if (istek.VizeAgirligi is < 0 or > 100 || istek.FinalAgirligi is < 0 or > 100)
             return BadRequest(new { mesaj = "Ağırlıklar 0 ile 100 arasında olmalıdır." });
         if (istek.VizeAgirligi + istek.FinalAgirligi != 100)
@@ -101,9 +102,9 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
             return BadRequest(new { mesaj = $"Yürürlük tarihi geçmiş bir döneme ({KuralServisi.DonemAdi(yil, donem)}) düşüyor. " +
                                             "Geçmiş dönemlerin sonuçları değişmesin diye kurallar geriye dönük değiştirilemez." });
 
-        if (await KesinlesmisSonucEngeli(yil, donem, fakulteId!.Value) is { } engel) return Conflict(new { mesaj = engel });
+        if (await KesinlesmisSonucEngeli(yil, donem, kapsam.BolumId) is { } engel) return Conflict(new { mesaj = engel });
 
-        var onceki = await KuralServisi.DonemIcinAsync(db, yil, donem, fakulteId);
+        var onceki = await KuralServisi.DonemIcinAsync(db, yil, donem, kapsam.FakulteId, kapsam.BolumId);
         var ciktiEsigi = istek.CiktiBasariEsigi ?? onceki.CiktiBasariEsigi;
         var pcEsigi = istek.ProgramCiktisiEsigi ?? onceki.ProgramCiktisiEsigi;
         var minOgrenci = istek.CiktiMinimumOgrenci ?? onceki.CiktiMinimumOgrenci;
@@ -119,7 +120,8 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
         var yeni = new KuralSurumu
         {
             SurumNo = (await db.KuralSurumleri.MaxAsync(k => (int?)k.SurumNo) ?? 0) + 1,
-            FakulteId = fakulteId,
+            FakulteId = kapsam.FakulteId,
+            BolumId = kapsam.BolumId,
             YururlukTarihi = tarih,
             YururlukAkademikYil = yil,
             YururlukDonem = donem,
@@ -141,26 +143,25 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
         db.KuralSurumleri.Add(yeni);
         await db.SaveChangesAsync();
 
-        var kapsamAdi = await db.Fakulteler.Where(x => x.Id == fakulteId).Select(x => x.Ad).FirstAsync();
         HttpContext.IslemAyrintisi(
-            $"Kapsam: {kapsamAdi}; Sürüm {yeni.SurumNo}, yürürlük {tarih:dd.MM.yyyy} ({KuralServisi.DonemAdi(yil, donem)}); önceki sürüm {onceki.SurumNo}. " +
+            $"Kapsam: {kapsam.BolumAdi}; Sürüm {yeni.SurumNo}, yürürlük {tarih:dd.MM.yyyy} ({KuralServisi.DonemAdi(yil, donem)}); önceki sürüm {onceki.SurumNo}. " +
             $"Vize %{onceki.VizeAgirligi} → %{yeni.VizeAgirligi}; Final %{onceki.FinalAgirligi} → %{yeni.FinalAgirligi}; " +
             $"Final alt sınırı {onceki.FinalAltSiniri} → {yeni.FinalAltSiniri}; ÖÇ eşiği %{onceki.CiktiBasariEsigi} → %{ciktiEsigi}; " +
             $"PÇ eşiği %{onceki.ProgramCiktisiEsigi} → %{pcEsigi}; en az öğrenci {onceki.CiktiMinimumOgrenci} → {minOgrenci}; Harf aralıkları: " +
             string.Join(", ", yeni.Harfler.Select(h => $"{h.Harf} {h.AltSinir}-{h.UstSinir}")) + $" — Gerekçe: {aciklama}");
-        return (await Surumler(fakulteId)).Single(s => s.Id == yeni.Id);
+        return (await Surumler(bolumId: kapsam.BolumId)).Single(s => s.Id == yeni.Id);
     }
 
     /// <summary>Henüz yürürlüğe girmemiş (yürürlük dönemi gelecekte olan) sürüm silinebilir; yürürlüğe girmiş sürümler kalıcıdır.</summary>
     [HttpDelete("notlandirma/surumler/{id:int}")]
-    [Authorize(Policy = Yetki.DekanlikYonetimi)]
+    [Authorize(Policy = Yetki.BolumYonetimi)]
     [Islem(IslemKategorisi.Ayar, "Notlandırma kuralı sürümü silindi")]
     public async Task<IActionResult> SurumSil(int id)
     {
         var k = await db.KuralSurumleri.FirstOrDefaultAsync(x => x.Id == id);
         if (k is null) return NotFound(new { mesaj = "Sürüm bulunamadı." });
-        if (k.FakulteId != (await YonetimKapsami.AlAsync(db, User)).FakulteId)
-            return StatusCode(403, new { mesaj = "Yalnızca kendi fakültenizin sürümünü silebilirsiniz." });
+        if (k.BolumId is null || k.BolumId != (await BolumKapsami.AlAsync(db, User)).BolumId)
+            return StatusCode(403, new { mesaj = "Yalnızca kendi bölümünüzün sürümünü silebilirsiniz." });
         if (k.SurumNo == 1 || Anahtar(k) <= BugununAnahtari())
             return BadRequest(new { mesaj = "Yürürlüğe girmiş bir sürüm silinemez; değişiklik için yeni sürüm oluşturun." });
         HttpContext.IslemAyrintisi($"Sürüm {k.SurumNo}, yürürlük {k.YururlukTarihi:dd.MM.yyyy} ({KuralServisi.DonemAdi(k.YururlukAkademikYil, k.YururlukDonem)})");
@@ -172,17 +173,20 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
     private static List<HarfAraligi> Harfler(KuralSurumu k) =>
         k.Harfler.OrderBy(h => h.Sira).Select(h => new HarfAraligi(h.Harf, h.Katsayi, h.AltSinir, h.UstSinir, h.Durum)).ToList();
 
+    private Task<int?> FakulteAsync(int bolumId) =>
+        db.Bolumler.AsNoTracking().Where(b => b.Id == bolumId).Select(b => (int?)b.FakulteId).FirstOrDefaultAsync();
+
     private static int Anahtar(KuralSurumu k) => KuralServisi.DonemAnahtari(k.YururlukAkademikYil, k.YururlukDonem);
 
     /// <summary>Yeni sürümün kapsayacağı derslerden arşivde olan veya onaylanmış raporu bulunan varsa engelin açıklaması.</summary>
-    private async Task<string?> KesinlesmisSonucEngeli(string yil, Donem donem, int fakulteId)
+    private async Task<string?> KesinlesmisSonucEngeli(string yil, Donem donem, int bolumId)
     {
         var yeniAnahtar = KuralServisi.DonemAnahtari(yil, donem);
-        // Fakültenin daha ileri tarihli bir sürümü varsa o dönemden sonrasını yeni sürüm etkilemez
-        var sonrakiSurum = (await db.KuralSurumleri.AsNoTracking().Where(k => k.FakulteId == fakulteId).ToListAsync())
+        // Bölümün daha ileri tarihli bir sürümü varsa o dönemden sonrasını yeni sürüm etkilemez
+        var sonrakiSurum = (await db.KuralSurumleri.AsNoTracking().Where(k => k.BolumId == bolumId).ToListAsync())
             .Select(Anahtar).Where(a => a > yeniAnahtar).DefaultIfEmpty(int.MaxValue).Min();
         var arsiv = await db.AkademikDonemler.AsNoTracking().Where(x => x.Durum == DonemDurumu.Arsiv).Select(x => new { x.AkademikYil, x.Donem }).ToListAsync();
-        var dersler = (await db.Dersler.AsNoTracking().Where(x => x.Bolum.FakulteId == fakulteId)
+        var dersler = (await db.Dersler.AsNoTracking().Where(x => x.BolumId == bolumId)
                 .Select(x => new
                 {
                     x.AkademikYil, x.Donem,

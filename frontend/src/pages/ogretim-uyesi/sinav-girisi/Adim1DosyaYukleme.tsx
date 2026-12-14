@@ -5,7 +5,7 @@ import { Uyari } from '../../../components/form'
 import { api, hataMesaji } from '../../../lib/api'
 import { sinavAnahtari, type OptikOnizleme, type SinavBilgisi, type SinifListesiOnizleme } from '../../../lib/sinav'
 import { dersSorgulari, type SinavFormati, type SinavTuru } from '../../../lib/dersler'
-import { dosyaSatirlari, optikSablonSorgusu, sablonOzeti } from '../../../lib/optikSablon'
+import { dersSablonSorgusu, dosyaSatirlari, sablonOzeti, varsayilanSablon } from '../../../lib/optikSablon'
 import OkunanKagitlar from './OkunanKagitlar'
 
 const EN_FAZLA_LISTE = 2
@@ -85,13 +85,13 @@ export default function Adim1DosyaYukleme({
     }
   }
   const listeInput = useRef<HTMLInputElement>(null)
-  const sablonlar = useQuery({ ...optikSablonSorgusu, enabled: !acikUclu })
+  const sablonlar = useQuery({ ...dersSablonSorgusu(dersId), enabled: !acikUclu })
   // Seçim yapılmadıysa sınavın daha önce okunduğu şablon, o da yoksa varsayılan şablon
   const [secilenSablonId, setSecilenSablonId] = useState<number | null>(null)
   const sablonId =
     secilenSablonId ??
     (sablonlar.data?.some((s) => s.id === sinav?.optikSablonId) ? sinav!.optikSablonId : null) ??
-    sablonlar.data?.find((s) => s.varsayilan)?.id ??
+    varsayilanSablon(sablonlar.data)?.id ??
     null
   const secilenSablon = sablonlar.data?.find((s) => s.id === sablonId)
 
@@ -106,7 +106,7 @@ export default function Adim1DosyaYukleme({
     setOncekiKullan(false)
     setOptik({ dosya })
     try {
-      const ekler: Record<string, string> = sablon ? { sablonId: String(sablon) } : {}
+      const ekler: Record<string, string> = { dersId: String(dersId), ...(sablon ? { sablonId: String(sablon) } : {}) }
       const [onizleme, hamSatirlar] = await Promise.all([
         onizle<OptikOnizleme>('/dosyalar/optik/onizle', dosya, ekler),
         dosyaSatirlari(dosya),
@@ -236,7 +236,7 @@ export default function Adim1DosyaYukleme({
               onChange={(e) => sablonDegistir(Number(e.target.value))}
             >
               {sablonlar.data?.map((s) => (
-                <option key={s.id} value={s.id}>{s.ad}{s.varsayilan ? ' (varsayılan)' : ''}</option>
+                <option key={s.id} value={s.id}>{s.ad}{s.id === varsayilanSablon(sablonlar.data)?.id ? ' (varsayılan)' : ''}</option>
               ))}
             </select>
             {secilenSablon && (
