@@ -116,6 +116,20 @@ public class VeriKurtarmaTestleri(TestUygulamasi uygulama) : IClassFixture<TestU
         Assert.True(dogrulama.Basarili);
         Assert.Equal(3, dogrulama.Tablolar["Dersler"]);
 
+        Assert.Contains(dogrulama.Icerik!, i => i.Ad == "Sınavlar" && i.Sayi == 5);
+        Assert.Null(dogrulama.Uyari);
+        Assert.NotNull(YedekIcerigi.Uyari(new Dictionary<string, long> { ["Dersler"] = 0 }));
+
+        // İçerik raporu üç biçimde iner; yalnızca bilgi işlem alır
+        var raporYolu = $"/api/yonetim/yedekler/{yedek.Ad}/rapor";
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(await admin.GetByteArrayAsync($"{raporYolu}?bicim=pdf&onizleme=true"), 0, 4));
+        Assert.Equal("PK", System.Text.Encoding.ASCII.GetString(await admin.GetByteArrayAsync($"{raporYolu}?bicim=docx"), 0, 2));
+        using (var wb = new XLWorkbook(new MemoryStream(await admin.GetByteArrayAsync($"{raporYolu}?bicim=xlsx"))))
+            Assert.Contains(wb.Worksheets.SelectMany(w => w.CellsUsed()), c => c.GetString() == "Dersler");
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync($"{raporYolu}?bicim=odt")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await Mehmet()).GetAsync(raporYolu)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/yonetim/yedekler/sds_elle_20200101_000000.dump/rapor")).StatusCode);
+
         // Geri yükleme: teyit ve gerekçe zorunlu; önce güvenlik yedeği alınır
         var sahte = (SahteYedekSaglayici)uygulama.Services.GetRequiredService<IYedekSaglayici>();
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"/api/yonetim/yedekler/{yedek.Ad}/geri-yukle", new GeriYuklemeIstegi("evet", "Hatalı toplu silme sonrası kurtarma"))).StatusCode);

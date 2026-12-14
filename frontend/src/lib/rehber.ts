@@ -414,7 +414,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
     roller: ['Admin'],
     adimlar: [
       { hedef: 'yonetim-yedek-islemler', baslik: 'Yedek al / yükle', aciklama: '"Yedek al" o anki veritabanının tam kopyasını oluşturur; "Yedek yükle" başka yerde saklanan bir yedek dosyasını sisteme ekler.' },
-      { hedef: 'yonetim-yedek-tablo', baslik: 'Yedekler', aciklama: 'Alınan yedekler tarih ve boyutlarıyla listelenir. Her yedek indirilebilir, "Doğrula" ile geçici bir veritabanında açılıp canlı veriye dokunmadan denetlenebilir veya geri dönmek için kullanılabilir.' },
+      { hedef: 'yonetim-yedek-tablo', baslik: 'Yedekler', aciklama: 'Alınan yedekler tarih ve boyutlarıyla listelenir. "İndir" ile yedek dosyası veya içerik raporu (PDF, Word, Excel) alınır, "Doğrula" ile geçici bir veritabanında açılıp canlı veriye dokunmadan denetlenebilir veya geri dönmek için kullanılabilir.' },
     ],
   },
   'yonetim-ekran-tercihi': {

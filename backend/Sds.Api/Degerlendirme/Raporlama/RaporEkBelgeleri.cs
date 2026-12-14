@@ -1,3 +1,4 @@
+using Sds.Api.Altyapi;
 using Sds.Api.Controllers;
 using Sds.Api.Controllers.Yonetim;
 using Sds.Api.Domain;
@@ -202,6 +203,27 @@ public static class RaporEkBelgeleri
                     ? new RaporOgesi[] { new RaporParagrafi($"Süzgece uyan {toplam} kaydın en yeni {kayitlar.Count} tanesi yazılmıştır. Tamamı için tarih aralığını daraltın veya Excel biçimini kullanın.", true) } : [],
             ]),
         ], $"Islem_Kayitlari_{DateTime.Now:yyyyMMdd_HHmm}", Yatay: true, AltNot: "Kayıtlar değiştirilemez ve silinemez.");
+    }
+
+    /// <summary>Yedeğin içerik raporu: yedek bilgileri ve içindeki kayıt sayıları. Öğrenci, ders ve not bilgisi yazılmaz.</summary>
+    public static RaporBelgesi YedekRaporu(YedekDosyasi yedek, DogrulamaSonucu s, bool surumUyumlu, string hazirlayan)
+    {
+        var tur = yedek.Tur switch { "Elle" => "Elle alındı", "Otomatik" => "Otomatik alındı", "GeriYuklemeOncesi" => "Geri yükleme öncesi güvenlik yedeği", _ => "Dışarıdan yüklendi" };
+        var boyut = yedek.Boyut >= 1 << 20 ? $"{Sayi(Math.Round(yedek.Boyut / 1048576m, 1))} MB" : $"{Math.Max(1, yedek.Boyut / 1024)} KB";
+        var ust = new RaporUstBilgisi("", "", "", "", "", hazirlayan, "", DateTime.Now, [("Raporu Alan", hazirlayan), ("Yedek Tarihi", yedek.Tarih.ToString("dd.MM.yyyy HH:mm", Tr))]);
+        return new RaporBelgesi("Yedek İçerik Raporu", ust,
+        [
+            new("Yedek Bilgileri", [
+                new RaporBilgileri([("Yedek Dosyası", yedek.Ad), ("Yedek Türü", tur), ("Dosya Boyutu", boyut), ("Denetim Sonucu", "Yedek sorunsuz açıldı"),
+                    ("Veritabanı Sürümü", s.SonSurum ?? "-"), ("Sürüm Durumu", surumUyumlu ? "Güncel sürümle aynı" : "Eski sürüm; geri yüklenince güncellenir")]),
+                .. YedekIcerigi.Uyari(s.Tablolar) is { } uyari ? new RaporOgesi[] { new RaporParagrafi($"Dikkat: {uyari}") } : [],
+            ]),
+            new("Yedeğin İçindekiler", [
+                new RaporTablosu(["BİLGİ", "AÇIKLAMA", "KAYIT SAYISI"],
+                    YedekIcerigi.Olustur(s.Tablolar).Select(i => new[] { i.Ad, i.Aciklama, i.Sayi.ToString("N0", Tr) }).ToList(), [2, 4, 1.2f]),
+                new RaporParagrafi("Bu belge yedeğin özetidir; sistem bu belgeden geri yüklenemez. Geri yükleme için .dump uzantılı yedek dosyasını saklayın.", true),
+            ]),
+        ], $"Yedek_Icerik_Raporu_{yedek.Tarih:yyyyMMdd_HHmm}", AltNot: "Öğrenci, ders ve not bilgisi içermez.");
     }
 
     /// <summary>MÜDEK sürekli iyileştirme kaydı: ders kodunun bütün dönemlerindeki önlemler ve etkileri.</summary>

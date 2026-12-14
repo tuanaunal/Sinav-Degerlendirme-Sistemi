@@ -35,6 +35,7 @@ Yönerge (madde 58): *KVKK ve kurum bilgi güvenliği kurallarına uyulur; yedek
 
 - **Yedek:** `pg_dump -Fc` ile tam yedek; elle, her gün otomatik (`Yedekleme:OtomatikSaat`, varsayılan 03:00; son 14 tanesi saklanır)
   veya dışarıdan yüklenen. Yedekler veritabanının dışında dosya olarak tutulur (`Yedekleme:Klasor`; Docker'da `sds-yedek` birimi).
+- **İçerik raporu:** Her yedeğin tarihi, türü ve kayıt sayıları PDF, Word veya Excel olarak indirilir; öğrenci, ders ve not bilgisi yazılmaz.
 - **Doğrulama:** Yedek geçici bir veritabanına açılır, tablo sayıları ve migration sürümü raporlanır, geçici veritabanı silinir.
 - **Geri yükleme:** Teyit ("GERİ YÜKLE") ve gerekçe; önce yedek doğrulanır, sonra güvenlik yedeği alınır, ardından
   `pg_restore --clean --single-transaction` ile tek işlemde geri yüklenir (hata olursa değişiklik kalmaz). İşlem, geri yüklenen

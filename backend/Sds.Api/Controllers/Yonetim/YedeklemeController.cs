@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Sds.Api.Altyapi;
 using Sds.Api.Auth;
 using Sds.Api.Data;
+using Sds.Api.Degerlendirme.Raporlama;
 using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers.Yonetim;
@@ -13,7 +14,8 @@ public record YedeklemeDurumu(bool Kullanilabilir, string? KullanilamamaNedeni, 
 
 public record GeriYuklemeIstegi(string Teyit, string Gerekce);
 
-public record DogrulamaYaniti(bool Basarili, string? SonSurum, bool SurumUyumlu, Dictionary<string, long> Tablolar, string? Hata);
+public record DogrulamaYaniti(bool Basarili, string? SonSurum, bool SurumUyumlu, Dictionary<string, long> Tablolar, string? Hata,
+    List<YedekIcerigi>? Icerik = null, string? Uyari = null);
 
 /// <summary>
 /// Yedekleme ve veri kurtarma. Yönerge: "yedekleme, veri kurtarma ve işlem geri alma mekanizmaları bulunur." Yönetici yedek alır,
@@ -52,6 +54,24 @@ public class YedeklemeController(SdsDbContext db, IYedekSaglayici saglayici, Yed
         if (depo.Yol(ad) is not { } yol) return NotFound(new { mesaj = "Yedek bulunamadı." });
         await gunluk.YazAsync(IslemKategorisi.Sistem, "Yedek indirildi", ad);
         return PhysicalFile(yol, "application/octet-stream", ad);
+    }
+
+    /// <summary>
+    /// Yedeğin okunabilir içerik raporu (PDF, Word veya Excel): yedek bilgileri ve bilgi türlerine göre kayıt sayıları. Rapordan geri
+    /// yükleme yapılamaz; kişisel veri ve not yazılmaz (bilgi işlem bunları görmez). Sayılar yedek geçici veritabanına açılarak alınır.
+    /// </summary>
+    [HttpGet("{ad}/rapor")]
+    public async Task<IActionResult> Rapor(string ad, [FromQuery] string? bicim, CancellationToken iptal)
+    {
+        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
+        if (saglayici.KullanilamamaNedeni is { } neden) return BadRequest(new { mesaj = neden });
+        if (depo.Yol(ad) is not { } yol) return NotFound(new { mesaj = "Yedek bulunamadı." });
+        var s = await saglayici.DogrulaAsync(yol, iptal);
+        if (!s.Basarili) return BadRequest(new { mesaj = $"Yedek okunamadı; rapor hazırlanamadı. {s.Hata}" });
+        var kim = (await db.Kullanicilar.AsNoTracking().FirstAsync(k => k.Id == User.KullaniciId(), iptal)).TamAd;
+        var (icerik, mime, dosyaAdi) = RaporCizici.Ciz(RaporEkBelgeleri.YedekRaporu(depo.Listele().First(y => y.Ad == ad), s, s.SonSurum == GuncelSurum, kim), b);
+        await gunluk.YazAsync(IslemKategorisi.Sistem, "Yedek içerik raporu indirildi", ad, RaporBicimleri.Uzanti(b).ToUpperInvariant());
+        return File(icerik, mime, dosyaAdi);
     }
 
     /// <summary>Dışarıdan (ör. başka bir sunucudaki kopya) yedek yükler; geçerli bir SDS yedeği değilse reddedilir.</summary>
@@ -96,7 +116,7 @@ public class YedeklemeController(SdsDbContext db, IYedekSaglayici saglayici, Yed
         var s = await saglayici.DogrulaAsync(yol, iptal);
         HttpContext.IslemHedefAdi(ad);
         HttpContext.IslemAyrintisi(s.Basarili ? $"Başarılı; sürüm {s.SonSurum}" : $"Başarısız: {s.Hata}");
-        return new DogrulamaYaniti(s.Basarili, s.SonSurum, s.SonSurum == GuncelSurum, s.Tablolar, s.Hata);
+        return new DogrulamaYaniti(s.Basarili, s.SonSurum, s.SonSurum == GuncelSurum, s.Tablolar, s.Hata, YedekIcerigi.Olustur(s.Tablolar), YedekIcerigi.Uyari(s.Tablolar));
     }
 
     /// <summary>

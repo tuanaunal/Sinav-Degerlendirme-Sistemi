@@ -11,6 +11,33 @@ public record YedekDosyasi(string Ad, string Tur, long Boyut, DateTime Tarih);
 /// <summary>Yedeğin geçici veritabanına açılarak doğrulanması: tablo satır sayıları ve yedekteki son veritabanı sürümü (migration).</summary>
 public record DogrulamaSonucu(bool Basarili, string? SonSurum, Dictionary<string, long> Tablolar, string? Hata);
 
+/// <summary>Yedeğin içindeki bir bilgi türü: herkesin anlayacağı adı, açıklaması ve kayıt sayısı. Kişisel veri içermez.</summary>
+public record YedekIcerigi(string Ad, string Aciklama, long Sayi)
+{
+    /// <summary>Doğrulamada sayılan tablolar ve ekranda, raporda yazılan adları (bu sırayla).</summary>
+    public static readonly (string Tablo, string Ad, string Aciklama)[] Tanimlar =
+    [
+        ("Kullanicilar", "Kullanıcı hesapları", "Bilgi işlem, dekanlık, bölüm başkanı ve öğretim elemanı hesapları"),
+        ("AkademikDonemler", "Akademik dönemler", "Tanımlı yıl ve dönemler"),
+        ("Dersler", "Dersler", "Bütün dönemlerde açılan dersler"),
+        ("OgrenmeCiktilari", "Öğrenme çıktıları", "Derslerin öğrenme çıktısı tanımları"),
+        ("Ogrenciler", "Öğrenciler", "Sınıf listelerinden gelen öğrenciler"),
+        ("Sinavlar", "Sınavlar", "Vize, final ve bütünleme girişleri"),
+        ("SinavSonuclari", "Sınav sonuçları", "Öğrencilerin sınav sonucu kayıtları"),
+        ("BilesenNotlari", "Ödev ve proje notları", "Değerlendirme planındaki diğer notlar"),
+        ("NotDegisiklikleri", "Not değişiklikleri", "Gerekçesiyle saklanan not düzeltmeleri"),
+        ("BankaSorulari", "Soru bankası soruları", "Derslerin soru bankasındaki sorular"),
+        ("IslemKayitlari", "İşlem kayıtları", "Kimin ne zaman ne yaptığı"),
+    ];
+
+    public static List<YedekIcerigi> Olustur(IReadOnlyDictionary<string, long> tablolar) =>
+        Tanimlar.Where(t => tablolar.ContainsKey(t.Tablo)).Select(t => new YedekIcerigi(t.Ad, t.Aciklama, tablolar[t.Tablo])).ToList();
+
+    /// <summary>Yedekte hiç ders yoksa uyarı: boş kurulumdan alınmış bir yedeğe yanlışlıkla dönülmesin.</summary>
+    public static string? Uyari(IReadOnlyDictionary<string, long> tablolar) => tablolar.TryGetValue("Dersler", out var n) && n == 0
+        ? "Bu yedekte hiç ders yok; boş bir kurulumdan alınmış olabilir. Geri yüklerseniz mevcut dersler ve notlar kaybolur." : null;
+}
+
 /// <summary>Veritabanı yedekleme sağlayıcısı (PostgreSQL için pg_dump / pg_restore; testlerde sahte sağlayıcı).</summary>
 public interface IYedekSaglayici
 {
@@ -162,9 +189,6 @@ public class PgYedekSaglayici(IConfiguration ayar, ILogger<PgYedekSaglayici> log
         await k.ExecuteNonQueryAsync(iptal);
     }
 
-    private static readonly string[] SayilacakTablolar =
-        ["Kullanicilar", "Dersler", "Sinavlar", "SinavSonuclari", "Ogrenciler", "NotDegisiklikleri", "IslemKayitlari", "BankaSorulari"];
-
     public async Task<DogrulamaSonucu> DogrulaAsync(string dosya, CancellationToken iptal = default)
     {
         var gecici = $"sds_dogrulama_{Guid.NewGuid():N}"[..30];
@@ -180,7 +204,7 @@ public class PgYedekSaglayici(IConfiguration ayar, ILogger<PgYedekSaglayici> log
             await using var c = new NpgsqlConnection(b.ConnectionString);
             await c.OpenAsync(iptal);
             var tablolar = new Dictionary<string, long>();
-            foreach (var t in SayilacakTablolar)
+            foreach (var (t, _, _) in YedekIcerigi.Tanimlar)
             {
                 await using var k = new NpgsqlCommand($"SELECT to_regclass('public.\"{t}\"') IS NOT NULL", c);
                 if (await k.ExecuteScalarAsync(iptal) is not true) continue;

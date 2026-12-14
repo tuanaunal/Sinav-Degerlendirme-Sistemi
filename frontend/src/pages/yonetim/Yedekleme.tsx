@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, DatabaseBackup, Download, Loader2, RotateCcw, ShieldCheck, Trash2, Upload, XCircle } from 'lucide-react'
+import { CheckCircle2, DatabaseBackup, Download, Eye, FileSpreadsheet, FileText, FileType2, Loader2, RotateCcw, ShieldCheck, Trash2, Upload, XCircle } from 'lucide-react'
 import Modal from '../../components/Modal'
+import { OnizlemePenceresi } from '../../components/BelgeOnizleme'
 import { Uyari } from '../../components/form'
 import { api, dosyaIndir, hataMesaji } from '../../lib/api'
 import { bildir } from '../../lib/bildirim'
@@ -18,7 +19,7 @@ interface YedeklemeDurumu {
   yedekler: YedekDosyasi[]
 }
 
-interface DogrulamaYaniti { basarili: boolean; sonSurum: string | null; surumUyumlu: boolean; tablolar: Record<string, number>; hata: string | null }
+interface DogrulamaYaniti { basarili: boolean; sonSurum: string | null; surumUyumlu: boolean; icerik: { ad: string; aciklama: string; sayi: number }[]; uyari: string | null; hata: string | null }
 
 const turAdi: Record<YedekDosyasi['tur'], string> = { Elle: 'Elle', Otomatik: 'Otomatik', GeriYuklemeOncesi: 'Geri yükleme öncesi', Yuklenen: 'Yüklenen' }
 const turRengi: Record<YedekDosyasi['tur'], string> = {
@@ -35,6 +36,7 @@ export default function Yedekleme() {
   const queryClient = useQueryClient()
   const dosyaGirdisi = useRef<HTMLInputElement>(null)
   const [dogrulama, setDogrulama] = useState<{ ad: string; sonuc: DogrulamaYaniti } | null>(null)
+  const [indirilecek, setIndirilecek] = useState<YedekDosyasi | null>(null)
   const [geriYukle, setGeriYukle] = useState<YedekDosyasi | null>(null)
   const durum = useQuery({ queryKey: ['yedekler'], queryFn: async () => (await api.get<YedeklemeDurumu>('/yonetim/yedekler')).data })
   const tazele = () => queryClient.invalidateQueries({ queryKey: ['yedekler'] })
@@ -70,8 +72,8 @@ export default function Yedekleme() {
       <div>
         <h2 className="text-xl font-bold text-selcuk-lacivert">Yedekleme ve Veri Kurtarma</h2>
         <p className="mt-1 max-w-3xl text-sm text-selcuk-metin-soluk">
-          Veritabanının tam yedeği alınır ve sunucuda saklanır. "Doğrula" yedeği geçici bir veritabanına açıp kontrol eder; canlı veriye dokunmaz.
-          Geri yükleme veritabanını seçilen yedeğin anına döndürür; öncesinde otomatik güvenlik yedeği alınır.
+          Yedek, sistemdeki bütün bilgilerin (hesaplar, dersler, sınavlar, notlar) o andaki kopyasıdır. "Doğrula" yedeğin sağlam olduğunu ve içinde ne
+          olduğunu gösterir; mevcut verilere dokunmaz. "Geri Yükle" sistemi yedeğin alındığı ana döndürür; öncesinde otomatik güvenlik yedeği alınır.
         </p>
       </div>
       {!d.kullanilabilir && <Uyari tur="uyari">{d.kullanilamamaNedeni}</Uyari>}
@@ -109,8 +111,8 @@ export default function Yedekleme() {
                   <td className="px-3 py-2.5 text-xs">{boyut(y.boyut)}</td>
                   <td className="px-3 py-2.5">
                     <div className="flex justify-end gap-1">
-                      <button className="rounded-lg px-2 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/10" title="İndir"
-                        onClick={() => dosyaIndir(`/yonetim/yedekler/${y.ad}/indir`, y.ad)}><Download className="h-4 w-4" /></button>
+                      <button className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/10"
+                        title="Yedek dosyasını veya içerik raporunu indir (PDF, Word, Excel)" onClick={() => setIndirilecek(y)}><Download className="h-3.5 w-3.5" /> İndir</button>
                       <button className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-selcuk-mavi hover:bg-selcuk-mavi/10 disabled:opacity-40"
                         disabled={!d.kullanilabilir || dogrula.isPending} onClick={() => dogrula.mutate(y.ad)}>
                         {dogrula.isPending && dogrula.variables === y.ad ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />} Doğrula
@@ -132,21 +134,22 @@ export default function Yedekleme() {
         <Modal baslik="Yedek doğrulaması" aciklama={dogrulama.ad} kapat={() => setDogrulama(null)}>
           <div className="space-y-3 text-sm">
             {dogrulama.sonuc.basarili ? (
-              <Uyari tur="basari">Yedek geçici bir veritabanına sorunsuz açıldı; geçici veritabanı silindi.</Uyari>
+              <Uyari tur="basari">Yedek sağlam ve geri yüklenebilir. Mevcut verilere dokunulmadı.</Uyari>
             ) : (
               <Uyari tur="hata">Yedek açılamadı: {dogrulama.sonuc.hata}</Uyari>
             )}
             {dogrulama.sonuc.basarili && (
               <>
-                <div className="flex items-center gap-2">
-                  {dogrulama.sonuc.surumUyumlu ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <XCircle className="h-4 w-4 text-amber-600" />}
+                {dogrulama.sonuc.uyari && <Uyari tur="uyari">{dogrulama.sonuc.uyari}</Uyari>}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {dogrulama.sonuc.surumUyumlu ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" /> : <XCircle className="h-4 w-4 shrink-0 text-amber-600" />}
                   Yedekteki sürüm: <span className="font-mono text-xs">{dogrulama.sonuc.sonSurum}</span>
                   {!dogrulama.sonuc.surumUyumlu && <span className="text-xs text-amber-700">(güncel sürümden farklı; geri yüklemeden sonra uygulama açılışta güncelleme yapar)</span>}
                 </div>
                 <table className="w-full text-xs">
                   <tbody>
-                    {Object.entries(dogrulama.sonuc.tablolar).map(([t, n]) => (
-                      <tr key={t} className="border-t border-slate-100"><td className="py-1 font-mono">{t}</td><td className="py-1 text-right font-semibold">{n.toLocaleString('tr-TR')} satır</td></tr>
+                    {dogrulama.sonuc.icerik.map((i) => (
+                      <tr key={i.ad} title={i.aciklama} className="border-t border-slate-100"><td className="py-1">{i.ad}</td><td className="py-1 text-right font-semibold">{i.sayi.toLocaleString('tr-TR')}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -155,8 +158,57 @@ export default function Yedekleme() {
           </div>
         </Modal>
       )}
+      {indirilecek && <IndirmePenceresi yedek={indirilecek} raporAcik={d.kullanilabilir} kapat={() => setIndirilecek(null)} />}
       {geriYukle && <GeriYuklemePenceresi yedek={geriYukle} kapat={() => setGeriYukle(null)} tamam={tazele} />}
     </div>
+  )
+}
+
+const RAPOR_BICIMLERI = [
+  { bicim: 'pdf', ad: 'PDF', Ikon: FileType2 },
+  { bicim: 'docx', ad: 'Word', Ikon: FileText },
+  { bicim: 'xlsx', ad: 'Excel', Ikon: FileSpreadsheet },
+] as const
+
+/** İndirme seçenekleri: geri yüklemede kullanılan yedek dosyası ve okunabilir içerik raporu (PDF, Word, Excel). */
+function IndirmePenceresi({ yedek, raporAcik, kapat }: { yedek: YedekDosyasi; raporAcik: boolean; kapat: () => void }) {
+  const [onizleme, setOnizleme] = useState(false)
+  const kok = `/yonetim/yedekler/${yedek.ad}`
+  const indir = useMutation({
+    mutationFn: (bicim: string) => (bicim === 'dump' ? dosyaIndir(`${kok}/indir`, yedek.ad) : dosyaIndir(`${kok}/rapor?bicim=${bicim}`, `Yedek_Icerik_Raporu.${bicim}`)),
+  })
+  const simge = (bicim: string, Ikon: typeof Download) =>
+    indir.isPending && indir.variables === bicim ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ikon className="h-4 w-4" />
+  const bicimDugmeleri = RAPOR_BICIMLERI.map(({ bicim, ad, Ikon }) => (
+    <button key={bicim} type="button" className="btn-ikincil" disabled={!raporAcik || indir.isPending} onClick={() => indir.mutate(bicim)}>{simge(bicim, Ikon)} {ad}</button>
+  ))
+  if (onizleme) return (
+    <OnizlemePenceresi yol={`${kok}/rapor?bicim=pdf&onizleme=true`} ad="Yedek İçerik Raporu" kapat={() => setOnizleme(false)}
+      aciklama="Belge, indirildiğinde aşağıdaki gibi görünür.">
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <button type="button" className="btn-ikincil" onClick={() => setOnizleme(false)}>Geri</button>{bicimDugmeleri}
+      </div>
+    </OnizlemePenceresi>
+  )
+  return (
+    <Modal baslik="Yedeği indir" aciklama={`${new Date(yedek.tarih).toLocaleString('tr-TR')} tarihli yedek`} kapat={kapat}>
+      <div className="space-y-4 text-sm">
+        {indir.isError && <Uyari tur="hata">{hataMesaji(indir.error)}</Uyari>}
+        <div className="rounded-xl border border-slate-200 p-4">
+          <h3 className="font-bold text-selcuk-lacivert">İçerik raporu (okumak için)</h3>
+          <p className="mt-1 text-xs text-selcuk-metin-soluk">Yedeğin tarihini ve içinde kaç ders, sınav ve sonuç olduğunu yazar. Öğrenci adı ve not içermez. Hazırlanması birkaç saniye sürer.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className="btn-ikincil" disabled={!raporAcik || indir.isPending} onClick={() => setOnizleme(true)}><Eye className="h-4 w-4" /> Önizle</button>
+            {bicimDugmeleri}
+          </div>
+        </div>
+        <div className="rounded-xl border border-slate-200 p-4">
+          <h3 className="font-bold text-selcuk-lacivert">Yedek dosyası (geri yüklemek için)</h3>
+          <p className="mt-1 text-xs text-selcuk-metin-soluk">Sistem yalnızca bu dosyadan geri yüklenir. Word veya Excel ile açılmaz. Bütün bilgileri içerir; güvenli bir yerde saklayın, paylaşmayın.</p>
+          <button type="button" className="btn-birincil mt-3" disabled={indir.isPending} onClick={() => indir.mutate('dump')}>{simge('dump', Download)} Yedek Dosyasını İndir ({boyut(yedek.boyut)})</button>
+        </div>
+      </div>
+    </Modal>
   )
 }
 
