@@ -80,7 +80,8 @@ export default function KullaniciMenusu() {
               <Trash2 className="h-4 w-4 text-selcuk-mavi" /> Çöp Kutusu
             </Link>
           )}
-          {(dersVerir || birimGorur) && (
+          {/* Dekanlık aynı kayıtları Dekanlık İşlemleri → İşlem Kayıtları'nda görür */}
+          {(dersVerir || birimGorur) && !dekanlikYonetir && (
             <Link role="menuitem" to="/islem-gecmisi" className={menuOgesi} onClick={() => setAcik(false)}>
               <History className="h-4 w-4 text-selcuk-mavi" /> İşlem Geçmişi
             </Link>

@@ -163,7 +163,7 @@ kaydedilmeli; kayıtlar görüntülenip filtrelenip indirilebilmeli; hiyerarşiy
 - Yeni **İşlem Geçmişi** ekranı (kullanıcı menüsü ve ders sayfası):
   - Öğretim elemanı kendi işlemlerini ve sorumlusu olduğu derslerdeki yardımcı işlemlerini görür.
   - Bölüm başkanı bölümünün derslerindeki ve hesaplarındaki işlemleri görür.
-  - Dekanlık fakültesindeki işlemleri görür.
+  - Dekanlık fakültesindeki işlemleri **Dekanlık İşlemleri → İşlem Kayıtları** ekranında görür.
   - Kategori, tarih, arama ve "yalnızca değişiklikler" süzgeçleri vardır; PDF, Word ve Excel olarak indirilir.
 - Yardımcının işlemleri kendi kullanıcı kimliğiyle kaydedilir.
 

@@ -11,7 +11,7 @@ import { api } from '../lib/api'
  * ?dersId= ile tek bir dersin geçmişi açılır.
  */
 export default function IslemGecmisi() {
-  const { kullanici } = useAuth()
+  const { kullanici, dekanlikYonetir } = useAuth()
   const [arama] = useSearchParams()
   const dersId = Number(arama.get('dersId')) || undefined
   const ders = useQuery({
@@ -35,7 +35,7 @@ export default function IslemGecmisi() {
           <>
             Kimin, ne zaman, neyi değiştirdiği. Puan, cevap anahtarı, değerlendirme planı, ders ekibi ve rapor durumu gibi
             değişikliklerde önceki ve yeni değer yan yana gösterilir.
-            {dersId && <> <Link to="/islem-gecmisi" className="font-semibold text-selcuk-mavi hover:underline">Tüm işlemlerimi göster</Link></>}
+            {dersId && <> <Link to={dekanlikYonetir ? '/yonetim/islem-kayitlari' : '/islem-gecmisi'} className="font-semibold text-selcuk-mavi hover:underline">{dekanlikYonetir ? 'Tüm işlem kayıtlarını göster' : 'Tüm işlemlerimi göster'}</Link></>}
           </>
         }
         dersId={dersId}

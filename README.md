@@ -452,7 +452,9 @@ sütunlardır ve "Yalnızca değişiklikler" süzgeciyle listelenir.
 **İşlem Geçmişi (hiyerarşik görünüm):** Kullanıcı menüsündeki ve ders sayfasındaki **İşlem Geçmişi** kayıtları akademik
 hiyerarşiye göre gösterir: her öğretim elemanı kendi işlemlerini; dersin sorumlusu dersindeki tüm işlemleri (yardımcılarının
 yaptıkları dahil); bölüm başkanı bölümünün derslerindeki ve bölüm hesaplarının işlemlerini; dekanlık fakültesinin işlemlerini
-görür. Başkalarının oturum kayıtları (giriş, başarısız giriş) ve IP adresleri yalnızca Sistem Yönetimi'nde görülür.
+görür. Dekanlık bütün kayıtlara **Dekanlık İşlemleri → İşlem Kayıtları**'ndan ulaşır; kullanıcı menüsünde ayrıca İşlem Geçmişi
+bulunmaz, ders sayfasındaki bağlantı o dersin geçmişini açar. Başkalarının oturum kayıtları (giriş, başarısız giriş) İşlem Geçmişi'nde
+gösterilmez, yalnızca İşlem Kayıtları'nda görülür.
 
 **Ders ekibi:** Her dersin bir **sorumlu öğretim elemanı** vardır; sorumlu, derse **yardımcı** (ör. araştırma görevlisi) ekleyebilir. **Bölüm başkanı** Bölüm Panosu'ndaki "Ekibi düzenle" ile kendi bölümünün derslerine bir veya birden fazla öğretim elemanı atar ve sorumluyu seçer (dekanlık ekibi yalnızca görür; arşivdeki dersin ekibi değiştirilemez). Yardımcı, atandığı derste sorumluyla aynı sınav ve değerlendirme işlemlerini yapar: sınav girişi, değerlendirme planı, sınavı silme ve çöp kutusundan geri alma, rapor ve sınavın değerlendirme metni (metni son kaydeden ve zamanı ekranda görünür, her kayıt işlem kaydına yazılır); dersi silmek, çöp kutusundan kalıcı silmek ve yardımcıları belirlemek sorumluya aittir.
 
