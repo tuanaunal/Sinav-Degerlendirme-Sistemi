@@ -30,8 +30,8 @@ const menuler: Partial<Record<Rol, { baslik: string; ogeler: MenuOgesi[] }>> = {
     baslik: 'Dekanlık İşlemleri',
     ogeler: [
       { yol: 'kullanicilar', ad: 'Bölüm Başkanları', Ikon: Users },
-      sifre,
       { yol: 'kurum', ad: 'Bölümler ve Dönemler', Ikon: Building2 },
+      sifre,
       { yol: 'kvkk', ad: 'KVKK', Ikon: ShieldCheck },
       ...kayitlar,
       { yol: 'ekran-tercihi', ad: 'Ekran Tercihi', Ikon: SlidersHorizontal },

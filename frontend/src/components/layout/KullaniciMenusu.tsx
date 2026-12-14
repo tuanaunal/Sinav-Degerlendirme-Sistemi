@@ -70,12 +70,18 @@ export default function KullaniciMenusu() {
               <Building2 className="h-4 w-4 text-selcuk-mavi" /> {kullanici.rol === 'Dekanlik' ? 'Bölümleri İzleme' : 'Bölüm Panosu'}
             </Link>
           )}
+          {dekanlikYonetir && (
+            <Link role="menuitem" to="/yonetim/kullanicilar" className={menuOgesi} onClick={() => setAcik(false)}>
+              <Settings className="h-4 w-4 text-selcuk-mavi" /> Dekanlık İşlemleri
+            </Link>
+          )}
           {dersVerir && (
             <Link role="menuitem" to="/panom" className={menuOgesi} onClick={() => setAcik(false)}>
               <BookOpen className="h-4 w-4 text-selcuk-mavi" /> Derslerim
             </Link>
           )}
-          {dersVerir && (
+          {/* Çöp kutusu kişinin kendi dersleri içindir; dekan ona Derslerim sayfasından ulaşır */}
+          {dersVerir && !dekanlikYonetir && (
             <Link role="menuitem" to="/cop-kutusu" className={menuOgesi} onClick={() => setAcik(false)}>
               <Trash2 className="h-4 w-4 text-selcuk-mavi" /> Çöp Kutusu
             </Link>
@@ -89,11 +95,6 @@ export default function KullaniciMenusu() {
           {yoneticiMi && (
             <Link role="menuitem" to="/yonetim" className={menuOgesi} onClick={() => setAcik(false)}>
               <Settings className="h-4 w-4 text-selcuk-mavi" /> Sistem Yönetimi
-            </Link>
-          )}
-          {dekanlikYonetir && (
-            <Link role="menuitem" to="/yonetim/kullanicilar" className={menuOgesi} onClick={() => setAcik(false)}>
-              <Settings className="h-4 w-4 text-selcuk-mavi" /> Dekanlık İşlemleri
             </Link>
           )}
           {!yoneticiMi && !dekanlikYonetir && hesapYonetir && (

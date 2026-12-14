@@ -43,6 +43,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
       ...UST_BAR,
       { hedef: 'panom-baslik', baslik: 'Derslerim', aciklama: 'Bu sayfa sizin çalışma masanızdır: sistemde yaptığınız her işlem bir dersin içinden başlar.' },
       { hedef: 'panom-bolum-panosu', baslik: 'Bölüm Panosu bağlantısı', aciklama: 'Bölüm başkanları kendi derslerinin yanında bölümün bütün derslerini, sınav sonuçlarını ve tamamlanma durumunu Bölüm Panosu\'nda izler.' },
+      { hedef: 'panom-cop-kutusu', baslik: 'Çöp Kutusu', aciklama: 'Kendi derslerinizde silinen kayıtları geri aldığınız yer. Düğme yalnızca dekanlık hesabında buradadır; öğretim elemanı ve bölüm başkanı Çöp Kutusu\'nu sağ üstteki kullanıcı menüsünden açar.' },
       { hedef: 'panom-yil', baslik: 'Akademik yıl seçimi', aciklama: 'Geçmiş yılların derslerine buradan dönersiniz. Arşivlenmiş dönemlerin dersleri salt okunur açılır: analizler ve raporlar incelenebilir, notlar değiştirilemez.' },
       { hedef: 'ders-karti', baslik: 'Ders kartı', aciklama: 'Dersin kodu, adı, dönemi, sınıfı ve öğretim türü görünür. Karta tıklayınca dersin sayfası açılır; sınav girişi ve raporlar oradan yapılır.' },
       { hedef: 'ders-karti-sinavlar', baslik: 'Sınav durumları', aciklama: 'Vize, Final ve Bütünleme etiketleri sınavın durumunu renkle gösterir: yeşil girildi, sarı girişi devam ediyor, gri henüz girilmedi.' },
@@ -481,7 +482,7 @@ export const ROL_REHBERLERI: { rol: Rol; ad: string; ozet: string; sayfalar: str
   {
     rol: 'Dekanlik', ad: 'Dekanlık',
     ozet: 'Ekranı iki bölümdür. Dekanlık İşlemleri: bölümleri, bölüm başkanlarını ve akademik dönemleri yönetir, öğrencilerin KVKK taleplerini karşılar. Bölümleri İzleme: bölüm başkanlarının gördüğü sonuç ve raporları salt okunur izler, fakülte raporunu alır; isteyen dekanlık bu bölümü kapatabilir. Dekan ders veriyorsa öğretim elemanı ekranlarını da kullanır.',
-    sayfalar: ['yonetim-kullanicilar', 'yonetim-sifre-sifirlama', 'yonetim-kurum', 'yonetim-kvkk', 'yonetim-islem-kayitlari', 'yonetim-hata-kayitlari', 'yonetim-ekran-tercihi', 'birim', 'birim-rapor'],
+    sayfalar: ['yonetim-kullanicilar', 'yonetim-kurum', 'yonetim-sifre-sifirlama', 'yonetim-kvkk', 'yonetim-islem-kayitlari', 'yonetim-hata-kayitlari', 'yonetim-ekran-tercihi', 'birim', 'birim-rapor'],
   },
   {
     rol: 'Admin', ad: 'Bilgi İşlem',

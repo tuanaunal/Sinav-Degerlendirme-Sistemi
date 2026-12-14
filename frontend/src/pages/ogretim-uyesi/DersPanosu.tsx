@@ -56,6 +56,12 @@ export default function DersPanosu() {
             </Link>
           )}
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+        {kullanici?.rol === 'Dekanlik' && (
+          <Link data-rehber="panom-cop-kutusu" to="/cop-kutusu" className="btn-ikincil">
+            <Trash2 className="h-4 w-4" /> Çöp Kutusu
+          </Link>
+        )}
         <label data-rehber="panom-yil" className="flex items-center gap-2 text-sm font-semibold">
           <CalendarRange className="h-4 w-4 text-selcuk-mavi" />
           Akademik Yıl
@@ -67,6 +73,7 @@ export default function DersPanosu() {
             {yillar.data?.yillar.map((y) => <option key={y}>{y}</option>)}
           </select>
         </label>
+        </div>
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
