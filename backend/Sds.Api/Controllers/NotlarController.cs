@@ -15,7 +15,7 @@ public record EklemeBilgisi(int Id, string Tur, decimal Puan, string? Aciklama);
 public record NotSatirBilgisi(
     int SonucId, string OgrenciNo, string AdSoyad, bool SinavaGirdi, char? Kitapcik,
     int Dogru, int Yanlis, int Bos, decimal HamPuan, decimal? ManuelPuan, List<EklemeBilgisi> Eklemeler,
-    decimal? DuzeltilmisPuan, string? HarfNotu, int DegisiklikSayisi = 0);
+    decimal? DuzeltilmisPuan, string? HarfNotu, int DegisiklikSayisi = 0, string? HarfDurumu = null);
 
 public record NotListesi(decimal MaksimumPuan, List<NotSatirBilgisi> Satirlar, OzetIstatistik Ozet);
 
@@ -388,11 +388,11 @@ public class NotlarController(SdsDbContext db) : ControllerBase
         {
             decimal? duzeltilmis = s.SinavaGirdi ? s.DuzeltilmisPuan(sinav.MaksimumPuan) : null;
             // Harf notu 100 üzerinden hesaplanır
-            var harf = duzeltilmis is { } d ? HarfNotu.Bul(d * 100 / sinav.MaksimumPuan, harfler)?.Harf : null;
+            var harf = duzeltilmis is { } d ? HarfNotu.Bul(d * 100 / sinav.MaksimumPuan, harfler) : null;
             return new NotSatirBilgisi(s.Id, s.Ogrenci.OgrenciNo, s.Ogrenci.AdSoyad, s.SinavaGirdi, s.Kitapcik,
                 s.DogruSayisi, s.YanlisSayisi, s.BosSayisi, s.HamPuan, s.ManuelPuan,
                 s.Eklemeler.OrderBy(e => e.Tarih).Select(e => new EklemeBilgisi(e.Id, e.Tur.ToString(), e.Puan, e.Aciklama)).ToList(),
-                duzeltilmis, harf, degisiklikSayilari.GetValueOrDefault(s.OgrenciId));
+                duzeltilmis, harf?.Harf, degisiklikSayilari.GetValueOrDefault(s.OgrenciId), harf?.Durum);
         }).ToList();
 
         var ozet = Istatistik.Hesapla(satirlar.Count, satirlar.Where(x => x.DuzeltilmisPuan.HasValue).Select(x => x.DuzeltilmisPuan!.Value).ToList());

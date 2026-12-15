@@ -419,6 +419,10 @@ namespace Sds.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Aciklama")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<int>("AltSinir")
                         .HasColumnType("integer");
 

@@ -346,8 +346,8 @@ public class DegerlendirmeTestleri(TestUygulamasi uygulama) : IClassFixture<Test
             Assert.Single(ws.Pictures);
             var aralik = ws.CellsUsed(c => c.GetString() == "ARALIK").Single().Address.RowNumber;
             Assert.Equal("88 - 100", ws.Cell(aralik + 1, 1).GetString());
-            Assert.Equal("0 - 15", ws.Cell(aralik + 9, 1).GetString());
-            Assert.Equal(115, Enumerable.Range(aralik + 1, 9).Sum(r => ws.Cell(r, 3).GetValue<int>()));
+            Assert.Equal("0 - 15", ws.Cell(aralik + 8, 1).GetString());
+            Assert.Equal(115, Enumerable.Range(aralik + 1, 8).Sum(r => ws.Cell(r, 3).GetValue<int>()));
             Assert.Contains("S17 sorusunda", ws.CellsUsed(c => c.GetString().StartsWith("Sınava kayıtlı")).Single().GetString());
 
             var liste = wb.Worksheet("Liste");

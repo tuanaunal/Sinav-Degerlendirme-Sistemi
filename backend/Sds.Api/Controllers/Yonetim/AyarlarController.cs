@@ -8,7 +8,8 @@ using Sds.Api.Domain;
 
 namespace Sds.Api.Controllers.Yonetim;
 
-public record HarfAraligi(string Harf, decimal Katsayi, int AltSinir, int UstSinir, string Durum);
+/// <summary>Aciklama: harf notunun yönetmelikteki anlamı (ör. "Mükemmel").</summary>
+public record HarfAraligi(string Harf, decimal Katsayi, int AltSinir, int UstSinir, string Durum, string Aciklama = "");
 
 public record NotlandirmaBilgisi(
     string SemaAdi, int VizeAgirligi, int FinalAgirligi, int ButunlemeAgirligi, int FinalAltSiniri, List<HarfAraligi> Harfler,
@@ -112,8 +113,7 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
             return BadRequest(new { mesaj = "Çıktı başarı eşikleri %1 ile %100 arasında olmalıdır." });
         if (minOgrenci is < 1 or > 200)
             return BadRequest(new { mesaj = "Yeterli veri için en az öğrenci sayısı 1 ile 200 arasında olmalıdır." });
-        var siraliHarfler = onceki.Harfler.OrderBy(h => h.Sira).ToList();
-        if (HarfAraliklariniDogrula(siraliHarfler.Select(h => h.Harf).ToList(), istek.Harfler) is { } hata)
+        if (HarfTablosunuDogrula(istek.Harfler) is { } hata)
             return BadRequest(new { mesaj = hata });
 
         var kullanici = await db.Kullanicilar.AsNoTracking().FirstOrDefaultAsync(k => k.Id == User.KullaniciId());
@@ -134,10 +134,10 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
             Aciklama = aciklama,
             OlusturanId = kullanici?.Id,
             OlusturanAdi = kullanici?.TamAd ?? "",
-            Harfler = siraliHarfler.Select(h =>
+            Harfler = istek.Harfler.Select((h, i) => new HarfNotuAraligi
             {
-                var g = istek.Harfler.Single(x => x.Harf == h.Harf);
-                return new HarfNotuAraligi { Sira = h.Sira, Harf = h.Harf, Katsayi = h.Katsayi, Durum = h.Durum, AltSinir = g.AltSinir, UstSinir = g.UstSinir };
+                Sira = i + 1, Harf = h.Harf.Trim().ToUpperInvariant(), Katsayi = h.Katsayi, Durum = h.Durum, AltSinir = h.AltSinir, UstSinir = h.UstSinir,
+                Aciklama = (h.Aciklama ?? "").Trim(),
             }).ToList(),
         };
         db.KuralSurumleri.Add(yeni);
@@ -148,7 +148,7 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
             $"Vize %{onceki.VizeAgirligi} → %{yeni.VizeAgirligi}; Final %{onceki.FinalAgirligi} → %{yeni.FinalAgirligi}; " +
             $"Final alt sınırı {onceki.FinalAltSiniri} → {yeni.FinalAltSiniri}; ÖÇ eşiği %{onceki.CiktiBasariEsigi} → %{ciktiEsigi}; " +
             $"PÇ eşiği %{onceki.ProgramCiktisiEsigi} → %{pcEsigi}; en az öğrenci {onceki.CiktiMinimumOgrenci} → {minOgrenci}; Harf aralıkları: " +
-            string.Join(", ", yeni.Harfler.Select(h => $"{h.Harf} {h.AltSinir}-{h.UstSinir}")) + $" — Gerekçe: {aciklama}");
+            string.Join(", ", yeni.Harfler.Select(h => $"{h.Harf} {h.AltSinir}-{h.UstSinir} ({h.Katsayi:0.00}, {h.Durum}{(h.Aciklama.Length > 0 ? ", " + h.Aciklama : "")})")) + $" — Gerekçe: {aciklama}");
         return (await Surumler(bolumId: kapsam.BolumId)).Single(s => s.Id == yeni.Id);
     }
 
@@ -171,7 +171,7 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
     }
 
     private static List<HarfAraligi> Harfler(KuralSurumu k) =>
-        k.Harfler.OrderBy(h => h.Sira).Select(h => new HarfAraligi(h.Harf, h.Katsayi, h.AltSinir, h.UstSinir, h.Durum)).ToList();
+        k.Harfler.OrderBy(h => h.Sira).Select(h => new HarfAraligi(h.Harf, h.Katsayi, h.AltSinir, h.UstSinir, h.Durum, h.Aciklama)).ToList();
 
     private Task<int?> FakulteAsync(int bolumId) =>
         db.Bolumler.AsNoTracking().Where(b => b.Id == bolumId).Select(b => (int?)b.FakulteId).FirstOrDefaultAsync();
@@ -209,21 +209,50 @@ public class AyarlarController(SdsDbContext db) : ControllerBase
     }
 
     /// <summary>Aralıklar 100'den 0'a boşluksuz ve çakışmasız inmelidir (AA: 88-100, BA: 80-87, ...).</summary>
-    public static string? HarfAraliklariniDogrula(List<string> sira, List<HarfAraligi>? gelen)
+    public static readonly string[] HarfDurumlari = ["Başarılı", "Şartlı Geçer", "Başarısız"];
+
+    /// <summary>
+    /// Harf tablosu yüksekten düşüğe sıralı gelir: aralıklar 100'den 0'a boşluksuz ve çakışmasız, harfler tekil, katsayılar 0-4 arasında
+    /// ve artmayan sırada olmalıdır. Başarısız harfler tablonun sonunda toplanır; en alttaki harf (final alt sınırının altında kalana
+    /// verilen not) başarısızdır.
+    /// </summary>
+    public static string? HarfTablosunuDogrula(List<HarfAraligi>? gelen)
     {
-        if (gelen is null || gelen.Count != sira.Count || sira.Any(h => gelen.Count(g => g.Harf == h) != 1))
-            return "Tüm harf notları (" + string.Join(", ", sira) + ") birer kez gönderilmelidir.";
+        if (gelen is null || gelen.Count is < 2 or > 15) return "Harf tablosunda 2 ile 15 arasında harf notu olmalıdır.";
+        var harfler = gelen.Select(g => (g.Harf ?? "").Trim().ToUpperInvariant()).ToList();
+        if (harfler.FirstOrDefault(h => !System.Text.RegularExpressions.Regex.IsMatch(h, "^[A-ZÇĞİÖŞÜ]{1,3}$")) is { } gecersiz)
+            return $"\"{gecersiz}\" geçerli bir harf notu değil; 1-3 büyük harf yazın (ör. AA, DC).";
+        if (harfler.GroupBy(h => h).FirstOrDefault(g => g.Count() > 1) is { } tekrar)
+            return $"{tekrar.Key} harf notu birden fazla kez yazılmış.";
 
         var beklenenUst = 100;
-        foreach (var harf in sira)
+        decimal oncekiKatsayi = decimal.MaxValue;
+        var basarisizBasladi = false;
+        for (var i = 0; i < gelen.Count; i++)
         {
-            var a = gelen.Single(g => g.Harf == harf);
+            var a = gelen[i];
+            var harf = harfler[i];
             if (a.UstSinir != beklenenUst)
                 return $"{harf} notunun üst sınırı {beklenenUst} olmalıdır; aralıklar arasında boşluk veya çakışma olamaz.";
             if (a.AltSinir > a.UstSinir)
                 return $"{harf} notunun alt sınırı üst sınırından büyük olamaz.";
+            if (a.Katsayi is < 0 or > 4)
+                return $"{harf} notunun katsayısı 0 ile 4 arasında olmalıdır.";
+            if (a.Katsayi > oncekiKatsayi)
+                return $"{harf} notunun katsayısı, üstündeki harfin katsayısından büyük olamaz.";
+            if (!HarfDurumlari.Contains(a.Durum))
+                return $"{harf} notunun durumu Başarılı, Şartlı Geçer veya Başarısız olmalıdır.";
+            if (a.Durum == "Başarısız") basarisizBasladi = true;
+            else if (basarisizBasladi)
+                return $"{harf} notu başarısız bir harfin altında kalıyor; başarısız harfler tablonun en altında olmalıdır.";
+            if ((a.Aciklama ?? "").Trim().Length > 60)
+                return $"{harf} notunun açıklaması en fazla 60 karakter olabilir.";
+            oncekiKatsayi = a.Katsayi;
             beklenenUst = a.AltSinir - 1;
         }
-        return beklenenUst == -1 ? null : $"{sira[^1]} notunun alt sınırı 0 olmalıdır.";
+        if (beklenenUst != -1) return $"{harfler[^1]} notunun alt sınırı 0 olmalıdır.";
+        if (gelen[0].Durum == "Başarısız") return "En üstteki harf notu başarılı olmalıdır.";
+        if (gelen[^1].Durum != "Başarısız") return "En alttaki harf notu başarısız olmalıdır; final alt sınırının altında kalan öğrenci bu notu alır.";
+        return null;
     }
 }

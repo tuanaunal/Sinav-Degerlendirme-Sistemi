@@ -93,7 +93,7 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
     {
         var baskan = await uygulama.GirisYapmisIstemciAsync(BaslangicVerisi.DemoBolumBaskani, "ahmet.arslan20101*");
         var mevcut = await baskan.GetFromJsonAsync<NotlandirmaBilgisi>("/api/ayarlar/notlandirma");
-        Assert.Equal("AA – BA – BB – CB – CC – DC – DD – FF", mevcut!.SemaAdi);
+        Assert.Equal("AA – BA – BB – CB – CC – DC – FF", mevcut!.SemaAdi);
         Assert.Equal(mevcut.FinalAgirligi, mevcut.ButunlemeAgirligi);
 
         Assert.Equal(1, mevcut.SurumNo);
@@ -106,17 +106,50 @@ public class YonetimTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
         var dogru = await baskan.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler",
             new KuralSurumuKaydi(gelecek, 40, 60, 30, mevcut.Harfler, "Senato kararı"));
         Assert.Equal(HttpStatusCode.OK, dogru.StatusCode);
+        Assert.Equal("Mükemmel", mevcut.Harfler[0].Aciklama);
+
+        // Başka bir kurumun tablosu: farklı harf sayısı, katsayı ve anlamlar kaydedilir ve olduğu gibi geri okunur
+        List<HarfAraligi> kurum = [new("AA", 4, 90, 100, "Başarılı", "Pekiyi"), new("BB", 3, 75, 89, "Başarılı", "İyi"),
+            new("CC", 2, 60, 74, "Başarılı", "Orta"), new("DD", 1, 50, 59, "Şartlı Geçer", "Geçer"), new("FF", 0, 0, 49, "Başarısız", "Başarısız")];
+        var ozel = await baskan.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler", new KuralSurumuKaydi(gelecek.AddYears(1), 40, 60, 30, kurum, "Senato kararı 2029/1"));
+        Assert.Equal(HttpStatusCode.OK, ozel.StatusCode);
+        var kayit = await ozel.Content.ReadFromJsonAsync<KuralSurumuBilgisi>();
+        Assert.Equal(kurum, kayit!.Harfler);
+
+        // Tutarsız tablo reddedilir: en alttaki harf başarısız olmalıdır
+        List<HarfAraligi> tutarsiz = [new("AA", 4, 50, 100, "Başarılı"), new("BB", 3, 0, 49, "Başarılı")];
+        var red = await baskan.PostAsJsonAsync("/api/ayarlar/notlandirma/surumler", new KuralSurumuKaydi(gelecek.AddYears(1), 40, 60, 30, tutarsiz, "Senato kararı 2029/2"));
+        Assert.Equal(HttpStatusCode.BadRequest, red.StatusCode);
     }
 
     [Fact]
     public void HarfAraliklari_BoslukVeyaCakismaKabulEdilmez()
     {
-        var sira = new List<string> { "AA", "BA", "FF" };
-        HarfAraligi H(string h, int alt, int ust) => new(h, 0, alt, ust, "");
+        HarfAraligi H(string h, int alt, int ust, decimal k = 0, string d = "Başarılı") => new(h, k, alt, ust, d);
 
-        Assert.Null(AyarlarController.HarfAraliklariniDogrula(sira, [H("AA", 80, 100), H("BA", 50, 79), H("FF", 0, 49)]));
-        Assert.NotNull(AyarlarController.HarfAraliklariniDogrula(sira, [H("AA", 80, 100), H("BA", 50, 78), H("FF", 0, 49)]));
-        Assert.NotNull(AyarlarController.HarfAraliklariniDogrula(sira, [H("AA", 80, 100), H("BA", 50, 79), H("FF", 5, 49)]));
+        Assert.Null(AyarlarController.HarfTablosunuDogrula([H("AA", 80, 100, 4), H("BA", 50, 79, 3), H("FF", 0, 49, 0, "Başarısız")]));
+        Assert.NotNull(AyarlarController.HarfTablosunuDogrula([H("AA", 80, 100, 4), H("BA", 50, 78, 3), H("FF", 0, 49, 0, "Başarısız")]));
+        Assert.NotNull(AyarlarController.HarfTablosunuDogrula([H("AA", 80, 100, 4), H("BA", 50, 79, 3), H("FF", 5, 49, 0, "Başarısız")]));
+    }
+
+    [Fact]
+    public void HarfTablosu_KurumaGoreDegistirilebilirAmaTutarliOlmali()
+    {
+        HarfAraligi H(string h, int alt, int ust, decimal k, string d, string a = "") => new(h, k, alt, ust, d, a);
+
+        // Selçuk Üniversitesi 2023 tablosu ve harf sayısı farklı bir kurum tablosu kabul edilir
+        Assert.Null(AyarlarController.HarfTablosunuDogrula(Sds.Api.Data.BaslangicVerisi.VarsayilanHarfler()
+            .Select(x => H(x.Harf, x.AltSinir, x.UstSinir, x.Katsayi, x.Durum, x.Aciklama)).ToList()));
+        Assert.Null(AyarlarController.HarfTablosunuDogrula([H("AB", 90, 100, 4, "Başarılı"), H("B", 70, 89, 3, "Başarılı"), H("C", 55, 69, 2, "Şartlı Geçer"),
+            H("F", 0, 54, 0, "Başarısız", "Başarısız")]));
+
+        // Tekrarlanan harf, artan katsayı, başarısızın altında başarılı harf, en altta başarılı harf ve geçersiz durum reddedilir
+        Assert.NotNull(AyarlarController.HarfTablosunuDogrula([H("AA", 50, 100, 4, "Başarılı"), H("AA", 0, 49, 0, "Başarısız")]));
+        Assert.NotNull(AyarlarController.HarfTablosunuDogrula([H("AA", 80, 100, 3, "Başarılı"), H("BA", 50, 79, 3.5m, "Başarılı"), H("FF", 0, 49, 0, "Başarısız")]));
+        Assert.NotNull(AyarlarController.HarfTablosunuDogrula([H("AA", 80, 100, 4, "Başarılı"), H("FD", 50, 79, 1, "Başarısız"), H("DC", 0, 49, 0.5m, "Şartlı Geçer")]));
+        Assert.NotNull(AyarlarController.HarfTablosunuDogrula([H("AA", 50, 100, 4, "Başarılı"), H("BA", 0, 49, 3, "Başarılı")]));
+        Assert.NotNull(AyarlarController.HarfTablosunuDogrula([H("AA", 50, 100, 4, "Geçti"), H("FF", 0, 49, 0, "Başarısız")]));
+        Assert.NotNull(AyarlarController.HarfTablosunuDogrula([H("AA", 50, 100, 5, "Başarılı"), H("FF", 0, 49, 0, "Başarısız")]));
     }
 
     [Fact]

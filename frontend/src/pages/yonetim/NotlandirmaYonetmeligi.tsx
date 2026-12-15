@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, CheckCircle2, ChevronDown, GitBranch, Loader2, Plus, RotateCcw, Save, Trash2, X, XCircle } from 'lucide-react'
+import { CalendarClock, CheckCircle2, ChevronDown, GitBranch, Loader2, Pencil, Plus, RotateCcw, Save, Trash2, X, XCircle } from 'lucide-react'
 import Modal from '../../components/Modal'
 import { Uyari } from '../../components/form'
 import { GerekceAlani } from '../../components/NotGecmisi'
@@ -16,6 +16,8 @@ interface HarfAraligi {
   altSinir: number
   ustSinir: number
   durum: string
+  /** Harf notunun yönetmelikteki anlamı (ör. "Mükemmel") */
+  aciklama: string
 }
 
 interface KuralSurumu {
@@ -68,8 +70,47 @@ const bugunMetni = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-/** Selçuk Üniversitesi Ön Lisans ve Lisans Eğitim-Öğretim ve Sınav Yönetmeliği, Madde 13 */
-const YONETMELIK_ALT_SINIRLARI: Record<string, number> = { AA: 88, BA: 80, BB: 73, CB: 66, CC: 60, DC: 55, DD: 50, FF: 0 }
+/**
+ * Selçuk Üniversitesi Ön Lisans ve Lisans Eğitim-Öğretim ve Sınav Yönetmeliği (R.G. 07.05.2023/32183), Madde 13(2)-(3) ve 15(1).
+ * DC "Şartlı Geçer"dir: öğrencinin o yarıyılın ağırlıklı not ortalaması (YANO) 2,50 ve üzerindeyse ders geçilmiş sayılır.
+ */
+const SELCUK_HARFLERI: HarfAraligi[] = [
+  { harf: 'AA', katsayi: 4, altSinir: 88, ustSinir: 100, durum: 'Başarılı', aciklama: 'Mükemmel' },
+  { harf: 'BA', katsayi: 3.5, altSinir: 80, ustSinir: 87, durum: 'Başarılı', aciklama: 'Çok İyi' },
+  { harf: 'BB', katsayi: 3, altSinir: 73, ustSinir: 79, durum: 'Başarılı', aciklama: 'İyi' },
+  { harf: 'CB', katsayi: 2.5, altSinir: 66, ustSinir: 72, durum: 'Başarılı', aciklama: 'Orta' },
+  { harf: 'CC', katsayi: 2, altSinir: 60, ustSinir: 65, durum: 'Başarılı', aciklama: 'Yeterli' },
+  { harf: 'DC', katsayi: 1.5, altSinir: 50, ustSinir: 59, durum: 'Şartlı Geçer', aciklama: 'Şartlı Geçer (YANO 2,50 ve üzeri)' },
+  { harf: 'FF', katsayi: 0, altSinir: 0, ustSinir: 49, durum: 'Başarısız', aciklama: 'Derste Başarısız' },
+]
+const DURUMLAR = ['Başarılı', 'Şartlı Geçer', 'Başarısız']
+
+/** Aralıkları yeniden zincirler: ilk harfin üst sınırı 100, her harfin üst sınırı bir üsttekinin alt sınırının bir eksiği, sonuncunun alt sınırı 0. */
+const zincirle = (h: HarfAraligi[]) =>
+  h.map((x, i) => ({ ...x, ustSinir: i === 0 ? 100 : h[i - 1].altSinir - 1, altSinir: i === h.length - 1 ? 0 : x.altSinir }))
+
+/** Tablodaki ilk hata; yoksa null. Sunucu aynı kuralları denetler. */
+function harfHatasi(h: HarfAraligi[]): string | null {
+  if (h.length < 2) return 'Tabloda en az iki harf notu olmalıdır.'
+  const goruldu = new Set<string>()
+  let basarisiz = false
+  for (let i = 0; i < h.length; i++) {
+    const x = h[i]
+    const ad = x.harf.trim().toLocaleUpperCase('tr-TR') || `${i + 1}. satır`
+    if (!/^[A-ZÇĞİÖŞÜ]{1,3}$/.test(x.harf.trim().toLocaleUpperCase('tr-TR'))) return `${ad}: harf notu 1-3 büyük harf olmalıdır (ör. AA, DC).`
+    if (goruldu.has(ad)) return `${ad} harf notu birden fazla kez yazılmış.`
+    goruldu.add(ad)
+    if (!(x.altSinir <= x.ustSinir)) return `${ad}: alt sınır, üst sınırdan (${x.ustSinir}) büyük olamaz.`
+    if (!(x.katsayi >= 0 && x.katsayi <= 4)) return `${ad}: katsayı 0 ile 4 arasında olmalıdır.`
+    if (i > 0 && x.katsayi > h[i - 1].katsayi) return `${ad}: katsayı, üstündeki harfin katsayısından büyük olamaz.`
+    if (x.durum === 'Başarısız') basarisiz = true
+    else if (basarisiz) return `${ad}: başarısız harfler tablonun en altında olmalıdır.`
+    if (x.aciklama.length > 60) return `${ad}: açıklama en fazla 60 karakter olabilir.`
+  }
+  if (h[0].durum === 'Başarısız') return 'En üstteki harf notu başarılı olmalıdır.'
+  if (h[h.length - 1].durum !== 'Başarısız') return 'En alttaki harf notu başarısız olmalıdır; final alt sınırının altında kalan öğrenci bu notu alır.'
+  return null
+}
 
 const harfRengi = (durum: string) =>
   durum === 'Başarılı'
@@ -126,6 +167,8 @@ export default function NotlandirmaYonetmeligi() {
     { id: 'ortak', ad: 'Ortak (bütün bölümler)' },
   ]
   const kapsamAdi = kapsamlar.find((k) => k.id === kapsam)!.ad
+  // Ortak veya fakülte kuralları doğrudan değişmez: düzenleme bölümün kapsamına geçip o tablodan yeni bölüm sürümü açar
+  const duzenle = (temel: KuralSurumu) => { setKapsam('bolum'); setAcik(null); setTaslak(temel); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
   return (
     <div className="space-y-5">
@@ -137,8 +180,8 @@ export default function NotlandirmaYonetmeligi() {
             sürüm olarak kaydedilir; her ders kendi döneminde yürürlükte olan sürümle değerlendirilir, geçmiş dönemlerin sonuçları değişmez.
           </p>
         </div>
-        {!taslak && !saltOkunur && yururlukte && (
-          <button data-rehber="yonetim-not-yeni" className="btn-birincil" onClick={() => setTaslak(yururlukte)}><Plus className="h-4 w-4" /> Yeni Sürüm Oluştur</button>
+        {!taslak && yururlukte && (
+          <button data-rehber="yonetim-not-yeni" className="btn-birincil" onClick={() => duzenle(yururlukte)}><Plus className="h-4 w-4" /> Yeni Sürüm Oluştur</button>
         )}
       </div>
 
@@ -153,10 +196,10 @@ export default function NotlandirmaYonetmeligi() {
           </div>
           <p className="w-full text-xs text-selcuk-metin-soluk">
             Bölümün kendi sürümü varsa dersler onunla, yoksa {fakulteSurumleri.data?.length ? 'fakülte sürümüyle' : 'ortak kurallarla'} değerlendirilir.
-            {saltOkunur && ' Bu kurallar buradan değiştirilemez; değişiklik için bölümünüzü seçip yeni sürüm oluşturun.'}
+            {saltOkunur && ' Bu kurallar doğrudan değiştirilmez; bir sürümü açıp "Değiştirerek bölümüme uygula" düğmesine basarsanız tablo düzenlenebilir hâlde açılır ve bölümünüzün yeni sürümü olarak kaydedilir.'}
           </p>
         </div>
-      {kapsam === 'bolum' && liste.length === 0 && (
+      {kapsam === 'bolum' && liste.length === 0 && !taslak && (
         <Uyari tur="bilgi">
           Bölümünüz için ayrı bir kural sürümü yok; dersleriniz {gecerli(fakulteSurumleri.data) ? 'fakülte sürümüyle' : 'ortak kurallarla'} değerlendiriliyor. Yeni sürüm oluşturursanız
           yürürlük döneminden itibaren yalnızca bölümünüzün dersleri o sürümle değerlendirilir.
@@ -196,7 +239,9 @@ export default function NotlandirmaYonetmeligi() {
                     <div><span className="text-selcuk-metin-soluk">Çıktı eşikleri:</span> öğrenme çıktısı %{s.ciktiBasariEsigi}, program çıktısı %{s.programCiktisiEsigi}, en az {s.ciktiMinimumOgrenci} öğrenci</div>
                     <div><span className="text-selcuk-metin-soluk">Uygulandığı ders sayısı:</span> {s.dersSayisi}</div>
                     <div className="flex flex-wrap gap-2 pt-2">
-                      {!saltOkunur && <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => setTaslak(s)}><Plus className="h-4 w-4" /> Bu sürümden yeni sürüm</button>}
+                      {saltOkunur
+                        ? <button className="btn-birincil px-3 py-1.5 text-sm" onClick={() => duzenle(s)}><Pencil className="h-4 w-4" /> Değiştirerek bölümüme uygula</button>
+                        : <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => setTaslak(s)}><Plus className="h-4 w-4" /> Bu sürümden yeni sürüm</button>}
                       {s.silinebilir && !saltOkunur && (
                         <button className="btn px-3 py-1.5 text-sm text-red-700 ring-1 ring-red-200 hover:bg-red-50" onClick={() => setSilinecek(s)}>
                           <Trash2 className="h-4 w-4" /> Sil
@@ -219,7 +264,8 @@ export default function NotlandirmaYonetmeligi() {
   )
 }
 
-function HarfTablosu({ harfler, altSiniriDegistir }: { harfler: HarfAraligi[]; altSiniriDegistir?: (i: number, deger: number) => void }) {
+/** Harf notlarının katsayısı, puan aralığı, anlamı ve sonucu (salt okunur). */
+function HarfTablosu({ harfler }: { harfler: HarfAraligi[] }) {
   return (
     <table className="w-full text-sm">
       <thead>
@@ -227,33 +273,96 @@ function HarfTablosu({ harfler, altSiniriDegistir }: { harfler: HarfAraligi[]; a
           <th className="pb-2 font-semibold">Harf</th>
           <th className="pb-2 font-semibold">Katsayı</th>
           <th className="pb-2 font-semibold">Puan aralığı</th>
-          <th className="pb-2 font-semibold">Durum</th>
+          <th className="pb-2 font-semibold">Anlamı</th>
+          <th className="pb-2 font-semibold">Sonuç</th>
         </tr>
       </thead>
       <tbody>
-        {harfler.map((h, i) => (
+        {harfler.map((h) => (
           <tr key={h.harf} className="border-t border-slate-100">
-            <td className="py-2">
-              <span className={`inline-block w-10 rounded-md border py-1 text-center text-xs font-bold ${harfRengi(h.durum)}`}>{h.harf}</span>
-            </td>
+            <td className="py-2"><span className={`inline-block w-10 rounded-md border py-1 text-center text-xs font-bold ${harfRengi(h.durum)}`}>{h.harf}</span></td>
             <td className="py-2 font-mono">{h.katsayi.toFixed(2)}</td>
-            <td className="py-2">
-              <div className="flex items-center gap-2">
-                {!altSiniriDegistir || i === harfler.length - 1 ? (
-                  <span className={`${altSiniriDegistir ? 'w-20 text-center' : ''} font-semibold`}>{h.altSinir}</span>
-                ) : (
-                  <input type="number" min={0} max={100} aria-label={`${h.harf} alt sınırı`} className={sayiKutusu}
-                    value={h.altSinir} onChange={(e) => altSiniriDegistir(i, Number(e.target.value))} />
-                )}
-                <span className="text-selcuk-metin-soluk">–</span>
-                <span className="w-8 font-semibold">{h.ustSinir}</span>
-              </div>
-            </td>
+            <td className="py-2 font-semibold">{h.altSinir} – {h.ustSinir}</td>
+            <td className="py-2">{h.aciklama || <span className="text-selcuk-metin-soluk">—</span>}</td>
             <td className="py-2 text-xs text-selcuk-metin-soluk">{h.durum}</td>
           </tr>
         ))}
       </tbody>
     </table>
+  )
+}
+
+const kucukKutu =
+  'rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm focus:border-selcuk-mavi focus:outline-none focus:ring-2 focus:ring-selcuk-mavi/20'
+
+/**
+ * Harf tablosu düzenleyicisi: harf, katsayı, alt sınır, anlam ve sonuç değiştirilebilir; harf eklenip çıkarılabilir. Üst sınırlar alt
+ * sınırlardan otomatik bulunur, böylece aralıklarda boşluk veya çakışma oluşmaz.
+ */
+function HarfDuzenleyici({ harfler, degistir }: { harfler: HarfAraligi[]; degistir: (h: HarfAraligi[]) => void }) {
+  const guncelle = (i: number, alan: Partial<HarfAraligi>) => degistir(zincirle(harfler.map((x, j) => (j === i ? { ...x, ...alan } : x))))
+  const ekle = (i: number) => {
+    // Seçilen satırın aralığı ikiye bölünür; yeni harf onun hemen altına gelir
+    const x = harfler[i]
+    const orta = Math.max(x.altSinir + 1, Math.round((x.altSinir + x.ustSinir) / 2))
+    const yeni: HarfAraligi = { harf: '', katsayi: x.katsayi, altSinir: x.altSinir, ustSinir: orta - 1, durum: x.durum, aciklama: '' }
+    degistir(zincirle([...harfler.slice(0, i), { ...x, altSinir: orta }, yeni, ...harfler.slice(i + 1)]))
+  }
+  const sil = (i: number) => degistir(zincirle(harfler.filter((_, j) => j !== i)))
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-xs text-selcuk-metin-soluk">
+            <th className="pb-2 font-semibold">Harf</th>
+            <th className="pb-2 font-semibold">Katsayı</th>
+            <th className="pb-2 font-semibold">Puan aralığı</th>
+            <th className="pb-2 font-semibold">Anlamı</th>
+            <th className="pb-2 font-semibold">Sonuç</th>
+            <th className="pb-2" />
+          </tr>
+        </thead>
+        <tbody>
+          {harfler.map((h, i) => (
+            <tr key={i} className="border-t border-slate-100 align-middle">
+              <td className="py-1.5 pr-2">
+                <input aria-label={`${i + 1}. harf`} maxLength={3} className={`${kucukKutu} w-14 text-center font-bold uppercase`} value={h.harf}
+                  onChange={(e) => guncelle(i, { harf: e.target.value.toLocaleUpperCase('tr-TR') })} />
+              </td>
+              <td className="py-1.5 pr-2">
+                <input type="number" step={0.25} min={0} max={4} aria-label={`${h.harf || i + 1} katsayısı`} className={`${kucukKutu} w-20 text-center font-mono`}
+                  value={h.katsayi} onChange={(e) => guncelle(i, { katsayi: Number(e.target.value) })} />
+              </td>
+              <td className="py-1.5 pr-2">
+                <div className="flex items-center gap-1.5 whitespace-nowrap">
+                  {i === harfler.length - 1 ? <span className="w-16 text-center font-semibold">0</span> : (
+                    <input type="number" min={0} max={100} aria-label={`${h.harf || i + 1} alt sınırı`} className={`${kucukKutu} w-16 text-center font-semibold`}
+                      value={h.altSinir} onChange={(e) => guncelle(i, { altSinir: Number(e.target.value) })} />
+                  )}
+                  <span className="text-selcuk-metin-soluk">–</span>
+                  <span className="w-8 font-semibold">{h.ustSinir}</span>
+                </div>
+              </td>
+              <td className="py-1.5 pr-2">
+                <input aria-label={`${h.harf || i + 1} anlamı`} maxLength={60} placeholder="Ör. Mükemmel" className={`${kucukKutu} w-full min-w-40`}
+                  value={h.aciklama} onChange={(e) => guncelle(i, { aciklama: e.target.value })} />
+              </td>
+              <td className="py-1.5 pr-2">
+                <select aria-label={`${h.harf || i + 1} sonucu`} className={kucukKutu} value={h.durum} onChange={(e) => guncelle(i, { durum: e.target.value })}>
+                  {DURUMLAR.map((d) => <option key={d}>{d}</option>)}
+                </select>
+              </td>
+              <td className="whitespace-nowrap py-1.5">
+                <button type="button" className="rounded-md p-1.5 text-selcuk-mavi hover:bg-slate-100" title="Bu harfin altına yeni harf ekle" aria-label={`${h.harf || i + 1} altına harf ekle`}
+                  disabled={harfler.length >= 15 || h.ustSinir - h.altSinir < 1} onClick={() => ekle(i)}><Plus className="h-4 w-4" /></button>
+                <button type="button" className="rounded-md p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-30" title="Harfi çıkar" aria-label={`${h.harf || i + 1} harfini çıkar`}
+                  disabled={harfler.length <= 2} onClick={() => sil(i)}><Trash2 className="h-4 w-4" /></button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -275,15 +384,12 @@ function SurumDuzenleyici({ temel, bolumId, kapsamAdi, enYeniDonem, kapat, kayde
     meta: { bildirim: 'Yeni kural sürümü oluşturuldu' },
     mutationFn: async () =>
       (await api.post<KuralSurumu>('/ayarlar/notlandirma/surumler', {
-        yururlukTarihi: tarih, vizeAgirligi: vize, finalAgirligi: final, finalAltSiniri: altSinir, harfler, aciklama: gerekce,
+        yururlukTarihi: tarih, vizeAgirligi: vize, finalAgirligi: final, finalAltSiniri: altSinir, aciklama: gerekce,
+        harfler: harfler.map((h) => ({ ...h, harf: h.harf.trim(), aciklama: h.aciklama.trim() })),
         ciktiBasariEsigi: ciktiEsigi, programCiktisiEsigi: pcEsigi, ciktiMinimumOgrenci: minOgrenci, bolumId,
       })).data,
     onSuccess: kaydedildi,
   })
-
-  /** Bir harfin alt sınırı değişince, bir alttaki harfin üst sınırı ona göre otomatik ayarlanır. */
-  const altSiniriDegistir = (i: number, deger: number) =>
-    setHarfler((h) => h.map((x, j) => (j === i ? { ...x, altSinir: deger } : j === i + 1 ? { ...x, ustSinir: deger - 1 } : x)))
 
   const yonetmelikVarsayilanlari = () => {
     setVize(40)
@@ -292,14 +398,9 @@ function SurumDuzenleyici({ temel, bolumId, kapsamAdi, enYeniDonem, kapat, kayde
     setCiktiEsigi(50)
     setPcEsigi(50)
     setMinOgrenci(5)
-    setHarfler((h) =>
-      h.map((x, i) => ({
-        ...x,
-        altSinir: YONETMELIK_ALT_SINIRLARI[x.harf] ?? x.altSinir,
-        ustSinir: i === 0 ? 100 : (YONETMELIK_ALT_SINIRLARI[h[i - 1].harf] ?? x.ustSinir + 1) - 1,
-      })),
-    )
+    setHarfler(SELCUK_HARFLERI)
   }
+  const harfSorunu = harfHatasi(harfler)
 
   const toplam = vize + final
   const toplamTamam = toplam === 100
@@ -335,11 +436,16 @@ function SurumDuzenleyici({ temel, bolumId, kapsamAdi, enYeniDonem, kapat, kayde
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-5 2xl:grid-cols-[3fr_2fr]">
         <div className="rounded-xl border border-slate-200 p-4">
-          <h4 className="font-bold">Harf Notu Aralıkları</h4>
-          <p className="mt-1 text-xs text-selcuk-metin-soluk">Mutlak Değerlendirme Sistemi · harfler, katsayılar ve durumlar yönetmelikle sabittir.</p>
-          <div className="mt-3"><HarfTablosu harfler={harfler} altSiniriDegistir={altSiniriDegistir} /></div>
+          <h4 className="font-bold">Harf Notları</h4>
+          <p className="mt-1 text-xs text-selcuk-metin-soluk">
+            Mutlak değerlendirme sistemi. Harfler, katsayılar, aralıklar, anlamları ve sonuçları kurumun yönetmeliğine göre değiştirilebilir; satır
+            eklenip çıkarılabilir. Üst sınırlar alt sınırlardan otomatik bulunur. Selçuk Üniversitesi tablosu için alttaki <b>Selçuk Üniversitesi
+            Varsayılanları</b> düğmesine basın.
+          </p>
+          <div className="mt-3"><HarfDuzenleyici harfler={harfler} degistir={setHarfler} /></div>
+          {harfSorunu && <div className="mt-3"><Uyari tur="hata">{harfSorunu}</Uyari></div>}
         </div>
         <div className="rounded-xl border border-slate-200 p-4">
           <h4 className="font-bold">Sınav Ağırlıkları</h4>
@@ -378,9 +484,9 @@ function SurumDuzenleyici({ temel, bolumId, kapsamAdi, enYeniDonem, kapat, kayde
       {kaydet.isError && <div className="mt-3"><Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari></div>}
 
       <div className="mt-5 flex flex-wrap justify-end gap-3">
-        <button className="btn-ikincil" onClick={yonetmelikVarsayilanlari}><RotateCcw className="h-4 w-4" /> Yönetmelik Varsayılanları</button>
+        <button className="btn-ikincil" onClick={yonetmelikVarsayilanlari}><RotateCcw className="h-4 w-4" /> Selçuk Üniversitesi Varsayılanları</button>
         <button className="btn-ikincil" onClick={kapat}>Vazgeç</button>
-        <button className="btn-birincil px-6" disabled={!toplamTamam || !donem || gecmis || !gerekceGecerli(gerekce) || kaydet.isPending
+        <button className="btn-birincil px-6" disabled={!toplamTamam || !!harfSorunu || !donem || gecmis || !gerekceGecerli(gerekce) || kaydet.isPending
           || !(ciktiEsigi >= 1 && ciktiEsigi <= 100) || !(pcEsigi >= 1 && pcEsigi <= 100) || !(minOgrenci >= 1 && minOgrenci <= 200)} onClick={() => kaydet.mutate()}>
           {kaydet.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Sürümü Kaydet
         </button>

@@ -62,8 +62,8 @@ public class DonemTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         Assert.Contains("alt sınırın (30) altında", s["990000002"].Aciklama);
         Assert.Equal((62m, "CC", "Bütünleme"), (s["990000003"].Agirlikli, s["990000003"].Harf, s["990000003"].EtkinSinav));
         Assert.Equal(("FF", "Final ve bütünlemeye girmedi"), (s["990000004"].Harf, s["990000004"].Aciklama));
-        Assert.Equal((54m, "DD", "Vizeye girmedi"), (s["990000005"].Agirlikli, s["990000005"].Harf, s["990000005"].Aciklama));
-        Assert.Equal((49.6m, "DD", "Şartlı Geçer"), (s["990000006"].Agirlikli, s["990000006"].Harf, s["990000006"].Durum));
+        Assert.Equal((54m, "DC", "Vizeye girmedi"), (s["990000005"].Agirlikli, s["990000005"].Harf, s["990000005"].Aciklama));
+        Assert.Equal((49.6m, "DC", "Şartlı Geçer"), (s["990000006"].Agirlikli, s["990000006"].Harf, s["990000006"].Durum));
         Assert.Equal((49m, "FF", "Bütünleme"), (s["990000007"].Agirlikli, s["990000007"].Harf, s["990000007"].EtkinSinav));
         Assert.False(s["990000001"].ButunlemeListesinde);
         Assert.Null(s["990000004"].Butunleme);

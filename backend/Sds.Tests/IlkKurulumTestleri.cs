@@ -106,7 +106,7 @@ public class IlkKurulumTestleri(DemosuzUygulama uygulama) : IClassFixture<Demosu
 
         await Sds.Api.Data.BaslangicVerisi.UygulaAsync(db, demo: false);
         var harfler = db.HarfNotuAraliklari.OrderBy(h => h.Sira).Select(h => h.Harf).ToList();
-        Assert.Equal(["AA", "BA", "BB", "CB", "CC", "DC", "DD", "FF"], harfler);
+        Assert.Equal(["AA", "BA", "BB", "CB", "CC", "DC", "FF"], harfler);
     }
 
     /// <summary>Boş veritabanında migration'ın alansız bıraktığı standart optik şablon başlangıçta varsayılan düzenle onarılır.</summary>

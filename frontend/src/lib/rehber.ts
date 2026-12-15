@@ -43,7 +43,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
       ...UST_BAR,
       { hedef: 'panom-baslik', baslik: 'Derslerim', aciklama: 'Bu sayfa sizin çalışma masanızdır: sistemde yaptığınız her işlem bir dersin içinden başlar.' },
       { hedef: 'panom-bolum-panosu', baslik: 'Bölüm Panosu bağlantısı', aciklama: 'Bölüm başkanları kendi derslerinin yanında bölümün bütün derslerini, sınav sonuçlarını ve tamamlanma durumunu Bölüm Panosu\'nda izler.' },
-      { hedef: 'panom-cop-kutusu', baslik: 'Çöp Kutusu', aciklama: 'Kendi derslerinizde silinen kayıtları geri aldığınız yer. Düğme yalnızca dekanlık hesabında buradadır; öğretim elemanı ve bölüm başkanı Çöp Kutusu\'nu sağ üstteki kullanıcı menüsünden açar.' },
+      { hedef: 'panom-cop-kutusu', baslik: 'Çöp Kutusu', aciklama: 'Kendi derslerinizde silinen kayıtları geri aldığınız yer. Düğme dekanlık ve bölüm başkanı hesaplarında buradadır; öğretim elemanı Çöp Kutusu\'nu sağ üstteki kullanıcı menüsünden açar.' },
       { hedef: 'panom-yil', baslik: 'Akademik yıl seçimi', aciklama: 'Geçmiş yılların derslerine buradan dönersiniz. Arşivlenmiş dönemlerin dersleri salt okunur açılır: analizler ve raporlar incelenebilir, notlar değiştirilemez.' },
       { hedef: 'ders-karti', baslik: 'Ders kartı', aciklama: 'Dersin kodu, adı, dönemi, sınıfı ve öğretim türü görünür. Karta tıklayınca dersin sayfası açılır; sınav girişi ve raporlar oradan yapılır.' },
       { hedef: 'ders-karti-sinavlar', baslik: 'Sınav durumları', aciklama: 'Vize, Final ve Bütünleme etiketleri sınavın durumunu renkle gösterir: yeşil girildi, sarı girişi devam ediyor, gri henüz girilmedi.' },
@@ -351,11 +351,11 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
   },
   'yonetim-notlandirma': {
     baslik: 'Notlandırma Kuralları',
-    aciklama: 'Bölüm başkanı vize ve final ağırlıklarını, harf notu aralıklarını, geçme sınırlarını ve öğrenme çıktısı başarı eşiğini yönetmeliğe göre bölümü için tanımlar. Bölümün kendi sürümü yoksa ortak kurallar geçerlidir. Kurallar sürümlüdür: her sürüm yürürlüğe girdiği dönemden itibaren uygulanır, geçmiş dönemlerin hesapları değişmez.',
+    aciklama: 'Bölüm başkanı vize ve final ağırlıklarını, harf notlarını (katsayı, puan aralığı, anlamı ve sonucu), geçme sınırlarını ve öğrenme çıktısı başarı eşiğini yönetmeliğe göre bölümü için tanımlar. Bölümün kendi sürümü yoksa ortak kurallar geçerlidir. Kurallar sürümlüdür: her sürüm yürürlüğe girdiği dönemden itibaren uygulanır, geçmiş dönemlerin hesapları değişmez.',
     roller: ['BolumBaskani'],
     adimlar: [
-      { hedef: 'yonetim-not-yeni', baslik: 'Yeni Sürüm Oluştur', aciklama: 'Yürürlükteki kurallardan yeni bir sürüm taslağı açılır; yürürlük dönemi ve gerekçe girilerek kaydedilir.' },
-      { hedef: 'yonetim-not-surumler', baslik: 'Sürümler', aciklama: 'Bütün kural sürümleri, yürürlük dönemleri ve gerekçeleriyle listelenir. Henüz yürürlüğe girmemiş sürüm silinebilir.' },
+      { hedef: 'yonetim-not-yeni', baslik: 'Yeni Sürüm Oluştur', aciklama: 'Yürürlükteki kurallardan yeni bir sürüm taslağı açılır. Harf notlarının katsayısı, puan aralığı, anlamı ve sonucu değiştirilebilir, harf eklenip çıkarılabilir; "Selçuk Üniversitesi Varsayılanları" yönetmelikteki tabloyu getirir. Yürürlük dönemi ve gerekçe girilerek kaydedilir.' },
+      { hedef: 'yonetim-not-surumler', baslik: 'Sürümler', aciklama: 'Bütün kural sürümleri, yürürlük dönemleri ve gerekçeleriyle listelenir. Bir sürüme basınca harf notlarının hangi puan aralığına, katsayıya ve anlama karşılık geldiği görünür. Ortak kurallar doğrudan değişmez; "Değiştirerek bölümüme uygula" o tabloyu düzenlenebilir hâlde açar ve bölümün yeni sürümü olarak kaydeder. Henüz yürürlüğe girmemiş sürüm silinebilir.' },
     ],
   },
   'yonetim-optik-form': {

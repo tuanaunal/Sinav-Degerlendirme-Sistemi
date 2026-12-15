@@ -94,7 +94,7 @@ public static class BaslangicVerisi
             YururlukTarihi = IlkSurumTarihi,
             YururlukAkademikYil = AkademikTakvim.AkademikYil(IlkSurumTarihi),
             YururlukDonem = AkademikTakvim.Donem(IlkSurumTarihi),
-            Aciklama = "Selçuk Üniversitesi Ön Lisans ve Lisans Eğitim-Öğretim ve Sınav Yönetmeliği, Madde 13 (başlangıç sürümü)",
+            Aciklama = "Selçuk Üniversitesi Ön Lisans ve Lisans Eğitim-Öğretim ve Sınav Yönetmeliği (R.G. 07.05.2023/32183), Madde 13 (başlangıç sürümü)",
             OlusturanAdi = "Sistem",
             Harfler = VarsayilanHarfler(),
         });
@@ -102,16 +102,19 @@ public static class BaslangicVerisi
 
     public static readonly DateTime IlkSurumTarihi = new(2020, 9, 1, 0, 0, 0, DateTimeKind.Utc);
 
+    /// <summary>
+    /// Selçuk Üniversitesi Ön Lisans ve Lisans Eğitim-Öğretim ve Sınav Yönetmeliği (R.G. 07.05.2023/32183), Madde 13(2)-(3) ve 15(1).
+    /// DC "Şartlı Geçer"dir: o yarıyılın ağırlıklı not ortalaması (YANO) 2,50 ve üzerindeyse ders geçilmiş sayılır.
+    /// </summary>
     public static List<HarfNotuAraligi> VarsayilanHarfler() =>
         [
-            new HarfNotuAraligi { Sira = 1, Harf = "AA", Katsayi = 4.00m, AltSinir = 88, UstSinir = 100, Durum = "Başarılı" },
-            new HarfNotuAraligi { Sira = 2, Harf = "BA", Katsayi = 3.50m, AltSinir = 80, UstSinir = 87, Durum = "Başarılı" },
-            new HarfNotuAraligi { Sira = 3, Harf = "BB", Katsayi = 3.00m, AltSinir = 73, UstSinir = 79, Durum = "Başarılı" },
-            new HarfNotuAraligi { Sira = 4, Harf = "CB", Katsayi = 2.50m, AltSinir = 66, UstSinir = 72, Durum = "Başarılı" },
-            new HarfNotuAraligi { Sira = 5, Harf = "CC", Katsayi = 2.00m, AltSinir = 60, UstSinir = 65, Durum = "Başarılı" },
-            new HarfNotuAraligi { Sira = 6, Harf = "DC", Katsayi = 1.50m, AltSinir = 55, UstSinir = 59, Durum = "Şartlı Geçer" },
-            new HarfNotuAraligi { Sira = 7, Harf = "DD", Katsayi = 1.00m, AltSinir = 50, UstSinir = 54, Durum = "Şartlı Geçer" },
-            new HarfNotuAraligi { Sira = 8, Harf = "FF", Katsayi = 0.00m, AltSinir = 0, UstSinir = 49, Durum = "Başarısız" },
+            new HarfNotuAraligi { Sira = 1, Harf = "AA", Katsayi = 4.00m, AltSinir = 88, UstSinir = 100, Durum = "Başarılı", Aciklama = "Mükemmel" },
+            new HarfNotuAraligi { Sira = 2, Harf = "BA", Katsayi = 3.50m, AltSinir = 80, UstSinir = 87, Durum = "Başarılı", Aciklama = "Çok İyi" },
+            new HarfNotuAraligi { Sira = 3, Harf = "BB", Katsayi = 3.00m, AltSinir = 73, UstSinir = 79, Durum = "Başarılı", Aciklama = "İyi" },
+            new HarfNotuAraligi { Sira = 4, Harf = "CB", Katsayi = 2.50m, AltSinir = 66, UstSinir = 72, Durum = "Başarılı", Aciklama = "Orta" },
+            new HarfNotuAraligi { Sira = 5, Harf = "CC", Katsayi = 2.00m, AltSinir = 60, UstSinir = 65, Durum = "Başarılı", Aciklama = "Yeterli" },
+            new HarfNotuAraligi { Sira = 6, Harf = "DC", Katsayi = 1.50m, AltSinir = 50, UstSinir = 59, Durum = "Şartlı Geçer", Aciklama = "Şartlı Geçer (YANO 2,50 ve üzeri)" },
+            new HarfNotuAraligi { Sira = 7, Harf = "FF", Katsayi = 0.00m, AltSinir = 0, UstSinir = 49, Durum = "Başarısız", Aciklama = "Derste Başarısız" },
         ];
 
     /// <summary>

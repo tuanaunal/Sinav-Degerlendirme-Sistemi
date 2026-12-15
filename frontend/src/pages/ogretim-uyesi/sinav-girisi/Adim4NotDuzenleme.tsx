@@ -31,6 +31,8 @@ interface NotSatiri {
   eklemeler: Ekleme[]
   duzeltilmisPuan: number | null
   harfNotu: string | null
+  /** Harfin sonucu: Başarılı, Şartlı Geçer veya Başarısız */
+  harfDurumu?: string | null
   /** Bu öğrencinin notunda yapılan (gerekçeli) değişiklik sayısı */
   degisiklikSayisi: number
 }
@@ -201,7 +203,7 @@ export default function Adim4NotDuzenleme({ sinav, geri, ileri }: { sinav: Sinav
                 </td>
                 {acikUclu && (
                   <td className="px-3 py-2.5 text-center">
-                    {x.harfNotu ? <HarfRozeti harf={x.harfNotu} /> : '—'}
+                    {x.harfNotu ? <HarfRozeti harf={x.harfNotu} durum={x.harfDurumu} /> : '—'}
                   </td>
                 )}
               </tr>
@@ -500,10 +502,11 @@ function GecmisPenceresi({ sinav, ogrenci, kapat }: { sinav: SinavBilgisi; ogren
   )
 }
 
-function HarfRozeti({ harf }: { harf: string }) {
-  const stil = ['AA', 'BA', 'BB', 'CB', 'CC'].includes(harf)
+/** Renk harfin sonucundan gelir; harf tablosu kurumdan kuruma değişebilir. */
+function HarfRozeti({ harf, durum }: { harf: string; durum?: string | null }) {
+  const stil = durum === 'Başarılı'
     ? 'bg-emerald-100 text-emerald-800'
-    : ['DC', 'DD'].includes(harf) ? 'bg-amber-100 text-amber-800' : 'bg-red-600 text-white'
+    : durum === 'Şartlı Geçer' ? 'bg-amber-100 text-amber-800' : 'bg-red-600 text-white'
   return <span className={`inline-block w-9 rounded-full py-0.5 text-xs font-bold ${stil}`}>{harf}</span>
 }
 

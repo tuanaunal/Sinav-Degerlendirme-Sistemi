@@ -58,6 +58,8 @@ public class HarfNotuAraligi
     public int UstSinir { get; set; }
     /// <summary>Başarılı / Şartlı geçer / Başarısız</summary>
     public string Durum { get; set; } = "";
+    /// <summary>Harf notunun yönetmelikteki anlamı (ör. "Mükemmel", "Derste Başarısız")</summary>
+    public string Aciklama { get; set; } = "";
     public int Sira { get; set; }
 }
 
