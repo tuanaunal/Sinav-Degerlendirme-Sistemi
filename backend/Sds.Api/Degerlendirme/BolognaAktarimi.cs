@@ -272,6 +272,33 @@ public static class BolognaAktarimServisi
         return (dersler.Values.ToList(), hatalar, uyarilar);
     }
 
+    /// <summary>
+    /// Bologna bilgileri (öğrenme çıktıları, katkı düzeyleri, AKTS) gönderilmiş veya onaylanmış raporların çıktı sonuçlarını
+    /// belirler. Dersin dönem raporu ya da bir sınav raporu bölüm başkanlığına gönderilmiş veya onaylanmışsa bilgiler değiştirilemez;
+    /// değişiklik için gönderim geri çekilir veya bölüm başkanı revizyon ister. Ders → kilit gerekçesi.
+    /// </summary>
+    public static async Task<Dictionary<int, string>> KilitlerAsync(SdsDbContext db, IReadOnlyCollection<int> dersIdleri)
+    {
+        var donem = await db.Dersler.AsNoTracking().Where(d => dersIdleri.Contains(d.Id))
+            .Select(d => new { d.Id, d.DonemRaporDurumu }).ToListAsync();
+        var sinavlar = await db.Sinavlar.AsNoTracking().Where(s => dersIdleri.Contains(s.DersId))
+            .Select(s => new { s.DersId, s.Tur, s.RaporDurumu }).ToListAsync();
+        var sonuc = new Dictionary<int, string>();
+        foreach (var d in donem)
+        {
+            var raporlar = new List<string>();
+            if (RaporDurumlari.Kilitli(d.DonemRaporDurumu)) raporlar.Add($"dönem raporu ({RaporDurumlari.Ad(d.DonemRaporDurumu).ToLowerInvariant()})");
+            raporlar.AddRange(sinavlar.Where(s => s.DersId == d.Id && RaporDurumlari.Kilitli(s.RaporDurumu)).OrderBy(s => s.Tur)
+                .Select(s => $"{SinavTuruAdi(s.Tur)} raporu ({RaporDurumlari.Ad(s.RaporDurumu).ToLowerInvariant()})"));
+            if (raporlar.Count > 0)
+                sonuc[d.Id] = $"Dersin {string.Join(", ", raporlar)} olduğu için Bologna bilgileri değiştirilemez: öğrenme çıktıları ve katkı " +
+                    "düzeyleri raporun sonuçlarını belirler. Değişiklik için öğretim elemanı gönderimi geri çekmeli, onaylanmış raporda bölüm başkanı revizyon istemelidir.";
+        }
+        return sonuc;
+    }
+
+    private static string SinavTuruAdi(SinavTuru t) => t switch { SinavTuru.Vize => "vize", SinavTuru.Final => "final", SinavTuru.Butunleme => "bütünleme", _ => "bileşen" };
+
     public static async Task<AktarimOnizleme> OnizleAsync(SdsDbContext db, Bolum bolum, string yil, Donem donem, OgretimTuru tur,
         List<BolognaDersVerisi> veriler, Dictionary<string, List<string>> hatalar, List<string> uyarilar)
     {
@@ -296,6 +323,7 @@ public static class BolognaAktarimServisi
                 : "Atanacak";
             return s with { OgretimElemani = v.OgretimElemani, EkipDurumu = durum, OnerilenEgitmenId = es.KullaniciId, OnerilenEgitmen = es.Ad, MevcutSorumlu = sorumlu?.Ad };
         }
+        var kilitler = await KilitlerAsync(db, mevcutlar.Where(m => m.AkademikYil == yil && m.Donem == donem && m.OgretimTuru == tur).Select(m => m.Id).ToList());
         var satirlar = new List<AktarimSatiri>();
         foreach (var v in veriler.OrderBy(x => x.Yariyil ?? 99).ThenBy(x => x.Kod))
         {
@@ -310,6 +338,11 @@ public static class BolognaAktarimServisi
             if (bu is not null)
             {
                 var f = BolognaKarsilastirici.Karsilastir(await BolognaKarsilastirici.DersVerisiAsync(db, bu.Id), v);
+                if (f.Count > 0 && kilitler.TryGetValue(bu.Id, out var kilit))
+                {
+                    satirlar.Add(new(v.Kod, v.Ad, v.Yariyil, "Kilitli", bu.Id, f, null, [kilit], v.Ciktilar.Count));
+                    continue;
+                }
                 satirlar.Add(Ekip(new(v.Kod, v.Ad, v.Yariyil, f.Count == 0 ? "Ayni" : "Degisen", bu.Id, f, null, [], v.Ciktilar.Count), v));
                 continue;
             }

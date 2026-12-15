@@ -8,7 +8,7 @@ import { api, dosyaIndir, hataMesaji } from '../../lib/api'
 import { bildir } from '../../lib/bildirim'
 import { tanimSorgulari } from '../../lib/tanimlar'
 
-type Durum = 'Yeni' | 'Degisen' | 'Ayni' | 'BaskaDonem' | 'Hatali' | 'Cakisma'
+type Durum = 'Yeni' | 'Degisen' | 'Kilitli' | 'Ayni' | 'BaskaDonem' | 'Hatali' | 'Cakisma'
 
 interface AktarimSatiri {
   kod: string
@@ -37,6 +37,7 @@ interface BolognaKaynak { adres: string; programKodu: string | null; tamAdres: s
 const durumBilgisi: Record<Durum, { ad: string; renk: string; secilebilir: boolean }> = {
   Yeni: { ad: 'Yeni', renk: 'bg-emerald-100 text-emerald-800', secilebilir: true },
   Degisen: { ad: 'Değişen', renk: 'bg-amber-100 text-amber-800', secilebilir: true },
+  Kilitli: { ad: 'Kilitli (rapor gönderilmiş)', renk: 'bg-violet-100 text-violet-800', secilebilir: false },
   Ayni: { ad: 'Aynı', renk: 'bg-slate-100 text-slate-700', secilebilir: false },
   BaskaDonem: { ad: 'Başka dönem', renk: 'bg-slate-100 text-slate-500', secilebilir: false },
   Hatali: { ad: 'Hatalı', renk: 'bg-red-100 text-red-700', secilebilir: false },
@@ -270,7 +271,7 @@ export default function BolognaAktarim() {
                     <td className="px-3 py-2.5 text-xs">{d.yariyil ?? '—'}</td>
                     <td className="px-3 py-2.5"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${b.renk}`}>{b.ad}</span></td>
                     <td className="px-3 py-2.5 text-xs">
-                      {d.hatalar.length > 0 && <ul className="list-disc pl-4 text-red-700">{d.hatalar.map((h) => <li key={h}>{h}</li>)}</ul>}
+                      {d.hatalar.length > 0 && <ul className={`list-disc pl-4 ${d.durum === 'Kilitli' ? 'text-violet-800' : 'text-red-700'}`}>{d.hatalar.map((h) => <li key={h}>{h}</li>)}</ul>}
                       {d.durum === 'Yeni' && <div className="text-selcuk-metin-soluk">{d.oncekiDonem ? `Bu dönem yeni; ${d.oncekiDonem} kaydına göre:` : 'Daha önce açılmamış ders.'}</div>}
                       {d.durum === 'Ayni' && <span className="text-selcuk-metin-soluk">Kayıtlı bilgilerle aynı.</span>}
                       {d.durum === 'BaskaDonem' && <span className="text-selcuk-metin-soluk">Yarıyılı seçilen döneme ait değil; atlanır.</span>}

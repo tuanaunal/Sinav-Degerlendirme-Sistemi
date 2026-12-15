@@ -17,7 +17,8 @@ public record BolognaCiktisi(int? Id, string Aciklama, Dictionary<int, int> Katk
 
 public record BolognaBilgisi(
     int DersId, string Kod, string Ad, string Bolum, decimal? Akts, int? TeorikSaat, int? UygulamaSaat, bool Secmeli,
-    bool Duzenleyebilir, List<ProgramCiktisiBilgisi> ProgramCiktilari, List<BolognaCiktisi> OgrenmeCiktilari, int? Yariyil = null, decimal? Kredi = null);
+    bool Duzenleyebilir, List<ProgramCiktisiBilgisi> ProgramCiktilari, List<BolognaCiktisi> OgrenmeCiktilari, int? Yariyil = null, decimal? Kredi = null,
+    string? Kilit = null);
 
 public record BolognaKaydi(decimal? Akts, int? TeorikSaat, int? UygulamaSaat, bool Secmeli, List<BolognaCiktisi> OgrenmeCiktilari,
     int? Yariyil = null, decimal? Kredi = null);
@@ -53,6 +54,7 @@ public class BolognaController(SdsDbContext db) : ControllerBase
     public async Task<ActionResult<BolognaBilgisi>> Kaydet(int id, BolognaKaydi istek)
     {
         if (!await db.EgitmenMiAsync(id, User.KullaniciId())) return NotFound(new { mesaj = "Ders bulunamadı veya bu derse erişim yetkiniz yok." });
+        if ((await BolognaAktarimServisi.KilitlerAsync(db, [id])).TryGetValue(id, out var kilit)) return Conflict(new { mesaj = kilit });
         var ders = await db.Dersler.Include(d => d.Bolum).Include(d => d.OgrenmeCiktilari).ThenInclude(c => c.Katkilar)
             .FirstAsync(d => d.Id == id);
         var programCiktilari = await db.ProgramCiktilari.Where(p => p.BolumId == ders.BolumId).ToListAsync();
@@ -323,11 +325,12 @@ public class BolognaController(SdsDbContext db) : ControllerBase
         var kullanilan = await db.SoruOgrenmeCiktilari.Where(s => s.OgrenmeCiktisi.DersId == ders.Id)
             .Select(s => s.OgrenmeCiktisiId).Distinct().ToListAsync();
         var pcSira = program.ToDictionary(p => p.Id, p => p.SiraNo);
+        var kilit = (await BolognaAktarimServisi.KilitlerAsync(db, [ders.Id])).GetValueOrDefault(ders.Id);
         return new BolognaBilgisi(ders.Id, ders.Kod, ders.Ad, ders.Bolum.Ad, ders.Akts, ders.TeorikSaat, ders.UygulamaSaat, ders.Secmeli,
-            await db.EgitmenMiAsync(ders.Id, User.KullaniciId()),
+            kilit is null && await db.EgitmenMiAsync(ders.Id, User.KullaniciId()),
             program.Select(p => new ProgramCiktisiBilgisi(p.Id, p.SiraNo, p.Aciklama)).ToList(),
             ciktilar.Select(c => new BolognaCiktisi(c.Id, c.Aciklama,
                 c.Katkilar.Where(k => pcSira.ContainsKey(k.ProgramCiktisiId)).ToDictionary(k => pcSira[k.ProgramCiktisiId], k => k.Duzey),
-                kullanilan.Contains(c.Id))).ToList(), ders.Yariyil, ders.Kredi);
+                kullanilan.Contains(c.Id))).ToList(), ders.Yariyil, ders.Kredi, kilit);
     }
 }

@@ -28,6 +28,8 @@ export interface BolognaBilgisi {
   /** Ulusal kredi */
   kredi: number | null
   duzenleyebilir: boolean
+  /** Gönderilmiş veya onaylanmış rapor yüzünden değiştirilemiyorsa gerekçesi */
+  kilit?: string | null
   programCiktilari: ProgramCiktisi[]
   ogrenmeCiktilari: BolognaCiktisi[]
 }

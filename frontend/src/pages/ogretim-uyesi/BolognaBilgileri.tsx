@@ -132,7 +132,8 @@ export default function BolognaBilgileri() {
       </div>
 
       <div className="mt-4 space-y-3">
-        {!duzenle && <Uyari tur="bilgi">Bologna bilgilerini salt okunur görüntülüyorsunuz; düzenleme dersin eğitmenlerine aittir.</Uyari>}
+        {b?.kilit ? <Uyari tur="uyari">{b.kilit}</Uyari>
+          : !duzenle && <Uyari tur="bilgi">Bologna bilgilerini salt okunur görüntülüyorsunuz; düzenleme dersin eğitmenlerine aittir.</Uyari>}
         {hata && <Uyari tur="hata">{hata}</Uyari>}
         {excelYukle.isError && <Uyari tur="hata">{hataMesaji(excelYukle.error)}</Uyari>}
         {kaydet.isError && <Uyari tur="hata">{hataMesaji(kaydet.error)}</Uyari>}

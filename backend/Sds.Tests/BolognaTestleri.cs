@@ -24,6 +24,54 @@ public class BolognaTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygula
         (await y.Content.ReadFromJsonAsync<Dictionary<string, string>>())!["mesaj"];
 
     [Fact]
+    public async Task GonderilmisRaporluDersin_BolognaBilgileriKilitlenir()
+    {
+        var elif = await Elif();
+        var dersId = DersId("3301104");
+        using (var db = uygulama.Veritabani())
+        {
+            var d = db.Dersler.Single(x => x.Id == dersId);
+            Assert.Equal(Sds.Api.Domain.RaporDurumu.Taslak, d.DonemRaporDurumu);
+            d.DonemRaporDurumu = Sds.Api.Domain.RaporDurumu.Onaylandi;
+            await db.SaveChangesAsync();
+        }
+        try
+        {
+            // Öğretim elemanı: bilgiler salt okunur, kayıt 409 ve gerekçe
+            var b = (await elif.GetFromJsonAsync<BolognaBilgisi>(Yol("3301104")))!;
+            Assert.False(b.Duzenleyebilir);
+            Assert.Contains("dönem raporu (onaylandı)", b.Kilit);
+            var kayit = new BolognaKaydi(b.Akts, b.TeorikSaat, b.UygulamaSaat, b.Secmeli,
+                b.OgrenmeCiktilari.Select(c => c with { }).ToList(), b.Yariyil, b.Kredi);
+            var red = await elif.PutAsJsonAsync(Yol("3301104"), kayit);
+            Assert.Equal(HttpStatusCode.Conflict, red.StatusCode);
+            Assert.Contains("revizyon", await Mesaj(red));
+
+            // Bölüm başkanının toplu aktarımı: değişen ders "Kilitli" görünür ve uygulanmaz
+            using var db = uygulama.Veritabani();
+            var ders = db.Dersler.Single(x => x.Id == dersId);
+            var bolum = db.Bolumler.Single(x => x.Id == ders.BolumId);
+            var v = await Sds.Api.Degerlendirme.BolognaKarsilastirici.DersVerisiAsync(db, dersId);
+            var yeni = v with { Akts = (v.Akts ?? 5) + 1, Yariyil = v.Yariyil ?? (ders.Donem == Sds.Api.Domain.Donem.Guz ? ders.Sinif * 2 - 1 : ders.Sinif * 2) };
+            var o = await Sds.Api.Degerlendirme.BolognaAktarimServisi.OnizleAsync(db, bolum, ders.AkademikYil, ders.Donem, ders.OgretimTuru, [yeni], [], []);
+            var satir = o.Dersler.Single();
+            Assert.Equal("Kilitli", satir.Durum);
+            Assert.NotEmpty(satir.Degisiklikler);
+            var s = await Sds.Api.Degerlendirme.BolognaAktarimServisi.UygulaAsync(db, bolum, ders.AkademikYil, ders.Donem, ders.OgretimTuru, [yeni], [], [],
+                new HashSet<string> { ders.Kod });
+            Assert.Equal((0, 1), (s.Guncellenen, s.Atlanan));
+            Assert.Equal(v.Akts, uygulama.Veritabani().Dersler.Single(x => x.Id == dersId).Akts);
+        }
+        finally
+        {
+            using var db = uygulama.Veritabani();
+            db.Dersler.Single(x => x.Id == dersId).DonemRaporDurumu = Sds.Api.Domain.RaporDurumu.Taslak;
+            await db.SaveChangesAsync();
+        }
+        Assert.True((await elif.GetFromJsonAsync<BolognaBilgisi>(Yol("3301104")))!.Duzenleyebilir);
+    }
+
+    [Fact]
     public async Task BolumunProgramCiktilariBaslangictaTanimli()
     {
         var b = await (await Elif()).GetFromJsonAsync<BolognaBilgisi>(Yol("3301104"));
