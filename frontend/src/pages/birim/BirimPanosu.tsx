@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, Building2, Send, CalendarRange, CheckCircle2, ClipboardCheck, Clock, Eye, FileSpreadsheet, GraduationCap, ListChecks, Loader2, Users } from 'lucide-react'
+import { BookOpen, Send, CalendarRange, CheckCircle2, ClipboardCheck, Clock, Eye, FileSpreadsheet, GraduationCap, ListChecks, Loader2, Users } from 'lucide-react'
 import Sayfa from '../../components/layout/Sayfa'
 import RaporIndir from '../../components/RaporIndir'
 import ProgramCiktilariPenceresi from '../../components/ProgramCiktilariPenceresi'
@@ -61,6 +61,9 @@ interface BirimOzeti {
 
 const turler: SinavTuru[] = ['Vize', 'Final', 'Butunleme']
 
+const gorunumler = ['dersler', 'tamamlanan', 'devam', 'onay'] as const
+type Gorunum = (typeof gorunumler)[number]
+
 /**
  * Birim panosu: bölüm başkanı bölümünün derslerini ve sınav sonuçlarını görür. Dekanlıkta "Bölümleri İzleme"dir: fakültenin tamamı
  * veya seçilen bölüm, o bölümün başkanının gördüğü içerikle ve salt okunur açılır.
@@ -83,6 +86,19 @@ export default function BirimPanosu() {
   const dersler = bolumler.flatMap((b) => b.dersler)
   const sinavlar = dersler.flatMap((d) => d.sinavlar)
   const onayBekleyen = sinavlar.filter((s) => s.raporDurumu === 'Gonderildi').length + dersler.filter((d) => d.donemRaporDurumu === 'Gonderildi').length
+  // Sol menüden seçilen görünüm (?gorunum=); seçim adres çubuğunda durur, geri tuşu önceki görünüme döner
+  const gorunum: Gorunum = (gorunumler as readonly string[]).includes(arama.get('gorunum') ?? '') ? arama.get('gorunum') as Gorunum : 'dersler'
+  const gorunumSec = (g: Gorunum) => {
+    const yeni = new URLSearchParams(arama)
+    if (g === 'dersler') yeni.delete('gorunum'); else yeni.set('gorunum', g)
+    setArama(yeni)
+  }
+  const menu: { id: Gorunum; ad: string; sayi: number; Ikon: typeof BookOpen }[] = [
+    { id: 'dersler', ad: 'Dersler', sayi: dersler.length, Ikon: BookOpen },
+    { id: 'tamamlanan', ad: 'Tamamlanan sınavlar', sayi: sinavlar.filter((s) => s.durum === 'Tamamlandi').length, Ikon: CheckCircle2 },
+    { id: 'devam', ad: 'Girişi devam eden', sayi: sinavlar.filter((s) => s.durum !== 'Tamamlandi').length, Ikon: Clock },
+    { id: 'onay', ad: dekanlik ? 'Başkan onayı bekleyen' : 'Onay bekleyen raporlar', sayi: onayBekleyen, Ikon: Send },
+  ]
 
   return (
     <Sayfa breadcrumb={[{ etiket: 'Sınav Değerlendirme Sistemi' }, { etiket: dekanlik ? 'Bölümleri İzleme' : 'Bölüm Panosu' }]}>
@@ -135,46 +151,41 @@ export default function BirimPanosu() {
               {[{ id: 0, ad: 'Tüm bölümler' }, ...o.bolumler].map((b) => {
                 const etkin = b.id === (secili?.id ?? 0)
                 return (
-                  <button key={b.id} aria-pressed={etkin} onClick={() => setArama(b.id ? { bolum: String(b.id) } : {}, { replace: true })}
+                  <button key={b.id} aria-pressed={etkin} onClick={() => { const y = new URLSearchParams(arama); if (b.id) y.set('bolum', String(b.id)); else y.delete('bolum'); setArama(y, { replace: true }) }}
                     className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${etkin ? 'bg-selcuk-lacivert text-white' : 'border border-slate-300 bg-white hover:bg-slate-50'}`}>{b.ad}</button>
                 )
               })}
             </div>
           )}
-          <div data-rehber="birim-ozet" className={`mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 ${dekanlik && !secili ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
-            {dekanlik && !secili && <Ozet etiket="Bölüm" deger={o.bolumler.length} Ikon={Building2} />}
-            <Ozet etiket="Ders" deger={dersler.length} Ikon={BookOpen} />
-            <Ozet etiket="Tamamlanan sınav" deger={sinavlar.filter((s) => s.durum === 'Tamamlandi').length} Ikon={CheckCircle2} />
-            <Ozet etiket="Girişi devam eden" deger={sinavlar.filter((s) => s.durum !== 'Tamamlandi').length} Ikon={Clock} />
-            <Ozet etiket={dekanlik ? 'Başkan onayı bekleyen' : 'Onay bekleyen rapor'} deger={onayBekleyen} Ikon={Send}
-              tikla={onayBekleyen > 0 ? () => document.getElementById('onay-bekleyenler')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : undefined} />
-          </div>
+          <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[250px_1fr]">
+            <nav data-rehber="birim-ozet" aria-label="Pano menüsü" className="kart h-fit min-w-0 p-3">
+              <ul className="flex flex-wrap gap-1 xl:flex-col xl:flex-nowrap">
+                {menu.map(({ id, ad, sayi, Ikon }) => (
+                  <li key={id} className="shrink-0">
+                    <button aria-pressed={gorunum === id} onClick={() => gorunumSec(id)}
+                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
+                        gorunum === id ? 'bg-selcuk-altin text-selcuk-lacivert' : 'text-selcuk-metin hover:bg-selcuk-zemin'}`}>
+                      <Ikon className="h-4 w-4" />
+                      <span className="whitespace-nowrap">{ad}</span>
+                      <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-bold ${
+                        id === 'onay' && sayi > 0 ? 'bg-red-600 text-white' : gorunum === id ? 'bg-white/70' : 'bg-slate-100 text-selcuk-metin'}`}>{sayi}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
 
-          <OnayBekleyenler bolumler={bolumler} dekanlik={dekanlik} />
-
-          <div className="mt-6 space-y-5">
-            {bolumler.map((b) => <BolumKarti key={b.id} bolum={b} akademikYil={o.akademikYil} duzenleyebilir={!dekanlik} />)}
+            <div className="min-w-0 space-y-5">
+              {gorunum === 'dersler' && bolumler.map((b) => <BolumKarti key={b.id} bolum={b} akademikYil={o.akademikYil} duzenleyebilir={!dekanlik} />)}
+              {gorunum === 'tamamlanan' && <SinavListesi bolumler={bolumler} tamamlanan dekanlik={dekanlik} />}
+              {gorunum === 'devam' && <SinavListesi bolumler={bolumler} tamamlanan={false} dekanlik={dekanlik} />}
+              {gorunum === 'onay' && <OnayBekleyenler bolumler={bolumler} dekanlik={dekanlik} />}
+            </div>
           </div>
         </>
       )}
     </Sayfa>
   )
-}
-
-function Ozet({ etiket, deger, Ikon, tikla }: { etiket: string; deger: number; Ikon: typeof BookOpen; tikla?: () => void }) {
-  const ic = (
-    <>
-      <div>
-        <div className="text-xs font-semibold text-selcuk-metin-soluk">{etiket}</div>
-        <div className="mt-1 text-2xl font-bold text-selcuk-lacivert">{deger}</div>
-        {tikla && <div className="text-[11px] font-semibold text-selcuk-mavi">Listeyi göster ↓</div>}
-      </div>
-      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-selcuk-mavi-acik text-selcuk-mavi"><Ikon className="h-5 w-5" /></span>
-    </>
-  )
-  return tikla
-    ? <button className="kart flex items-center justify-between p-4 text-left ring-selcuk-mavi/40 hover:ring-2" onClick={tikla}>{ic}</button>
-    : <div className="kart flex items-center justify-between p-4">{ic}</div>
 }
 
 /**
@@ -190,7 +201,7 @@ function OnayBekleyenler({ bolumler, dekanlik }: { bolumler: BirimBolumu[]; deka
     ...(d.donemRaporDurumu === 'Gonderildi' ? [{ anahtar: `d${d.id}`, bolum: b.ad, ders: d, rapor: 'Dönem değerlendirme raporu', yol: `/dersler/${d.id}/donem` }] : []),
   ]))
   return (
-    <section id="onay-bekleyenler" data-rehber="birim-onay-bekleyenler" className="kart mt-6 scroll-mt-24 overflow-hidden">
+    <section data-rehber="birim-onay-bekleyenler" className="kart overflow-hidden">
       <h2 className="flex items-center gap-2 border-b border-slate-100 bg-selcuk-zemin/60 px-5 py-3 font-bold text-selcuk-lacivert">
         <Send className="h-5 w-5" /> {dekanlik ? 'Bölüm başkanı onayı bekleyen raporlar' : 'Onayınızı bekleyen raporlar'}
         <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-800">{satirlar.length}</span>
@@ -219,6 +230,70 @@ function OnayBekleyenler({ bolumler, dekanlik }: { bolumler: BirimBolumu[]; deka
             ))}
           </ul>
         </>
+      )}
+    </section>
+  )
+}
+
+/** Tamamlanan veya girişi süren sınavlar, ders ve sınav türüyle tek listede. Sonucu açık olan sınav analizine bağlanır. */
+function SinavListesi({ bolumler, tamamlanan, dekanlik }: { bolumler: BirimBolumu[]; tamamlanan: boolean; dekanlik: boolean }) {
+  const satirlar = bolumler.flatMap((b) => b.dersler.flatMap((d) => d.sinavlar
+    .filter((s) => (s.durum === 'Tamamlandi') === tamamlanan)
+    .sort((x, y) => turler.indexOf(x.tur) - turler.indexOf(y.tur))
+    .map((s) => ({ bolum: b.ad, ders: d, sinav: s }))))
+  return (
+    <section className="kart overflow-hidden">
+      <h2 className="flex items-center gap-2 border-b border-slate-100 bg-selcuk-zemin/60 px-5 py-3 font-bold text-selcuk-lacivert">
+        {tamamlanan ? <CheckCircle2 className="h-5 w-5" /> : <Clock className="h-5 w-5" />}
+        {tamamlanan ? 'Tamamlanan sınavlar' : 'Girişi devam eden sınavlar'}
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-selcuk-metin">{satirlar.length}</span>
+      </h2>
+      <p className="px-5 pt-3 text-xs text-selcuk-metin-soluk">
+        {tamamlanan
+          ? 'Öğretim elemanının girişini bitirdiği sınavlar. Sonuçlar, rapor bölüm başkanlığına gönderildikten sonra görünür; satıra basınca analiz açılır.'
+          : 'Öğretim elemanının sisteme girmeye başladığı ama henüz tamamlamadığı sınavlar. Sonuçlar giriş tamamlanıp rapor gönderilince görünür.'}
+      </p>
+      {satirlar.length === 0 ? (
+        <p className="px-5 py-4 text-sm text-selcuk-metin-soluk">{tamamlanan ? 'Bu akademik yılda tamamlanan sınav yok.' : 'Şu anda girişi devam eden sınav yok.'}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="mt-2 w-full min-w-[760px] text-sm">
+            <thead className="text-left text-xs font-semibold text-selcuk-metin-soluk">
+              <tr className="border-b border-slate-100">
+                <th className="px-5 py-2.5">Ders</th>
+                <th className="px-3 py-2.5">Sınav</th>
+                <th className="px-3 py-2.5">Öğretim elemanı</th>
+                {tamamlanan && <><th className="px-3 py-2.5">Ortalama</th><th className="px-3 py-2.5">Başarı</th><th className="px-3 py-2.5">Rapor</th></>}
+              </tr>
+            </thead>
+            <tbody>
+              {satirlar.map(({ bolum, ders, sinav }) => {
+                const yol = `/dersler/${ders.id}/sinav/${sinavTuruYolu(sinav.tur)}/analiz`
+                return (
+                  <tr key={sinav.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                    <td className="px-5 py-3">
+                      <Link to={`/dersler/${ders.id}`} className="font-semibold text-selcuk-lacivert hover:underline">{ders.ad}</Link>
+                      <div className="text-xs text-selcuk-metin-soluk"><span className="font-mono">{ders.kod}</span>{dekanlik && bolumler.length > 1 ? ` · ${bolum}` : ''}</div>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3">
+                      {tamamlanan && sinav.raporAcik
+                        ? <Link to={yol} className="font-semibold text-selcuk-mavi hover:underline">{sinavTuruAdi[sinav.tur]} →</Link>
+                        : sinavTuruAdi[sinav.tur]}
+                    </td>
+                    <td className="px-3 py-3 text-xs">{ders.egitmenler.join(', ') || <span className="font-semibold text-red-600">Atanmadı</span>}</td>
+                    {tamamlanan && (
+                      <>
+                        <td className="px-3 py-3">{sinav.raporAcik && sinav.ortalama !== null ? puanYaz(sinav.ortalama) : '—'}</td>
+                        <td className="px-3 py-3">{sinav.raporAcik && sinav.basariOrani !== null ? yuzdeYaz(sinav.basariOrani) : '—'}</td>
+                        <td className="px-3 py-3"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${raporDurumuGorunumu[sinav.raporDurumu].renk}`}>{raporDurumuGorunumu[sinav.raporDurumu].kisa}</span></td>
+                      </>
+                    )}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )
