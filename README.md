@@ -120,11 +120,14 @@ Yönergenin 8. bölümündeki dokuz kabul kriterinin her biri otomatik testlerle
 
 ## Teslim belgeleri
 
-- **Yapılan düzeltmeler** ("Tespit edilen eksiklik – Yapılan düzeltme – Son durum"): [docs/teslim/DUZELTMELER.md](docs/teslim/DUZELTMELER.md)
-- **Rol bazlı kullanıcı kılavuzları** (ekran görüntülü PDF): [Dekanlık](docs/teslim/kilavuzlar/1-Dekanlik-Kilavuzu.pdf),
-  [Bölüm Başkanlığı](docs/teslim/kilavuzlar/2-Bolum-Baskanligi-Kilavuzu.pdf), [Öğretim Elemanı](docs/teslim/kilavuzlar/3-Ogretim-Elemani-Kilavuzu.pdf),
-  [Yardımcı Öğretim Elemanı](docs/teslim/kilavuzlar/4-Yardimci-Ogretim-Elemani-Kilavuzu.pdf), [Bilgi İşlem](docs/teslim/kilavuzlar/5-Bilgi-Islem-Kilavuzu.pdf).
-  Kılavuzlardaki ekran ve düğme açıklamaları, uygulamadaki Rehber turlarıyla aynı kaynaktan (`frontend/src/lib/rehber.ts`) gelir.
+- **Yapılan düzeltmeler** ("Tespit edilen eksiklik – Yapılan düzeltme – Son durum"): ekran görüntülü PDF
+  [Bildirilen Eksiklikler ve Yapılan Düzeltmeler](docs/teslim/Bildirilen-Eksiklikler-ve-Yapilan-Duzeltmeler.pdf) ve metin hâli
+  [docs/teslim/DUZELTMELER.md](docs/teslim/DUZELTMELER.md)
+- **Rol bazlı kullanıcı kılavuzları** (resmî düzende, numaralandırılmış ekran görüntülü PDF):
+  [Bilgi İşlem](docs/teslim/kilavuzlar/1-Bilgi-Islem-Kilavuzu.pdf), [Dekanlık](docs/teslim/kilavuzlar/2-Dekanlik-Kilavuzu.pdf),
+  [Bölüm Başkanı](docs/teslim/kilavuzlar/3-Bolum-Baskani-Kilavuzu.pdf),
+  [Öğretim Elemanı ve Yardımcı Öğretim Elemanı](docs/teslim/kilavuzlar/4-Ogretim-Elemani-ve-Yardimci-Kilavuzu.pdf).
+  Ekran görüntüleri, gerçek kişi bilgileri yerine örnek adlar taşıyan deneme verisiyle alınmıştır.
 - **Tanıtım videosu senaryosu:** [docs/teslim/VIDEO_SENARYOSU.md](docs/teslim/VIDEO_SENARYOSU.md) · **Teslim e-postası taslağı:** [docs/teslim/TESLIM_EPOSTASI.md](docs/teslim/TESLIM_EPOSTASI.md)
 
 ## Gerçek fakülte verisiyle kurulum (Selçuk Teknoloji Fakültesi Bilgisayar Mühendisliği)

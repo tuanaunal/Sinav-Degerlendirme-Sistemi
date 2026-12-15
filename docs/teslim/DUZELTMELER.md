@@ -260,9 +260,9 @@ API anahtarı yönetim ekranı. Akademik değerlendirme yetkisi olmamalı.
 |---|---|
 | GitHub bağlantısı, README (kurulum, teknolojiler, yapılandırma, entegrasyonlar) | Hazır |
 | Canlı sistem bağlantısı | Render için hazır (`render.yaml`, `docs/teslim/CANLI_YAYIN.md`); bağlantı teslim e-postasında |
-| Düzeltmelerin açıklanması | Bu belge |
+| Düzeltmelerin açıklanması | Bu belge; ekran görüntülü PDF hâli `Bildirilen-Eksiklikler-ve-Yapilan-Duzeltmeler.pdf` |
 | Sesli tanıtım videosu | Senaryo hazır (`VIDEO_SENARYOSU.md`); kayıt Google Drive'da paylaşılacak |
-| Rol bazlı kullanıcı kılavuzları | `kilavuzlar/` klasöründe PDF |
+| Rol bazlı kullanıcı kılavuzları | `kilavuzlar/` klasöründe dört PDF: Bilgi İşlem, Dekanlık, Bölüm Başkanı, Öğretim Elemanı ve Yardımcı |
 | Temiz sistem | Canlı sistemde demo verisi kurulmaz (üretim ortamında demo hesap/veri oluşturulmaz) |
 | İlk yönetici hesapları, ilk girişte şifre değiştirme | Teslim e-postasında; şifre değiştirme zorunlu |
 

@@ -39,8 +39,8 @@ Tüm hesaplarda ilk girişte şifre değiştirmek zorunludur.
 Geçici şifreler [ayrı e-postayla / şu yolla] iletilmiştir.
 
 **5. Bildirilen eksiklikler ve yapılan düzeltmeler**
-Her madde "Tespit edilen eksiklik – Yapılan düzeltme – Son durum" düzeninde ekteki belgede ve depoda
-(`docs/teslim/DUZELTMELER.md`) yer almaktadır. Özetle:
+Her madde "Tespit edilen eksiklik – Yapılan düzeltme – Son durum" düzeninde ekteki "Bildirilen Eksiklikler ve Yapılan Düzeltmeler"
+belgesinde (PDF) ve depoda (`docs/teslim/DUZELTMELER.md`) yer almaktadır. Özetle:
 - Roller basamaklı hâle getirildi (bilgi işlem → dekanlık → bölüm başkanı → öğretim elemanı) ve her işlem sunucuda yetki
   denetiminden geçiyor. Sorumlu öğretim elemanı yardımcı atayabiliyor; yardımcı o derste aynı sınav ve değerlendirme
   işlemlerini yapıyor.
@@ -70,7 +70,11 @@ Proje incelemesinde bize özel ilettiğiniz 12 not için yapılanlar aynı belge
 [Google Drive bağlantısı] (bağlantının erişime açık olduğu kontrol edildi)
 
 **7. Kullanıcı kılavuzları**
-Ekte PDF olarak: Bilgi İşlem, Dekanlık, Bölüm Başkanı, Öğretim Elemanı ve Yardımcı Öğretim Elemanı kılavuzları.
+Dört kılavuz PDF olarak depodadır (dosyalar büyük olduğu için e-postaya eklenmemiştir):
+- Bilgi İşlem: https://github.com/tuanaunal/Sinav-Degerlendirme-Sistemi/blob/main/docs/teslim/kilavuzlar/1-Bilgi-Islem-Kilavuzu.pdf
+- Dekanlık: https://github.com/tuanaunal/Sinav-Degerlendirme-Sistemi/blob/main/docs/teslim/kilavuzlar/2-Dekanlik-Kilavuzu.pdf
+- Bölüm Başkanı: https://github.com/tuanaunal/Sinav-Degerlendirme-Sistemi/blob/main/docs/teslim/kilavuzlar/3-Bolum-Baskani-Kilavuzu.pdf
+- Öğretim Elemanı ve Yardımcı Öğretim Elemanı: https://github.com/tuanaunal/Sinav-Degerlendirme-Sistemi/blob/main/docs/teslim/kilavuzlar/4-Ogretim-Elemani-ve-Yardimci-Kilavuzu.pdf
 Sistemde ayrıca her ekranda "Rehber" düğmesiyle açılan tanıtım turu ve tüm rolleri anlatan "Sistem Rehberi" bulunmaktadır.
 
 **8. Tamamlanamayan veya sınırlı işlevler**
