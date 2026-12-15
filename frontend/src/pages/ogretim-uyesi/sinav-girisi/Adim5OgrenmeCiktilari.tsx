@@ -74,6 +74,8 @@ function OgrenmeCiktilari({ sinav, geri, anahtaraGit }: { sinav: SinavBilgisi; g
   const [yeni, setYeni] = useState('')
   const [iliskiler, setIliskiler] = useState<Iliski[] | null>(null)
   const [oneri, setOneri] = useState<CiktiOnerisi | null>(null)
+  // Yapay zekânın döndürdüğü öneri sayısı: liste kabul edilerek boşaldığında "hiç öneri gelmedi" ile karışmasın
+  const [gelenOneri, setGelenOneri] = useState(0)
   const [kabulCagri, setKabulCagri] = useState<number | null>(null)
 
   useEffect(() => {
@@ -99,7 +101,7 @@ function OgrenmeCiktilari({ sinav, geri, anahtaraGit }: { sinav: SinavBilgisi; g
   const oner = useMutation({
     mutationFn: async (onay: boolean) =>
       (await api.post<CiktiOnerisi>(`/sinavlar/${sinav.id}/ogrenme-ciktilari/oneri`, { kisiselVeriYokOnayi: onay })).data,
-    onSuccess: (o) => { setOneri(o); setPdfOnayi(false) },
+    onSuccess: (o) => { setOneri(o); setGelenOneri(o.oneriler.length); setPdfOnayi(false) },
   })
   const onayGerekli = isAxiosError(oner.error) && (oner.error.response?.data as { onayGerekli?: boolean })?.onayGerekli === true
   const soruInput = useRef<HTMLInputElement>(null)
@@ -295,6 +297,11 @@ function OgrenmeCiktilari({ sinav, geri, anahtaraGit }: { sinav: SinavBilgisi; g
                       </table>
                     </div>
                   </>
+                ) : gelenOneri === 0 ? (
+                  <Uyari tur="uyari">
+                    Yapay zekâ hiçbir soru için öneri yapmadı; nedenleri yukarıdaki uyarılarda. Soruların bu dersin öğrenme çıktılarıyla ilgili
+                    olduğunu ve doğru soru dosyasının yüklendiğini kontrol edin; eşleştirmeyi aşağıdaki matriste elle de yapabilirsiniz.
+                  </Uyari>
                 ) : <p className="text-sm text-selcuk-metin-soluk">Bekleyen öneri kalmadı. Kabul edilenler aşağıdaki matriste; kaydetmeyi unutmayın.</p>}
               </div>
             )}
