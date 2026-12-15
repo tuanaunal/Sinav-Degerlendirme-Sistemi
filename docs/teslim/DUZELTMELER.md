@@ -269,7 +269,8 @@ API anahtarı yönetim ekranı. Akademik değerlendirme yetkisi olmamalı.
 ## D. Tamamlanamayan veya sınırlı işlevler
 
 - **Yapay zekâ kotası:** Gemini'nin ücretsiz katmanında günlük istek sınırı vardır. Sınır dolunca bütün işlemler elle yapılabilir.
-- **Canlı Bologna aktarımı:** Bologna sitesine erişime bağlıdır; erişilemezse Excel şablonuyla aynı akış kullanılır. Üniversitenin
-  Bologna sitesinin güvenlik sertifikasının süresi 12 Aralık 2026'da doldu; sertifika yenilenene kadar canlı okuma yapılamaz.
-  Bölümün 61 dersi aynı ekrandaki "Hazır Listeyle Karşılaştır" düğmesiyle (sitenin 9 Aralık 2026 tarihli kopyası) aktarılabilir.
+- **Canlı Bologna aktarımı:** Bologna sitesine erişime bağlıdır. Sitenin güvenlik sertifikasının süresi 12 Aralık 2026'da dolmuş,
+  canlı okuma birkaç gün yapılamamıştı; 15 Aralık 2026 itibarıyla sertifika yenilenmiş ve site yeniden erişilebilir durumdadır.
+  Site ulaşılamazsa aynı akış Excel şablonuyla veya aynı ekrandaki "Hazır Listeyle Karşılaştır" düğmesiyle (sitenin 9 Aralık 2026
+  tarihli kopyası, bölümün 61 dersi) yapılır.
 - **Kurumsal kimlik doğrulama (LDAP):** Bağlantı hazırdır ama üniversitenin servis bilgisi olmadığından kapalıdır.

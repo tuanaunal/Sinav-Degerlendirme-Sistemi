@@ -42,7 +42,7 @@ Hesaplar basamak basamak açılır; her kademe yalnızca bir altının hesabın�
 Bölüm başkanı daha sonra **Bologna'dan Dersleri Getir** ile dersleri ve öğretim elemanlarını aktarabilir. Öğretim elemanı hesapları
 önce açılırsa derslerin sorumluları da adlarından eşleştirilip önerilir.
 
-Üniversitenin Bologna sitesi açılmıyorsa (13 Aralık 2026'da sitenin güvenlik sertifikasının süresi dolmuştu) aynı ekrandaki
+Üniversitenin Bologna sitesi açılmıyorsa (12–15 Aralık 2026 arasında sitenin güvenlik sertifikasının süresi dolmuştu) aynı ekrandaki
 **Hazır Listeyle Karşılaştır** düğmesini kullanın; dosya yüklemek gerekmez. Listede Bologna'nın 9 Aralık 2026'daki 61 dersi
 (37 güz, 24 bahar), öğrenme çıktıları ve öğretim elemanları vardır. Güz ve bahar ayrı ayrı seçilip aktarılır.
 
