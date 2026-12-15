@@ -146,8 +146,11 @@ export default function BirimPanosu() {
             <Ozet etiket="Ders" deger={dersler.length} Ikon={BookOpen} />
             <Ozet etiket="Tamamlanan sınav" deger={sinavlar.filter((s) => s.durum === 'Tamamlandi').length} Ikon={CheckCircle2} />
             <Ozet etiket="Girişi devam eden" deger={sinavlar.filter((s) => s.durum !== 'Tamamlandi').length} Ikon={Clock} />
-            <Ozet etiket={dekanlik ? 'Başkan onayı bekleyen' : 'Onay bekleyen rapor'} deger={onayBekleyen} Ikon={Send} />
+            <Ozet etiket={dekanlik ? 'Başkan onayı bekleyen' : 'Onay bekleyen rapor'} deger={onayBekleyen} Ikon={Send}
+              tikla={onayBekleyen > 0 ? () => document.getElementById('onay-bekleyenler')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) : undefined} />
           </div>
+
+          <OnayBekleyenler bolumler={bolumler} dekanlik={dekanlik} />
 
           <div className="mt-6 space-y-5">
             {bolumler.map((b) => <BolumKarti key={b.id} bolum={b} akademikYil={o.akademikYil} duzenleyebilir={!dekanlik} />)}
@@ -158,15 +161,66 @@ export default function BirimPanosu() {
   )
 }
 
-function Ozet({ etiket, deger, Ikon }: { etiket: string; deger: number; Ikon: typeof BookOpen }) {
-  return (
-    <div className="kart flex items-center justify-between p-4">
+function Ozet({ etiket, deger, Ikon, tikla }: { etiket: string; deger: number; Ikon: typeof BookOpen; tikla?: () => void }) {
+  const ic = (
+    <>
       <div>
         <div className="text-xs font-semibold text-selcuk-metin-soluk">{etiket}</div>
         <div className="mt-1 text-2xl font-bold text-selcuk-lacivert">{deger}</div>
+        {tikla && <div className="text-[11px] font-semibold text-selcuk-mavi">Listeyi göster ↓</div>}
       </div>
       <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-selcuk-mavi-acik text-selcuk-mavi"><Ikon className="h-5 w-5" /></span>
-    </div>
+    </>
+  )
+  return tikla
+    ? <button className="kart flex items-center justify-between p-4 text-left ring-selcuk-mavi/40 hover:ring-2" onClick={tikla}>{ic}</button>
+    : <div className="kart flex items-center justify-between p-4">{ic}</div>
+}
+
+/**
+ * Öğretim elemanlarının bölüm başkanlığına gönderdiği ve onay bekleyen bütün raporlar tek listede. Her satır raporun sayfasını açar;
+ * onay ve revizyon isteme düğmeleri o sayfanın üstündeki "Bölüm Başkanlığına Gönderim" kartındadır.
+ */
+function OnayBekleyenler({ bolumler, dekanlik }: { bolumler: BirimBolumu[]; dekanlik: boolean }) {
+  const satirlar = bolumler.flatMap((b) => b.dersler.flatMap((d) => [
+    ...d.sinavlar.filter((s) => s.raporDurumu === 'Gonderildi').map((s) => ({
+      anahtar: `s${s.id}`, bolum: b.ad, ders: d, rapor: `${sinavTuruAdi[s.tur]} sınav analizi`,
+      yol: `/dersler/${d.id}/sinav/${sinavTuruYolu(s.tur)}/analiz`,
+    })),
+    ...(d.donemRaporDurumu === 'Gonderildi' ? [{ anahtar: `d${d.id}`, bolum: b.ad, ders: d, rapor: 'Dönem değerlendirme raporu', yol: `/dersler/${d.id}/donem` }] : []),
+  ]))
+  return (
+    <section id="onay-bekleyenler" data-rehber="birim-onay-bekleyenler" className="kart mt-6 scroll-mt-24 overflow-hidden">
+      <h2 className="flex items-center gap-2 border-b border-slate-100 bg-selcuk-zemin/60 px-5 py-3 font-bold text-selcuk-lacivert">
+        <Send className="h-5 w-5" /> {dekanlik ? 'Bölüm başkanı onayı bekleyen raporlar' : 'Onayınızı bekleyen raporlar'}
+        <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-800">{satirlar.length}</span>
+      </h2>
+      {satirlar.length === 0 ? (
+        <p className="px-5 py-4 text-sm text-selcuk-metin-soluk">
+          Bu akademik yılda onay bekleyen rapor yok. Öğretim elemanı bir sınavın analizini veya dersin dönem raporunu gönderdiğinde burada listelenir.
+        </p>
+      ) : (
+        <>
+          <p className="px-5 pt-3 text-xs text-selcuk-metin-soluk">
+            {dekanlik
+              ? 'Öğretim elemanlarının gönderdiği, bölüm başkanının henüz onaylamadığı raporlar.'
+              : 'Satıra basınca rapor açılır. Açılan sayfanın üstündeki "Bölüm Başkanlığına Gönderim" kartından "Onayla" veya gerekçe yazarak "Revizyon İste" seçilir.'}
+          </p>
+          <ul className="divide-y divide-slate-100">
+            {satirlar.map((r) => (
+              <li key={r.anahtar}>
+                <Link to={r.yol} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 hover:bg-slate-50">
+                  <span className="min-w-[14rem] font-semibold text-selcuk-lacivert">{r.ders.ad} <span className="font-mono text-xs font-normal text-selcuk-metin-soluk">{r.ders.kod}</span></span>
+                  <span className="text-sm">{r.rapor}</span>
+                  <span className="text-xs text-selcuk-metin-soluk">{r.ders.egitmenler.join(', ') || 'Öğretim elemanı atanmadı'}{dekanlik && bolumler.length > 1 ? ` · ${r.bolum}` : ''}</span>
+                  <span className="ml-auto text-xs font-semibold text-selcuk-mavi">{dekanlik ? 'Görüntüle →' : 'İncele ve onayla →'}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   )
 }
 
