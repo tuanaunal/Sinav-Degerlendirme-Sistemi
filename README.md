@@ -2,6 +2,8 @@
 
 **Selçuk Üniversitesi · Teknoloji Fakültesi · Bilgisayar Mühendisliği Uygulamaları**
 
+Hazırlayan: Tuana Ünal · Danışman: Doç. Dr. İlkay Çınar
+
 Ölçme ve değerlendirme işlemlerinin yönetilmesini ve takibini kolaylaştıran platform. Öğretim üyesi yalnızca
 sınıf listesini (OBİS `.xlsx`) ve optik okuyucu dosyasını (`.txt`) yükler; eşleştirme, puanlama, harf notu,
 öğrenme çıktısı analizi ve AMÜDEK için resmî "Sınav Başarısı Analiz ve Değerlendirme Formu" sistem tarafından üretilir.
@@ -12,7 +14,9 @@ sınıf listesini (OBİS `.xlsx`) ve optik okuyucu dosyasını (`.txt`) yükler;
 |---|---|
 | Sunucu | ASP.NET Core 8 (C#), Entity Framework Core, PostgreSQL, JWT |
 | Arayüz | React + TypeScript, Vite, Tailwind CSS, TanStack Query |
-| Dağıtım ve test | Docker + Nginx, GitHub Actions (CI), xUnit |
+| Yapay zekâ | Google Gemini (varsayılan), Anthropic Claude; anahtarsız Deneme sağlayıcısı |
+| Raporlar | QuestPDF (PDF), OpenXML (Word), ClosedXML (Excel) |
+| Dağıtım ve test | Docker + Nginx, Render (canlı yayın), GitHub Actions (CI), xUnit |
 
 Arayüz, Selçuk Üniversitesi kurumsal kimliğine göre hazırlanmıştır: lacivert `#0D2D5E`, kurumsal mavi `#1C458B`,
 altın `#FFC90D`, Montserrat yazı tipi ve resmî amblem.
@@ -23,8 +27,11 @@ altın `#FFC90D`, Montserrat yazı tipi ve resmî amblem.
 backend/Sds.Api      ASP.NET Core 8 Web API
 backend/Sds.Tests    xUnit testleri
 frontend/            React + TypeScript arayüzü
-docs/                Yol haritası ve belgeler
+docs/                Yol haritası, kabul kriterleri, KVKK ve veritabanı belgeleri
+docs/teslim/         Teslim belgeleri: düzeltmeler, kullanıcı kılavuzları, canlı yayın, video senaryosu
 ornek-veriler/       Gerçekçi örnek optik ve sınıf listesi dosyaları (Aşama 5)
+araclar/             Gerçek fakülte verisiyle kurulum ve sunum için canlı deneme dosyaları aracı
+scripts/             Gizli ayarlar, veritabanı başlatma ve masaüstü kısayolları
 ```
 
 ## Geliştirme ortamında çalıştırma
@@ -128,6 +135,7 @@ Yönergenin 8. bölümündeki dokuz kabul kriterinin her biri otomatik testlerle
   [Bölüm Başkanı](docs/teslim/kilavuzlar/3-Bolum-Baskani-Kilavuzu.pdf),
   [Öğretim Elemanı ve Yardımcı Öğretim Elemanı](docs/teslim/kilavuzlar/4-Ogretim-Elemani-ve-Yardimci-Kilavuzu.pdf).
   Ekran görüntüleri, gerçek kişi bilgileri yerine örnek adlar taşıyan deneme verisiyle alınmıştır.
+- **Canlı yayın ve ilk hesaplar:** [docs/teslim/CANLI_YAYIN.md](docs/teslim/CANLI_YAYIN.md)
 - **Tanıtım videosu senaryosu:** [docs/teslim/VIDEO_SENARYOSU.md](docs/teslim/VIDEO_SENARYOSU.md) · **Teslim e-postası taslağı:** [docs/teslim/TESLIM_EPOSTASI.md](docs/teslim/TESLIM_EPOSTASI.md)
 
 ## Gerçek fakülte verisiyle kurulum (Selçuk Teknoloji Fakültesi Bilgisayar Mühendisliği)
@@ -226,8 +234,9 @@ onaylarsa olduğu gibi gönderilir. Açık uçlu sınava da soru dosyası yükle
 indirilir veya başka bir sunucudaki kopya yüklenir; her gün otomatik yedek alınır ve son 14 otomatik yedek saklanır. "Doğrula"
 yedeği geçici bir veritabanına açar, tablo sayılarını ve sürümünü raporlar, sonra geçici veritabanını siler (canlı veriye dokunmaz).
 Geri yükleme yazılı teyit ("GERİ YÜKLE") ve gerekçe ister, önce otomatik güvenlik yedeği alır ve tek işlemde yapılır; hata olursa
-veritabanı değişmez. Silinen ders ve sınavlar 30 gün çöp kutusunda kalır ve tüm verileriyle geri alınabilir; süre dolunca kalıcı
-silinir. Yedek klasörü `Yedekleme:Klasor` ayarıyla (Docker'da `/yedekler` birimi) belirlenir.
+veritabanı değişmez. Yedekler, dosyanın yanında kişisel veri içermeyen bir **içerik raporu** (PDF, Word, Excel) olarak da indirilir.
+Silinen ders ve sınavlar 30 gün çöp kutusunda kalır ve tüm verileriyle geri alınabilir; süre dolunca kalıcı silinir. Çöp Kutusu'na
+bütün rollerde **Derslerim** sayfasındaki düğmeyle ulaşılır. Yedek klasörü `Yedekleme:Klasor` ayarıyla (Docker'da `/yedekler` birimi) belirlenir.
 
 **KVKK:** Alt bilgideki "KVKK Aydınlatma Metni" sayfası işlenen kişisel verileri, amaçları, erişimi ve saklama sürelerini gösterir
 (ayrıntı: [docs/KVKK.md](docs/KVKK.md)). Dekanlık İşlemleri → KVKK ekranında öğrencinin kişisel veri dökümü (Excel) alınır, silme talebinde
@@ -241,7 +250,7 @@ bağlanır; benzer metinli soru eşleştirme önerisi olarak gösterilir. Dersin
 ilk kullanıma göre değişim ve uyarılar (düşük ayırt edicilik, çok kolay/zor, başarı düşüşü) gösterilir. Gizlilik: soru metni
 yalnızca o ders kodunun öğretim elemanlarına açıktır; bölüm başkanı ve dekanlık yalnızca istatistikleri görür.
 
-**Dönem arşivi ve önceki dönemlerle karşılaştırma:** Yönetici dönemleri açar, kapatır ve arşivler. Kapalı döneme yeni ders
+**Dönem arşivi ve önceki dönemlerle karşılaştırma:** Dekanlık, fakültesinin akademik dönemlerini açar, kapatır ve arşivler. Kapalı döneme yeni ders
 açılmaz; mevcut derslerde gerekçeli düzeltmeler sürer. Bölüm başkanının yeni notlandırma kuralı, arşivlenmiş veya onaylanmış raporu olan bir dönemi etkileyemez. Arşivleme, tüm sınav girişleri tamamlanmış kapalı bir dönemde yapılır ve geri
 alınamaz: o dönemin derslerine ve sınavlarına yazan her istek sunucuda tek bir filtreyle reddedilir; analizler, raporlar ve
 karşılaştırmalar okunmaya devam eder. Ders sayfasında aynı ders kodunun dönemleri yan yana karşılaştırılır: öğrenci sayısı, ağırlıklı
@@ -257,7 +266,7 @@ sayısıyla ağırlıklı ortalama ve başarı oranı, hedefin altındaki öğre
 ortalama başarısını içerir. Öğrenci kimliği içermez; PDF, Word ve Excel olarak indirilir.
 
 **Raporlar (PDF, Word, Excel):** Sınav raporu, öğrenci performans raporu, dönem değerlendirme raporu, ders öğrenme çıktısı
-raporu, iyileştirme raporu ile bölüm ve fakülte raporları üç biçimde indirilir. Hepsinde aynı kurum başlığı (logo, üniversite, fakülte, bölüm) ve aynı üst bilgi
+raporu, sürekli iyileştirme raporu ile bölüm ve fakülte raporları üç biçimde indirilir. Hepsinde aynı kurum başlığı (logo, üniversite, fakülte, bölüm) ve aynı üst bilgi
 bulunur: akademik yıl, dönem, fakülte, bölüm, ders, öğretim elemanı, sınav türü, rapor tarihi. Rapor içeriği ekranın kullandığı
 analiz servislerinden bir kez üretilir ve üç biçim aynı modeli çizer; bu yüzden değerler ekrandakilerle ve birbirleriyle aynıdır.
 Toplu raporlarda öğrenci kimlikleri gizlidir; öğrenci performans raporu ve kimlikli dönem raporu yalnızca dersin öğretim elemanına
@@ -267,7 +276,7 @@ Raporlarda ve indirilen işlem kayıtlarında yapay zekâ veya model adı geçme
 
 **Bölüm bölüm indirme ve diğer belgeler:** Sınav analizi, dönem değerlendirme ve birim raporu ekranlarında bölüm başlıklarının
 yanındaki "İndir" düğmesi yalnızca o bölümü indirir (API'de `kisim`, ör. `soru-analizi`). Resmî form, sınav ve bileşen not listeleri,
-değerlendirme planı, ders bilgi formu (Bologna), soru bankası, MÜDEK kaydı, birim ders listesi ve işlem kayıtları da PDF, Word ve
+değerlendirme planı, ders bilgi formu (Bologna), soru bankası, sürekli iyileştirme raporu, birim ders listesi ve işlem kayıtları da PDF, Word ve
 Excel olarak iner. Kimlikli not listelerini yalnızca ders ekibi açık görür; işlem kayıtlarının PDF ve Word hâli en yeni 1.000 kayıttır.
 
 **Önizleme:** Bütün indirme menülerinin ilk seçeneği "Önizle"dir; belge indirilmeden, PDF görünümüyle aynı sayfada açılır ve oradan
@@ -278,7 +287,9 @@ işlem kaydına yazılır (API'de `onizleme=true`, kayıtta "önizlendi").
 (öğrenme çıktısı, program çıktısı veya genel), kararlaştırılan önlem, uygulama dönemi, önceki başarı ve uygulama dönemindeki dönem
 analizinden otomatik okunan sonraki başarı ile fark. Çıktı tanımı dönemler arasında değiştiyse belirtilir. Öğretim elemanı durumu
 (planlandı, uygulandı, değerlendirildi) ve etkiyi (etkili, kısmen etkili, etkisiz) kaydeder; kabul edilmiş iyileştirme önerileri tek
-tıkla önleme dönüştürülür. "MÜDEK Kaydı" PDF, Word veya Excel olarak indirilir; uygulanmış önlemler silinemez.
+tıkla önleme dönüştürülür. MÜDEK kaydı ve kabul edilmiş iyileştirme önerileri tek **Sürekli İyileştirme Raporu**'nda PDF, Word veya
+Excel olarak indirilir (Excel'de 1. sayfa MÜDEK kayıt formu, 2. sayfa öneriler); uygulanmış önlemler silinemez. Kayıtlar normal ve
+ikinci öğretim için ayrı tutulur.
 
 **İyileştirme önerileri:** Analiz ekranında yapay zekâ, sınavın soru ve çıktı istatistiklerine dayanarak öneri üretir (öğrenci
 kimliği gönderilmez). Her öneri gerekçe sayılarıyla (ör. "S17 B şıkkı %78,3") gelir; bu sayılar gerçek analizle karşılaştırılır,
@@ -329,6 +340,10 @@ klasik sorularda puan dağılımı (0, %1–25 … tam puan) gösterilir. Analiz
 **Kural sürümleme:** Notlandırma kuralları (sınav ağırlıkları, final alt sınırı, harf aralıkları) yerinde değiştirilmez;
 bölüm başkanı bölümü için yürürlük tarihi ve gerekçe belirterek yeni sürüm oluşturur. Her ders kendi döneminde yürürlükte olan sürümle
 değerlendirilir, böylece geçmiş dönemlerin sonuçları yeni kurallardan etkilenmez. Henüz yürürlüğe girmemiş sürüm silinebilir.
+Varsayılan harf tablosu Selçuk Üniversitesi 2023 yönetmeliğine göredir (AA 88–100 … CC 60–65, DC 50–59 şartlı geçer, FF 0–49);
+harflerin anlamları (Mükemmel, Çok İyi … Başarısız) tabloda yer alır. Harf tablosu bölüm sürümünde tamamen düzenlenebilir (harf,
+katsayı, alt sınır, anlam, sonuç; satır eklenip çıkarılır) ve sunucu aralıkların tutarlılığını denetler. Ortak kurallardan
+"Değiştirerek bölümüme uygula" ile düzenlenebilir bir bölüm sürümü açılır.
 
 **Kurumsal kimlik doğrulama (LDAP):** Varsayılan olarak kapalıdır; sistem kendi hesaplarıyla çalışır (şifreler BCrypt özetiyle
 tutulur). Üniversite bilgi işlem dairesinden LDAP bilgileri alındığında `appsettings.json` içindeki `KurumsalKimlik` bölümüyle açılır:
@@ -383,7 +398,9 @@ cevaplarını A anahtarından hesaplar. Öneri, öğretim elemanı "inceledim, o
 işlem kaydına yazılır. Puanlama her öğrencinin kendi kitapçık anahtarıyla yapılır; öğrenci cevapları A kitapçığı şıklarına çevrilerek
 saklanır, böylece şık dağılımı, madde analizi ve öğrenci incelemesi tüm kitapçıklar için A'ya göre birleşik görülür. Eşlenen
 soruların doğru cevapları uyuşmazsa kayıt reddedilir. Eşleştirme eksikken anahtar kaydedilebilir; öğrenme çıktıları adımından önce
-tamamlanması gerekir. Deneme için `ornek-veriler/` klasöründe vizenin A ve B kitapçığı Word dosyaları vardır.
+tamamlanması gerekir. B, C, D ve E kitapçıklarının soru dosyaları sınav girişinin 1. adımında da ayrı ayrı yüklenebilir ve
+2. adımda hazır gelir. Sırayla Doldur, Anahtarını A'dan Çıkar ve Temizle düğmeleri işlemin sonucunu ekranda bildirir; düğme
+kullanılamıyorsa nedeni gösterilir. Deneme için `ornek-veriler/` klasöründe vizenin A ve B kitapçığı Word dosyaları vardır.
 
 **Karma sınav:** Çoktan seçmeli ve açık uçlu sınavın yanında üçüncü biçim: test soruları optikten (S1…S25), klasik sorular
 Excel not şablonundan (S26…) puanlanır; öğrencinin sınav puanı ikisinin toplamıdır. Klasik soru puanları cevap anahtarından
@@ -416,7 +433,9 @@ bölümün derslerinin en son bilgileriyle doludur (Dersler, Öğrenme Çıktıl
 dönem ve öğretim türü için karşılaştırılır: her ders **Yeni** (bu dönem yoksa önceki dönemdeki kaydına göre farklarıyla),
 **Değişen** (alan alan eski → yeni), **Aynı**, **Başka dönem** (tek yarıyıllar güz, çiftler bahar), **Hatalı** veya **Çakışma** olarak
 gösterilir. Bölüm başkanı seçtiklerini onaylayınca dersler açılır veya güncellenir; sınav sorusuyla ilişkili öğrenme çıktısı silinmez,
-geçmiş ve arşivdeki dönemlerin kayıtları değişmez. Aktarım işlem kaydına yazılır.
+geçmiş ve arşivdeki dönemlerin kayıtları değişmez. Aktarım işlem kaydına yazılır. Bir sınav raporu veya dönem raporu bölüm
+başkanlığına gönderilmiş ya da onaylanmış dersin Bologna bilgileri (AKTS, saatler, öğrenme çıktıları, katkı düzeyleri) **kilitlenir**:
+aktarımda "Kilitli" görünür ve güncellenmez; değişiklik için gönderim geri çekilir veya bölüm başkanı revizyon ister.
 **Ekip önerisi:** Bologna'daki dersin koordinatörü/öğretim elemanı (canlı listede "Koordinatör", şablonda isteğe bağlı
 "Öğretim Elemanı" sütunu; şablon son dönemdeki sorumluyla dolu gelir) sistemdeki hesaplarla eşleştirilir: unvanlar, büyük/küçük
 harf ve Türkçe karakter farkları yok sayılır. Eşleşen öğretim elemanı, ekibi olmayan derse **sorumlu olarak önerilir**; bölüm
@@ -439,7 +458,8 @@ otomatik kontrolleri görür: kaydedilmemiş değerlendirme metni, metinde anali
 kararı bekleyen öneriler; dönem raporunda ayrıca eksik notlar, gönderilmemiş sınav raporları ve dönem yorumu. Kontroller göndermeyi
 engellemez; **"Raporu inceledim, bu haliyle onaylıyorum"** kutusu işaretlenmeden ise sunucu raporu göndermez ve bu onay işlem
 kaydına yazılır. Bölüm başkanı raporu **onaylar** veya
-gerekçesini yazarak **revizyon ister**. Durumlar Taslak → Gönderildi → (Revizyon İstendi) → Onaylandı olarak izlenir; her geçiş
+gerekçesini yazarak **revizyon ister**. Bölüm Panosu'ndaki "Onayınızı bekleyen raporlar" listesi gönderilen sınav ve dönem
+raporlarını ders, rapor türü ve öğretim elemanıyla tek yerde toplar. Durumlar Taslak → Gönderildi → (Revizyon İstendi) → Onaylandı olarak izlenir; her geçiş
 kimin yaptığı ve notuyla geçmişe ve işlem kaydına yazılır. Bölüm başkanlığı ve dekanlık yalnızca gönderilmiş raporları görür
 (panoda taslak raporların yalnızca durumu görünür; ödev ve proje gibi bileşenlerin notları da dönem raporuyla birlikte açılır;
 bölüm/fakülte raporundaki toplam ve ortalamalar, bakan kişi dersi kendisi verse bile yalnızca gönderilmiş dönem raporlarından hesaplanır). Gönderilmiş veya onaylanmış raporu etkileyen her değişiklik sunucuda tek bir filtreyle reddedilir: ekip önce
@@ -463,5 +483,5 @@ gösterilmez, yalnızca İşlem Kayıtları'nda görülür.
 
 ## Geliştirme aşamaları
 
-Proje aşama aşama geliştirildi: ilk tur 14 aşama (vize), ikinci tur yönergeye göre 30 iş paketi (final); her biri ayrı commit.
-Ayrıntılar için [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md).
+Proje aşama aşama geliştirildi: ilk tur 14 aşama (vize), ikinci tur yönergeye göre 30 iş paketi (final), üçüncü tur proje
+incelemesi ve son kontroller sonrasında paket 31–99; her paket ayrı commit. Ayrıntılar için [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md).

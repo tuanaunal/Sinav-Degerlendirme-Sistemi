@@ -35,11 +35,28 @@ Vize sunumundan sonra yönergeye göre 30 iş paketi; her paket ayrı commit. Ka
 | 20–23 | Madde analizi, ÖÇ analizi, kimlik gizleme ve örnek kâğıtlar, iyileştirme önerileri | `32d0058`…`b937762` |
 | 24–26 | MÜDEK sürekli iyileştirme, PDF/Word/Excel raporlar, bölüm/fakülte raporu | `d39a053`…`1017403` |
 | 27–29 | Arşiv ve karşılaştırma, soru bankası, yedekleme/çöp kutusu/KVKK | `c556b16`…`7913c5a` |
-| 30 | Kabul testleri ve belgeler | bu paket |
+| 30 | Kabul testleri ve belgeler | `6aded1e` |
+
+## Üçüncü tur: Proje incelemesi ve son kontroller (paket 31–99)
+
+Proje incelemesinde bildirilen eksiklikler ve "Proje Son Kontroller ve Teslim Gereksinimleri" yazısı doğrultusunda yapılan paketler.
+Her eksiklik için yapılan düzeltme: [teslim/DUZELTMELER.md](teslim/DUZELTMELER.md).
+
+| Paket | İçerik | Commit |
+|---|---|---|
+| 31–37 | Bölüm başkanının ders ataması, Bologna'dan Dersleri Getir, açık uçlu notlarda gerekçe, hesap yönetimi, dekanlık rolü ve hata kayıtları, bileşen sınavları | `18c4c93`…`5e5d060` |
+| 38–46 | Öğrenci bazında not geçmişi, soru dosyası 1. adımda, soru–çıktı önerisi, yapay zekâda ad maskeleme, katılım oranı, ilk yöneticinin rastgele şifresi, sürüm geçmişleri, bölüme özel kurallar, LDAP hazırlığı | `dc69e51`…`6cbb3e7` |
+| 47–54 | Uçtan uca senaryo testi, kabul kriterleri, karma örnekleri, Gemini dayanıklılığı, yapay zekâ ile değerlendirme metni ve dönem yorumu | `d7e3441`…`8059a1b` |
+| 55–62 | Gerçek fakülte verisi aracı, canlı Bologna bağlantısı, arayüz düzeltmeleri, sayfa rehberleri ve Sistem Rehberi, masaüstü kısayolu, canlı deneme dosyaları | `029a043`…`280bf04` |
+| 63–70 | Raporların bölüm başkanlığına gönderilmesi, gruplu değerlendirme planı ve bonus, seçilebilir örnek kâğıt sayısı, kitapçıklar arası şık eşlemesi, hiyerarşik işlem geçmişi, Bologna'dan ekip önerisi, canlı yayın, teslim belgeleri | `187af17`…`a595bb3` |
+| 71–80 | Son kontrol: merdiven yetkisi, dekanlık ekranının ikiye ayrılması, API anahtarı yönetim ekranı, resmî rapor düzeni, her bölümün PDF/Word/Excel çıktısı, yapay zekâ ile kitapçık eşleştirme, göndermeden önce önizleme ve onay, yardımcı yetkileri | `b0da707`…`7b3c844` |
+| 81–90 | Genel denetim, belge önizleme, arşiv koruması, hazır Bologna listesi, yedek içerik raporu, notlandırma kuralları ve optik formların bölüm başkanına taşınması, dekanlık menüsü | `6fb543a`…`0ee52dc` |
+| 91–99 | Düzenlenebilir harf tablosu, onay bekleyen raporlar listesi, bölüm panosu menüsü, Bologna bilgisi kilidi, Çöp Kutusu'nun yeri, kitapçık başına soru dosyası, yapay zekâ uyarıları, Sürekli İyileştirme Raporu | `2aab223`…`5f2882b` |
 
 ## Notlandırma esasları (Selçuk Üniversitesi)
 
-Kaynak: Ön Lisans ve Lisans Eğitim-Öğretim ve Sınav Yönetmeliği, Madde 13 ve Ölçme ve Değerlendirme Esasları Yönergesi.
+Kaynak: Ön Lisans ve Lisans Eğitim-Öğretim ve Sınav Yönetmeliği (R.G. 07.05.2023/32183), Madde 13 ve Ölçme ve Değerlendirme Esasları Yönergesi.
+Sistemdeki varsayılan tablo budur; bölüm başkanı bölümü için düzenleyebilir.
 
 | Puan | Harf | Katsayı | Durum |
 |---|---|---|---|
@@ -48,8 +65,7 @@ Kaynak: Ön Lisans ve Lisans Eğitim-Öğretim ve Sınav Yönetmeliği, Madde 13
 | 73–79 | BB | 3,00 | Başarılı |
 | 66–72 | CB | 2,50 | Başarılı |
 | 60–65 | CC | 2,00 | Başarılı |
-| 55–59 | DC | 1,50 | Şartlı geçer |
-| 50–54 | DD | 1,00 | Şartlı geçer |
+| 50–59 | DC | 1,50 | Şartlı geçer |
 | 0–49 | FF | 0,00 | Başarısız |
 
 - Yarıyıl içi %40, final veya bütünleme %60. Bütünleme finalin yerine geçer.
