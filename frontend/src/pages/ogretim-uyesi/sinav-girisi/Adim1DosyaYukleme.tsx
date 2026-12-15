@@ -26,6 +26,9 @@ interface SeciliListe {
 /** Bugünün tarihi (yyyy-aa-gg): sınav tarihi ileri bir gün olamaz */
 const bugun = () => new Date().toLocaleDateString('sv-SE')
 
+/** Nesnenin verilen anahtar dışındaki kopyası */
+const disinda = <T,>(o: Record<string, T>, k: string) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k))
+
 const boyut = (b: number) => (b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`)
 
 /**
@@ -59,30 +62,44 @@ export default function Adim1DosyaYukleme({
   const [oncekiKullan, setOncekiKullan] = useState(!!sinav?.sinifListesiDosyaAdi)
   const [formatAcik, setFormatAcik] = useState(false)
   const optikInput = useRef<HTMLInputElement>(null)
-  const soruInput = useRef<HTMLInputElement>(null)
-  // İsteğe bağlı soru dosyası: sınav kaydedildikten sonra sınava eklenir
-  const [soruDosyasi, setSoruDosyasi] = useState<File | null>(null)
+  // İsteğe bağlı soru dosyaları (kitapçık başına bir dosya): sınav kaydedildikten sonra sınava eklenir.
+  // Açık uçlu sınavda kitapçık yoktur; tek dosya A olarak saklanır.
+  const [soruKitapciklari, setSoruKitapciklari] = useState<string[]>(['A'])
+  const [soruDosyalari, setSoruDosyalari] = useState<Record<string, File>>({})
+  const soruDosyasiVar = Object.keys(soruDosyalari).length > 0
+  const sonrakiKitapcik = [...'ABCDE'].find((x) => !soruKitapciklari.includes(x))
   const [soruHatasi, setSoruHatasi] = useState<string | null>(null)
-  const soruSec = (f: File) => {
+  const soruInputlari = useRef<Record<string, HTMLInputElement | null>>({})
+  const soruSec = (k: string, f: File) => {
     const uzanti = f.name.toLowerCase().split('.').pop()
     if (uzanti !== 'pdf' && uzanti !== 'docx') { setSoruHatasi('Yalnızca PDF ve Word (.docx) dosyaları desteklenir. Eski .doc dosyasını .docx olarak kaydedin.'); return }
     if (f.size > 20 * 1024 * 1024) { setSoruHatasi('Soru dosyası en fazla 20 MB olabilir.'); return }
     setSoruHatasi(null)
-    setSoruDosyasi(f)
+    setSoruDosyalari((d) => ({ ...d, [k]: f }))
+  }
+  const soruKaldir = (k: string) => {
+    setSoruDosyalari((d) => disinda(d, k))
+    // A satırı hep kalır; eklenen kitapçık satırı dosyasıyla birlikte kalkar
+    if (k !== 'A') setSoruKitapciklari((l) => l.filter((x) => x !== k))
   }
   const soruYukle = async (sinavId: number) => {
-    if (!soruDosyasi) return true
-    const form = new FormData()
-    form.append('dosya', soruDosyasi)
-    try {
-      await api.post(`/sinavlar/${sinavId}/soru-dosyasi`, form)
-      queryClient.invalidateQueries({ queryKey: ['sinav', sinavId, 'soru-dosyasi'] })
-      setSoruDosyasi(null)
-      return true
-    } catch (e) {
-      setSoruHatasi(`Sınav dosyaları kaydedildi ancak soru dosyası yüklenemedi: ${hataMesaji(e)} 2. adımda yeniden yükleyebilirsiniz.`)
-      return false
+    const bekleyen = Object.entries(soruDosyalari)
+    if (bekleyen.length === 0) return true
+    const yuklenemeyen: string[] = []
+    for (const [k, dosya] of bekleyen) {
+      const form = new FormData()
+      form.append('dosya', dosya)
+      try {
+        await api.post(`/sinavlar/${sinavId}/soru-dosyasi?kitapcik=${k}`, form)
+        setSoruDosyalari((d) => disinda(d, k))
+      } catch (e) {
+        yuklenemeyen.push(`${acikUclu ? '' : `${k} kitapçığı: `}${hataMesaji(e)}`)
+      }
     }
+    queryClient.invalidateQueries({ queryKey: ['sinav', sinavId, 'soru-dosyasi'] })
+    if (yuklenemeyen.length === 0) return true
+    setSoruHatasi(`Sınav dosyaları kaydedildi ancak soru dosyası yüklenemedi (${yuklenemeyen.join('; ')}). 2. adımda yeniden yükleyebilirsiniz.`)
+    return false
   }
   const listeInput = useRef<HTMLInputElement>(null)
   const sablonlar = useQuery({ ...dersSablonSorgusu(dersId), enabled: !acikUclu })
@@ -179,7 +196,7 @@ export default function Adim1DosyaYukleme({
     if (tarihDegisti) {
       try { await tarihKaydet.mutateAsync() } catch { return }
     }
-    if (soruDosyasi) soruEkle.mutate(sinav.id)
+    if (soruDosyasiVar) soruEkle.mutate(sinav.id)
     else ileri()
   }
   const bekliyor = yukle.isPending || soruEkle.isPending || tarihKaydet.isPending
@@ -362,25 +379,52 @@ export default function Adim1DosyaYukleme({
           </Uyari>
         </div>
       )}
-      {/* Soru dosyası (isteğe bağlı) */}
+      {/* Soru dosyası (isteğe bağlı); test sınavında kitapçık başına bir dosya */}
       <div data-rehber="sinav1-soru-dosyasi" className="mt-6 rounded-xl border-2 border-dashed border-slate-300 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex items-center gap-2 font-semibold">
-            <FileQuestion className="h-4 w-4" /> Soru Dosyası (PDF veya Word) <span className="text-xs font-normal text-selcuk-metin-soluk">isteğe bağlı</span>
-          </span>
-          <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => soruInput.current?.click()}>
-            <Upload className="h-4 w-4" /> {soruDosyasi ? 'Değiştir' : 'Dosya Seç'}
-          </button>
-        </div>
-        <input ref={soruInput} type="file" accept=".pdf,.docx" hidden
-          onChange={(e) => { if (e.target.files?.[0]) soruSec(e.target.files[0]); e.target.value = '' }} />
+        <span className="flex items-center gap-2 font-semibold">
+          <FileQuestion className="h-4 w-4" /> {acikUclu ? 'Soru Dosyası' : 'Soru Dosyaları'} (PDF veya Word) <span className="text-xs font-normal text-selcuk-metin-soluk">isteğe bağlı</span>
+        </span>
         <p className="mt-1 text-xs text-selcuk-metin-soluk">
           {acikUclu
             ? 'Yüklerseniz öğrenme çıktıları adımında yapay zekâ soruları bu dosyadan okuyarak soru–çıktı eşleştirmesi önerir; öneri siz onaylamadan uygulanmaz.'
-            : 'Yüklerseniz 2. adımda yapay zekâ bu dosyadan soru, seçenek, cevap ve puanları önerir; soru–çıktı önerisinde de kullanılır. Öneriler siz onaylamadan kesinleşmez. Dosyayı 2. adımda da yükleyebilirsiniz.'}
+            : 'Yüklerseniz 2. adımda yapay zekâ A kitapçığının dosyasından soru, seçenek, cevap ve puanları önerir; B, C… kitapçıklarının dosyalarından da soruların A kitapçığındaki karşılığını bulur. Öneriler siz onaylamadan kesinleşmez. Dosyaları 2. adımda da yükleyebilirsiniz.'}
         </p>
-        {soruDosyasi && (
-          <DosyaKarti ad={soruDosyasi.name} boyut={boyut(soruDosyasi.size)} Ikon={FileText} kaldir={() => setSoruDosyasi(null)} />
+        <div className="mt-3 space-y-2">
+          {(acikUclu ? ['A'] : soruKitapciklari).map((k) => {
+            const f = soruDosyalari[k]
+            return (
+              <div key={k} className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                {!acikUclu && <span className="w-28 shrink-0 text-sm font-semibold text-selcuk-lacivert">{k} Kitapçığı</span>}
+                {f ? (
+                  <span className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                    <FileText className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <span className="truncate font-medium">{f.name}</span>
+                    <span className="shrink-0 text-xs text-selcuk-metin-soluk">{boyut(f.size)}</span>
+                  </span>
+                ) : (
+                  <span className="flex-1 text-sm text-selcuk-metin-soluk">Dosya seçilmedi</span>
+                )}
+                <input ref={(el) => { soruInputlari.current[k] = el }} type="file" accept=".pdf,.docx" hidden
+                  aria-label={acikUclu ? 'Soru dosyası' : `${k} kitapçığının soru dosyası`}
+                  onChange={(e) => { if (e.target.files?.[0]) soruSec(k, e.target.files[0]); e.target.value = '' }} />
+                <button className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => soruInputlari.current[k]?.click()}>
+                  <Upload className="h-4 w-4" /> {f ? 'Değiştir' : 'Dosya Seç'}
+                </button>
+                {(f || k !== 'A') && (
+                  <button type="button" className="rounded p-1.5 text-red-600 hover:bg-red-50" title="Kaldır"
+                    aria-label={acikUclu ? 'Soru dosyasını kaldır' : `${k} kitapçığının soru dosyasını kaldır`} onClick={() => soruKaldir(k)}>
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+        {!acikUclu && sonrakiKitapcik && (
+          <button type="button" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-selcuk-mavi hover:underline"
+            onClick={() => setSoruKitapciklari((l) => [...l, sonrakiKitapcik].sort())}>
+            <Plus className="h-4 w-4" /> {sonrakiKitapcik} Kitapçığının Soru Dosyasını Ekle
+          </button>
         )}
         {soruHatasi && <div className="mt-3"><Uyari tur="uyari">{soruHatasi}</Uyari></div>}
       </div>

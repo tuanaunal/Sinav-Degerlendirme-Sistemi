@@ -88,7 +88,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
       { hedef: 'sinav1-optik', baslik: 'Optik dosyası', aciklama: 'Optik okuyucunun ürettiği .txt veya .dat dosyası seçilir. Dosya hemen okunur ve kaç kâğıt bulunduğu, hatalı kodlamalar önizlemede gösterilir.' },
       { hedef: 'sinav1-okunan', baslik: 'Okunan kâğıtlar', aciklama: 'Dosyadan okunan her kâğıdın öğrenci numarası, kitapçığı ve cevapları satır satır görünür. Boş veya bozuk kodlanmış alanlar renkle işaretlenir; yüklemeden önce dosyanın doğru okunduğunu buradan denetlersiniz.' },
       { hedef: 'sinav1-liste', baslik: 'Sınıf listesi', aciklama: 'OBİS\'ten indirilen orijinal Excel listesi doğrudan yüklenir; sistem başlık satırını kendisi bulur. İki şube varsa iki liste yüklenir ve birleştirilir.' },
-      { hedef: 'sinav1-soru-dosyasi', baslik: 'Soru dosyası (isteğe bağlı)', aciklama: 'Sınavın Word veya PDF soru kâğıdı yüklenirse yapay zekâ soruları okur: cevap anahtarını ve soru–öğrenme çıktısı eşleştirmesini öneri olarak hazırlar. Öneriler siz onaylamadan uygulanmaz.' },
+      { hedef: 'sinav1-soru-dosyasi', baslik: 'Soru dosyası (isteğe bağlı)', aciklama: 'Sınavın Word veya PDF soru kâğıdı yüklenirse yapay zekâ soruları okur: cevap anahtarını ve soru–öğrenme çıktısı eşleştirmesini öneri olarak hazırlar. Birden fazla kitapçık varsa "B Kitapçığının Soru Dosyasını Ekle" ile her kitapçığın dosyası ayrı yüklenir; yapay zekâ bu dosyalardan soruların A kitapçığındaki karşılığını bulur. Öneriler siz onaylamadan uygulanmaz.' },
       { hedef: 'sinav1-ileri', baslik: 'İleri', aciklama: 'Dosyalar kaydedilir ve uyarılar (listede olmayan numaralar, mükerrer kâğıtlar gibi) gösterilir. Uyarıları gördükten sonra cevap anahtarı adımına geçilir.' },
     ],
   },
