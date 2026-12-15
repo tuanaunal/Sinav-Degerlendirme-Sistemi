@@ -101,6 +101,8 @@ function TekKitapcik({ sinav, soruSayisi, k, satirlar, degistir, aCevaplari, cev
   const [hata, setHata] = useState<string | null>(null)
   const [sikAcik, setSikAcik] = useState(false)
   const [yalnizSorunlu, setYalnizSorunlu] = useState(false)
+  // Düğmelerin sonucu: tablo uzun olduğundan değişiklik gözden kaçmasın diye kısa bir bilgi gösterilir
+  const [sonuc, setSonuc] = useState<string | null>(null)
   const siklarGorunur = sikAcik || satirlar.some((s) => s.sik !== SIKLAR)
 
   const uygula = (o: KitapcikOnerisi) => {
@@ -153,6 +155,24 @@ function TekKitapcik({ sinav, soruSayisi, k, satirlar, degistir, aCevaplari, cev
   const uyusmaz = (i: number) => cevapUyusmaz(satirlar[i], cevaplar[i], aCevaplari, iptaller)
   const eksik = satirlar.filter((s) => s.a === null).length
   const uyusmayan = satirlar.filter((_, i) => uyusmaz(i)).length
+  const aAnahtariBos = aCevaplari.every((c) => !c)
+  const cikarilamaz = aAnahtariBos
+    ? 'Önce A kitapçığının cevap anahtarını girin.'
+    : eksik === soruSayisi ? `Önce ${k} kitapçığının sorularını A kitapçığıyla eşleştirin.` : null
+
+  const sirayla = () => {
+    // Soru sırası aynıysa şık sırası da aynı kabul edilir; önceki bir eşleştirmeden kalan şık eşlemesi sıfırlanır
+    degistir(satirlar.map((_, i): SoruEsleme => ({ a: i + 1, sik: SIKLAR })))
+    setSonuc(`${k}1 → A1, ${k}2 → A2… biçiminde ${soruSayisi} soru sırayla eşleştirildi; şıkların sırası aynı kabul edildi.`)
+  }
+  const anahtariCikar = () => {
+    const yeni = cevaplar.map((c, i) => (satirlar[i].a === null ? c : aCevabindan(satirlar[i], aCevaplari)))
+    const degisen = yeni.filter((c, i) => c !== cevaplar[i]).length
+    const bos = yeni.filter((c) => !c).length
+    cevaplariYaz(yeni)
+    setSonuc(`${k} kitapçığının cevap anahtarı A kitapçığından çıkarıldı: ${degisen > 0 ? `${degisen} cevap güncellendi` : 'cevapların hepsi zaten aynıydı'}` +
+      `${bos > 0 ? `; ${bos} sorunun cevabı boş kaldı (eşleştirilmedi veya A'daki cevabı boş)` : ''}.`)
+  }
   const dusuk = satirlar.filter((s) => s.guven && s.guven !== 'yuksek').length
   const sorunlu = (i: number) => satirlar[i].a === null || uyusmaz(i) || (!!satirlar[i].guven && satirlar[i].guven !== 'yuksek')
   const sorunluSayi = satirlar.filter((_, i) => sorunlu(i)).length
@@ -223,19 +243,28 @@ function TekKitapcik({ sinav, soruSayisi, k, satirlar, degistir, aCevaplari, cev
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn-ikincil px-3 py-1.5 text-sm" title="1→1, 2→2… (kitapçıklarda soru sırası aynıysa)"
-            onClick={() => { degistir(satirlar.map((s, i) => ({ ...s, a: i + 1, guven: undefined, not: null }))) }}>
+            onClick={sirayla}>
             <ListOrdered className="h-4 w-4" /> Sırayla Doldur
           </button>
-          <button type="button" className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => { degistir(satirlar.map(() => bosEsleme())); yzDegistir(null) }}>
+          <button type="button" className="btn-ikincil px-3 py-1.5 text-sm" onClick={() => { degistir(satirlar.map(() => bosEsleme())); yzDegistir(null); setSonuc('Eşleştirme temizlendi.') }}>
             <RotateCcw className="h-4 w-4" /> Temizle
           </button>
-          <button type="button" data-rehber="sinav2-anahtar-cikar" className="btn-mavi px-3 py-1.5 text-sm" disabled={eksik === soruSayisi || aCevaplari.every((c) => !c)}
-            title={`${k} kitapçığının doğru cevaplarını A kitapçığının anahtarından ve bu eşleştirmeden hesaplar`}
-            onClick={() => cevaplariYaz(cevaplar.map((c, i) => (satirlar[i].a === null ? c : aCevabindan(satirlar[i], aCevaplari))))}>
+          <button type="button" data-rehber="sinav2-anahtar-cikar" className="btn-mavi px-3 py-1.5 text-sm" disabled={!!cikarilamaz}
+            title={cikarilamaz ?? `${k} kitapçığının doğru cevaplarını A kitapçığının anahtarından ve bu eşleştirmeden hesaplar`}
+            onClick={anahtariCikar}>
             <KeyRound className="h-4 w-4" /> {k} Anahtarını A'dan Çıkar
           </button>
         </div>
       </div>
+
+      {aAnahtariBos && (
+        <Uyari tur="uyari">
+          A kitapçığının cevap anahtarı henüz girilmedi. Bu yüzden tabloda doğru cevaplar "–" görünür ve "{k} Anahtarını A'dan Çıkar"
+          kullanılamaz. Önce A anahtarını doldurun: yukarıdaki "Soru Dosyasından Ayrıştır" önerisini "Anahtara Aktar" ile aktarın, A kitapçığı
+          tablosunda "Optikten seç" ile optikteki cevap anahtarı kâğıdını seçin ya da cevapları elle girin.
+        </Uyari>
+      )}
+      {sonuc && <Uyari tur="basari">{sonuc}</Uyari>}
 
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
         <label className="flex items-center gap-2">
