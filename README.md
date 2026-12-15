@@ -104,6 +104,8 @@ docker compose down -v       # durdur ve veritabanını sil
 
 ## Canlı yayın (Render)
 
+Canlı adres: **https://sinav-degerlendirme-sistemi.onrender.com** (ücretsiz sunucu uykudaysa ilk açılış yaklaşık bir dakika sürer).
+
 Kökteki `Dockerfile`, React arayüzünü derleyip API ile **tek konteynerde** sunar. `render.yaml` (Blueprint) bu servisi ve bir
 PostgreSQL 16 veritabanını Render'da kurar: Render panelinde **New → Blueprint** ile depo seçilir, istenirse Gemini anahtarı girilir.
 Veritabanı bağlantısı `DATABASE_URL` (postgres://…) ortam değişkeninden okunur. JWT anahtarı Render'da rastgele üretilir. Canlı

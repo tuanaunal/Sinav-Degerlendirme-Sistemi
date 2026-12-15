@@ -1,7 +1,7 @@
 # Canlı yayın (Render)
 
 Sistem tek bir Docker web servisi ve bir PostgreSQL veritabanı olarak Render'da çalışır. React arayüzü API ile aynı adresten
-sunulur. Kurulum ayarları depodaki `render.yaml` (Blueprint) dosyasındadır; çoğu adım otomatiktir.
+sunulur. Canlı adres: **https://sinav-degerlendirme-sistemi.onrender.com**. Kurulum ayarları depodaki `render.yaml` (Blueprint) dosyasındadır; çoğu adım otomatiktir.
 
 > Hesap açma, ödeme bilgisi ve anahtar girme adımlarını proje sahibi kendisi yapar. API anahtarları ve şifreler GitHub'a yazılmaz.
 
@@ -9,16 +9,16 @@ sunulur. Kurulum ayarları depodaki `render.yaml` (Blueprint) dosyasındadır; �
 
 1. https://render.com adresinde **GitHub hesabıyla** ücretsiz hesap açın.
 2. Panelde **New → Blueprint**'i seçin, `tuanaunal/Sinav-Degerlendirme-Sistemi` deposuna erişim verin ve depoyu seçin.
-3. Render `render.yaml` dosyasını okur ve iki kaynak gösterir: **sds** (web servisi) ve **sds-veritabani** (PostgreSQL 16).
+3. Render `render.yaml` dosyasını okur ve iki kaynak gösterir: **sinav-degerlendirme-sistemi** (web servisi) ve **sds-veritabani** (PostgreSQL 16).
 4. **Yz__Gemini__ApiKey** alanına Google AI Studio'dan aldığınız Gemini API anahtarını yapıştırın. Boş bırakırsanız sistem
    yapay zekâsız çalışır ve bütün işlemler elle yapılır; anahtar sonradan sistemde **Yapay Zekâ → API Anahtarları** bölümünden girilebilir.
-5. **Apply** deyin. İlk derleme 5–10 dakika sürer. Durum **Live** olunca adres `https://sds-xxxx.onrender.com` biçiminde görünür.
+5. **Apply** deyin. İlk derleme 5–10 dakika sürer. Durum **Live** olunca adres görünür: `https://sinav-degerlendirme-sistemi.onrender.com` (bu ad başkası tarafından alınmışsa Render sonuna rastgele ek koyar).
 
 Bundan sonra `main` dalına her gönderimde Render sistemi kendiliğinden yeniden derler (`autoDeploy`).
 
 ## 2. İlk bilgi işlem (sistem yöneticisi) şifresi
 
-1. Render panelinde **sds → Logs** sekmesini açın.
+1. Render panelinde **sinav-degerlendirme-sistemi → Logs** sekmesini açın.
 2. `İlk sistem yöneticisi hesabı oluşturuldu: admin@selcuk.edu.tr. Geçici şifre: …` satırındaki geçici şifreyi alın.
    Bu satır yalnızca veritabanı ilk oluşturulduğunda bir kez yazılır.
 3. Canlı adreste `admin@selcuk.edu.tr` ve geçici şifreyle giriş yapın. Sistem sizi şifre değiştirmeye yönlendirir; yeni şifre

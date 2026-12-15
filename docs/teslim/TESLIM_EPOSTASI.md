@@ -15,7 +15,7 @@ doğrultusunda düzeltmelerini tamamladığımız projemizin teslim bilgilerini 
 **1. Proje bilgileri**
 - Proje: Sınav Başarısı Analiz ve Değerlendirme Sistemi (SDS)
 - Kapsam: Selçuk Üniversitesi Teknoloji Fakültesi, Bilgisayar Mühendisliği
-- Geliştiren: [Ad Soyad, Öğrenci No]
+- Geliştiren: Tuana Ünal (233311039) · Danışman: Doç. Dr. İlkay Çınar
 - Teknolojiler: ASP.NET Core 8 Web API, PostgreSQL 16, React + TypeScript (Vite, Tailwind), Google Gemini (yapay zekâ)
 
 **2. GitHub kaynak kod bağlantısı**
@@ -24,14 +24,15 @@ README; kurulum, çalıştırma, kullanılan teknolojiler, yapılandırma ve ent
 Depoda API anahtarı, gerçek şifre veya kişisel veri yoktur.
 
 **3. Canlı sistem bağlantısı**
-[https://… canlı adres]
+https://sinav-degerlendirme-sistemi.onrender.com
+Ücretsiz sunucu bir süre kullanılmazsa uyku moduna geçer; uykudan sonraki ilk açılış yaklaşık bir dakika sürebilir.
 
 **4. İlk yönetici hesapları**
 Tüm hesaplarda ilk girişte şifre değiştirmek zorunludur.
 
 | Rol | Kullanıcı adı (e-posta) |
 |---|---|
-| Bilgi İşlem (Sistem Yöneticisi) | [admin@…] |
+| Bilgi İşlem (Sistem Yöneticisi) | admin@selcuk.edu.tr |
 | Dekanlık (Teknoloji Fakültesi) | [dekanlik@…] |
 | Bölüm Başkanı (Bilgisayar Mühendisliği) | [bolumbaskani@…] |
 | Öğretim Elemanı (deneme için) | [ogretimelemani@…] |

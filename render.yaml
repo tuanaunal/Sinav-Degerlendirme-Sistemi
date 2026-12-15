@@ -10,7 +10,7 @@ databases:
 
 services:
   - type: web
-    name: sds
+    name: sinav-degerlendirme-sistemi
     runtime: docker
     plan: free
     region: frankfurt
