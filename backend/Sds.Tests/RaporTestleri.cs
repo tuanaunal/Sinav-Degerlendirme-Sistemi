@@ -358,6 +358,14 @@ public class RaporTestleri(TestUygulamasi uygulama) : IClassFixture<TestUygulama
         Assert.Contains("Rapor çıktısı açıklaması.", await UcBicim(elif, $"/api/dersler/{dersId}/bologna/rapor"));
         Assert.Contains("SORU BANKASI RAPORU", await UcBicim(elif, $"/api/soru-bankasi/dersler/{dersId}/rapor"));
         (await elif.PostAsJsonAsync($"/api/dersler/{dersId}/onlemler", new OnlemKaydi("OgrenmeCiktisi", 1, "Ek belge sorunu", "Ek belge önlemi"))).EnsureSuccessStatusCode();
+        Assert.Contains("Ek belge önlemi", await UcBicim(elif, $"/api/dersler/{dersId}/onlemler/rapor"));
+        // Excel: ilk sayfa MÜDEK kayıt formu, ikinci sayfa kabul edilmiş öneriler; birleştirilmiş hücreler geçerli olmalı
+        using (var wb = new ClosedXML.Excel.XLWorkbook(new MemoryStream(await elif.GetByteArrayAsync($"/api/dersler/{dersId}/onlemler/rapor?bicim=xlsx"))))
+        {
+            Assert.Equal(["Sürekli İyileştirme", "Kabul Edilmiş Öneriler"], wb.Worksheets.Select(w => w.Name).ToArray());
+            Assert.All(wb.Worksheets.SelectMany(w => w.MergedRanges), r => Assert.True(r.RangeAddress.FirstAddress.ColumnNumber <= r.RangeAddress.LastAddress.ColumnNumber));
+        }
+        // Eski MÜDEK Kaydı adresi aynı belgeyi verir
         Assert.Contains("Ek belge önlemi", await UcBicim(elif, $"/api/dersler/{dersId}/onlemler/mudek-kaydi"));
         // Bilgi işlem yalnızca hesap ve sistem kayıtlarını görür; belgede de not işlemleri yer almaz
         var adminKayitlari = await UcBicim(admin, "/api/yonetim/islem-kayitlari/rapor");

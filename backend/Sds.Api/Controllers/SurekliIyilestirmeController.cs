@@ -178,6 +178,14 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
     {
         var liste = await Listele(id);
         if (liste.Value is not { } onlemler) return liste.Result!;
+        return await ExcelAsync(id, onlemler, null);
+    }
+
+    /// <summary>
+    /// Excel çıktısı: ilk sayfa bölümün çok sütunlu MÜDEK kayıt formu; öneriler verilirse ikinci sayfada kabul edilmiş iyileştirme önerileri.
+    /// </summary>
+    private async Task<IActionResult> ExcelAsync(int id, List<OnlemBilgisi> onlemler, List<IyilestirmeOnerisi>? oneriler)
+    {
         var ders = await db.Dersler.AsNoTracking().Include(d => d.Bolum).FirstAsync(d => d.Id == id);
 
         using var wb = new XLWorkbook();
@@ -209,7 +217,7 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
             ws.Row(r).Height = Math.Max(30, 14 * Math.Ceiling(Math.Max(o.Aciklama.Length, o.Sorun.Length) / 40.0));
             r++;
         }
-        if (onlemler.Count == 0) ws.Range(r, 1, r++, 12).Merge().Value = "Bu ders için kayıtlı önlem yok.";
+        if (onlemler.Count == 0) ws.Range(r, 1, r++, 12).Merge().Value = RaporIcerikleri.OnlemYok;
         Cerceve(ws.Range(8, 1, r - 1, 12));
         ws.Range(8, 1, 8, 12).Style.Alignment.SetWrapText();
         ws.Row(8).Height = 30;
@@ -219,27 +227,45 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
         for (var i = 0; i < genislik.Length; i++) ws.Column(i + 1).Width = genislik[i];
         Sayfa(ws, XLPageOrientation.Landscape);
 
+        if (oneriler is not null)
+        {
+            var os = wb.AddWorksheet("Kabul Edilmiş Öneriler");
+            // Üst bilgi bloğu en az 6 sütun ister; gerekçe 4-6. sütunlara birleştirilir
+            UstBilgi(os, ders.Bolum.Ad, $"{ders.Kod} {ders.Ad.ToUpper(Tr)} DERSİ", "1/1", 6, "KABUL EDİLMİŞ İYİLEŞTİRME ÖNERİLERİ");
+            Basliklar(os, 8, 1, ["NO", "SINAV", "ÖNERİ", "GEREKÇE (ANALİZ VERİSİ)"]);
+            os.Range(8, 4, 8, 6).Merge();
+            var tablo = RaporIcerikleri.OneriTablosu(oneriler, true);
+            var s = 9;
+            foreach (var satir in tablo.Satirlar)
+            {
+                os.Cell(s, 1).Value = s - 8;
+                os.Cell(s, 2).Value = satir[0];
+                os.Cell(s, 3).Value = satir[1];
+                os.Range(s, 4, s, 6).Merge().Value = satir[2];
+                os.Range(s, 1, s, 6).Style.Alignment.SetWrapText().Alignment.SetVertical(XLAlignmentVerticalValues.Top);
+                os.Row(s).Height = Math.Max(30, 14 * Math.Ceiling(Math.Max(satir[1].Length / 55.0, satir[2].Length / 50.0)));
+                s++;
+            }
+            if (oneriler.Count == 0) os.Range(s, 1, s++, 6).Merge().Value = RaporIcerikleri.OneriYok;
+            Cerceve(os.Range(8, 1, s - 1, 6));
+            int[] og = [5, 16, 60, 20, 15, 15];
+            for (var i = 0; i < og.Length; i++) os.Column(i + 1).Width = og[i];
+            Sayfa(os, XLPageOrientation.Landscape);
+        }
+
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
-        return File(ms.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"{ders.Kod}_Surekli_Iyilestirme_Kaydi.xlsx");
+        return File(ms.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            oneriler is null ? $"{ders.Kod}_Surekli_Iyilestirme_Kaydi.xlsx" : $"{ders.Kod}_{ders.AkademikYil}_Surekli_Iyilestirme_Raporu.xlsx");
     }
 
-    /// <summary>MÜDEK kaydının PDF, Word veya Excel hâli (Excel: bölümün çok sütunlu kayıt formu).</summary>
+    /// <summary>Eski "MÜDEK Kaydı" adresi: aynı içerik artık Sürekli İyileştirme Raporu'ndadır (eski bağlantılar çalışsın diye korunur).</summary>
     [HttpGet("mudek-kaydi")]
-    public async Task<IActionResult> MudekKaydi(int id, string? bicim = null)
-    {
-        if (RaporBicimleri.Coz(bicim) is not { } b) return BadRequest(new { mesaj = RaporBicimleri.Hata });
-        if (b == RaporBicimi.Excel) return await Excel(id);
-        var liste = await Listele(id);
-        if (liste.Value is not { } onlemler) return liste.Result!;
-        var ders = await RaporImzalari.DersiAsync(db, id);
-        var (icerik, mime, ad) = RaporCizici.Ciz(RaporEkBelgeleri.MudekKaydi(ders, onlemler) with { Imzalar = await RaporImzalari.DersAsync(db, ders) }, b);
-        return File(icerik, mime, ad);
-    }
+    public Task<IActionResult> MudekKaydi(int id, string? bicim = null) => Rapor(id, bicim);
 
     /// <summary>
-    /// İyileştirme raporu (PDF, Word veya Excel; varsayılan PDF): dersin sınavlarında kabul edilmiş iyileştirme önerileri ve ders
-    /// kodunun tüm dönemlerindeki sürekli iyileştirme önlemleri ile etkileri.
+    /// Sürekli İyileştirme Raporu (PDF, Word veya Excel; varsayılan PDF): dersin sınavlarında kabul edilmiş iyileştirme önerileri ve ders
+    /// kodunun tüm dönemlerindeki MÜDEK sürekli iyileştirme önlemleri ile etkileri. Excel'de ilk sayfa bölümün çok sütunlu MÜDEK kayıt formudur.
     /// </summary>
     [HttpGet("rapor")]
     public async Task<IActionResult> Rapor(int id, string? bicim = null)
@@ -254,6 +280,7 @@ public class SurekliIyilestirmeController(SdsDbContext db) : ControllerBase
             .Where(o => o.Sinav.DersId == id && (o.Durum == OneriDurumu.Kabul || o.Durum == OneriDurumu.Duzenlendi)
                         && (ekip || o.Sinav.RaporDurumu == RaporDurumu.Gonderildi || o.Sinav.RaporDurumu == RaporDurumu.Onaylandi))
             .OrderBy(o => o.Sinav.Tur).ThenBy(o => o.Sira).ToListAsync();
+        if (b == RaporBicimi.Excel) return await ExcelAsync(id, onlemler, oneriler);
         var (icerik, mime, ad) = RaporCizici.Ciz(RaporIcerikleri.Iyilestirme(ders, oneriler, onlemler) with { Imzalar = await RaporImzalari.DersAsync(db, ders) }, b);
         return File(icerik, mime, ad);
     }

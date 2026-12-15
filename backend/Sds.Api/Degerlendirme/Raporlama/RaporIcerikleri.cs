@@ -163,7 +163,12 @@ public static class RaporIcerikleri
         {
             sinavSutunu ? (o.Sinav is null ? "" : SinavAnahtari.Ad(o.Sinav)) : (i + 1).ToString(), $"{o.Baslik}\n{o.DuzenlenmisMetin ?? o.Metin}",
             string.Join("\n", OneriUretici.Dayanaklar(o.DayanaklarJson).Select(d => BuyukBasla(OneriUretici.DayanakMetni(d)))),
-        }).ToList(), [1, 6, 3.4f], "Kabul edilmiş iyileştirme önerisi yok.");
+        }).ToList(), [1, 6, 3.4f], OneriYok);
+
+    public const string OneriYok =
+        "Kabul edilmiş iyileştirme önerisi yok. Öneriler sınav analizi ekranında sistem tarafından üretilir; öğretim elemanının kabul ettikleri burada listelenir.";
+    public const string OnlemYok =
+        "Bu ders için henüz önlem kararlaştırılmadı. Önlemler ders sayfasındaki Sürekli İyileştirme bölümünden \"Yeni Önlem\" ile ya da kabul edilmiş önerilerden eklenir.";
 
     // ------------------------------------------------------------------------------------------------ Öğrenci performans
 
@@ -414,12 +419,12 @@ public static class RaporIcerikleri
                         (o.Durum switch { "Planlandi" => "Planlandı", "Uygulandi" => "Uygulandı", _ => "Değerlendirildi" }) +
                         (o.Etki is { } e ? $" — {e switch { "Etkili" => "Etkili", "KismenEtkili" => "Kısmen etkili", _ => "Etkisiz" }}" : "") +
                         (o.DegerlendirmeNotu is { Length: > 0 } n ? $"\n{n}" : ""),
-                    }).ToList(), [1.3f, 1.2f, 3, 3.5f, 1.3f, 1, 1.2f, 0.8f, 2.2f], "Bu ders için kayıtlı önlem yok."),
+                    }).ToList(), [1.3f, 1.2f, 3, 3.5f, 1.3f, 1, 1.2f, 0.8f, 2.2f], OnlemYok),
                 new RaporParagrafi("Sonraki başarı, uygulama dönemindeki aynı kodlu dersin dönem analizinden alınmıştır; fark yüzde puanıdır.", true),
             ]),
         };
-        return new RaporBelgesi("İyileştirme Raporu", RaporUstBilgisi.Olustur(ders, "Dönem geneli (tüm sınavlar)"), bolumler,
-            $"{ders.Kod}_{ders.AkademikYil}_Iyilestirme_Raporu", Yatay: true);
+        return new RaporBelgesi("Sürekli İyileştirme Raporu", RaporUstBilgisi.Olustur(ders, "Dönem geneli (tüm sınavlar)"), bolumler,
+            $"{ders.Kod}_{ders.AkademikYil}_Surekli_Iyilestirme_Raporu", Yatay: true);
     }
     // ------------------------------------------------------------------------------------------------- Bölüm / fakülte raporu
 

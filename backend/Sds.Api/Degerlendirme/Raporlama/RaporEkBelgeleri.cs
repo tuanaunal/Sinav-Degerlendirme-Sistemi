@@ -226,13 +226,6 @@ public static class RaporEkBelgeleri
         ], $"Yedek_Icerik_Raporu_{yedek.Tarih:yyyyMMdd_HHmm}", AltNot: "Öğrenci, ders ve not bilgisi içermez.");
     }
 
-    /// <summary>MÜDEK sürekli iyileştirme kaydı: ders kodunun bütün dönemlerindeki önlemler ve etkileri.</summary>
-    public static RaporBelgesi MudekKaydi(Ders ders, List<OnlemBilgisi> onlemler)
-    {
-        var rapor = RaporIcerikleri.Iyilestirme(ders, [], onlemler);
-        return rapor with { Baslik = "Sürekli İyileştirme Kaydı (MÜDEK)", Bolumler = [rapor.Bolumler[1]], DosyaAdi = $"{ders.Kod}_Surekli_Iyilestirme_Kaydi" };
-    }
-
     /// <summary>Dosya adında kullanılacak parça: Türkçe harfler ve boşluklar düzeltilir.</summary>
     internal static string DosyaParcasi(string s) => string.Join('_', RaporBelgesi.Anahtar(s).Split('-').Select(p => p.Length == 0 ? p : char.ToUpperInvariant(p[0]) + p[1..]));
 }

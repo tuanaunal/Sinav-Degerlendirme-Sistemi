@@ -61,10 +61,8 @@ export default function SurekliIyilestirme({ dersId, akademikYil, donem, duzenle
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <RaporIndir rehber="iyilestirme-mudek" yol={`/dersler/${dersId}/onlemler/mudek-kaydi`} etiket="MÜDEK Kaydı" dosyaAdi="Surekli_Iyilestirme_Kaydi" onHata={setIndirHata}
-            title="Önlemler ve sonraki dönemdeki etkileri (PDF, Word, Excel)" />
-          <RaporIndir yol={`/dersler/${dersId}/onlemler/rapor`} etiket="İyileştirme Raporu" dosyaAdi="Iyilestirme_Raporu" onHata={setIndirHata}
-            title="Kabul edilmiş iyileştirme önerileri ve önlemler (PDF, Word, Excel)" />
+          <RaporIndir rehber="iyilestirme-rapor" yol={`/dersler/${dersId}/onlemler/rapor`} etiket="Sürekli İyileştirme Raporu" dosyaAdi="Surekli_Iyilestirme_Raporu" onHata={setIndirHata}
+            title="Kabul edilmiş iyileştirme önerileri, önlemler ve sonraki dönemdeki etkileri (PDF, Word; Excel'de MÜDEK kayıt formu)" />
           {duzenleyebilir && !yeni && (
             <button data-rehber="iyilestirme-yeni" className="btn-birincil" onClick={() => setYeni({ hedefTuru: 'OgrenmeCiktisi', hedefNo: '1', sorun: '', aciklama: '', oncekiBasari: '' })}>
               <Plus className="h-4 w-4" /> Yeni Önlem
@@ -114,7 +112,7 @@ export default function SurekliIyilestirme({ dersId, akademikYil, donem, duzenle
       )}
 
       {onlemler.isLoading ? <div className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-selcuk-mavi" /></div>
-        : liste.length === 0 ? <p className="mt-3 text-sm text-selcuk-metin-soluk">Bu ders için kayıtlı önlem yok.</p>
+        : liste.length === 0 ? <p className="mt-3 text-sm text-selcuk-metin-soluk">Bu ders için henüz önlem kararlaştırılmadı. Önlemler "Yeni Önlem" ile ya da dönem analizinde kabul edilmiş önerilerden eklenir.</p>
           : (
             <ul className="mt-4 space-y-3">
               {liste.map((o) => (
