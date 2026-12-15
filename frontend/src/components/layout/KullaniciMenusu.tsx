@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, BookOpenCheck, Building2, ChevronDown, History, KeyRound, LogOut, Settings, Trash2 } from 'lucide-react'
+import { BookOpen, BookOpenCheck, Building2, ChevronDown, History, KeyRound, LogOut, Settings } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { rolAdi } from '../../lib/roller'
 
@@ -83,12 +83,6 @@ export default function KullaniciMenusu() {
           {dersVerir && (
             <Link role="menuitem" to="/panom" className={menuOgesi} onClick={() => setAcik(false)}>
               <BookOpen className="h-4 w-4 text-selcuk-mavi" /> Derslerim
-            </Link>
-          )}
-          {/* Çöp kutusu kişinin kendi dersleri içindir; dekan ve bölüm başkanı ona Derslerim sayfasından ulaşır */}
-          {dersVerir && !dekanlikYonetir && kullanici.rol !== 'BolumBaskani' && (
-            <Link role="menuitem" to="/cop-kutusu" className={menuOgesi} onClick={() => setAcik(false)}>
-              <Trash2 className="h-4 w-4 text-selcuk-mavi" /> Çöp Kutusu
             </Link>
           )}
           {/* Dekanlık aynı kayıtları Dekanlık İşlemleri → İşlem Kayıtları'nda görür */}

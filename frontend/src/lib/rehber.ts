@@ -29,7 +29,7 @@ const UST_BAR: RehberAdimi[] = [
   },
   {
     hedef: 'kullanici-menusu', baslik: 'Kullanıcı menüsü',
-    aciklama: 'Adınız ve rolünüz burada görünür. Menüden ana sayfanıza, bölüm panosuna, çöp kutusuna, yetkiniz varsa yönetim ekranlarına geçer, şifrenizi değiştirir veya güvenli çıkış yaparsınız.',
+    aciklama: 'Adınız ve rolünüz burada görünür. Menüden ana sayfanıza, bölüm panosuna, işlem geçmişine, yetkiniz varsa yönetim ekranlarına geçer, şifrenizi değiştirir veya güvenli çıkış yaparsınız.',
   },
 ]
 
@@ -43,7 +43,7 @@ export const SAYFA_REHBERLERI: Record<string, SayfaRehberi> = {
       ...UST_BAR,
       { hedef: 'panom-baslik', baslik: 'Derslerim', aciklama: 'Bu sayfa sizin çalışma masanızdır: sistemde yaptığınız her işlem bir dersin içinden başlar.' },
       { hedef: 'panom-bolum-panosu', baslik: 'Bölüm Panosu bağlantısı', aciklama: 'Bölüm başkanları kendi derslerinin yanında bölümün bütün derslerini, sınav sonuçlarını ve tamamlanma durumunu Bölüm Panosu\'nda izler.' },
-      { hedef: 'panom-cop-kutusu', baslik: 'Çöp Kutusu', aciklama: 'Kendi derslerinizde silinen kayıtları geri aldığınız yer. Düğme dekanlık ve bölüm başkanı hesaplarında buradadır; öğretim elemanı Çöp Kutusu\'nu sağ üstteki kullanıcı menüsünden açar.' },
+      { hedef: 'panom-cop-kutusu', baslik: 'Çöp Kutusu', aciklama: 'Kendi derslerinizde silinen kayıtları geri aldığınız yer. Bütün rollerde Çöp Kutusu\'na bu düğmeyle ulaşılır.' },
       { hedef: 'panom-yil', baslik: 'Akademik yıl seçimi', aciklama: 'Geçmiş yılların derslerine buradan dönersiniz. Arşivlenmiş dönemlerin dersleri salt okunur açılır: analizler ve raporlar incelenebilir, notlar değiştirilemez.' },
       { hedef: 'ders-karti', baslik: 'Ders kartı', aciklama: 'Dersin kodu, adı, dönemi, sınıfı ve öğretim türü görünür. Karta tıklayınca dersin sayfası açılır; sınav girişi ve raporlar oradan yapılır.' },
       { hedef: 'ders-karti-sinavlar', baslik: 'Sınav durumları', aciklama: 'Vize, Final ve Bütünleme etiketleri sınavın durumunu renkle gösterir: yeşil girildi, sarı girişi devam ediyor, gri henüz girilmedi.' },

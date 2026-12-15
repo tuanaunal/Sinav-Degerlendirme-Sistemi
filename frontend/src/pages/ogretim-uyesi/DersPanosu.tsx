@@ -57,11 +57,9 @@ export default function DersPanosu() {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-        {(kullanici?.rol === 'Dekanlik' || kullanici?.rol === 'BolumBaskani') && (
-          <Link data-rehber="panom-cop-kutusu" to="/cop-kutusu" className="btn-ikincil">
-            <Trash2 className="h-4 w-4" /> Çöp Kutusu
-          </Link>
-        )}
+        <Link data-rehber="panom-cop-kutusu" to="/cop-kutusu" className="btn-ikincil">
+          <Trash2 className="h-4 w-4" /> Çöp Kutusu
+        </Link>
         <label data-rehber="panom-yil" className="flex items-center gap-2 text-sm font-semibold">
           <CalendarRange className="h-4 w-4 text-selcuk-mavi" />
           Akademik Yıl
